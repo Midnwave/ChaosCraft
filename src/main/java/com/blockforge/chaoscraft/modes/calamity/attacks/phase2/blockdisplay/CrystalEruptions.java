@@ -530,7 +530,7 @@ public final class CrystalEruptions {
             // Dragon breath particles rising from bottom lantern
             if (ticksAlive % 3 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, -3, 0), 3, 0.2, 0.5, 0.2, 0.01);
+                        center.clone().add(0, -3, 0), 3, 0.2, 0.5, 0.2, 0.01, 1.0f);
             }
 
             // Portal particles spiraling around end rods

@@ -177,7 +177,7 @@ public final class PortalRiftFrames {
                 double ox = Math.cos(orbitAngle) * 2.5;
                 double oy = Math.sin(orbitAngle) * 4.5;
                 Location orbitLoc = riftCenter.clone().add(ox, oy, 0);
-                w.spawnParticle(Particle.DRAGON_BREATH, orbitLoc, 3, 0.1, 0.1, 0.1, 0);
+                w.spawnParticle(Particle.DRAGON_BREATH, orbitLoc, 3, 0.1, 0.1, 0.1, 0, 1.0f);
             }
         }
 

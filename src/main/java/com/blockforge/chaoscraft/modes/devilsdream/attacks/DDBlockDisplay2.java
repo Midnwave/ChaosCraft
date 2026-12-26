@@ -927,7 +927,7 @@ public final class DDBlockDisplay2 {
 
             if (phase == 2 && local == (int)(cycle * 0.85)) {
                 DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6f, 0.5f);
-                w.spawnParticle(Particle.FLASH, center.clone().add(0, 6, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, center.clone().add(0, 6, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 for (int i = 0; i < 60; i++) {
                     double a = Math.random() * Math.PI * 2;
                     double r = Math.random() * 5;

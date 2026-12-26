@@ -795,12 +795,12 @@ public class SeerBossManager {
 
             // Massive particle explosion
             world.spawnParticle(Particle.END_ROD, deathLoc, 500, 10, 10, 10, 0.3);
-            world.spawnParticle(Particle.FLASH, deathLoc, 5, 0, 0, 0, 0);
+            world.spawnParticle(Particle.FLASH, deathLoc, 5, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             world.spawnParticle(Particle.DUST, deathLoc, 300, 15, 10, 15, 0.1,
                     new Particle.DustOptions(Color.fromRGB(170, 0, 255), 3.0f));
             world.spawnParticle(Particle.DUST, deathLoc, 200, 12, 8, 12, 0.05,
                     new Particle.DustOptions(Color.fromRGB(200, 0, 180), 2.5f));
-            world.spawnParticle(Particle.DRAGON_BREATH, deathLoc, 100, 8, 5, 8, 0.08);
+            world.spawnParticle(Particle.DRAGON_BREATH, deathLoc, 100, 8, 5, 8, 0.08, 1.0f);
 
             // Broadcast
             for (Player p : world.getPlayers()) {

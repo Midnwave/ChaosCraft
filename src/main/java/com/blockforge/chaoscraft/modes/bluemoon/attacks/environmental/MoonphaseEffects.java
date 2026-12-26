@@ -295,7 +295,7 @@ public final class MoonphaseEffects {
             World w = center.getWorld();
             if (w == null) return;
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.5f, 0.8f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.5f, 0.8f);
             DisplayBuilder.dustParticles(center, 60, 10.0, 255, 240, 200, 2.0f);
             DisplayBuilder.particleRing(center, 8.0, Particle.END_ROD, 24, null);
         }
@@ -314,14 +314,14 @@ public final class MoonphaseEffects {
 
             // Howl echo
             if (ticksAlive == 15) {
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 1.0f, 1.0f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.0f, 1.0f);
             }
 
             // At tick 30, signal that extra attacks should be spawned
             // The attack scheduler reads this as a cue to spawn 3 random attacks
             if (ticksAlive == 30 && !attacksSpawned) {
                 attacksSpawned = true;
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 1.2f, 1.2f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.2f, 1.2f);
                 DisplayBuilder.dustParticles(c, 100, 12.0, 200, 200, 220, 2.5f);
 
                 // Spawn 3 burst particle rings as warning
@@ -357,7 +357,7 @@ public final class MoonphaseEffects {
             World w = center.getWorld();
             if (w == null) return;
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.5f, 1.2f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.5f, 1.2f);
             DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1.5f);
 
             // Massive silver explosion
@@ -417,7 +417,7 @@ public final class MoonphaseEffects {
             World w = center.getWorld();
             if (w == null) return;
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.5f, 0.4f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.5f, 0.4f);
 
             // Blood-red particle explosion
             DisplayBuilder.dustParticles(center, 150, 20.0, 180, 30, 30, 2.5f);
@@ -617,7 +617,7 @@ public final class MoonphaseEffects {
             if (w == null) return;
 
             DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.5f);
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 0.8f, 1.5f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.8f, 1.5f);
 
             // Massive particle burst
             DisplayBuilder.dustParticles(center, 100, 12.0, 180, 210, 255, 2.5f);
@@ -905,7 +905,7 @@ public final class MoonphaseEffects {
             if (ticksAlive >= 80 && !burstFired) {
                 burstFired = true;
                 DisplayBuilder.playSound(horizonEnd, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.4f);
-                DisplayBuilder.playSound(horizonEnd, Sound.ENTITY_WOLF_HOWL, 0.8f, 0.6f);
+                DisplayBuilder.playSound(horizonEnd, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.8f, 0.6f);
                 DisplayBuilder.dustParticles(horizonEnd, 100, 12.0, 50, 50, 140, 2.5f);
                 DisplayBuilder.particleRing(horizonEnd, 15.0, Particle.SOUL_FIRE_FLAME, 30, null);
 
@@ -965,7 +965,7 @@ public final class MoonphaseEffects {
             double angle = new Random().nextDouble() * Math.PI;
             lineDirection = new Vector(Math.cos(angle), 0, Math.sin(angle)).normalize();
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.2f, 1.0f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.2f, 1.0f);
             DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.5f);
 
             // Show the alignment line
@@ -1021,7 +1021,7 @@ public final class MoonphaseEffects {
                 // Phase 2: Damage along the line
                 lineDamageFired = true;
 
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 1.5f, 1.5f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.5f, 1.5f);
                 DisplayBuilder.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f, 2.0f);
 
                 // Intense line burst

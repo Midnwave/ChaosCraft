@@ -1125,7 +1125,7 @@ public final class StarfallMeteors {
                 // Light burst
                 DisplayBuilder.dustParticles(c, 60, 4.0, 255, 255, 200, 2.5f);
                 DisplayBuilder.particleRing(c, 4.0, Particle.END_ROD, 30, null);
-                c.getWorld().spawnParticle(Particle.FLASH, c, 3, 0, 0, 0, 0);
+                c.getWorld().spawnParticle(Particle.FLASH, c, 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 for (BlockDisplayHandle h : novaBlocks) {
                     h.entity().teleport(c.clone().add(0, -10, 0));

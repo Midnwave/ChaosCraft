@@ -926,7 +926,7 @@ public final class LaserArrays {
             // Dragon breath from seat
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 1, 0), 3, 0.5, 0.3, 0.5, 0.01);
+                        center.clone().add(0, 1, 0), 3, 0.5, 0.3, 0.5, 0.01, 1.0f);
             }
 
             // Portal particles from throne interior

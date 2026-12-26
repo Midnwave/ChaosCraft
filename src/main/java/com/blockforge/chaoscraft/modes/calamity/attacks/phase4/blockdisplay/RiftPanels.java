@@ -996,7 +996,7 @@ public final class RiftPanels {
                     center.getWorld().spawnParticle(Particle.WITCH, tearLoc, 4,
                             0.5, 0.5, 0.5, 0.01);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tearLoc, 4,
-                            0.5, 0.5, 0.5, 0);
+                            0.5, 0.5, 0.5, 0, 1.0f);
                 }
             }
 

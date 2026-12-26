@@ -161,7 +161,7 @@ public final class ChainBlockDisplay8 {
                     double lx = -3.0 + xi * 2.0;
                     double ly = y0 + yi * 1.1;
                     Location loc = anchor.clone().add(lx, ly, 0);
-                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                     h.scale(0f, 0f, 0f).glow(80, 90, 110).interpolation(12, xi + yi);
                     spawnedEntities.add(h.entity());
                     frontWall.add(h); allParts.add(h);
@@ -175,7 +175,7 @@ public final class ChainBlockDisplay8 {
                     double lx = -3.0 + xi * 2.0;
                     double ly = y0 + 0.4 + yi * 1.05;
                     Location loc = anchor.clone().add(lx, ly, -1.2);
-                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                     h.scale(0f, 0f, 0f).glow(60, 70, 90).interpolation(12, 2 + xi + yi);
                     spawnedEntities.add(h.entity());
                     secondRank.add(h); allParts.add(h);
@@ -203,7 +203,7 @@ public final class ChainBlockDisplay8 {
                     double lx = -3.5 + xi * 1.4;
                     double ly = y0 + 0.2 + yi * 0.9;
                     Location loc = anchor.clone().add(lx, ly, -2.4);
-                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                     h.scale(0f, 0f, 0f).glow(50, 60, 80).interpolation(12, 10 + xi + yi);
                     spawnedEntities.add(h.entity());
                     rearRank.add(h); allParts.add(h);
@@ -297,7 +297,7 @@ public final class ChainBlockDisplay8 {
                 if (tick % 2 == 0) {
                     Location front = anchor.clone().add(0, 1.8, advanceZ);
                     w.spawnParticle(Particle.BLOCK, front, 8, 3.5, 1.6, 0.4, 0.05,
-                            Material.CHAIN.createBlockData());
+                            Material.IRON_CHAIN.createBlockData());
                     w.spawnParticle(Particle.LARGE_SMOKE, front, 4, 3.0, 1.0, 0.3, 0.02);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, front.clone().add(0, 1.2, 0), 5,
                             3.5, 0.8, 0.3, 0.15);
@@ -479,7 +479,7 @@ public final class ChainBlockDisplay8 {
             for (int i = 0; i < 10; i++) {
                 double cy = 6.8 + i * 0.55;
                 Location loc = center.clone().add(0, fistY + cy, 0);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(90, 90, 105).interpolation(10, 10 + i);
                 spawnedEntities.add(h.entity());
                 wristChain.add(h); allParts.add(h);
@@ -694,7 +694,7 @@ public final class ChainBlockDisplay8 {
                 double x = Math.cos(a) * currentInnerR;
                 double z = Math.sin(a) * currentInnerR;
                 Location loc = webCenter.clone().add(x, y, z);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(110, 110, 130).interpolation(8, 2 + i / 2);
                 spawnedEntities.add(h.entity());
                 innerRing.add(h);
@@ -709,7 +709,7 @@ public final class ChainBlockDisplay8 {
                 double x = Math.cos(a) * currentMidR;
                 double z = Math.sin(a) * currentMidR;
                 Location loc = webCenter.clone().add(x, y, z);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(100, 100, 120).interpolation(8, 6 + i / 3);
                 spawnedEntities.add(h.entity());
                 midRing.add(h);
@@ -724,7 +724,7 @@ public final class ChainBlockDisplay8 {
                 double x = Math.cos(a) * currentOuterR;
                 double z = Math.sin(a) * currentOuterR;
                 Location loc = webCenter.clone().add(x, y, z);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(90, 90, 110).interpolation(8, 12 + i / 4);
                 spawnedEntities.add(h.entity());
                 outerRing.add(h);
@@ -738,7 +738,7 @@ public final class ChainBlockDisplay8 {
                 double x = Math.cos(a) * 0.5;
                 double z = Math.sin(a) * 0.5;
                 Location loc = webCenter.clone().add(x, y, z);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(120, 120, 140).interpolation(8, 18 + i);
                 spawnedEntities.add(h.entity());
                 spokes.add(h);
@@ -847,7 +847,7 @@ public final class ChainBlockDisplay8 {
                     double a = (Math.PI * 2.0 * i) / n + webYaw;
                     double r = currentOuterR;
                     Location p = webCenter.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
-                    w.spawnParticle(Particle.BLOCK, p, 1, 0, 0, 0, 0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.BLOCK, p, 1, 0, 0, 0, 0, Material.IRON_CHAIN.createBlockData());
                     if (i % 3 == 0) w.spawnParticle(Particle.SOUL_FIRE_FLAME, p, 1, 0.1, 0.1, 0.1, 0.02);
                 }
             }
@@ -1099,7 +1099,7 @@ public final class ChainBlockDisplay8 {
             double[][] padOff = {{-0.85, 4.65, 0.0}, {0.85, 4.65, 0.0}, {-0.65, 4.6, 0.25}, {0.65, 4.6, 0.25}};
             for (double[] o : padOff) {
                 Location loc = center.clone().add(o[0], y + o[1], o[2]);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(90, 90, 110).interpolation(10, 16);
                 spawnedEntities.add(h.entity()); shoulderPads.add(h);
                 setScale(h.entity(), 0.4f, 0.25f, 0.32f, 12);
@@ -1109,7 +1109,7 @@ public final class ChainBlockDisplay8 {
             double[][] beltOff = {{-0.4, 3.4, 0}, {0.4, 3.4, 0}, {0, 3.4, 0.4}, {0, 3.4, -0.4}};
             for (double[] o : beltOff) {
                 Location loc = center.clone().add(o[0], y + o[1], o[2]);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(100, 100, 120).interpolation(10, 17);
                 spawnedEntities.add(h.entity()); belt.add(h);
                 setScale(h.entity(), 0.22f, 0.18f, 0.22f, 12);
@@ -1118,7 +1118,7 @@ public final class ChainBlockDisplay8 {
             // 6 trailing CHAIN behind giant (cape effect).
             for (int i = 0; i < 6; i++) {
                 Location loc = center.clone().add(0, y + 4.0 - i * 0.55, -0.5 - i * 0.1);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(70, 70, 90).interpolation(8, 18 + i);
                 spawnedEntities.add(h.entity()); trailingChains.add(h);
                 setScale(h.entity(), 0.2f, 0.5f, 0.18f, 12);
@@ -1353,7 +1353,7 @@ public final class ChainBlockDisplay8 {
                     double cx = (wallNormals[wall][0] != 0) ? 2.5 * wallNormals[wall][0] : along;
                     double cz = (wallNormals[wall][2] != 0) ? 2.5 * wallNormals[wall][2] : along;
                     Location loc = cathedralCenter.clone().add(cx, 2.4, cz);
-                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                    BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                     h.scale(0f, 0f, 0f).glow(85, 85, 105).interpolation(0, 0);
                     spawnedEntities.add(h.entity());
                     curtains.add(h);
@@ -1388,7 +1388,7 @@ public final class ChainBlockDisplay8 {
                 double cx = Math.cos(a) * 0.8;
                 double cz = Math.sin(a) * 0.8;
                 Location loc = cathedralCenter.clone().add(cx, 6.0, cz);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(120, 120, 140).interpolation(0, 0);
                 spawnedEntities.add(h.entity());
                 chandelierChains.add(h);
@@ -1399,7 +1399,7 @@ public final class ChainBlockDisplay8 {
             // 4 ground anchor chains (one at each pillar base).
             for (int p = 0; p < 4; p++) {
                 Location loc = cathedralCenter.clone().add(pillarBase[p][0] * 0.85, 0.4, pillarBase[p][2] * 0.85);
-                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.CHAIN);
+                BlockDisplayHandle h = displayBuilder.spawnBlock(loc, Material.IRON_CHAIN);
                 h.scale(0f, 0f, 0f).glow(95, 95, 115).interpolation(0, 0);
                 spawnedEntities.add(h.entity());
                 groundAnchors.add(h);
@@ -1506,7 +1506,7 @@ public final class ChainBlockDisplay8 {
                 for (BlockDisplayHandle h : curtains) {
                     Location ll = h.entity().getLocation();
                     w.spawnParticle(Particle.BLOCK, ll, 2, 0.1, 0.5, 0.1, 0.02,
-                            Material.CHAIN.createBlockData());
+                            Material.IRON_CHAIN.createBlockData());
                 }
                 DisplayBuilder.playSound(c, Sound.BLOCK_CHAIN_STEP, 0.7f, 0.8f);
             }

@@ -139,7 +139,7 @@ public final class DimensionalRifts {
             // Dragon breath billowing from portal interior
             if (ticksAlive % 3 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 2, 0.5), 5, 0.6, 1.0, 0.3, 0.02);
+                        center.clone().add(0, 2, 0.5), 5, 0.6, 1.0, 0.3, 0.02, 1.0f);
             }
 
             // Portal particles spiraling inside frame
@@ -321,7 +321,7 @@ public final class DimensionalRifts {
             // Dragon breath from membrane center
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 1.5, 0), 3, 0.4, 0.8, 0.2, 0.01);
+                        center.clone().add(0, 1.5, 0), 3, 0.4, 0.8, 0.2, 0.01, 1.0f);
             }
 
             // Sound every 160 ticks
@@ -633,7 +633,7 @@ public final class DimensionalRifts {
             // Dragon breath rising from center
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 0.5, 0), 3, 0.2, 0.5, 0.2, 0.02);
+                        center.clone().add(0, 0.5, 0), 3, 0.2, 0.5, 0.2, 0.02, 1.0f);
             }
 
             // Electric spark bursts every 30 ticks
@@ -801,7 +801,7 @@ public final class DimensionalRifts {
             // Dragon breath from throat (behind teeth)
             if (ticksAlive % 4 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 1.8, -0.5), 4, 0.5, 0.5, 0.2, 0.02);
+                        center.clone().add(0, 1.8, -0.5), 4, 0.5, 0.5, 0.2, 0.02, 1.0f);
             }
 
             // Sound every 300 ticks

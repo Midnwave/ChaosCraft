@@ -116,7 +116,7 @@ public final class RealityCollapse {
                         World w = bleed.getWorld();
                         if (w != null) {
                             w.spawnParticle(biomeParticle, bleed.clone().add(0, 1, 0),
-                                    12, 3.0, 1.0, 3.0, 0.02);
+                                    12, 3.0, 1.0, 3.0, 0.02, com.blockforge.chaoscraft.util.ParticleData.of(biomeParticle));
                         }
                         DisplayBuilder.cyanDust(bleed, 6, 2.0);
                     }

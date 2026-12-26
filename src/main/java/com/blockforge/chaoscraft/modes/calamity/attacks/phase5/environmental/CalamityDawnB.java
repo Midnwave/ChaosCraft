@@ -117,7 +117,7 @@ public final class CalamityDawnB {
                         default -> Particle.FLAME;
                     };
                     for (double y = 0; y < 40; y += 2) {
-                        w.spawnParticle(type, colBase.clone().add(0, y, 0), 10, 1, 0.5, 1, 0.02);
+                        w.spawnParticle(type, colBase.clone().add(0, y, 0), 10, 1, 0.5, 1, 0.02, com.blockforge.chaoscraft.util.ParticleData.of(type));
                     }
 
                     // Spread in cardinal/diagonal direction
@@ -125,7 +125,7 @@ public final class CalamityDawnB {
                     double spreadDz = directions[s][1];
                     for (double d = 0; d < 10; d += 0.5) {
                         Location spreadPos = colBase.clone().add(spreadDx * d, 0.5, spreadDz * d);
-                        w.spawnParticle(type, spreadPos, 5, 0.5, 1.5, 0.5, 0.02);
+                        w.spawnParticle(type, spreadPos, 5, 0.5, 1.5, 0.5, 0.02, com.blockforge.chaoscraft.util.ParticleData.of(type));
                     }
                 }
 
@@ -204,7 +204,7 @@ public final class CalamityDawnB {
                         double sx = center.getX() + (Math.random() - 0.5) * 20;
                         double sz = center.getZ() + (Math.random() - 0.5) * 20;
                         double sy = center.getY() + 50 + Math.random() * 20;
-                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, sy, sz), 3, 1, 1, 1, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, sy, sz), 3, 1, 1, 1, 0.01, 1.0f);
                         DisplayBuilder.dustParticles(new Location(w, sx, sy, sz), 3, 1.0, 180, 0, 0, 1.5f);
                     }
                 }
@@ -228,7 +228,7 @@ public final class CalamityDawnB {
                                 case 0 -> w.spawnParticle(Particle.WITCH, colPos, 10, 1, 1, 1, 0);
                                 case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, colPos, 10, 1, 1, 1, 0.03);
                                 case 2 -> w.spawnParticle(Particle.END_ROD, colPos, 10, 1, 1, 1, 0.03);
-                                case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, colPos, 10, 1, 1, 1, 0.02);
+                                case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, colPos, 10, 1, 1, 1, 0.02, 1.0f);
                                 case 4 -> DisplayBuilder.dustParticles(colPos, 10, 1.0, 180, 0, 0, 1.5f);
                             }
                         }
@@ -247,8 +247,8 @@ public final class CalamityDawnB {
                 w.spawnParticle(Particle.WITCH, center, 200, 10, 1, 10, 0.1);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, center, 150, 10, 1, 10, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 150, 10, 1, 10, 0.1);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 10, 1, 10, 0.05);
-                w.spawnParticle(Particle.FLASH, center, 3, 0, 0, 0, 0);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 10, 1, 10, 0.05, 1.0f);
+                w.spawnParticle(Particle.FLASH, center, 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 // Rubble displays
                 for (int i = 0; i < 10; i++) {
@@ -274,7 +274,7 @@ public final class CalamityDawnB {
                             case 0 -> w.spawnParticle(Particle.WITCH, fillPos, 3, 0.5, 0.5, 0.5, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, fillPos, 3, 0.5, 0.5, 0.5, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, fillPos, 3, 0.5, 0.5, 0.5, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, fillPos, 3, 0.5, 0.5, 0.5, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, fillPos, 3, 0.5, 0.5, 0.5, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(fillPos, 3, 0.5, 180, 0, 0, 1.2f);
                         }
                     }
@@ -961,7 +961,7 @@ public final class CalamityDawnB {
                             case 0 -> w.spawnParticle(Particle.WITCH, streamPos, 5, 1, 1, 1, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 5, 1, 1, 1, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 5, 1, 1, 1, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 5, 1, 1, 1, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 5, 1, 1, 1, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(streamPos, 5, 1.0, 180, 0, 0, 1.5f);
                         }
                     }
@@ -1008,7 +1008,7 @@ public final class CalamityDawnB {
                             case 0 -> w.spawnParticle(Particle.WITCH, ringPos, 2, 0.1, 0.1, 0.1, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, ringPos, 2, 0.1, 0.1, 0.1, 0.01);
                             case 2 -> w.spawnParticle(Particle.END_ROD, ringPos, 2, 0.1, 0.1, 0.1, 0.01);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, ringPos, 2, 0.1, 0.1, 0.1, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, ringPos, 2, 0.1, 0.1, 0.1, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(ringPos, 2, 0.1, 180, 0, 0, 1.0f);
                         }
                     }

@@ -659,7 +659,7 @@ public final class AmethystCrystalArrays {
             if (eruptionComplete && ticksAlive % 2 == 0) {
                 Location tip = spireBase.clone().add(0, 24, 0);
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tip, 10,
-                        0.5, 2.0, 0.5, 0);
+                        0.5, 2.0, 0.5, 0, 1.0f);
             }
 
             // Amethyst ring at midpoint Y+12

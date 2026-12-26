@@ -459,7 +459,7 @@ public final class BladeRingArrays {
             if (ticksAlive % 3 == 0) {
                 for (BlockDisplayHandle blade : blades) {
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                            blade.entity().getLocation(), 4, 0.2, 0.2, 0.2, 0);
+                            blade.entity().getLocation(), 4, 0.2, 0.2, 0.2, 0, 1.0f);
                 }
             }
 
@@ -852,7 +852,7 @@ public final class BladeRingArrays {
                     if (i % 3 == 0) {
                         center.getWorld().spawnParticle(Particle.CRIT, bladeLoc, 1, 0.1, 0.1, 0.1, 0.01);
                     } else if (i % 3 == 1) {
-                        center.getWorld().spawnParticle(Particle.DRAGON_BREATH, bladeLoc, 1, 0.1, 0.1, 0.1, 0);
+                        center.getWorld().spawnParticle(Particle.DRAGON_BREATH, bladeLoc, 1, 0.1, 0.1, 0.1, 0, 1.0f);
                     } else {
                         center.getWorld().spawnParticle(Particle.SMOKE, bladeLoc, 1, 0.1, 0.1, 0.1, 0);
                     }

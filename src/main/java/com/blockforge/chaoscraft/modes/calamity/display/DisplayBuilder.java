@@ -245,7 +245,7 @@ public class DisplayBuilder {
             if (data != null) {
                 world.spawnParticle(particle, point, 1, 0, 0, 0, 0, data);
             } else {
-                world.spawnParticle(particle, point, 1, 0, 0, 0, 0);
+                world.spawnParticle(particle, point, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
             }
         }
     }
@@ -264,7 +264,7 @@ public class DisplayBuilder {
             if (data != null) {
                 world.spawnParticle(particle, point, 1, 0, 0, 0, 0, data);
             } else {
-                world.spawnParticle(particle, point, 1, 0, 0, 0, 0);
+                world.spawnParticle(particle, point, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
             }
         }
     }

@@ -1564,7 +1564,7 @@ public final class DDBlockDisplay5 {
                 // ground-level explosion + sonic boom right at impact point
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, ground.clone().add(0, 0.2, 0), 5, 2.5, 0.3, 2.5, 0);
                 w.spawnParticle(Particle.SONIC_BOOM, ground.clone().add(0, 0.5, 0), 2, 0.5, 0.2, 0.5, 0);
-                w.spawnParticle(Particle.FLASH, ground.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, ground.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 // expanding shockwave rings at GROUND level — multiple radii
                 for (int r = 1; r <= 10; r++) {
                     DisplayBuilder.particleRing(ground.clone().add(0, 0.2, 0), r,

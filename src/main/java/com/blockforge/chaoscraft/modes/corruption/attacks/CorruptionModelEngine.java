@@ -208,7 +208,7 @@ public final class CorruptionModelEngine {
             spawnModel(center);
 
             // Spawn burst
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 2.0, 0.5, 2.0, 0.02);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 2.0, 0.5, 2.0, 0.02, 1.0f);
             voidDust(center, 25, 2.5);
             shriekSound(center, 1.2f, 0.3f);
             depleteSound(center, 1.0f, 0.5f);
@@ -254,7 +254,7 @@ public final class CorruptionModelEngine {
                 double oz = Math.sin(riftAngle) * (Math.random() * 5.0 - 2.5);
                 Location riftPoint = center.clone().add(ox, Math.random() * 0.5 - 0.25, oz);
                 voidDust(riftPoint, 3, 0.3);
-                w.spawnParticle(Particle.DRAGON_BREATH, riftPoint, 2, 0.2, 0.3, 0.2, 0.01);
+                w.spawnParticle(Particle.DRAGON_BREATH, riftPoint, 2, 0.2, 0.3, 0.2, 0.01, 1.0f);
             }
 
             // Ambient sound
@@ -294,7 +294,7 @@ public final class CorruptionModelEngine {
             this.center = center.clone();
             spawnModel(center);
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 1.5, 1.5, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 1.5, 1.5, 0.03, 1.0f);
             shadowDust(center, 30, 2.0);
             shriekSound(center, 1.0f, 0.5f);
             screamSound(center, 0.8f, 0.4f);
@@ -392,7 +392,7 @@ public final class CorruptionModelEngine {
                 segmentTimers[i] = 20 + (int) (Math.random() * 40);
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 1.0, 4.0, 1.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 1.0, 4.0, 1.0, 0.03, 1.0f);
             corruptionDust(center, 30, 3.0);
             depleteSound(center, 1.4f, 0.3f);
             corruptionSound(center, 1.0f, 0.2f);
@@ -436,7 +436,7 @@ public final class CorruptionModelEngine {
 
                         // Phase-out particles
                         brightCorruptionDust(segLoc, 15, 2.0);
-                        w.spawnParticle(Particle.DRAGON_BREATH, segLoc, 10, 1.5, 0.3, 1.5, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, segLoc, 10, 1.5, 0.3, 1.5, 0.02, 1.0f);
                         DisplayBuilder.playSound(segLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.6f, 0.8f);
                     }
                 }
@@ -498,7 +498,7 @@ public final class CorruptionModelEngine {
             spawnModel(center.clone().add(0, 6, 0));
 
             center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 6, 0),
-                    30, 3.0, 0.5, 3.0, 0.02);
+                    30, 3.0, 0.5, 3.0, 0.02, 1.0f);
             brightCorruptionDust(center.clone().add(0, 6, 0), 20, 3.5);
             screamSound(center, 0.8f, 0.6f);
             DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 0.3f);
@@ -602,7 +602,7 @@ public final class CorruptionModelEngine {
             this.center = center.clone();
             spawnModel(center);
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 3.0, 0.5, 3.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 3.0, 0.5, 3.0, 0.03, 1.0f);
             corruptionDust(center, 25, 3.0);
             depleteSound(center, 1.2f, 0.4f);
             corruptionSound(center, 0.8f, 0.3f);
@@ -655,7 +655,7 @@ public final class CorruptionModelEngine {
                             Math.sin(tipAngle) * BLADE_LENGTH);
                     damageNearby(this, tipLoc, 2.5, 6.0); // 3 hearts
                     brightCorruptionDust(tipLoc, 10, 1.5);
-                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 8, 1.0, 0.5, 1.0, 0.03);
+                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 8, 1.0, 0.5, 1.0, 0.03, 1.0f);
                     DisplayBuilder.playSound(tipLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.5f, 1.2f);
                 }
                 playAnimation("shard_fire", 0.0, false);
@@ -720,7 +720,7 @@ public final class CorruptionModelEngine {
                 handDists[i] = 2.0 + Math.random() * 3.0;
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 3.0, 0.3, 3.0, 0.02);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 3.0, 0.3, 3.0, 0.02, 1.0f);
             shadowDust(center, 20, 3.0);
             depleteSound(center, 1.0f, 0.3f);
             caveSound(center, 1.2f, 0.5f);
@@ -826,7 +826,7 @@ public final class CorruptionModelEngine {
             if (tick % 50 == 0 && tick > 0) {
                 damageNearby(this, center, 3.0, 10.0);
                 brightCorruptionDust(center, 25, 2.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 15, 1.5, 1.0, 1.5, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 15, 1.5, 1.0, 1.5, 0.04, 1.0f);
                 playAnimation("pulse", 0.0, false);
                 depleteSound(center, 0.7f, 0.6f);
             }
@@ -837,7 +837,7 @@ public final class CorruptionModelEngine {
                 petalsClosed = true;
                 damageNearby(this, center, 4.0, 16.0); // 8 hearts
                 shadowDust(center, 40, 3.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 2.0, 1.5, 2.0, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 2.0, 1.5, 2.0, 0.05, 1.0f);
                 shriekSound(center, 1.0f, 0.5f);
                 playAnimation("close", 0.0, false);
             }
@@ -896,7 +896,7 @@ public final class CorruptionModelEngine {
                 tendrilLengths[i] = 3.0 + Math.random() * 3.0;
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 2.0, 1.0, 2.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 2.0, 1.0, 2.0, 0.03, 1.0f);
             voidDust(center, 25, 2.0);
             depleteSound(center, 1.2f, 0.3f);
             shriekSound(center, 0.8f, 0.4f);
@@ -1042,7 +1042,7 @@ public final class CorruptionModelEngine {
                                 p.damage(8.0); // 4 hearts burst
                                 p.setNoDamageTicks(0);
                                 brightCorruptionDust(nodeLoc, 10, 1.0);
-                                w.spawnParticle(Particle.DRAGON_BREATH, nodeLoc, 8, 0.5, 0.5, 0.5, 0.03);
+                                w.spawnParticle(Particle.DRAGON_BREATH, nodeLoc, 8, 0.5, 0.5, 0.5, 0.03, 1.0f);
                                 DisplayBuilder.playSound(nodeLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.4f, 1.0f);
                             }
                         }
@@ -1117,7 +1117,7 @@ public final class CorruptionModelEngine {
                 patchZ[i] = Math.sin(angle) * dist;
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 4.0, 0.3, 4.0, 0.02);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 4.0, 0.3, 4.0, 0.02, 1.0f);
             shadowDust(center, 25, 4.0);
             depleteSound(center, 1.0f, 0.4f);
             caveSound(center, 0.8f, 0.3f);
@@ -1210,7 +1210,7 @@ public final class CorruptionModelEngine {
                 discY[i] = i * 2.0;
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 1.5, 5.0, 1.5, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 1.5, 5.0, 1.5, 0.03, 1.0f);
             brightCorruptionDust(center, 20, 2.0);
             shriekSound(center, 1.0f, 0.5f);
             corruptionSound(center, 0.8f, 0.4f);
@@ -1320,7 +1320,7 @@ public final class CorruptionModelEngine {
             this.center = center.clone();
             spawnModel(center);
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 2.0, 0.5, 2.0, 0.04);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 2.0, 0.5, 2.0, 0.04, 1.0f);
             corruptionDust(center, 30, 2.0);
             depleteSound(center, 1.4f, 0.3f);
             shriekSound(center, 1.0f, 0.4f);
@@ -1417,7 +1417,7 @@ public final class CorruptionModelEngine {
             this.center = center.clone();
             spawnModel(center);
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 3.0, 1.0, 3.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 3.0, 1.0, 3.0, 0.03, 1.0f);
             voidDust(center, 25, 3.0);
             shriekSound(center, 1.2f, 0.3f);
             depleteSound(center, 1.0f, 0.4f);
@@ -1471,7 +1471,7 @@ public final class CorruptionModelEngine {
                 lastAlignTick = tick;
                 damageNearby(this, center, 6.0, 20.0); // 10 hearts
                 brightCorruptionDust(center, 40, 5.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 4.0, 2.0, 4.0, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 4.0, 2.0, 4.0, 0.05, 1.0f);
                 shriekSound(center, 1.0f, 0.5f);
                 playAnimation("align", 0.0, false);
             }
@@ -1539,7 +1539,7 @@ public final class CorruptionModelEngine {
             }
             ringActive[0] = true;
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.0, 0.5, 1.0, 0.05);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.0, 0.5, 1.0, 0.05, 1.0f);
             shadowDust(center, 30, 2.0);
             depleteSound(center, 1.4f, 0.2f);
             screamSound(center, 1.0f, 0.3f);
@@ -1656,7 +1656,7 @@ public final class CorruptionModelEngine {
                 erupted = true;
                 // Base eruption: 6 hearts in 3 blocks
                 damageNearby(this, center, 3.0, 12.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 3.0, 1.5, 0.06);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 3.0, 1.5, 0.06, 1.0f);
                 shadowDust(center, 30, 2.0);
                 depleteSound(center, 1.4f, 0.3f);
                 shriekSound(center, 1.0f, 0.5f);
@@ -1687,7 +1687,7 @@ public final class CorruptionModelEngine {
             if (erupted && columnHeight >= MAX_COLUMN_HEIGHT && tick % 20 == 0) {
                 Location capLoc = center.clone().add(0, columnHeight, 0);
                 damageNearby(this, capLoc, 5.0, 4.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, capLoc, 20, 4.0, 1.0, 4.0, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, capLoc, 20, 4.0, 1.0, 4.0, 0.04, 1.0f);
             }
 
             // Column particles
@@ -1747,7 +1747,7 @@ public final class CorruptionModelEngine {
             this.center = center.clone().add(0, 4, 0);
             spawnModel(this.center);
 
-            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 2.0, 2.0, 0.02);
+            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 2.0, 2.0, 0.02, 1.0f);
             brightCorruptionDust(this.center, 25, 3.0);
             screamSound(this.center, 1.4f, 0.2f);
             caveSound(this.center, 1.0f, 0.3f);
@@ -1862,7 +1862,7 @@ public final class CorruptionModelEngine {
             spawnModel(center);
             randomizeCopyPositions();
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 5.0, 1.0, 5.0, 0.02);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 5.0, 1.0, 5.0, 0.02, 1.0f);
             voidDust(center, 20, 5.0);
             caveSound(center, 1.2f, 0.3f);
             screamSound(center, 0.6f, 0.5f);
@@ -1954,7 +1954,7 @@ public final class CorruptionModelEngine {
             this.mouthAngle = Math.random() * Math.PI * 2;
             spawnModel(this.center);
 
-            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 1.5, 2.0, 0.03);
+            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 1.5, 2.0, 0.03, 1.0f);
             shadowDust(this.center, 25, 2.5);
             screamSound(this.center, 1.4f, 0.2f);
             shriekSound(this.center, 1.2f, 0.3f);
@@ -1992,7 +1992,7 @@ public final class CorruptionModelEngine {
                     for (int i = 0; i < 3; i++) {
                         double offsetAngle = mouthAngle + (Math.random() - 0.5) * coneHalfAngle * 2;
                         Location cp = center.clone().add(Math.cos(offsetAngle) * d, 0, Math.sin(offsetAngle) * d);
-                        w.spawnParticle(Particle.DRAGON_BREATH, cp, 2, spread * 0.2, 0.3, spread * 0.2, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, cp, 2, spread * 0.2, 0.3, spread * 0.2, 0.02, 1.0f);
                     }
                 }
                 shriekSound(center, 1.0f, 0.4f);
@@ -2196,7 +2196,7 @@ public final class CorruptionModelEngine {
             this.mirrorAngle = Math.random() * Math.PI * 2;
             spawnModel(this.center);
 
-            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 30, 1.5, 2.0, 1.5, 0.02);
+            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 30, 1.5, 2.0, 1.5, 0.02, 1.0f);
             brightCorruptionDust(this.center, 20, 2.0);
             caveSound(this.center, 1.0f, 0.5f);
             DisplayBuilder.playSound(this.center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 0.3f);
@@ -2262,7 +2262,7 @@ public final class CorruptionModelEngine {
             // Frame collapse shrapnel on dissipate: 7 hearts in 6 blocks
             if (center != null && center.getWorld() != null) {
                 damageNearby(this, center, 6.0, 14.0);
-                center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 4.0, 2.0, 4.0, 0.05);
+                center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 4.0, 2.0, 4.0, 0.05, 1.0f);
                 shadowDust(center, 30, 4.0);
                 depleteSound(center, 1.2f, 0.3f);
                 screamSound(center, 0.8f, 0.5f);
@@ -2314,7 +2314,7 @@ public final class CorruptionModelEngine {
                 spikeSpawnTick[i] = i * 10; // Staggered eruption
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 3.0, 1.0, 3.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 3.0, 1.0, 3.0, 0.03, 1.0f);
             shadowDust(center, 20, 3.0);
             depleteSound(center, 1.2f, 0.3f);
             corruptionSound(center, 0.8f, 0.2f);
@@ -2331,7 +2331,7 @@ public final class CorruptionModelEngine {
                     Location spikeLoc = center.clone().add(spikeX[i], 0, spikeZ[i]);
                     damageNearby(this, spikeLoc, 2.5, 10.0);
                     corruptionDust(spikeLoc, 15, 1.5);
-                    w.spawnParticle(Particle.DRAGON_BREATH, spikeLoc, 10, 0.5, 1.5, 0.5, 0.03);
+                    w.spawnParticle(Particle.DRAGON_BREATH, spikeLoc, 10, 0.5, 1.5, 0.5, 0.03, 1.0f);
                     DisplayBuilder.playSound(spikeLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.7f, 0.6f);
                     playAnimation("spike_" + i, 0.0, false);
                 }
@@ -2404,7 +2404,7 @@ public final class CorruptionModelEngine {
             }
             spawnModel(this.center);
 
-            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 2.0, 2.0, 0.03);
+            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 40, 2.0, 2.0, 2.0, 0.03, 1.0f);
             corruptionDust(this.center, 25, 2.0);
             shriekSound(this.center, 1.0f, 0.5f);
             depleteSound(this.center, 1.0f, 0.4f);
@@ -2419,7 +2419,7 @@ public final class CorruptionModelEngine {
             if (cageDamageDealt >= BREAK_THRESHOLD) {
                 // Cage breaks — visual explosion
                 brightCorruptionDust(center, 30, 3.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 25, 2.0, 2.0, 2.0, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 25, 2.0, 2.0, 2.0, 0.04, 1.0f);
                 depleteSound(center, 1.0f, 0.8f);
                 playAnimation("break", 0.0, false);
                 // The attack will cleanup via duration or we can force it
@@ -2618,7 +2618,7 @@ public final class CorruptionModelEngine {
             spawnModel(center);
             randomizePartPositions();
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 35, 2.0, 2.0, 2.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 35, 2.0, 2.0, 2.0, 0.03, 1.0f);
             shadowDust(center, 20, 2.5);
             screamSound(center, 1.2f, 0.3f);
             depleteSound(center, 0.8f, 0.4f);
@@ -2730,7 +2730,7 @@ public final class CorruptionModelEngine {
                 rootLengths[i] = 0;
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 2.0, 0.5, 2.0, 0.02);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 30, 2.0, 0.5, 2.0, 0.02, 1.0f);
             shadowDust(center, 20, 2.0);
             depleteSound(center, 1.0f, 0.3f);
             corruptionSound(center, 0.6f, 0.3f);
@@ -2753,7 +2753,7 @@ public final class CorruptionModelEngine {
                     Location tipLoc = new Location(w, tipX, center.getY() + 0.1, tipZ);
                     damageNearby(this, tipLoc, 2.0, 8.0); // 4 hearts
                     corruptionDust(tipLoc, 8, 1.0);
-                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 5, 0.5, 0.3, 0.5, 0.02);
+                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 5, 0.5, 0.3, 0.5, 0.02, 1.0f);
                     DisplayBuilder.playSound(tipLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.3f, 0.8f);
                 }
             }
@@ -2854,7 +2854,7 @@ public final class CorruptionModelEngine {
                 pillarLocs[i] = center.clone().add(Math.cos(angle) * 5.0, 0, Math.sin(angle) * 5.0);
             }
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 4.0, 2.0, 4.0, 0.03);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 40, 4.0, 2.0, 4.0, 0.03, 1.0f);
             corruptionDust(center, 25, 4.0);
             depleteSound(center, 1.4f, 0.2f);
             corruptionSound(center, 1.0f, 0.3f);
@@ -2993,7 +2993,7 @@ public final class CorruptionModelEngine {
                 rayExtending[i] = Math.random() > 0.5;
             }
 
-            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 50, 3.0, 1.0, 3.0, 0.04);
+            this.center.getWorld().spawnParticle(Particle.DRAGON_BREATH, this.center, 50, 3.0, 1.0, 3.0, 0.04, 1.0f);
             shadowDust(this.center, 30, 4.0);
             shriekSound(this.center, 1.2f, 0.3f);
             depleteSound(this.center, 1.0f, 0.2f);
@@ -3037,7 +3037,7 @@ public final class CorruptionModelEngine {
             if (tick % 60 == 0 && tick > 0) {
                 damageNearby(this, center, 4.0, 10.0);
                 brightCorruptionDust(center, 30, 3.0);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 20, 2.0, 1.0, 2.0, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 20, 2.0, 1.0, 2.0, 0.05, 1.0f);
                 depleteSound(center, 0.8f, 0.5f);
                 playAnimation("pulse", 0.0, false);
             }
@@ -3221,7 +3221,7 @@ public final class CorruptionModelEngine {
             leftPillar = center.clone().add(perpX, 0, perpZ);
             rightPillar = center.clone().add(-perpX, 0, -perpZ);
 
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 2.0, 3.0, 2.0, 0.04);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 2.0, 3.0, 2.0, 0.04, 1.0f);
             voidDust(center, 30, 3.0);
             shriekSound(center, 1.4f, 0.2f);
             depleteSound(center, 1.2f, 0.3f);
@@ -3346,7 +3346,7 @@ public final class CorruptionModelEngine {
             }
 
             // Massive spawn burst
-            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 80, 2.0, 2.0, 2.0, 0.06);
+            center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 80, 2.0, 2.0, 2.0, 0.06, 1.0f);
             brightCorruptionDust(center, 40, 3.0);
             corruptionDust(center, 30, 2.0);
             shadowDust(center, 20, 1.5);
@@ -3389,7 +3389,7 @@ public final class CorruptionModelEngine {
             if (tick == 70 && !imploded) {
                 imploded = true;
                 damageNearby(this, center, 3.0, 20.0); // 10 hearts
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 1.5, 1.5, 0.08);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 1.5, 1.5, 0.08, 1.0f);
                 shadowDust(center, 40, 2.0);
                 voidDust(center, 30, 1.5);
                 depleteSound(center, 1.4f, 0.2f);

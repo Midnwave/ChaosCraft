@@ -121,7 +121,7 @@ public final class DDBlockDisplay3 {
             // Chain link line up (4 chain blocks)
             for (int i = 0; i < 4; i++) {
                 BlockDisplayHandle h = displayBuilder.spawnBlock(
-                        anchor.clone().add(0, 1.0 + i * 0.6, 0), Material.CHAIN);
+                        anchor.clone().add(0, 1.0 + i * 0.6, 0), Material.IRON_CHAIN);
                 h.scale(0.3f, 0.6f, 0.3f).interpolation(8, 0);
                 cage.add(h);
             }

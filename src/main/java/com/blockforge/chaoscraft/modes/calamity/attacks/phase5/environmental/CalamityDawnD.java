@@ -955,7 +955,7 @@ public final class CalamityDawnD {
                 DisplayBuilder.playSound(resonatorPos, Sound.ENTITY_ENDER_DRAGON_SHOOT, 1.2f, 0.9f);
                 w.spawnParticle(Particle.END_ROD, resonatorPos.clone().add(0, 2, 0), 200, 5, 5, 5, 0.1);
                 w.spawnParticle(Particle.PORTAL, resonatorPos.clone().add(0, 2, 0), 100, 5, 5, 5, 0.1);
-                w.spawnParticle(Particle.FLASH, resonatorPos, 2, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, resonatorPos, 2, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             }
 
             // Residue: stump particles
@@ -1035,7 +1035,7 @@ public final class CalamityDawnD {
 
                 // Central detonation
                 w.spawnParticle(Particle.PORTAL, center, 500, 5, 3, 5, 0.1);
-                w.spawnParticle(Particle.FLASH, center, 3, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, center, 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 DisplayBuilder.playSound(center, Sound.ENTITY_ENDER_DRAGON_HURT, 2.0f, 0.3f);
 
                 // Unavoidable damage
@@ -1071,7 +1071,7 @@ public final class CalamityDawnD {
                             case 0 -> w.spawnParticle(Particle.WITCH, new Location(w, sx, sy, sz), 3, 0.5, 0.5, 0.5, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, new Location(w, sx, sy, sz), 3, 0.5, 0.5, 0.5, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, new Location(w, sx, sy, sz), 3, 0.5, 0.5, 0.5, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, sy, sz), 3, 0.5, 0.5, 0.5, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, sy, sz), 3, 0.5, 0.5, 0.5, 0.01, 1.0f);
                             case 4 -> w.spawnParticle(Particle.SOUL_FIRE_FLAME, new Location(w, sx, center.getY() + 1, sz), 3, 0.5, 0.2, 0.5, 0.01);
                         }
                     }

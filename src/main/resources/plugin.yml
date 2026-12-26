@@ -1,7 +1,7 @@
 name: ChaosCraft
 version: '${version}'
 main: com.blockforge.chaoscraft.ChaosCraftPlugin
-api-version: '1.21'
+api-version: '26.1'
 description: '${description}'
 authors:
   - BlockForgeStudios

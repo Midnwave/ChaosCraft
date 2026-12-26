@@ -113,7 +113,7 @@ public final class FinalCalamityB {
                     for (int i = 0; i < 40; i++) {
                         Location pos = center.clone().add((Math.random()-0.5)*18, 5+Math.random()*10, (Math.random()-0.5)*18);
                         switch ((int)(Math.random()*5)) {
-                            case 0: w.spawnParticle(Particle.DRAGON_BREATH, pos, 6, 1.0, 0.5, 1.0, 0.01); break;
+                            case 0: w.spawnParticle(Particle.DRAGON_BREATH, pos, 6, 1.0, 0.5, 1.0, 0.01, 1.0f); break;
                             case 1: DisplayBuilder.dustParticles(pos, 6, 1.0, 180, 0, 0, 2.0f); break;
                             case 2: w.spawnParticle(Particle.WITCH, pos, 6, 1.0, 0.5, 1.0, 0); break;
                             case 3: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 4, 1.0, 0.5, 1.0, 0.01); break;
@@ -142,7 +142,7 @@ public final class FinalCalamityB {
                     for (int b = 0; b < 5; b++) {
                         for (int z = -8; z <= 8; z += 2) {
                             Location sweepPos = center.clone().add(sweepX, bandYs[b], z);
-                            if (bandParticles[b] != null) w.spawnParticle(bandParticles[b], sweepPos, 8, 0.5, 0.5, 0.5, 0.01);
+                            if (bandParticles[b] != null) w.spawnParticle(bandParticles[b], sweepPos, 8, 0.5, 0.5, 0.5, 0.01, com.blockforge.chaoscraft.util.ParticleData.of(bandParticles[b]));
                             else DisplayBuilder.dustParticles(sweepPos, 8, 0.5, 180, 0, 0, 2.0f);
                         }
                     }
@@ -233,7 +233,7 @@ public final class FinalCalamityB {
                         case 0: w.spawnParticle(Particle.WITCH, pos, 6, 1.0, 0.5, 1.0, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 4, 1.0, 0.5, 1.0, 0.01); break;
                         case 2: w.spawnParticle(Particle.END_ROD, pos, 6, 1.0, 0.5, 1.0, 0.005); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 4, 1.0, 0.5, 1.0, 0.005); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 4, 1.0, 0.5, 1.0, 0.005, 1.0f); break;
                         default: DisplayBuilder.dustParticles(pos, 4, 1.0, 180, 0, 0, 1.0f); break;
                     }
                 }

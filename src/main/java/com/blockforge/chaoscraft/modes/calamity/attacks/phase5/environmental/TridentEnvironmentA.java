@@ -665,7 +665,7 @@ public final class TridentEnvironmentA {
                     Location tridentPos = center.clone().add(Math.cos(a) * 9, 1.5, Math.sin(a) * 9);
 
                     if (ticksAlive % 2 == 0) {
-                        w.spawnParticle(Particle.DRAGON_BREATH, tridentPos, 15, 0.2, 0.2, 0.2, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, tridentPos, 15, 0.2, 0.2, 0.2, 0.01, 1.0f);
                         w.spawnParticle(Particle.WITCH, tridentPos, 8, 0.3, 0.3, 0.3, 0);
                     }
 
@@ -932,7 +932,7 @@ public final class TridentEnvironmentA {
                     firstPass = true;
                     DisplayBuilder.playSound(center, Sound.BLOCK_END_PORTAL_SPAWN, 1.0f, 0.8f);
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1.2, 0),
-                            80, 1.0, 1.0, 1.0, 0.05);
+                            80, 1.0, 1.0, 1.0, 0.05, 1.0f);
                     w.spawnParticle(Particle.TOTEM_OF_UNDYING, center.clone().add(0, 1.2, 0),
                             30, 2.0, 1.0, 2.0, 0.1);
 
@@ -962,7 +962,7 @@ public final class TridentEnvironmentA {
                 if (convergeTick == 26) {
                     DisplayBuilder.playSound(center, Sound.ITEM_TRIDENT_THUNDER, 1.2f, 0.9f);
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1.2, 0),
-                            60, 0.8, 0.8, 0.8, 0.04);
+                            60, 0.8, 0.8, 0.8, 0.04, 1.0f);
 
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
@@ -1162,7 +1162,7 @@ public final class TridentEnvironmentA {
                     for (int i = 0; i < 4; i++) {
                         double a = spinAngle + (Math.PI / 2 * i);
                         Location armEnd = spinPos.clone().add(Math.cos(a) * 2, 0, Math.sin(a) * 2);
-                        w.spawnParticle(Particle.DRAGON_BREATH, armEnd, 8, 0.1, 0.1, 0.1, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, armEnd, 8, 0.1, 0.1, 0.1, 0.01, 1.0f);
                         w.spawnParticle(Particle.WITCH, armEnd, 5, 0.2, 0.2, 0.2, 0);
                     }
                 }

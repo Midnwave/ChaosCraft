@@ -177,7 +177,7 @@ public final class CrimsonGeometry {
                 }
                 // DRAGON_BREATH from spike tips
                 Location tipLoc = center.clone().add(x, yOffset + 7, z);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 1, 0.1, 0.1, 0.1, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 1, 0.1, 0.1, 0.1, 0.04, 1.0f);
             }
 
             // Update cap panes

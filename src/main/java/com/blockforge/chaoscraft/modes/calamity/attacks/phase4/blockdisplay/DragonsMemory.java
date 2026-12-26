@@ -152,7 +152,7 @@ public final class DragonsMemory {
             Location gateCenter = center.clone().add(-14, 8 + yOsc, -14);
             w.spawnParticle(Particle.PORTAL, gateCenter, 8, 1.8, 2.0, 0.5, 0);
             w.spawnParticle(Particle.WITCH, gateCenter, 3, 2.5, 2.5, 2.5, 0);
-            w.spawnParticle(Particle.DRAGON_BREATH, gateCenter, 2, 3.0, 3.0, 3.0, 0);
+            w.spawnParticle(Particle.DRAGON_BREATH, gateCenter, 2, 3.0, 3.0, 3.0, 0, 1.0f);
 
             if (ticksAlive % 180 == 0) {
                 DisplayBuilder.playSound(gateCenter, Sound.ENTITY_ENDERMAN_TELEPORT, 0.15f, 0.6f);

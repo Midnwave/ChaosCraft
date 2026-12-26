@@ -365,7 +365,7 @@ public final class FluffyEnvironmental4 {
 
         @Override protected void onSpawn(Location c) {
             c.setYaw(0); c.setPitch(0);
-            DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 1.0f, 1.4f);
+            DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.0f, 1.4f);
             DisplayBuilder.playSound(c, Sound.ITEM_ELYTRA_FLYING, 1.0f, 1.5f);
 
             double a = Math.random() * Math.PI * 2;

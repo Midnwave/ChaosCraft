@@ -231,7 +231,7 @@ public final class FinalCalamityE {
                         case 0: DisplayBuilder.dustParticles(pos, 2, 0.5, 200, 180, 230, 1.0f); break; // lavender (was magenta)
                         case 1: DisplayBuilder.dustParticles(pos, 2, 0.5, 255, 240, 180, 1.0f); break; // pale gold (was orange-gold)
                         case 2: w.spawnParticle(Particle.END_ROD, pos, 2, 0.3, 0.3, 0.3, 0.001); break; // white unchanged
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 2, 0.5, 0.5, 0.5, 0.001); break; // lighter purple
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 2, 0.5, 0.5, 0.5, 0.001, 1.0f); break; // lighter purple
                         default: DisplayBuilder.dustParticles(pos, 2, 0.5, 180, 120, 120, 1.0f); break; // dusty rose (was crimson)
                     }
                 }
@@ -253,7 +253,7 @@ public final class FinalCalamityE {
             // Single slow pulse: scale 1.0 -> 1.6 (20 ticks) -> 1.0 (20 ticks)
             if (t == 20) {
                 // Pulse peak -- dragon_breath expansion
-                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 100, 5.0, 2.0, 5.0, 0.01);
+                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 100, 5.0, 2.0, 5.0, 0.01, 1.0f);
                 DisplayBuilder.playSound(center, Sound.BLOCK_END_PORTAL_FRAME_FILL, 0.8f, 0.6f);
             }
             // End_rod orbit for 60 ticks
@@ -315,7 +315,7 @@ public final class FinalCalamityE {
                         case 0: DisplayBuilder.dustParticles(pos, 1, 0.5, 200, 180, 230, 0.8f); break;
                         case 1: DisplayBuilder.dustParticles(pos, 1, 0.5, 255, 240, 180, 0.8f); break;
                         case 2: w.spawnParticle(Particle.END_ROD, pos, 1, 0.2, 0.2, 0.2, 0.001); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 1, 0.3, 0.3, 0.3, 0.001); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 1, 0.3, 0.3, 0.3, 0.001, 1.0f); break;
                         default: DisplayBuilder.dustParticles(pos, 1, 0.5, 180, 120, 120, 0.8f); break;
                     }
                 }

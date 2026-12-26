@@ -1028,7 +1028,7 @@ public final class BlueMoonBossAttacks {
             }
 
             // Initial howl
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.0f, 0.6f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.0f, 0.6f);
             DisplayBuilder.playSound(center, Sound.ENTITY_WITHER_SHOOT, 0.8f, 1.8f);
         }
 
@@ -1063,7 +1063,7 @@ public final class BlueMoonBossAttacks {
 
             // Resonance echoes at intervals
             if (ticksAlive % 8 == 0) {
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 0.4f, 0.8f + ticksAlive * 0.03f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.4f, 0.8f + ticksAlive * 0.03f);
             }
 
             // Buff visual: silver sparkle particles at center (indicates all attacks buffed)
@@ -1393,7 +1393,7 @@ public final class BlueMoonBossAttacks {
             DisplayBuilder.dustParticles(loc, 30, 2.5, 200, 200, 220, 2.0f); // silver
             DisplayBuilder.dustParticles(loc, 30, 2.5, 150, 230, 255, 2.0f); // frost cyan
             w.spawnParticle(Particle.END_ROD, loc, 30, 2, 2, 2, 0.15);
-            w.spawnParticle(Particle.FLASH, loc, 3, 0, 0, 0, 0);
+            w.spawnParticle(Particle.FLASH, loc, 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
             // Spawn expanding ring of block displays for visual impact
             List<BlockDisplayHandle> ring = displayBuilder.spawnRing(loc, Material.SEA_LANTERN, 4.0, 12);

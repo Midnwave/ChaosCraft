@@ -464,7 +464,7 @@ public final class OrbitingCelestials {
             if (ticksAlive % 3 == 0) {
                 for (BlockDisplayHandle tip : crescentTips) {
                     Location tipLoc = tip.entity().getLocation();
-                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 1, 0.2, 0.2, 0.2, 0.04);
+                    w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 1, 0.2, 0.2, 0.2, 0.04, 1.0f);
                 }
             }
 

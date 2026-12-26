@@ -1,7 +1,7 @@
 plugins {
     java
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.14"
-    id("com.gradleup.shadow") version "9.0.0-beta4"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.24"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "com.blockforge"
@@ -9,7 +9,7 @@ version = "5.0.0-SNAPSHOT"
 description = "ChaosCraft - Horror-themed game mode plugin for BlockForge Studios"
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
 repositories {
@@ -23,8 +23,8 @@ repositories {
 }
 
 dependencies {
-    // Paper API 1.21.4 with NMS access
-    paperweight.paperDevBundle("1.21.4-R0.1-SNAPSHOT")
+    // Paper API 26.1.2 with NMS access
+    paperweight.paperDevBundle("26.1.2.build.74-stable")
 
     // PlaceholderAPI
     compileOnly("me.clip:placeholderapi:2.11.6")
@@ -49,8 +49,6 @@ dependencies {
     // Vault API
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
 }
-
-paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
 
 tasks {
     jar {
@@ -88,6 +86,6 @@ tasks {
 
     compileJava {
         options.encoding = "UTF-8"
-        options.release.set(21)
+        options.release.set(25)
     }
 }

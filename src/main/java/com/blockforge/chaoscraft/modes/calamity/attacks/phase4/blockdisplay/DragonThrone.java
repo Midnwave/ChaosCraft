@@ -809,7 +809,7 @@ public final class DragonThrone {
                 float yBob = 0.4f * (float) Math.sin(ticksAlive * Math.PI / 50);
                 Location particleLoc = orbBase.clone().add(0, yBob, 0);
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH, particleLoc, 8,
-                        2.0, 2.0, 2.0, 0);
+                        2.0, 2.0, 2.0, 0, 1.0f);
             }
 
             // Resonate sound every 160 ticks (8 sec)

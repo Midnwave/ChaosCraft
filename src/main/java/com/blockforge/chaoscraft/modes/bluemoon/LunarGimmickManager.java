@@ -668,7 +668,7 @@ public class LunarGimmickManager {
             }
             // Howl sound always plays (atmospheric)
             for (Player p : world.getPlayers()) {
-                DisplayBuilder.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 0.7f, 0.8f);
+                DisplayBuilder.playSound(p.getLocation(), Sound.ENTITY_WOLF_SAD_AMBIENT, 0.7f, 0.8f);
             }
         }
     }
@@ -1691,14 +1691,14 @@ public class LunarGimmickManager {
             float basePitch = 0.7f + rng.nextFloat() * 0.4f;
 
             // Primary howl
-            DisplayBuilder.playSound(howlLoc, Sound.ENTITY_WOLF_HOWL, vol, basePitch);
+            DisplayBuilder.playSound(howlLoc, Sound.ENTITY_WOLF_SAD_AMBIENT, vol, basePitch);
 
             // Echo 1 — delayed 8 ticks, quieter
             final Location echoLoc1 = howlLoc.clone().add(rng.nextDouble() * 4 - 2, 0, rng.nextDouble() * 4 - 2);
             final float echoPitch1 = basePitch - 0.1f;
             final float echoVol1 = vol * 0.6f;
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                DisplayBuilder.playSound(echoLoc1, Sound.ENTITY_WOLF_HOWL, echoVol1, echoPitch1);
+                DisplayBuilder.playSound(echoLoc1, Sound.ENTITY_WOLF_SAD_AMBIENT, echoVol1, echoPitch1);
             }, 8L);
 
             // Echo 2 — delayed 16 ticks, even quieter
@@ -1706,7 +1706,7 @@ public class LunarGimmickManager {
             final float echoPitch2 = basePitch - 0.2f;
             final float echoVol2 = vol * 0.3f;
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                DisplayBuilder.playSound(echoLoc2, Sound.ENTITY_WOLF_HOWL, echoVol2, echoPitch2);
+                DisplayBuilder.playSound(echoLoc2, Sound.ENTITY_WOLF_SAD_AMBIENT, echoVol2, echoPitch2);
             }, 16L);
 
             // Echo 3 — delayed 24 ticks, faintest
@@ -1714,7 +1714,7 @@ public class LunarGimmickManager {
             final float echoPitch3 = basePitch - 0.3f;
             final float echoVol3 = vol * 0.15f;
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                DisplayBuilder.playSound(echoLoc3, Sound.ENTITY_WOLF_HOWL, echoVol3, echoPitch3);
+                DisplayBuilder.playSound(echoLoc3, Sound.ENTITY_WOLF_SAD_AMBIENT, echoVol3, echoPitch3);
             }, 24L);
         }
     }
@@ -2490,7 +2490,7 @@ public class LunarGimmickManager {
         if (finalHowlTimer <= 80 && finalHowlTimer % 20 == 0) {
             float pitch = 0.6f + (finalHowlTimer / 20) * 0.25f; // 0.6, 0.85, 1.1, 1.35, 1.6
             for (Player p : world.getPlayers()) {
-                DisplayBuilder.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 2.0f, pitch);
+                DisplayBuilder.playSound(p.getLocation(), Sound.ENTITY_WOLF_SAD_AMBIENT, 2.0f, pitch);
             }
         }
 

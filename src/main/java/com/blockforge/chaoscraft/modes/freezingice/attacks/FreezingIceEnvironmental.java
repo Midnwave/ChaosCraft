@@ -844,7 +844,7 @@ public final class FreezingIceEnvironmental {
                 w.spawnParticle(Particle.SNOWFLAKE, burst, 40, 2.0, 1.2, 2.0, 0.25);
                 w.spawnParticle(Particle.END_ROD, burst, 24, 1.5, 1.0, 1.5, 0.25);
                 w.spawnParticle(Particle.CLOUD, burst, 24, 1.5, 0.8, 1.5, 0.1);
-                w.spawnParticle(Particle.FLASH, burst, 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, burst, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 // Shrink-out all arrows
                 for (int i = 0; i < arrows.size(); i++) {
                     double cx = aTargetX[i];
@@ -1732,7 +1732,7 @@ public final class FreezingIceEnvironmental {
                 Location burst = c.clone().add(0, FAN_Y, 0);
                 w.spawnParticle(Particle.CLOUD, burst, 60, 4.0, 1.5, 4.0, 0.2);
                 w.spawnParticle(Particle.SNOWFLAKE, burst, 40, 3.5, 1.2, 3.5, 0.2);
-                w.spawnParticle(Particle.FLASH, burst, 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, burst, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             }
             if (tick >= DISSIPATE_START) {
                 int age = tick - DISSIPATE_START;
@@ -2160,7 +2160,7 @@ public final class FreezingIceEnvironmental {
                     w.spawnParticle(Particle.SOUL_FIRE_FLAME, impact, 40, 1.2, 0.8, 1.2, 0.3);
                     w.spawnParticle(Particle.SNOWFLAKE, impact, 60, 1.5, 0.6, 1.5, 0.2);
                     w.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 2, 0.5, 0.2, 0.5, 0);
-                    w.spawnParticle(Particle.FLASH, impact, 2, 0.1, 0.1, 0.1, 0);
+                    w.spawnParticle(Particle.FLASH, impact, 2, 0.1, 0.1, 0.1, 0, org.bukkit.Color.WHITE);
                     DisplayBuilder.dustParticles(impact, 60, 2.0, 180, 230, 255, 2.0f);
                     // END_ROD vertical column from impact
                     for (int y = 0; y < 14; y++) {

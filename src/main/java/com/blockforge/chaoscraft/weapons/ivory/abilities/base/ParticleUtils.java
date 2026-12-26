@@ -23,11 +23,11 @@ public final class ParticleUtils {
     private ParticleUtils() {}
 
     public static void spawn(Location loc, Particle particle, int count, double spreadX, double spreadY, double spreadZ, double speed) {
-        if (loc.getWorld() != null) loc.getWorld().spawnParticle(particle, loc, count, spreadX, spreadY, spreadZ, speed);
+        if (loc.getWorld() != null) loc.getWorld().spawnParticle(particle, loc, count, spreadX, spreadY, spreadZ, speed, com.blockforge.chaoscraft.util.ParticleData.of(particle));
     }
 
     public static void spawnSingle(Location loc, Particle particle) {
-        if (loc.getWorld() != null) loc.getWorld().spawnParticle(particle, loc, 1, 0, 0, 0, 0);
+        if (loc.getWorld() != null) loc.getWorld().spawnParticle(particle, loc, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
     }
 
     public static void soulFlame(Location loc, int count, double spread, double speed) { spawn(loc, Particle.SOUL_FIRE_FLAME, count, spread, spread, spread, speed); }
@@ -44,7 +44,7 @@ public final class ParticleUtils {
         double angleStep = Math.TAU / points;
         for (int i = 0; i < points; i++) {
             double angle = i * angleStep;
-            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -54,7 +54,7 @@ public final class ParticleUtils {
         double angleStep = Math.TAU / points;
         for (int i = 0; i < points; i++) {
             double angle = i * angleStep;
-            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, Math.sin(angle) * radius, 0), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, Math.sin(angle) * radius, 0), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -67,7 +67,7 @@ public final class ParticleUtils {
             double x = radius * Math.sin(phi) * Math.cos(theta);
             double y = radius * Math.sin(phi) * Math.sin(theta);
             double z = radius * Math.cos(phi);
-            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -78,7 +78,7 @@ public final class ParticleUtils {
             double r = Math.random() * radius;
             double theta = Math.random() * Math.TAU;
             double phi = Math.acos(2.0 * Math.random() - 1.0);
-            world.spawnParticle(particle, center.clone().add(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi)), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi)), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -90,7 +90,7 @@ public final class ParticleUtils {
         direction.normalize().multiply(spacing);
         Location current = from.clone();
         for (double traveled = 0; traveled < distance; traveled += spacing) {
-            world.spawnParticle(particle, current, 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, current, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
             current.add(direction);
         }
     }
@@ -118,7 +118,7 @@ public final class ParticleUtils {
         for (int i = 0; i < totalParticles; i++) {
             double angle = i * angleStep;
             double y = i * heightStep;
-            world.spawnParticle(particle, base.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, base.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -130,8 +130,8 @@ public final class ParticleUtils {
         for (int i = 0; i < points; i++) {
             double angle = i * angleStep;
             double y = i * heightStep;
-            world.spawnParticle(p1, base.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
-            world.spawnParticle(p2, base.clone().add(Math.cos(angle + Math.PI) * radius, y, Math.sin(angle + Math.PI) * radius), 1, 0, 0, 0, 0);
+            world.spawnParticle(p1, base.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(p1));
+            world.spawnParticle(p2, base.clone().add(Math.cos(angle + Math.PI) * radius, y, Math.sin(angle + Math.PI) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(p2));
         }
     }
 
@@ -144,7 +144,7 @@ public final class ParticleUtils {
             double x = radius * Math.sin(phi) * Math.cos(theta);
             double y = radius * Math.cos(phi);
             double z = radius * Math.sin(phi) * Math.sin(theta);
-            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -154,7 +154,7 @@ public final class ParticleUtils {
         double step = (endAngle - startAngle) / points;
         for (int i = 0; i <= points; i++) {
             double angle = startAngle + i * step;
-            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -195,7 +195,7 @@ public final class ParticleUtils {
                 double angleStep = Math.TAU / points;
                 for (int i = 0; i < points; i++) {
                     double angle = i * angleStep + rotation;
-                    world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
+                    world.spawnParticle(particle, center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
                 }
                 rotation += 0.1; tick++;
             }

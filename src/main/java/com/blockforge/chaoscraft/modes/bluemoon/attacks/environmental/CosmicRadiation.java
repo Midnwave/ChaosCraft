@@ -778,7 +778,7 @@ public final class CosmicRadiation {
                 // Massive white flash
                 DisplayBuilder.dustParticles(center.clone().add(0, 2, 0), 40, 5.0, 255, 255, 255, 3.0f);
                 w.spawnParticle(Particle.END_ROD, center.clone().add(0, 3, 0), 30, 4.0, 3.0, 4.0, 0.15);
-                w.spawnParticle(Particle.FLASH, center.clone().add(0, 3, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, center.clone().add(0, 3, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 DisplayBuilder.playSound(center, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.5f, 1.5f);
                 DisplayBuilder.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 2.0f);

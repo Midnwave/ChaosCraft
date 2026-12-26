@@ -134,7 +134,7 @@ public final class ArenaDegradation {
                             0.3,
                             (southEdge.getZ() - northEdge.getZ()) * t
                     );
-                    w.spawnParticle(Particle.DRAGON_BREATH, crackPoint, 4, 0.2, 2, 0.2, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, crackPoint, 4, 0.2, 2, 0.2, 0.01, 1.0f);
                 }
             }
 
@@ -205,7 +205,7 @@ public final class ArenaDegradation {
             // Warning: all pillars vent
             for (Location pillar : pillarPositions) {
                 if (pillar == null) continue;
-                w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 20, 0.5, 2, 0.5, 0.03);
+                w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 20, 0.5, 2, 0.5, 0.03, 1.0f);
             }
         }
 
@@ -221,7 +221,7 @@ public final class ArenaDegradation {
                 if (ticksAlive % 5 == 0) {
                     for (Location pillar : pillarPositions) {
                         if (pillar == null) continue;
-                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 6, 0), 15, 0.5, 3, 0.5, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 6, 0), 15, 0.5, 3, 0.5, 0.02, 1.0f);
                     }
                 }
                 return;
@@ -238,7 +238,7 @@ public final class ArenaDegradation {
                     final int idx = i;
                     plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                         DisplayBuilder.playSound(pillarPositions[idx], Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.8f, 0.7f);
-                        w.spawnParticle(Particle.DRAGON_BREATH, pillarPositions[idx].clone().add(0, 3, 0), 60, 1, 3, 1, 0.05);
+                        w.spawnParticle(Particle.DRAGON_BREATH, pillarPositions[idx].clone().add(0, 3, 0), 60, 1, 3, 1, 0.05, 1.0f);
                     }, idx * 2L);
                 }
             }
@@ -249,7 +249,7 @@ public final class ArenaDegradation {
                 if ((ticksAlive - eruptStartTick) % 4 == 0) {
                     for (Location pillar : pillarPositions) {
                         if (pillar == null) continue;
-                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 0.5, 0), 15, 2, 0.5, 2, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 0.5, 0), 15, 2, 0.5, 2, 0.01, 1.0f);
                     }
                 }
 
@@ -320,7 +320,7 @@ public final class ArenaDegradation {
                     if (fissurePoints[i] == null) continue;
                     int startTick = i * 10; // Staggered start
                     if (ticksAlive >= startTick && ticksAlive % 5 == 0) {
-                        w.spawnParticle(Particle.DRAGON_BREATH, fissurePoints[i], 10, 0.5, 0.5, 0.5, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, fissurePoints[i], 10, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
                 return;
@@ -336,7 +336,7 @@ public final class ArenaDegradation {
                     final int idx = i;
                     plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                         DisplayBuilder.playSound(fissurePoints[idx], Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.6f, 0.6f);
-                        w.spawnParticle(Particle.DRAGON_BREATH, fissurePoints[idx], 60, 1.5, 1, 1.5, 0.03);
+                        w.spawnParticle(Particle.DRAGON_BREATH, fissurePoints[idx], 60, 1.5, 1, 1.5, 0.03, 1.0f);
                     }, idx * 6L);
                 }
 
@@ -349,7 +349,7 @@ public final class ArenaDegradation {
                 if ((ticksAlive - openTick) % 4 == 0) {
                     for (Location fissure : fissurePoints) {
                         if (fissure == null) continue;
-                        w.spawnParticle(Particle.DRAGON_BREATH, fissure.clone().add(0, 0.5, 0), 8, 1.5, 0.5, 1.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, fissure.clone().add(0, 0.5, 0), 8, 1.5, 0.5, 1.5, 0.01, 1.0f);
                         w.spawnParticle(Particle.SMOKE, fissure.clone().add(0, 1, 0), 4, 1.5, 0.3, 1.5, 0.02);
                     }
                 }
@@ -373,7 +373,7 @@ public final class ArenaDegradation {
                 if (ticksAlive % 15 == 0) {
                     for (Location fissure : fissurePoints) {
                         if (fissure == null) continue;
-                        w.spawnParticle(Particle.DRAGON_BREATH, fissure.clone().add(0, 0.3, 0), 5, 1, 0.3, 1, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, fissure.clone().add(0, 0.3, 0), 5, 1, 0.3, 1, 0.01, 1.0f);
                     }
                 }
             }
@@ -438,7 +438,7 @@ public final class ArenaDegradation {
                             case 0 -> DisplayBuilder.dustParticles(streamPos, 10, 0.5, 180, 0, 200, 2.0f);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 8, 0.3, 0.3, 0.3, 0.03);
                             case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 8, 0.3, 0.3, 0.3, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 8, 0.3, 0.3, 0.3, 0.02);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 8, 0.3, 0.3, 0.3, 0.02, 1.0f);
                         }
                     }
                 }
@@ -477,7 +477,7 @@ public final class ArenaDegradation {
                 w.spawnParticle(Particle.WITCH, center, 300, 5, 5, 5, 0);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, center, 200, 5, 5, 5, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 200, 5, 5, 5, 0.05);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 400, 5, 5, 5, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 400, 5, 5, 5, 0.05, 1.0f);
 
                 // Void zone displays
                 for (int i = 0; i < 8; i++) {
@@ -493,7 +493,7 @@ public final class ArenaDegradation {
             // Void zone: 12 dmg/sec for 12 seconds, 5-block radius
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 240) {
                 if ((ticksAlive - fogStartTick) % 4 == 0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 30, 2.5, 2, 2.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 30, 2.5, 2, 2.5, 0.01, 1.0f);
                 }
                 if ((ticksAlive - fogStartTick) % 20 == 0) {
                     for (Player p : w.getPlayers()) {
@@ -580,13 +580,13 @@ public final class ArenaDegradation {
                     switch (i % 3) {
                         case 0 -> {
                             // Eruption-style
-                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoints[i], 50, 2, 3, 2, 0.03);
+                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoints[i], 50, 2, 3, 2, 0.03, 1.0f);
                             w.spawnParticle(Particle.LAVA, burstPoints[i].clone().add(0, 1, 0), 15, 1, 2, 1, 0);
                             DisplayBuilder.playSound(burstPoints[i], Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.5f, 0.6f);
                         }
                         case 1 -> {
                             // Void zone style
-                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoints[i], 40, 1.5, 1, 1.5, 0.02);
+                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoints[i], 40, 1.5, 1, 1.5, 0.02, 1.0f);
                             w.spawnParticle(Particle.SMOKE, burstPoints[i].clone().add(0, 1, 0), 20, 1, 1, 1, 0.03);
                             DisplayBuilder.playSound(burstPoints[i], Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.4f, 0.5f);
                         }
@@ -706,7 +706,7 @@ public final class ArenaDegradation {
                 for (int i = 0; i < 6; i++) {
                     Location hazardLoc = sectorCenter.clone().add(
                             (Math.random() - 0.5) * 15, 0.3, (Math.random() - 0.5) * 15);
-                    w.spawnParticle(Particle.DRAGON_BREATH, hazardLoc, 4, 0.5, 0.3, 0.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, hazardLoc, 4, 0.5, 0.3, 0.5, 0.01, 1.0f);
                 }
             }
 
@@ -805,7 +805,7 @@ public final class ArenaDegradation {
                 // SE-specific: amethyst cluster shatter
                 w.spawnParticle(Particle.BLOCK, sectorCenter.clone().add(3, 2, 3), 60, 2, 2, 2, 0,
                         Material.AMETHYST_BLOCK.createBlockData());
-                w.spawnParticle(Particle.DRAGON_BREATH, sectorCenter.clone().add(3, 2, 3), 30, 1, 1, 1, 0.03);
+                w.spawnParticle(Particle.DRAGON_BREATH, sectorCenter.clone().add(3, 2, 3), 30, 1, 1, 1, 0.03, 1.0f);
 
                 for (int i = 0; i < 8; i++) {
                     Location rubbleLoc = sectorCenter.clone().add(
@@ -822,7 +822,7 @@ public final class ArenaDegradation {
                 for (int i = 0; i < 6; i++) {
                     Location hazardLoc = sectorCenter.clone().add(
                             (Math.random() - 0.5) * 15, 0.3, (Math.random() - 0.5) * 15);
-                    w.spawnParticle(Particle.DRAGON_BREATH, hazardLoc, 4, 0.5, 0.3, 0.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, hazardLoc, 4, 0.5, 0.3, 0.5, 0.01, 1.0f);
                 }
             }
 
@@ -983,7 +983,7 @@ public final class ArenaDegradation {
                 erupted = true;
 
                 // Massive DRAGON_BREATH eruption at center
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 300, 5, 5, 5, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 300, 5, 5, 5, 0.05, 1.0f);
 
                 // Damage all within 8 blocks: 20 damage (10 hearts)
                 for (Player p : w.getPlayers()) {
@@ -1008,7 +1008,7 @@ public final class ArenaDegradation {
                         case 0 -> DisplayBuilder.dustParticles(skyPos, 8, 0.5, 180, 0, 200, 2.0f);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 6, 0.5, 0.5, 0.5, 0.03);
                         case 2 -> w.spawnParticle(Particle.END_ROD, skyPos, 6, 0.5, 0.5, 0.5, 0.02);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 6, 0.5, 0.5, 0.5, 0.02);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 6, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
             }
@@ -1077,7 +1077,7 @@ public final class ArenaDegradation {
                             case 0 -> DisplayBuilder.dustParticles(streamPos, 6, 0.5, 180, 0, 200, 1.5f);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 5, 0.3, 0.3, 0.3, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 5, 0.3, 0.3, 0.3, 0.01);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 5, 0.3, 0.3, 0.3, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 5, 0.3, 0.3, 0.3, 0.01, 1.0f);
                         }
                     }
                 }
@@ -1112,7 +1112,7 @@ public final class ArenaDegradation {
                 w.spawnParticle(Particle.WITCH, center, 200, 5, 5, 5, 0);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, center, 150, 5, 5, 5, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 150, 5, 5, 5, 0.05);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 250, 5, 5, 5, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 250, 5, 5, 5, 0.05, 1.0f);
                 w.spawnParticle(Particle.CRIT, center, 100, 4, 4, 4, 0.3);
 
                 // Void zone displays
@@ -1129,14 +1129,14 @@ public final class ArenaDegradation {
                 for (int i = 0; i < 8; i++) {
                     double a = (2 * Math.PI * i) / 8;
                     Location flashLoc = center.clone().add(Math.cos(a) * 18, 20, Math.sin(a) * 18);
-                    w.spawnParticle(Particle.FLASH, flashLoc, 1, 0, 0, 0, 0);
+                    w.spawnParticle(Particle.FLASH, flashLoc, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 }
             }
 
             // Void zone: 15 dmg/sec for 8 seconds, 5-block radius
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 160) {
                 if ((ticksAlive - fogStartTick) % 3 == 0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 30, 2.5, 2, 2.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 30, 2.5, 2, 2.5, 0.01, 1.0f);
                 }
                 if ((ticksAlive - fogStartTick) % 20 == 0) {
                     for (Player p : w.getPlayers()) {
@@ -1150,7 +1150,7 @@ public final class ArenaDegradation {
 
             // Persistent rubble particles after void zone fades
             if (fogStartTick > 0 && ticksAlive - fogStartTick > 160 && ticksAlive % 15 == 0) {
-                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.3, 0), 10, 3, 0.3, 3, 0.01);
+                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.3, 0), 10, 3, 0.3, 3, 0.01, 1.0f);
             }
         }
 

@@ -85,7 +85,7 @@ public final class FinalCalamityA {
                         case 0: w.spawnParticle(Particle.WITCH, skyPos, 10, 1.0, 1.0, 1.0, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 8, 1.0, 1.0, 1.0, 0.02); break;
                         case 2: w.spawnParticle(Particle.END_ROD, skyPos, 10, 1.0, 1.0, 1.0, 0.01); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 8, 1.0, 1.0, 1.0, 0.01); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 8, 1.0, 1.0, 1.0, 0.01, 1.0f); break;
                         default: DisplayBuilder.dustParticles(skyPos, 8, 1.0, 180, 0, 0, 2.0f); break;
                     }
                 }
@@ -104,7 +104,7 @@ public final class FinalCalamityA {
                         case 0: w.spawnParticle(Particle.WITCH, skyPos, 6, 1.0, 0.5, 1.0, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 4, 1.0, 0.5, 1.0, 0.01); break;
                         case 2: w.spawnParticle(Particle.END_ROD, skyPos, 6, 1.0, 0.5, 1.0, 0.005); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 4, 1.0, 0.5, 1.0, 0.005); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 4, 1.0, 0.5, 1.0, 0.005, 1.0f); break;
                         default: DisplayBuilder.dustParticles(skyPos, 4, 1.0, 180, 0, 0, 1.0f); break;
                     }
                 }
@@ -253,7 +253,7 @@ public final class FinalCalamityA {
                         case 0: w.spawnParticle(Particle.WITCH, streamPos, 4, 0.5, 0.5, 0.5, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 3, 0.5, 0.5, 0.5, 0.01); break;
                         case 2: w.spawnParticle(Particle.END_ROD, streamPos, 4, 0.5, 0.5, 0.5, 0.005); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 3, 0.5, 0.5, 0.5, 0.005); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 3, 0.5, 0.5, 0.5, 0.005, 1.0f); break;
                         default: DisplayBuilder.dustParticles(streamPos, 3, 0.5, 180, 0, 0, 1.0f); break;
                     }
                 }
@@ -323,7 +323,7 @@ public final class FinalCalamityA {
                             case 0: w.spawnParticle(Particle.WITCH, srcPos, 3, 0.3, 0.3, 0.3, 0); break;
                             case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, srcPos, 2, 0.3, 0.3, 0.3, 0.01); break;
                             case 2: w.spawnParticle(Particle.END_ROD, srcPos, 3, 0.3, 0.3, 0.3, 0.005); break;
-                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, srcPos, 2, 0.3, 0.3, 0.3, 0.005); break;
+                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, srcPos, 2, 0.3, 0.3, 0.3, 0.005, 1.0f); break;
                             default: DisplayBuilder.dustParticles(srcPos, 2, 0.3, 180, 0, 0, 1.0f); break;
                         }
                     }
@@ -349,7 +349,7 @@ public final class FinalCalamityA {
                     w.spawnParticle(Particle.WITCH, convergePt, 60, 2.0, 2.0, 2.0, 0);
                     w.spawnParticle(Particle.TOTEM_OF_UNDYING, convergePt, 45, 2.0, 2.0, 2.0, 0.02);
                     w.spawnParticle(Particle.END_ROD, convergePt, 75, 2.0, 2.0, 2.0, 0.01);
-                    w.spawnParticle(Particle.DRAGON_BREATH, convergePt, 30, 2.0, 2.0, 2.0, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, convergePt, 30, 2.0, 2.0, 2.0, 0.01, 1.0f);
                     DisplayBuilder.dustParticles(convergePt, 40, 2.0, 180, 0, 0, 3.0f);
                 }
                 return;
@@ -515,7 +515,7 @@ public final class FinalCalamityA {
                         for (int j = 0; j < 3; j++) {
                             Location layerPos = center.clone().add((Math.random()-0.5)*16, baseHeights[i]+Math.random()*5, (Math.random()-0.5)*16);
                             if (types[i] != null) {
-                                w.spawnParticle(types[i], layerPos, 4, 1.0, 0.5, 1.0, 0.005);
+                                w.spawnParticle(types[i], layerPos, 4, 1.0, 0.5, 1.0, 0.005, com.blockforge.chaoscraft.util.ParticleData.of(types[i]));
                             } else {
                                 DisplayBuilder.dustParticles(layerPos, 4, 1.0, 180, 0, 0, 1.5f);
                             }
@@ -536,7 +536,7 @@ public final class FinalCalamityA {
                     // Dragon breath at floor level
                     for (int i = 0; i < 6; i++) {
                         Location dbPos = center.clone().add((Math.random()-0.5)*16, 5-descent*3, (Math.random()-0.5)*16);
-                        w.spawnParticle(Particle.DRAGON_BREATH, dbPos, 8, 2.0, 1.0, 2.0, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, dbPos, 8, 2.0, 1.0, 2.0, 0.01, 1.0f);
                     }
                 }
 
@@ -556,7 +556,7 @@ public final class FinalCalamityA {
                 if (descTick % 4 == 0) {
                     for (int i = 0; i < 4; i++) {
                         Location dbPos = center.clone().add((Math.random()-0.5)*16, 1 + Math.random()*3, (Math.random()-0.5)*16);
-                        w.spawnParticle(Particle.DRAGON_BREATH, dbPos, 6, 2.0, 0.5, 2.0, 0.005);
+                        w.spawnParticle(Particle.DRAGON_BREATH, dbPos, 6, 2.0, 0.5, 2.0, 0.005, 1.0f);
                     }
                 }
             }
@@ -565,7 +565,7 @@ public final class FinalCalamityA {
             if (descTick > 160 && descTick % 8 == 0) {
                 for (int i = 0; i < 3; i++) {
                     Location fogPos = center.clone().add((Math.random()-0.5)*16, 0.5, (Math.random()-0.5)*16);
-                    w.spawnParticle(Particle.DRAGON_BREATH, fogPos, 3, 1.0, 0.3, 1.0, 0.002);
+                    w.spawnParticle(Particle.DRAGON_BREATH, fogPos, 3, 1.0, 0.3, 1.0, 0.002, 1.0f);
                 }
             }
         }
@@ -726,7 +726,7 @@ public final class FinalCalamityA {
             if (ticksAlive % 2 == 0) {
                 for (int i = 0; i < 12; i++) {
                     Location cloudPos = center.clone().add((Math.random()-0.5)*20, cloudHeight + Math.random()*5, (Math.random()-0.5)*20);
-                    w.spawnParticle(Particle.DRAGON_BREATH, cloudPos, 10, 3.0, 2.0, 3.0, 0.005);
+                    w.spawnParticle(Particle.DRAGON_BREATH, cloudPos, 10, 3.0, 2.0, 3.0, 0.005, 1.0f);
                 }
             }
 

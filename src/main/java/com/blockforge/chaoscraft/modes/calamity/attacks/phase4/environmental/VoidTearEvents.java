@@ -145,7 +145,7 @@ public final class VoidTearEvents {
             // Beam despawn
             if (beamTick == 41) {
                 DisplayBuilder.playSound(targetZone, Sound.BLOCK_GLASS_BREAK, 0.7f, 0.5f);
-                w.spawnParticle(Particle.FLASH, targetZone.clone().add(0, 1, 0), 8, 3.0, 0.5, 3.0, 0);
+                w.spawnParticle(Particle.FLASH, targetZone.clone().add(0, 1, 0), 8, 3.0, 0.5, 3.0, 0, org.bukkit.Color.WHITE);
 
                 // Scorch mark: permanent calcite displays
                 for (int i = 0; i < 6; i++) {
@@ -200,7 +200,7 @@ public final class VoidTearEvents {
                 case 1 -> Particle.TOTEM_OF_UNDYING;
                 default -> Particle.END_ROD;
             };
-            w.spawnParticle(streamParticle, skyLoc, 40, 15, 5, 15, 0.01);
+            w.spawnParticle(streamParticle, skyLoc, 40, 15, 5, 15, 0.01, com.blockforge.chaoscraft.util.ParticleData.of(streamParticle));
             DisplayBuilder.playSound(center, Sound.ENTITY_FIREWORK_ROCKET_BLAST_FAR, 0.9f, 1.4f);
         }
 
@@ -383,7 +383,7 @@ public final class VoidTearEvents {
                             DisplayBuilder.dustParticles(target.clone().add(0, y, 0), 5, 0.3,
                                     255, 255, 255, 1.0f);
                         }
-                        w.spawnParticle(Particle.FLASH, target, 3, 0.5, 0.5, 0.5, 0);
+                        w.spawnParticle(Particle.FLASH, target, 3, 0.5, 0.5, 0.5, 0, org.bukkit.Color.WHITE);
                         DisplayBuilder.playSound(target, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 1.6f);
 
                         // Damage at impact
@@ -632,7 +632,7 @@ public final class VoidTearEvents {
                     // Landing burst (only on first frame)
                     if (currentY > -fallRate) {
                         w.spawnParticle(Particle.LAVA, target, 15, 1.0, 0.5, 1.0, 0);
-                        w.spawnParticle(Particle.FLASH, target.clone().add(0, 0.5, 0), 3, 0.3, 0.3, 0.3, 0);
+                        w.spawnParticle(Particle.FLASH, target.clone().add(0, 0.5, 0), 3, 0.3, 0.3, 0.3, 0, org.bukkit.Color.WHITE);
                         w.spawnParticle(Particle.SMOKE, target.clone().add(0, 1, 0), 8, 0.5, 1.0, 0.5, 0.02);
                         DisplayBuilder.playSound(target, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.7f, 1.6f);
 
@@ -767,7 +767,7 @@ public final class VoidTearEvents {
                 for (int y = 0; y <= 80; y += 2) {
                     Location lanceLoc = targetPos.clone().add(0, y, 0);
                     w.spawnParticle(Particle.END_ROD, lanceLoc, 15, 0.3, 0.3, 0.3, 0.01);
-                    w.spawnParticle(Particle.FLASH, lanceLoc, 2, 0.1, 0.1, 0.1, 0);
+                    w.spawnParticle(Particle.FLASH, lanceLoc, 2, 0.1, 0.1, 0.1, 0, org.bukkit.Color.WHITE);
                 }
 
                 // Ground impact
@@ -1215,7 +1215,7 @@ public final class VoidTearEvents {
                 if (ticksAlive % 3 == 0) {
                     // Increasing flash particles at zenith
                     w.spawnParticle(Particle.FLASH, center.clone().add(0, 80, 0),
-                            Math.min(flashCount / 10, 20), 2, 2, 2, 0);
+                            Math.min(flashCount / 10, 20), 2, 2, 2, 0, org.bukkit.Color.WHITE);
                     w.spawnParticle(Particle.END_ROD, center.clone().add(0, 80, 0),
                             Math.min(flashCount / 5, 40), 3, 3, 3, 0.02);
                     DisplayBuilder.dustParticles(center.clone().add(0, 80, 0),

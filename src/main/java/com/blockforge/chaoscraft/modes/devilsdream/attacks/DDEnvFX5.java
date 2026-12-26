@@ -1113,7 +1113,7 @@ public final class DDEnvFX5 {
                     w.spawnParticle(Particle.ELECTRIC_SPARK, p, 2, 0.4, 0.4, 0.4, 0.3);
                     w.spawnParticle(Particle.PORTAL, p, 4, 0.6, 0.6, 0.6, 0.5);
                     if (i % 3 == 0)
-                        w.spawnParticle(Particle.FLASH, p, 1, 0.0, 0.0, 0.0, 0.0);
+                        w.spawnParticle(Particle.FLASH, p, 1, 0.0, 0.0, 0.0, 0.0, org.bukkit.Color.WHITE);
                     if (i % 5 == 0)
                         w.spawnParticle(Particle.SCULK_CHARGE_POP, p, 1, 0.3, 0.3, 0.3, 0.2);
                     if (i % 7 == 0)

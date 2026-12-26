@@ -362,7 +362,7 @@ public class ChainAttackSystem {
         // Spawn each link tiny (so the grow-in interpolation reads as "extending").
         for (int i = 0; i < links; i++) {
             BlockDisplay bd = world.spawn(ac.startPos.clone(), BlockDisplay.class, d -> {
-                d.setBlock(Material.CHAIN.createBlockData());
+                d.setBlock(Material.IRON_CHAIN.createBlockData());
                 tagDisplay(d);
                 d.setGlowing(true);
                 d.setGlowColorOverride(CHAIN_GLOW);

@@ -174,7 +174,7 @@ public final class EssenceEcho {
                         (chargeEnd.getZ() - chargeStart.getZ()) * t
                 );
                 trailZones.add(zoneLoc);
-                w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 8, 0.5, 0.3, 0.5, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 8, 0.5, 0.3, 0.5, 0.02, 1.0f);
             }
 
             // Active void zones: 5 dmg/sec for 6 seconds
@@ -182,7 +182,7 @@ public final class EssenceEcho {
                 // Particles
                 if (ticksAlive % 6 == 0) {
                     for (Location zone : trailZones) {
-                        w.spawnParticle(Particle.DRAGON_BREATH, zone, 4, 0.8, 0.3, 0.8, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, zone, 4, 0.8, 0.3, 0.8, 0.01, 1.0f);
                     }
                 }
 
@@ -460,7 +460,7 @@ public final class EssenceEcho {
                             center.getX() + Math.cos(a) * orbitRadius,
                             ringY,
                             center.getZ() + Math.sin(a) * orbitRadius);
-                    w.spawnParticle(Particle.DRAGON_BREATH, ringLoc, 3, 0.3, 0.3, 0.3, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, ringLoc, 3, 0.3, 0.3, 0.3, 0.01, 1.0f);
                 }
             }
 
@@ -531,7 +531,7 @@ public final class EssenceEcho {
                     double x = scarStart.getX() + (scarEnd.getX() - scarStart.getX()) * t;
                     double z = scarStart.getZ() + (scarEnd.getZ() - scarStart.getZ()) * t;
                     double y = center.getY() + 3 + Math.random() * 5;
-                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, x, y, z), 4, 0.5, 1, 0.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, x, y, z), 4, 0.5, 1, 0.5, 0.01, 1.0f);
                 }
             }
 
@@ -720,7 +720,7 @@ public final class EssenceEcho {
                         double angle = Math.random() * 2 * Math.PI;
                         double dist = Math.random() * 20;
                         Location zoneLoc = center.clone().add(Math.cos(angle) * dist, 0.5, Math.sin(angle) * dist);
-                        w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 5, 0.5, 0.3, 0.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 5, 0.5, 0.3, 0.5, 0.01, 1.0f);
                     }
                 }
 
@@ -738,7 +738,7 @@ public final class EssenceEcho {
                 // Crossing point burst at tick 40
                 if (ticksAlive == 40 && !pulsed) {
                     pulsed = true;
-                    w.spawnParticle(Particle.DRAGON_BREATH, center, 100, 3, 1, 3, 0.03);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center, 100, 3, 1, 3, 0.03, 1.0f);
 
                     // 25 burst at crossing points
                     for (Player p : w.getPlayers()) {
@@ -861,7 +861,7 @@ public final class EssenceEcho {
                         double angle = Math.random() * 2 * Math.PI;
                         double dist = Math.random() * 22;
                         Location zoneLoc = center.clone().add(Math.cos(angle) * dist, 0.3, Math.sin(angle) * dist);
-                        w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 5, 0.5, 0.5, 0.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 5, 0.5, 0.5, 0.5, 0.01, 1.0f);
                     }
                 }
                 return;
@@ -875,7 +875,7 @@ public final class EssenceEcho {
                         double dist = Math.random() * 22;
                         Location zoneLoc = center.clone().add(Math.cos(angle) * dist, 0.3 + Math.random() * 2, Math.sin(angle) * dist);
                         switch (i % 4) {
-                            case 0 -> w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 4, 0.5, 0.3, 0.5, 0.01);
+                            case 0 -> w.spawnParticle(Particle.DRAGON_BREATH, zoneLoc, 4, 0.5, 0.3, 0.5, 0.01, 1.0f);
                             case 1 -> w.spawnParticle(Particle.FLAME, zoneLoc, 3, 0.3, 0.3, 0.3, 0.01);
                             case 2 -> w.spawnParticle(Particle.END_ROD, zoneLoc, 3, 0.3, 0.3, 0.3, 0.01);
                             case 3 -> DisplayBuilder.dustParticles(zoneLoc, 3, 0.5, 128, 0, 255, 1.0f);

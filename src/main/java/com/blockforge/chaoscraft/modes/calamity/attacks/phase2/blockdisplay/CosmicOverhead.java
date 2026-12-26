@@ -493,7 +493,7 @@ public final class CosmicOverhead {
             // Dragon breath at collar
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 20, 0), 3, 1.0, 0.2, 1.0, 0.01);
+                        center.clone().add(0, 20, 0), 3, 1.0, 0.2, 1.0, 0.01, 1.0f);
             }
 
             // Sound every 60 ticks (heartbeat-like)
@@ -1034,7 +1034,7 @@ public final class CosmicOverhead {
             // Dragon breath from eye downward
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        center.clone().add(0, 14, 0), 3, 0.2, 0.5, 0.2, 0.02);
+                        center.clone().add(0, 14, 0), 3, 0.2, 0.5, 0.2, 0.02, 1.0f);
             }
 
             // Magenta/purple dust at ring

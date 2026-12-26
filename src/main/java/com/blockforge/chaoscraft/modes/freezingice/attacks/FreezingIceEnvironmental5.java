@@ -2128,7 +2128,7 @@ public final class FreezingIceEnvironmental5 {
                 // Burst particles — layered
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 3, 1.0, 1.0, 1.0, 0);
                 w.spawnParticle(Particle.SONIC_BOOM, impact, 1, 0, 0, 0, 0);
-                w.spawnParticle(Particle.FLASH, impact, 2, 0.5, 0.5, 0.5, 0);
+                w.spawnParticle(Particle.FLASH, impact, 2, 0.5, 0.5, 0.5, 0, org.bukkit.Color.WHITE);
 
                 // Outward burst rings of SOUL_FIRE_FLAME + ELECTRIC_SPARK + END_ROD
                 for (int r = 1; r <= 12; r++) {

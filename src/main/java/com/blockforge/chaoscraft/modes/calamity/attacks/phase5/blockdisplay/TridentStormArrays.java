@@ -188,7 +188,7 @@ public final class TridentStormArrays {
             }
 
             // DRAGON_BREATH exhaust trail
-            w.spawnParticle(Particle.DRAGON_BREATH, loc, 2, 0.3, 0.3, 0.3, 0);
+            w.spawnParticle(Particle.DRAGON_BREATH, loc, 2, 0.3, 0.3, 0.3, 0, 1.0f);
 
             // Sound every 40 ticks
             if (ticksAlive % 40 == 0) {
@@ -338,7 +338,7 @@ public final class TridentStormArrays {
                 spawnedEntities.add(h.entity());
 
                 // FLASH particle materialization burst
-                w.spawnParticle(Particle.FLASH, loc, 8, 0.3, 0.3, 0.3, 0);
+                w.spawnParticle(Particle.FLASH, loc, 8, 0.3, 0.3, 0.3, 0, org.bukkit.Color.WHITE);
             }
 
             DisplayBuilder.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.3f, 2.0f);

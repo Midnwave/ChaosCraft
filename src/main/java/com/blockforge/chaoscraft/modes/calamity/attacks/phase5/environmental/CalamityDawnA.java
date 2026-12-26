@@ -483,7 +483,7 @@ public final class CalamityDawnA {
                         for (double z = -half; z <= half; z += 2.0) {
                             Location e = new Location(w, center.getX() + half, center.getY() + y, center.getZ() + z);
                             Location wl = new Location(w, center.getX() - half, center.getY() + y, center.getZ() + z);
-                            w.spawnParticle(Particle.DRAGON_BREATH, e, 1, 0.1, 0.1, 0.1, 0);
+                            w.spawnParticle(Particle.DRAGON_BREATH, e, 1, 0.1, 0.1, 0.1, 0, 1.0f);
                             DisplayBuilder.dustParticles(wl, 1, 0.1, 180, 0, 0, 1.0f);
                         }
                     }
@@ -517,7 +517,7 @@ public final class CalamityDawnA {
                     w.spawnParticle(Particle.WITCH, center.clone().add(0, 3, 0), 120, half, 3, half, 0.1);
                     w.spawnParticle(Particle.TOTEM_OF_UNDYING, center.clone().add(0, 3, 0), 120, half, 3, half, 0.1);
                     w.spawnParticle(Particle.END_ROD, center.clone().add(0, 3, 0), 120, half, 3, half, 0.1);
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0), 120, half, 3, half, 0.1);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0), 120, half, 3, half, 0.1, 1.0f);
                     DisplayBuilder.dustParticles(center.clone().add(0, 3, 0), 120, half, 180, 0, 0, 1.5f);
                 }
             }
@@ -699,7 +699,7 @@ public final class CalamityDawnA {
                         double hx = center.getX() + (Math.random() - 0.5) * 18;
                         double hz = center.getZ() + (Math.random() - 0.5) * 18;
                         double hy = center.getY() + 20 + Math.random() * 10;
-                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, hx, hy, hz), 3, 1, 1, 1, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, hx, hy, hz), 3, 1, 1, 1, 0.01, 1.0f);
                     }
                 }
                 return;
@@ -714,7 +714,7 @@ public final class CalamityDawnA {
                         double cx = center.getX() + (Math.random() - 0.5) * 18;
                         double cz = center.getZ() + (Math.random() - 0.5) * 18;
                         double cy = cloudY + (Math.random() - 0.5) * 8;
-                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, cy, cz), 2, 0.5, 0.5, 0.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, cy, cz), 2, 0.5, 0.5, 0.5, 0.01, 1.0f);
                     }
                 }
 
@@ -745,7 +745,7 @@ public final class CalamityDawnA {
                 for (int i = 0; i < 80; i++) {
                     double sx = center.getX() + (Math.random() - 0.5) * 20;
                     double sz = center.getZ() + (Math.random() - 0.5) * 20;
-                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, center.getY() + 0.5, sz), 3, 0.5, 0.2, 0.5, 0.05);
+                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, sx, center.getY() + 0.5, sz), 3, 0.5, 0.2, 0.5, 0.05, 1.0f);
                 }
             }
 
@@ -756,7 +756,7 @@ public final class CalamityDawnA {
                         double ex = center.getX() + (Math.random() - 0.5) * 18;
                         double ez = center.getZ() + (Math.random() - 0.5) * 18;
                         double ey = center.getY() + ((ticksAlive - 120) / 80.0) * 15;
-                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, ex, ey, ez), 2, 0.5, 0.5, 0.5, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, ex, ey, ez), 2, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
             }
@@ -819,7 +819,7 @@ public final class CalamityDawnA {
                             case 0 -> w.spawnParticle(Particle.WITCH, streamPos, 8, 0.5, 0.5, 0.5, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 8, 0.5, 0.5, 0.5, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 8, 0.5, 0.5, 0.5, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 8, 0.5, 0.5, 0.5, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 8, 0.5, 0.5, 0.5, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(streamPos, 8, 0.5, 180, 0, 0, 1.5f);
                         }
                     }
@@ -842,7 +842,7 @@ public final class CalamityDawnA {
                 w.spawnParticle(Particle.WITCH, spikePos, 30, 2, 2, 2, 0);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, spikePos, 20, 2, 2, 2, 0.05);
                 w.spawnParticle(Particle.END_ROD, spikePos, 20, 2, 2, 2, 0.05);
-                w.spawnParticle(Particle.DRAGON_BREATH, spikePos, 20, 2, 2, 2, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, spikePos, 20, 2, 2, 2, 0.02, 1.0f);
                 DisplayBuilder.dustParticles(spikePos, 20, 2.0, 180, 0, 0, 1.5f);
             }
 
@@ -856,7 +856,7 @@ public final class CalamityDawnA {
                 // Impact burst
                 w.spawnParticle(Particle.WITCH, center, 200, 4, 2, 4, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 100, 4, 2, 4, 0.1);
-                w.spawnParticle(Particle.FLASH, center, 2, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, center, 2, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 // Shockwave ring damage
                 for (Player p : w.getPlayers()) {
@@ -1192,7 +1192,7 @@ public final class CalamityDawnA {
                             case 0 -> w.spawnParticle(Particle.WITCH, skyPos, 5, 0.5, 0.5, 0.5, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 5, 0.5, 0.5, 0.5, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, skyPos, 5, 0.5, 0.5, 0.5, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 5, 0.5, 0.5, 0.5, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 5, 0.5, 0.5, 0.5, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(skyPos, 5, 0.5, 180, 0, 0, 1.2f);
                         }
                     }
@@ -1216,7 +1216,7 @@ public final class CalamityDawnA {
                             case 0 -> w.spawnParticle(Particle.WITCH, impact, 5, 0.3, 0.1, 0.3, 0);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, impact, 5, 0.3, 0.1, 0.3, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, impact, 5, 0.3, 0.1, 0.3, 0.02);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, impact, 5, 0.3, 0.1, 0.3, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, impact, 5, 0.3, 0.1, 0.3, 0.01, 1.0f);
                             case 4 -> DisplayBuilder.dustParticles(impact, 5, 0.3, 180, 0, 0, 1.0f);
                         }
                         // Damage on landing

@@ -118,7 +118,7 @@ public final class StreamConvergence {
 
                 // Massive particle burst at convergence point
                 w.spawnParticle(Particle.WITCH, targetPoint, 200, 3, 3, 3, 0);
-                w.spawnParticle(Particle.FLASH, targetPoint, 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, targetPoint, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 // Impact cylinder block displays
                 for (int i = 0; i < 6; i++) {
@@ -426,7 +426,7 @@ public final class StreamConvergence {
             targetPoint = center.clone().add(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
 
             // Dragon breath fountain shooting upward from target
-            w.spawnParticle(Particle.DRAGON_BREATH, targetPoint, 40, 0.5, 10, 0.5, 0.02);
+            w.spawnParticle(Particle.DRAGON_BREATH, targetPoint, 40, 0.5, 10, 0.5, 0.02, 1.0f);
 
             // Heartbeat-like rumble
             DisplayBuilder.playSound(targetPoint, Sound.BLOCK_NETHERRACK_BREAK, 0.2f, 0.3f);
@@ -449,7 +449,7 @@ public final class StreamConvergence {
                     // Thickened stream trail from sky
                     double skyY = targetPoint.getY() + 30 - (30.0 * ticksAlive / 30.0);
                     Location streamPos = targetPoint.clone().add(0, skyY - targetPoint.getY(), 0);
-                    w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 15, 1, 0.5, 1, 0.02);
+                    w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 15, 1, 0.5, 1, 0.02, 1.0f);
                     DisplayBuilder.dustParticles(streamPos, 10, 1.0, 128, 0, 255, 1.5f);
                 }
                 return;
@@ -466,7 +466,7 @@ public final class StreamConvergence {
                 DisplayBuilder.playSound(targetPoint, Sound.ENTITY_ENDER_DRAGON_AMBIENT, 0.6f, 0.4f);
 
                 // Dragon breath explosion
-                w.spawnParticle(Particle.DRAGON_BREATH, targetPoint, 300, 3, 3, 3, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, targetPoint, 300, 3, 3, 3, 0.05, 1.0f);
 
                 // Ground fog block displays in radius
                 for (int i = 0; i < 8; i++) {
@@ -484,7 +484,7 @@ public final class StreamConvergence {
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 120) {
                 // Fog particles
                 if ((ticksAlive - fogStartTick) % 4 == 0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, targetPoint.clone().add(0, 1, 0), 25, 3.5, 1, 3.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, targetPoint.clone().add(0, 1, 0), 25, 3.5, 1, 3.5, 0.01, 1.0f);
                 }
 
                 // Damage players in fog
@@ -503,7 +503,7 @@ public final class StreamConvergence {
             // Crystal pillar crawl effect (particles on nearby pillars)
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 80 && ticksAlive % 10 == 0) {
                 for (double yOff = 0; yOff < 8; yOff += 1.0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, targetPoint.clone().add(5, yOff, 0), 3, 0.3, 0.3, 0.3, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, targetPoint.clone().add(5, yOff, 0), 3, 0.3, 0.3, 0.3, 0.01, 1.0f);
                 }
             }
         }
@@ -691,7 +691,7 @@ public final class StreamConvergence {
                         case 0 -> w.spawnParticle(Particle.WITCH, impactPoints[i], 80, 2, 2, 2, 0);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, impactPoints[i], 80, 2, 2, 2, 0.1);
                         case 2 -> w.spawnParticle(Particle.END_ROD, impactPoints[i], 80, 2, 2, 2, 0.05);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, impactPoints[i], 80, 2, 2, 2, 0.02);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, impactPoints[i], 80, 2, 2, 2, 0.02, 1.0f);
                     }
 
                     // Sound per impact
@@ -887,7 +887,7 @@ public final class StreamConvergence {
                             case 0 -> DisplayBuilder.dustParticles(streamPos, 8, 0.5, 180, 0, 200, 1.5f);
                             case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 6, 0.3, 0.3, 0.3, 0.02);
                             case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 6, 0.3, 0.3, 0.3, 0.01);
-                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 0.3, 0.3, 0.3, 0.01);
+                            case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 0.3, 0.3, 0.3, 0.01, 1.0f);
                         }
                     }
 
@@ -923,7 +923,7 @@ public final class StreamConvergence {
                 w.spawnParticle(Particle.WITCH, center, 150, 4, 4, 4, 0);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, center, 100, 4, 4, 4, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 100, 4, 4, 4, 0.05);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 200, 4, 4, 4, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 200, 4, 4, 4, 0.05, 1.0f);
                 w.spawnParticle(Particle.CRIT, center, 50, 3, 3, 3, 0.2);
 
                 // Void zone displays at center
@@ -940,7 +940,7 @@ public final class StreamConvergence {
             // Void zone: 8 dmg/sec for 10 seconds (200 ticks)
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 200) {
                 if ((ticksAlive - fogStartTick) % 4 == 0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 25, 1.5, 1.5, 1.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0), 25, 1.5, 1.5, 1.5, 0.01, 1.0f);
                 }
                 if ((ticksAlive - fogStartTick) % 20 == 0) {
                     for (Player p : w.getPlayers()) {
@@ -1025,7 +1025,7 @@ public final class StreamConvergence {
 
                     // Particle burst
                     w.spawnParticle(Particle.WITCH, impactPoints[i], 40, 2, 2, 2, 0);
-                    w.spawnParticle(Particle.DRAGON_BREATH, impactPoints[i], 40, 2, 2, 2, 0.02);
+                    w.spawnParticle(Particle.DRAGON_BREATH, impactPoints[i], 40, 2, 2, 2, 0.02, 1.0f);
 
                     // 14 damage, 4 block radius
                     for (Player p : w.getPlayers()) {
@@ -1104,7 +1104,7 @@ public final class StreamConvergence {
                         case 0 -> DisplayBuilder.dustParticles(skyPos, 6, 1.0, 180, 0, 200, 2.0f);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 5, 0.5, 0.5, 0.5, 0.05);
                         case 2 -> w.spawnParticle(Particle.END_ROD, skyPos, 5, 0.5, 0.5, 0.5, 0.02);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 5, 0.5, 0.5, 0.5, 0.02);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 5, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
             }

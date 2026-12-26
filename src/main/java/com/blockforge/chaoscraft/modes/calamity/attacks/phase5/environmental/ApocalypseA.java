@@ -112,7 +112,7 @@ public final class ApocalypseA {
                         Particle.DUST, 60,
                         new Particle.DustOptions(Color.fromRGB(40, 0, 80), 3.0f));
                 w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1, 0),
-                        40, 6.0, 0.5, 6.0, 0.03);
+                        40, 6.0, 0.5, 6.0, 0.03, 1.0f);
 
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
@@ -978,7 +978,7 @@ public final class ApocalypseA {
                         for (int d = 0; d <= 18; d += 1) {
                             Location beamPos = mono.clone().add(
                                     Math.cos(angle) * d, 2.0, Math.sin(angle) * d);
-                            w.spawnParticle(Particle.DRAGON_BREATH, beamPos, 6, 0.2, 0.2, 0.2, 0.005);
+                            w.spawnParticle(Particle.DRAGON_BREATH, beamPos, 6, 0.2, 0.2, 0.2, 0.005, 1.0f);
                             w.spawnParticle(Particle.END_ROD, beamPos, 3, 0.1, 0.1, 0.1, 0.005);
                         }
                     }

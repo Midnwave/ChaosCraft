@@ -166,7 +166,7 @@ public final class ChainEnvironmental5 {
             for (int k = 0; k < SHARDS; k++) {
                 double a = Math.PI * 2 * k / SHARDS;
                 Location p = c.clone().add(Math.cos(a) * R, 0.6, Math.sin(a) * R);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 rimShards.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(
@@ -394,7 +394,7 @@ public final class ChainEnvironmental5 {
                 sY[i] = 1.4;
                 sVy[i] = 0.25 + Math.random() * 0.1;
                 Location p = c.clone().add(0, sY[i], 0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(LANTERN_GLOW[0], LANTERN_GLOW[1], LANTERN_GLOW[2]).interpolation(2, 0);
                 shards.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(
@@ -421,7 +421,7 @@ public final class ChainEnvironmental5 {
                         new Vector3f(px - sc / 2f, (float) sY[i] - (fading ? 0.0006f : 0.6f), pz - sc / 2f),
                         new AxisAngle4f((float)(tick * 0.4 + i), 0, 1, 0),
                         new Vector3f(sc, fading ? 0.001f : 1.2f, sc), 2);
-                debrisTrail(w, c.clone().add(px, sY[i], pz), tick, Material.CHAIN);
+                debrisTrail(w, c.clone().add(px, sY[i], pz), tick, Material.IRON_CHAIN);
             }
 
             // 3 secondary clash bursts at random offsets
@@ -488,7 +488,7 @@ public final class ChainEnvironmental5 {
                     new Vector3f(1.1f, 1.1f, 1.1f), 4);
 
             for (int i = 0; i < TETHER_LINKS; i++) {
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(0, 5.0 + i * 0.6, 0), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(0, 5.0 + i * 0.6, 0), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 tether.add(h); spawnedEntities.add(h.entity());
             }
@@ -590,7 +590,7 @@ public final class ChainEnvironmental5 {
             for (int i = 0; i < DRAFTS; i++) {
                 double off = (i == 0 ? -1.6 : 1.6);
                 Location p = c.clone().add(off, 1.7, 0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(DARK_IRON[0], DARK_IRON[1], DARK_IRON[2]).interpolation(2, 0);
                 drafts.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f((float) off - 0.2f, 1.7f, -0.2f), new AxisAngle4f((float)(i * 1.5), 0, 1, 0),
@@ -683,7 +683,7 @@ public final class ChainEnvironmental5 {
             DisplayBuilder.playSound(c, Sound.BLOCK_ANVIL_LAND, 0.7f, 1.8f);
 
             Location burst = c.clone().add(0, 1.4, 0);
-            w.spawnParticle(Particle.BLOCK, burst, 30, 0.6, 0.6, 0.6, 0.5, Material.CHAIN.createBlockData());
+            w.spawnParticle(Particle.BLOCK, burst, 30, 0.6, 0.6, 0.6, 0.5, Material.IRON_CHAIN.createBlockData());
             burstHeavy(w, burst, IRON, 0.7);
 
             // 5 thick CHAIN shards blasted from the break
@@ -694,7 +694,7 @@ public final class ChainEnvironmental5 {
                 sY[i] = 1.4;
                 sVy[i] = 0.28 + Math.random() * 0.12;
                 Location p = c.clone().add(0, sY[i], 0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 shards.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f(-0.2f, (float) sY[i], -0.2f), new AxisAngle4f((float)(i * 0.8), 0, 1, 0),
@@ -718,13 +718,13 @@ public final class ChainEnvironmental5 {
                         new Vector3f(px - sc / 2f, (float) sY[i] - (fading ? 0.0006f : 0.6f), pz - sc / 2f),
                         new AxisAngle4f((float)(tick * 0.45 + i), 0, 1, 0),
                         new Vector3f(sc, fading ? 0.001f : 1.2f, sc), 2);
-                debrisTrail(w, c.clone().add(px, sY[i], pz), tick, Material.CHAIN);
+                debrisTrail(w, c.clone().add(px, sY[i], pz), tick, Material.IRON_CHAIN);
             }
 
             // Micro echo bursts
             if (tick == 6 || tick == 12) {
                 Location p = c.clone().add((Math.random() - 0.5) * 1.8, 1.4, (Math.random() - 0.5) * 1.8);
-                w.spawnParticle(Particle.BLOCK, p, 10, 0.25, 0.25, 0.25, 0.25, Material.CHAIN.createBlockData());
+                w.spawnParticle(Particle.BLOCK, p, 10, 0.25, 0.25, 0.25, 0.25, Material.IRON_CHAIN.createBlockData());
                 w.spawnParticle(Particle.ELECTRIC_SPARK, p, 8, 0.25, 0.25, 0.25, 0.2);
                 grayDust(p, 5, 0.25);
             }
@@ -902,7 +902,7 @@ public final class ChainEnvironmental5 {
 
             // CHAIN tether up from the weight
             for (int i = 0; i < TETHER_LINKS; i++) {
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(0, START_Y + 1.0 + i * 0.6, 0), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(0, START_Y + 1.0 + i * 0.6, 0), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 tether.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f(-0.2f, (float)(START_Y + 1.0 + i * 0.6), -0.2f), new AxisAngle4f(0, 0, 1, 0),
@@ -1031,7 +1031,7 @@ public final class ChainEnvironmental5 {
                 sAx[i] = Math.cos(a);
                 sAz[i] = Math.sin(a);
                 Location p = c.clone().add(-sAx[i] * 1.2, 1.2, -sAz[i] * 1.2);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(255, 215, 80).interpolation(2, 0);
                 shards.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f((float)(-sAx[i] * 1.2) - 0.2f, 1.2f, (float)(-sAz[i] * 1.2) - 0.2f),
@@ -1113,7 +1113,7 @@ public final class ChainEnvironmental5 {
 
             DisplayBuilder.playSound(c, Sound.BLOCK_CHAIN_FALL, 1.2f, 0.8f);
             DisplayBuilder.playSound(c, Sound.BLOCK_CHAIN_BREAK, 0.9f, 1.0f);
-            w.spawnParticle(Particle.BLOCK, c.clone().add(0, 1.4, 0), 24, 0.9, 0.7, 0.9, 0.08, Material.CHAIN.createBlockData());
+            w.spawnParticle(Particle.BLOCK, c.clone().add(0, 1.4, 0), 24, 0.9, 0.7, 0.9, 0.08, Material.IRON_CHAIN.createBlockData());
             burstHeavy(w, c.clone().add(0, 1.4, 0), IRON, 0.9);
 
             for (int i = 0; i < KNOTS; i++) {
@@ -1123,7 +1123,7 @@ public final class ChainEnvironmental5 {
                 tOffY[i] = 0.6 + Math.random() * 1.8;
                 tOffZ[i] = (Math.random() - 0.5) * 2.0;
                 Location p = c.clone().add(tOffX[i], tOffY[i], tOffZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 spawnedEntities.add(h.entity());
                 tangles.add(h);
@@ -1154,7 +1154,7 @@ public final class ChainEnvironmental5 {
             if (tick % 2 == 0) {
                 for (int i = 0; i < KNOTS; i += 2) {
                     Location p = c.clone().add(tOffX[i], tOffY[i], tOffZ[i]);
-                    w.spawnParticle(Particle.BLOCK, p, 2, 0.1, 0.25, 0.1, 0.0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.BLOCK, p, 2, 0.1, 0.25, 0.1, 0.0, Material.IRON_CHAIN.createBlockData());
                     w.spawnParticle(Particle.ELECTRIC_SPARK, p, 1, 0.08, 0.1, 0.08, 0.02);
                     ironDust(p, 2, 0.12);
                 }
@@ -1169,7 +1169,7 @@ public final class ChainEnvironmental5 {
                             new Vector3f(0.001f, 0.001f, 0.001f), 15);
                 }
                 DisplayBuilder.playSound(c, Sound.BLOCK_CHAIN_FALL, 0.7f, 1.4f);
-                w.spawnParticle(Particle.BLOCK, c.clone().add(0, 1.4, 0), 16, 0.8, 0.7, 0.8, 0.06, Material.CHAIN.createBlockData());
+                w.spawnParticle(Particle.BLOCK, c.clone().add(0, 1.4, 0), 16, 0.8, 0.7, 0.8, 0.06, Material.IRON_CHAIN.createBlockData());
             }
         }
 
@@ -1317,7 +1317,7 @@ public final class ChainEnvironmental5 {
             for (int i = 0; i < RING; i++) {
                 double a = Math.PI * 2 * i / RING;
                 Location p = c.clone().add(Math.cos(a) * 0.5, 0.5, Math.sin(a) * 0.5);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 shards.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f((float)(Math.cos(a) * 0.5) - 0.2f, 0.5f, (float)(Math.sin(a) * 0.5) - 0.2f),
@@ -1541,7 +1541,7 @@ public final class ChainEnvironmental5 {
             for (int i = 0; i < STREAMERS; i++) {
                 double a = Math.PI * 2 * i / STREAMERS;
                 Location p = c.clone().add(Math.cos(a) * 2.0, 1.6, Math.sin(a) * 2.0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(255, 200, 60).interpolation(2, 0);
                 streamers.add(h); spawnedEntities.add(h.entity());
                 h.animateTo(new Vector3f((float)(Math.cos(a) * 2.0) - 0.2f, 1.6f, (float)(Math.sin(a) * 2.0) - 0.2f),
@@ -1650,7 +1650,7 @@ public final class ChainEnvironmental5 {
             double[][] dirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
             for (int i = 0; i < ANCHORS; i++) {
                 Location p = c.clone().add(dirs[i][0] * 1.4, HEART_Y, dirs[i][1] * 1.4);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(DARK_IRON[0], DARK_IRON[1], DARK_IRON[2]).interpolation(2, 0);
                 anchors.add(h); spawnedEntities.add(h.entity());
                 double yaw = Math.atan2(dirs[i][1], dirs[i][0]);

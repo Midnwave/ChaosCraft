@@ -112,7 +112,7 @@ public final class ChainEnvironmental3 {
         DisplayBuilder.dustParticles(p.clone().add(0, -0.4, 0), 4, 0.15, 190, 100, 35, 1.3f);
         w.spawnParticle(Particle.SMOKE, p, 2, 0.12, 0.2, 0.12, 0.005);
         if (tick % 3 == 0) w.spawnParticle(Particle.FALLING_DUST, p.clone().add(0, -0.5, 0), 1, 0.08, 0.12, 0.08, 0.0,
-                Material.CHAIN.createBlockData());
+                Material.IRON_CHAIN.createBlockData());
         if (tick % 6 == 0) w.spawnParticle(Particle.CRIT, p, 3, 0.1, 0.15, 0.1, 0.03);
     }
 
@@ -155,7 +155,7 @@ public final class ChainEnvironmental3 {
                 lStart[i] = i * 40;
                 lLanded[i] = false;
                 Location p = c.clone().add(lX[i], lY[i], lZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 links.add(h);
                 spawnedEntities.add(h.entity());
@@ -241,7 +241,7 @@ public final class ChainEnvironmental3 {
                 aPeriod[i] = 70 + Math.random() * 40;
                 aPhase[i] = Math.random() * Math.PI * 2;
                 Location p = c.clone().add(aX[i], aBaseY[i], aZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 anchors.add(h);
                 spawnedEntities.add(h.entity());
@@ -434,7 +434,7 @@ public final class ChainEnvironmental3 {
                 targetZ[i] = bundleZ + Math.sin(a) * 2.2;
                 targetY[i] = 5.0 + Math.sin(a * 2) * 0.4;
                 Location p = c.clone().add(bundleX, 5.0, bundleZ);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(AMETHYST[0], AMETHYST[1], AMETHYST[2]).interpolation(2, 0);
                 links.add(h);
                 spawnedEntities.add(h.entity());
@@ -465,7 +465,7 @@ public final class ChainEnvironmental3 {
                     w.spawnParticle(Particle.SMOKE, pos, 2, 0.12, 0.12, 0.12, 0.01);
                 }
                 if (tick % 4 == 0) {
-                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.1, 0.5, 0.1, 0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.1, 0.5, 0.1, 0, Material.IRON_CHAIN.createBlockData());
                 }
             }
 
@@ -598,7 +598,7 @@ public final class ChainEnvironmental3 {
 
                 for (int j = 0; j < LINKS_PER_WEIGHT; j++) {
                     Location lp = c.clone().add(wX[i], wBaseY[i] + 0.6 + j * 0.6, wZ[i]);
-                    ItemDisplayHandle link = displayBuilder.spawnItem(lp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle link = displayBuilder.spawnItem(lp, new ItemStack(Material.IRON_CHAIN));
                     link.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     chains.add(link);
                     spawnedEntities.add(link.entity());
@@ -791,7 +791,7 @@ public final class ChainEnvironmental3 {
                 sVy[i] = -0.02;
                 sLanded[i] = false;
                 Location p = c.clone().add(sX[i], sY[i], sZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 segs.add(h);
                 spawnedEntities.add(h.entity());
@@ -821,7 +821,7 @@ public final class ChainEnvironmental3 {
                 DisplayBuilder.dustParticles(pos, 4, 0.1, IRON[0], IRON[1], IRON[2], 1.2f);
                 if (tick % 2 == 0) {
                     w.spawnParticle(Particle.CRIT, pos, 2, 0.08, 0.1, 0.08, 0.04);
-                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.06, 0.08, 0.06, 0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.06, 0.08, 0.06, 0, Material.IRON_CHAIN.createBlockData());
                 }
 
                 if (sY[i] <= 0.4) {
@@ -877,7 +877,7 @@ public final class ChainEnvironmental3 {
                 fZ[i] = siteZ + Math.sin(a) * (0.4 + Math.random() * 0.6);
                 fY[i] = 0.4;
                 Location p = c.clone().add(fX[i], fY[i], fZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 frags.add(h);
                 spawnedEntities.add(h.entity());
@@ -960,7 +960,7 @@ public final class ChainEnvironmental3 {
                 cX[i] = Math.cos(a) * 1.4;
                 cZ[i] = Math.sin(a) * 1.4;
                 Location p = c.clone().add(cX[i], TOP_Y, cZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 chains.add(h);
                 spawnedEntities.add(h.entity());
@@ -1126,7 +1126,7 @@ public final class ChainEnvironmental3 {
                 lStart[i] = (int) (Math.random() * 80);
                 lLanded[i] = false;
                 Location p = c.clone().add(lX[i], lY[i], lZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 leaves.add(h);
                 spawnedEntities.add(h.entity());
@@ -1155,7 +1155,7 @@ public final class ChainEnvironmental3 {
                 Location pos = c.clone().add(lX[i], lY[i], lZ[i]);
                 DisplayBuilder.dustParticles(pos, 3, 0.1, IRON[0], IRON[1], IRON[2], 1.1f);
                 if (tick % 2 == 0) {
-                    w.spawnParticle(Particle.FALLING_DUST, pos, 2, 0.1, 0.08, 0.1, 0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.FALLING_DUST, pos, 2, 0.1, 0.08, 0.1, 0, Material.IRON_CHAIN.createBlockData());
                 }
                 if (tick % 3 == 0) {
                     w.spawnParticle(Particle.CRIT, pos, 2, 0.1, 0.1, 0.1, 0.03);
@@ -1300,7 +1300,7 @@ public final class ChainEnvironmental3 {
             for (int i = 0; i < WRAP_COUNT; i++) {
                 double off = -0.4 + (i / (double) (WRAP_COUNT - 1)) * 0.8;
                 Location p = c.clone().add(off, SPOOL_Y, 0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 wraps.add(h);
                 spawnedEntities.add(h.entity());
@@ -1334,7 +1334,7 @@ public final class ChainEnvironmental3 {
 
             // Feeding chain falling from spool (heavy)
             Location spool = c.clone().add(0, SPOOL_Y - 0.5, 0);
-            w.spawnParticle(Particle.FALLING_DUST, spool, 3, 0.3, 0.3, 0.3, 0, Material.CHAIN.createBlockData());
+            w.spawnParticle(Particle.FALLING_DUST, spool, 3, 0.3, 0.3, 0.3, 0, Material.IRON_CHAIN.createBlockData());
             DisplayBuilder.dustParticles(spool, 4, 0.3, IRON[0], IRON[1], IRON[2], 1.3f);
             if (tick % 3 == 0) {
                 w.spawnParticle(Particle.SMOKE, spool, 2, 0.2, 0.2, 0.2, 0.005);
@@ -1343,7 +1343,7 @@ public final class ChainEnvironmental3 {
             // Falling feed column beneath the spool
             for (int s = 0; s < 4; s++) {
                 Location fp = c.clone().add((Math.random() - 0.5) * 0.5, SPOOL_Y - 1.0 - Math.random() * 3.0, (Math.random() - 0.5) * 0.5);
-                w.spawnParticle(Particle.FALLING_DUST, fp, 1, 0.05, 0.2, 0.05, 0, Material.CHAIN.createBlockData());
+                w.spawnParticle(Particle.FALLING_DUST, fp, 1, 0.05, 0.2, 0.05, 0, Material.IRON_CHAIN.createBlockData());
             }
             if (tick % 60 == 0 && tick > 0) {
                 DisplayBuilder.playSound(spool, Sound.BLOCK_GRINDSTONE_USE, 0.6f, 0.5f);
@@ -1389,7 +1389,7 @@ public final class ChainEnvironmental3 {
                 dPeriod[i] = 60 + Math.random() * 60;
                 dPhase[i] = Math.random() * Math.PI * 2;
                 Location p = c.clone().add(dX[i], TOP_Y, dZ[i]);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 drapes.add(h);
                 spawnedEntities.add(h.entity());
@@ -1415,7 +1415,7 @@ public final class ChainEnvironmental3 {
                 }
                 if ((tick + i) % 10 == 0) {
                     DisplayBuilder.dustParticles(pos, 3, 0.12, IRON[0], IRON[1], IRON[2], 1.1f);
-                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.1, 0.4, 0.1, 0, Material.CHAIN.createBlockData());
+                    w.spawnParticle(Particle.FALLING_DUST, pos, 1, 0.1, 0.4, 0.1, 0, Material.IRON_CHAIN.createBlockData());
                 }
             }
         }

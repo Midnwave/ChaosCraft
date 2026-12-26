@@ -933,7 +933,7 @@ public final class FluffyEnvironmental {
 
             // Initial burst flash
             DisplayBuilder.dustParticles(c.clone().add(0, 1.5, 0), 30, 0.6, 255, 215, 0, 1.6f);
-            c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 1.5, 0), 1, 0, 0, 0, 0);
+            c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 1.5, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
             for (int i = 0; i < 6; i++) {
                 gAng[i] = Math.PI * 2 * i / 6 + (Math.random() - 0.5) * 0.4;

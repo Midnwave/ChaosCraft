@@ -104,7 +104,7 @@ public class ModePointsListener implements Listener {
      * Create a collectible chain fragment item.
      */
     public ItemStack createChainFragment() {
-        ItemStack item = new ItemStack(Material.CHAIN, 1);
+        ItemStack item = new ItemStack(Material.IRON_CHAIN, 1);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("Chain Fragment", NamedTextColor.GOLD));
         meta.lore(List.of(

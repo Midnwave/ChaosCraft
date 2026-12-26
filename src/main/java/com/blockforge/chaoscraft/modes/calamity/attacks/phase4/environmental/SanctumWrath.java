@@ -744,7 +744,7 @@ public final class SanctumWrath {
                 for (int i = 0; i < 5; i++) {
                     Location hazLoc = sinkCenter.clone().add(
                             (Math.random() - 0.5) * 12, 0.3, (Math.random() - 0.5) * 12);
-                    w.spawnParticle(Particle.DRAGON_BREATH, hazLoc, 3, 0.3, 0.2, 0.3, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, hazLoc, 3, 0.3, 0.2, 0.3, 0.01, 1.0f);
                     w.spawnParticle(Particle.SMOKE, hazLoc.clone().add(0, 0.3, 0), 2, 0.3, 0.3, 0.3, 0.01);
                 }
             }
@@ -849,7 +849,7 @@ public final class SanctumWrath {
                 for (int i = 0; i < 5; i++) {
                     Location hazLoc = sinkCenter.clone().add(
                             (Math.random() - 0.5) * 12, 0.3, (Math.random() - 0.5) * 12);
-                    w.spawnParticle(Particle.DRAGON_BREATH, hazLoc, 3, 0.3, 0.2, 0.3, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, hazLoc, 3, 0.3, 0.2, 0.3, 0.01, 1.0f);
                     w.spawnParticle(Particle.SMOKE, hazLoc.clone().add(0, 0.3, 0), 2, 0.3, 0.3, 0.3, 0.01);
                 }
             }
@@ -930,7 +930,7 @@ public final class SanctumWrath {
                     }
 
                     // Base: DRAGON_BREATH eruption
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.5, 0), 8, 1, 0.5, 1, 0.02);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.5, 0), 8, 1, 0.5, 1, 0.02, 1.0f);
                 }
                 return;
             }
@@ -951,7 +951,7 @@ public final class SanctumWrath {
                 w.spawnParticle(Particle.WITCH, center, 100, 5, 8, 5, 0);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, center, 100, 5, 8, 5, 0.1);
                 w.spawnParticle(Particle.END_ROD, center, 75, 5, 8, 5, 0.05);
-                w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 5, 8, 5, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 5, 8, 5, 0.05, 1.0f);
                 w.spawnParticle(Particle.CRIT, center, 50, 4, 6, 4, 0.2);
                 w.spawnParticle(Particle.BLOCK, center, 100, 4, 4, 4, 0,
                         Material.STONE.createBlockData());
@@ -979,7 +979,7 @@ public final class SanctumWrath {
             // Lingering cloud: 6 seconds
             if (fogStartTick > 0 && ticksAlive - fogStartTick <= 120) {
                 if ((ticksAlive - fogStartTick) % 3 == 0) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1.5, 0), 15, 4, 2, 4, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 1.5, 0), 15, 4, 2, 4, 0.01, 1.0f);
                 }
             }
 
@@ -1022,8 +1022,8 @@ public final class SanctumWrath {
             Location eastWall = center.clone().add(20, 3, 0);
             Location westWall = center.clone().add(-20, 3, 0);
 
-            w.spawnParticle(Particle.DRAGON_BREATH, eastWall, 30, 0.5, 5, 8, 0.02);
-            w.spawnParticle(Particle.DRAGON_BREATH, westWall, 30, 0.5, 5, 8, 0.02);
+            w.spawnParticle(Particle.DRAGON_BREATH, eastWall, 30, 0.5, 5, 8, 0.02, 1.0f);
+            w.spawnParticle(Particle.DRAGON_BREATH, westWall, 30, 0.5, 5, 8, 0.02, 1.0f);
         }
 
         @Override
@@ -1038,8 +1038,8 @@ public final class SanctumWrath {
                 if (ticksAlive % 5 == 0) {
                     Location eastWall = center.clone().add(20, 3, 0);
                     Location westWall = center.clone().add(-20, 3, 0);
-                    w.spawnParticle(Particle.DRAGON_BREATH, eastWall, 15, 0.5, 5, 8, 0.02);
-                    w.spawnParticle(Particle.DRAGON_BREATH, westWall, 15, 0.5, 5, 8, 0.02);
+                    w.spawnParticle(Particle.DRAGON_BREATH, eastWall, 15, 0.5, 5, 8, 0.02, 1.0f);
+                    w.spawnParticle(Particle.DRAGON_BREATH, westWall, 15, 0.5, 5, 8, 0.02, 1.0f);
                 }
                 return;
             }
@@ -1060,15 +1060,15 @@ public final class SanctumWrath {
                 for (int i = 0; i < 12; i++) {
                     double z = center.getZ() + (Math.random() - 0.5) * 30;
                     double y = center.getY() + Math.random() * 15;
-                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, eastX, y, z), 3, 0.3, 0.5, 0.3, 0.01);
-                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, westX, y, z), 3, 0.3, 0.5, 0.3, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, eastX, y, z), 3, 0.3, 0.5, 0.3, 0.01, 1.0f);
+                    w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, westX, y, z), 3, 0.3, 0.5, 0.3, 0.01, 1.0f);
                 }
 
                 // Collision at center
                 if (rushTick >= 48) {
                     DisplayBuilder.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 0.7f);
 
-                    w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 2, 5, 8, 0.03);
+                    w.spawnParticle(Particle.DRAGON_BREATH, center, 150, 2, 5, 8, 0.03, 1.0f);
 
                     // Damage central strip: 24 damage
                     for (Player p : w.getPlayers()) {
@@ -1083,7 +1083,7 @@ public final class SanctumWrath {
 
             // Aftermath: dispersal at center
             if (rushTick > 50 && rushTick <= 90 && rushTick % 8 == 0) {
-                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 2, 0), 10, 3, 2, 3, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 2, 0), 10, 3, 2, 3, 0.02, 1.0f);
             }
         }
 

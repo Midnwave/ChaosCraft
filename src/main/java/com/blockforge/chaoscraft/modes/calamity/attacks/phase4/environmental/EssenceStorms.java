@@ -77,7 +77,7 @@ public final class EssenceStorms {
                 int count = (int) (10 + density * 40);
                 if (ticksAlive % 3 == 0) {
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                            count, 20, 3, 20, 0.01);
+                            count, 20, 3, 20, 0.01, 1.0f);
                     DisplayBuilder.dustParticles(center.clone().add(0, 2, 0), count / 2, 20.0,
                             80, 0, 80, 2.0f);
                 }
@@ -103,7 +103,7 @@ public final class EssenceStorms {
                 // Oppressive haze
                 if (bloomTick % 2 == 0) {
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                            40, 20, 3, 20, 0.01);
+                            40, 20, 3, 20, 0.01, 1.0f);
                     DisplayBuilder.dustParticles(center.clone().add(0, 2, 0), 20, 20.0,
                             80, 0, 80, 2.0f);
                     w.spawnParticle(Particle.SMOKE, center.clone().add(0, 1, 0),
@@ -122,7 +122,7 @@ public final class EssenceStorms {
                 if (bloomTick % 3 == 0) {
                     int count = (int) (30 * fade);
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                            count, 20, 3, 20, 0.01);
+                            count, 20, 3, 20, 0.01, 1.0f);
                 }
             }
 
@@ -938,7 +938,7 @@ public final class EssenceStorms {
                 }
                 if (ticksAlive == 80) {
                     // Flash pulse: everything illuminates
-                    w.spawnParticle(Particle.FLASH, center.clone().add(0, 5, 0), 8, 15, 3, 15, 0);
+                    w.spawnParticle(Particle.FLASH, center.clone().add(0, 5, 0), 8, 15, 3, 15, 0, org.bukkit.Color.WHITE);
                 }
                 if (ticksAlive == 110) {
                     // Silence before the fall
@@ -1006,7 +1006,7 @@ public final class EssenceStorms {
 
                 // Dragon breath saturation during sequence
                 w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 5, 0),
-                        80, 20, 5, 20, 0.01);
+                        80, 20, 5, 20, 0.01, 1.0f);
             }
 
             int seqTick = ticksAlive - 120;
@@ -1041,7 +1041,7 @@ public final class EssenceStorms {
 
             // All structures illuminate post-sequence
             if (seqTick == 40) {
-                w.spawnParticle(Particle.FLASH, center.clone().add(0, 3, 0), 5, 15, 2, 15, 0);
+                w.spawnParticle(Particle.FLASH, center.clone().add(0, 3, 0), 5, 15, 2, 15, 0, org.bukkit.Color.WHITE);
             }
         }
 
@@ -1301,7 +1301,7 @@ public final class EssenceStorms {
                     }
                     // Dragon breath
                     w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                            40, 20, 5, 20, 0.01);
+                            40, 20, 5, 20, 0.01, 1.0f);
                     // Soul fire
                     for (int i = 0; i < 5; i++) {
                         double a = Math.random() * 2 * Math.PI;

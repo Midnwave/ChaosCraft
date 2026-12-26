@@ -199,7 +199,7 @@ public final class SoulArchitecture {
             // DRAGON_BREATH mixed in (purple-tinged soul flame)
             if (ticksAlive % 2 == 0) {
                 w.spawnParticle(Particle.DRAGON_BREATH, towerMid, 2,
-                        0.2, 0.2, 0.2, 0.01);
+                        0.2, 0.2, 0.2, 0.01, 1.0f);
             }
         }
 

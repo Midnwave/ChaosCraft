@@ -1095,7 +1095,7 @@ public final class FluffyEnvironmental2 {
                     w.spawnParticle(Particle.END_ROD, lp, 1, 0.05, 0.05, 0.05, 0);
                     DisplayBuilder.dustParticles(lp, 1, 0.05, 200, 230, 255, 1.4f);
                 }
-                w.spawnParticle(Particle.FLASH, strike.clone().add(0, 1.0, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, strike.clone().add(0, 1.0, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 w.spawnParticle(Particle.EXPLOSION, strike, 1, 0, 0, 0, 0);
                 DisplayBuilder.playSound(strike, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.4f, 1.1f);
                 DisplayBuilder.playSound(strike, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2f, 1.2f);

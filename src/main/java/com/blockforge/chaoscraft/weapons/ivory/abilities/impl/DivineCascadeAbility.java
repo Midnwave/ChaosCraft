@@ -131,7 +131,7 @@ public class DivineCascadeAbility extends Ability {
             double x = Math.cos(angle) * radius;
             double z = Math.sin(angle) * radius;
             Location point = center.clone().add(x, 0.0D, z);
-            world.spawnParticle(particle, point, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            world.spawnParticle(particle, point, 1, 0.0D, 0.0D, 0.0D, 0.0D, com.blockforge.chaoscraft.util.ParticleData.of(particle));
          }
 
       }

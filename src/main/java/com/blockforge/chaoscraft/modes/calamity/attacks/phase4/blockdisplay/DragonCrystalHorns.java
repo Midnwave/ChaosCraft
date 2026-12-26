@@ -158,7 +158,7 @@ public final class DragonCrystalHorns {
             if (ticksAlive % 4 == 0) {
                 Location hornBase = center.clone().add(0, 0, -30);
                 Location tipPos = hornBase.clone().add(0, 22, 0);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 2, 0.5, 0.5, 0.5, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 2, 0.5, 0.5, 0.5, 0.04, 1.0f);
             }
 
             // Ambient sound every 110 ticks
@@ -278,7 +278,7 @@ public final class DragonCrystalHorns {
             if (ticksAlive % 3 == 0) {
                 double angle = Math.toRadians(30);
                 Location tipPos = center.clone().add(Math.sin(angle) * 30, 19, -Math.cos(angle) * 30);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 3, 0.5, 0.5, 0.5, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 3, 0.5, 0.5, 0.5, 0.04, 1.0f);
             }
 
             if (ticksAlive % 110 == 0) {
@@ -399,7 +399,7 @@ public final class DragonCrystalHorns {
             if (ticksAlive % 3 == 0) {
                 double angle = Math.toRadians(60);
                 Location tipPos = center.clone().add(Math.sin(angle) * 30, 25, -Math.cos(angle) * 30);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 4, 0.5, 0.5, 0.5, 0.05);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 4, 0.5, 0.5, 0.5, 0.05, 1.0f);
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, tipPos, 2, 0.5, 0.5, 0.5, 0);
             }
 
@@ -530,7 +530,7 @@ public final class DragonCrystalHorns {
                     Location tipPos = center.clone().add(
                             Math.sin(angle) * 30, heights[h], -Math.cos(angle) * 30);
                     int rate = heights[h] > 20 ? 4 : 2;
-                    w.spawnParticle(Particle.DRAGON_BREATH, tipPos, rate, 0.5, 0.5, 0.5, 0.05);
+                    w.spawnParticle(Particle.DRAGON_BREATH, tipPos, rate, 0.5, 0.5, 0.5, 0.05, 1.0f);
                 }
             }
         }
@@ -651,8 +651,8 @@ public final class DragonCrystalHorns {
             if (ticksAlive % 4 == 0) {
                 Location tipPosA = center.clone().add(-31.6, 20, 0);
                 Location tipPosB = center.clone().add(-28.8, 20, 0);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPosA, 2, 0.3, 0.3, 0.3, 0.04);
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPosB, 2, 0.3, 0.3, 0.3, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPosA, 2, 0.3, 0.3, 0.3, 0.04, 1.0f);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPosB, 2, 0.3, 0.3, 0.3, 0.04, 1.0f);
             }
 
             if (ticksAlive % 110 == 0) {
@@ -761,8 +761,8 @@ public final class DragonCrystalHorns {
                 double angleNu = Math.toRadians(330);
                 Location muTip = center.clone().add(Math.sin(angleMu) * 30, 19, -Math.cos(angleMu) * 30);
                 Location nuTip = center.clone().add(Math.sin(angleNu) * 30, 16, -Math.cos(angleNu) * 30);
-                w.spawnParticle(Particle.DRAGON_BREATH, muTip, 3, 0.5, 0.5, 0.5, 0.04);
-                w.spawnParticle(Particle.DRAGON_BREATH, nuTip, 3, 0.5, 0.5, 0.5, 0.04);
+                w.spawnParticle(Particle.DRAGON_BREATH, muTip, 3, 0.5, 0.5, 0.5, 0.04, 1.0f);
+                w.spawnParticle(Particle.DRAGON_BREATH, nuTip, 3, 0.5, 0.5, 0.5, 0.04, 1.0f);
             }
 
             if (ticksAlive % 110 == 0) {
@@ -815,7 +815,7 @@ public final class DragonCrystalHorns {
                 Location tipPos = center.clone().add(x, HORN_HEIGHTS[i] + 2, z);
 
                 // DRAGON_BREATH upward column
-                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 5, 0.5, 0.5, 0.5, 0.12);
+                w.spawnParticle(Particle.DRAGON_BREATH, tipPos, 5, 0.5, 0.5, 0.5, 0.12, 1.0f);
                 // SPELL_WITCH accent
                 w.spawnParticle(Particle.WITCH, tipPos, 2, 0.3, 0.3, 0.3, 0.08);
             }
@@ -1027,7 +1027,7 @@ public final class DragonCrystalHorns {
             Location funnelPos = center.clone().add(0, 45, 0);
 
             // DRAGON_BREATH downward cloud: velocity Y-0.06
-            w.spawnParticle(Particle.DRAGON_BREATH, funnelPos, 15, 3.0, 0.5, 3.0, 0.06);
+            w.spawnParticle(Particle.DRAGON_BREATH, funnelPos, 15, 3.0, 0.5, 3.0, 0.06, 1.0f);
             // TOTEM golden mist
             w.spawnParticle(Particle.TOTEM_OF_UNDYING, funnelPos, 6, 2.0, 0.5, 2.0, 0);
 

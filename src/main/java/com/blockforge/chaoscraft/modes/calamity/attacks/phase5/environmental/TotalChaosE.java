@@ -119,9 +119,9 @@ public final class TotalChaosE {
         @Override protected void onSpawn(Location center) { }
         @Override protected void onTick(int ticksAlive) {
             Location center = getCenter(); if (center == null) return; World w = center.getWorld(); if (w == null) return;
-            if (ticksAlive <= 20) { if (ticksAlive % 3 == 0) for (int i = 0; i < 5; i++) { double cx = center.getX()+(Math.random()-0.5)*14; double cz = center.getZ()+(Math.random()-0.5)*14; w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, center.getY()+2, cz), 3, 0.3, 0.3, 0.3, 0.01); } return; }
+            if (ticksAlive <= 20) { if (ticksAlive % 3 == 0) for (int i = 0; i < 5; i++) { double cx = center.getX()+(Math.random()-0.5)*14; double cz = center.getZ()+(Math.random()-0.5)*14; w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, center.getY()+2, cz), 3, 0.3, 0.3, 0.3, 0.01, 1.0f); } return; }
             double fade = Math.max(0, 1 - (ticksAlive - 20) / 60.0);
-            if (ticksAlive % 3 == 0 && fade > 0) for (int i = 0; i < (int)(6*fade); i++) { double cx = center.getX()+(Math.random()-0.5)*14; double cz = center.getZ()+(Math.random()-0.5)*14; w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, center.getY()+1+fade*3, cz), 2, 0.5, 0.5, 0.5, 0.01); DisplayBuilder.dustParticles(new Location(w, cx, center.getY()+0.5, cz), 2, 0.5, 180, 100, 255, 0.8f); }
+            if (ticksAlive % 3 == 0 && fade > 0) for (int i = 0; i < (int)(6*fade); i++) { double cx = center.getX()+(Math.random()-0.5)*14; double cz = center.getZ()+(Math.random()-0.5)*14; w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, cx, center.getY()+1+fade*3, cz), 2, 0.5, 0.5, 0.5, 0.01, 1.0f); DisplayBuilder.dustParticles(new Location(w, cx, center.getY()+0.5, cz), 2, 0.5, 180, 100, 255, 0.8f); }
             if (ticksAlive > 80 && ticksAlive % 8 == 0) for (int i = 0; i < 3; i++) { double cx = center.getX()+(Math.random()-0.5)*16; double cz = center.getZ()+(Math.random()-0.5)*16; DisplayBuilder.dustParticles(new Location(w, cx, center.getY()+0.3, cz), 1, 0.2, 180, 100, 255, 0.5f); }
             if (ticksAlive % 20 == 0) DisplayBuilder.playSound(center, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.3f, 0.8f);
         }

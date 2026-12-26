@@ -194,7 +194,7 @@ public final class TridentEnvironmentC {
                             case 0: w.spawnParticle(Particle.WITCH, fragPos, 6, 0.3, 0.3, 0.3, 0); break;
                             case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, fragPos, 4, 0.3, 0.3, 0.3, 0.02); break;
                             case 2: w.spawnParticle(Particle.END_ROD, fragPos, 5, 0.3, 0.3, 0.3, 0.01); break;
-                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, fragPos, 6, 0.3, 0.3, 0.3, 0.01); break;
+                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, fragPos, 6, 0.3, 0.3, 0.3, 0.01, 1.0f); break;
                             default: DisplayBuilder.dustParticles(fragPos, 6, 0.3, 200, 0, 50, 1.5f); break;
                         }
                     }

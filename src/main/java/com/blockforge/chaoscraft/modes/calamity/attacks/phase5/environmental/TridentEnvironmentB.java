@@ -327,7 +327,7 @@ public final class TridentEnvironmentB {
                     }
                     // Dragon breath mist on walls
                     for (Location wt : wallTridents) {
-                        w.spawnParticle(Particle.DRAGON_BREATH, wt, 3, 0.3, 0.3, 0.3, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, wt, 3, 0.3, 0.3, 0.3, 0.01, 1.0f);
                     }
                 }
                 if (ticksAlive == 70) {
@@ -787,7 +787,7 @@ public final class TridentEnvironmentB {
                         double a = Math.random() * 2 * Math.PI;
                         double d = Math.random() * 10;
                         Location groundStream = center.clone().add(Math.cos(a) * d, 1.5, Math.sin(a) * d);
-                        w.spawnParticle(Particle.DRAGON_BREATH, groundStream, 8, 0.5, 0.3, 0.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, groundStream, 8, 0.5, 0.3, 0.5, 0.01, 1.0f);
                         w.spawnParticle(Particle.WITCH, groundStream, 4, 0.5, 0.5, 0.5, 0);
                         DisplayBuilder.dustParticles(groundStream, 6, 0.5, 200, 0, 50, 1.5f);
                     }

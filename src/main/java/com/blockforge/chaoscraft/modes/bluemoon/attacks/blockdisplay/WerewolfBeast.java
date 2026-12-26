@@ -317,7 +317,7 @@ public final class WerewolfBeast {
                 spawnedEntities.add(h.entity());
             }
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.5f, 0.8f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.5f, 0.8f);
         }
 
         @Override
@@ -349,7 +349,7 @@ public final class WerewolfBeast {
             }
 
             if (ticksAlive % 60 == 0) {
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 0.8f, 1.0f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.8f, 1.0f);
             }
         }
 
@@ -401,7 +401,7 @@ public final class WerewolfBeast {
                 spawnedEntities.add(h.entity());
             }
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.0f, 0.5f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.0f, 0.5f);
         }
 
         @Override
@@ -627,7 +627,7 @@ public final class WerewolfBeast {
                 spawnedEntities.add(h.entity());
             }
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 1.2f, 1.0f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.2f, 1.0f);
         }
 
         @Override
@@ -656,7 +656,7 @@ public final class WerewolfBeast {
             }
 
             if (ticksAlive % 50 == 0) {
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 0.5f, 1.2f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.5f, 1.2f);
             }
         }
 
@@ -978,7 +978,7 @@ public final class WerewolfBeast {
                 spawnedEntities.add(h.entity());
             }
 
-            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_HOWL, 0.8f, 0.6f);
+            DisplayBuilder.playSound(center, Sound.ENTITY_WOLF_SAD_AMBIENT, 0.8f, 0.6f);
         }
 
         @Override
@@ -1124,7 +1124,7 @@ public final class WerewolfBeast {
             }
 
             if (ticksAlive == 30) {
-                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_HOWL, 1.2f, 1.2f);
+                DisplayBuilder.playSound(c, Sound.ENTITY_WOLF_SAD_AMBIENT, 1.2f, 1.2f);
             }
 
             if (ticksAlive == 70) {

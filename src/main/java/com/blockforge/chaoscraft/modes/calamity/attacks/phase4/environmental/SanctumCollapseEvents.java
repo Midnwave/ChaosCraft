@@ -519,7 +519,7 @@ public final class SanctumCollapseEvents {
             // Peak: 30 ticks of particle saturation
             if (ticksAlive <= 30) {
                 w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                        30, 15, 3, 15, 0.01);
+                        30, 15, 3, 15, 0.01, 1.0f);
                 DisplayBuilder.dustParticles(center.clone().add(0, 2, 0), 20, 20.0,
                         160, 0, 160, 2.5f);
                 w.spawnParticle(Particle.REVERSE_PORTAL, center.clone().add(0, 1, 0),
@@ -652,7 +652,7 @@ public final class SanctumCollapseEvents {
                     double orbitHeight = 40 - ticksAlive * 0.5;
                     Location dragonPos = center.clone().add(
                             Math.cos(sweepAngle) * 20, orbitHeight, Math.sin(sweepAngle) * 20);
-                    w.spawnParticle(Particle.DRAGON_BREATH, dragonPos, 15, 2, 2, 2, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, dragonPos, 15, 2, 2, 2, 0.01, 1.0f);
                 }
                 return;
             }
@@ -669,7 +669,7 @@ public final class SanctumCollapseEvents {
             Location bandCenter = new Location(w, bandX, center.getY() + 0.5, bandZ);
 
             if (sweepTick % 2 == 0) {
-                w.spawnParticle(Particle.DRAGON_BREATH, bandCenter, 20, 3, 0.5, 3, 0.01);
+                w.spawnParticle(Particle.DRAGON_BREATH, bandCenter, 20, 3, 0.5, 3, 0.01, 1.0f);
                 DisplayBuilder.dustParticles(bandCenter, 10, 3.0, 120, 0, 130, 2.0f);
                 w.spawnParticle(Particle.SMOKE, bandCenter, 5, 2.0, 1.0, 2.0, 0.01);
             }
@@ -767,7 +767,7 @@ public final class SanctumCollapseEvents {
                 DisplayBuilder.particleLine(dragonHead, playerPos, Particle.DRAGON_BREATH, 2, null);
 
                 // Player aura
-                w.spawnParticle(Particle.DRAGON_BREATH, playerPos, 5, 0.5, 0.5, 0.5, 0.01);
+                w.spawnParticle(Particle.DRAGON_BREATH, playerPos, 5, 0.5, 0.5, 0.5, 0.01, 1.0f);
             }
 
             // Cone pulse every 10 ticks
@@ -783,7 +783,7 @@ public final class SanctumCollapseEvents {
                     for (int step = 0; step < 10; step++) {
                         double t = step / 10.0;
                         Location conePt = dragonHead.clone().add(dx * t, dy * t, dz * t);
-                        w.spawnParticle(Particle.DRAGON_BREATH, conePt, 5, 0.5 + t * 1.5, 0.5, 0.5 + t * 1.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, conePt, 5, 0.5 + t * 1.5, 0.5, 0.5 + t * 1.5, 0.01, 1.0f);
                         DisplayBuilder.dustParticles(conePt, 3, 0.5 + t, 130, 0, 130, 1.8f);
                     }
                 }
@@ -953,7 +953,7 @@ public final class SanctumCollapseEvents {
 
                     // Dragon passes through at Y+20
                     w.spawnParticle(Particle.DRAGON_BREATH, updraftCenter.clone().add(0, 20, 0),
-                            30, 5, 2, 5, 0.05);
+                            30, 5, 2, 5, 0.05, 1.0f);
 
                     // Damage players near Y+20 in dragon path
                     for (Player p : w.getPlayers()) {

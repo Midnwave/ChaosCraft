@@ -1311,7 +1311,7 @@ public final class DDBlockDisplay4 {
             for (double[] o : chainOff) {
                 for (int seg = 0; seg < 6; seg++) {
                     BlockDisplayHandle h = displayBuilder.spawnBlock(
-                            top.clone().add(o[0], 5.5 + seg * 1.2, o[1]), Material.CHAIN);
+                            top.clone().add(o[0], 5.5 + seg * 1.2, o[1]), Material.IRON_CHAIN);
                     h.scale(0.4f, 1.2f, 0.4f).glow(80, 80, 80).interpolation(20, 0);
                     chains.add(h);
                 }

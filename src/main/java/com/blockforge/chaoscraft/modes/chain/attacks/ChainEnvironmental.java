@@ -175,7 +175,7 @@ public final class ChainEnvironmental {
                     double cy = ay - 0.3 - Math.random() * 0.6;
                     double tilt = (Math.random() - 0.5) * 10.0; // +-5 deg
                     Location p = c.clone().add(cx, cy, cz);
-                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     chains.add(h);
                     chainData.add(new double[]{cx, cy, cz, basePeriod + (Math.random() - 0.5) * 20, tilt, Math.random() * Math.PI * 2});
@@ -285,7 +285,7 @@ public final class ChainEnvironmental {
 
                 for (int k = 0; k < LINKS; k++) {
                     Location cp = c.clone().add(lx[i], ly[i] + 0.6 + k * 0.5, lz[i]);
-                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.IRON_CHAIN));
                     ch.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     chains.add(ch);
                     spawnedEntities.add(ch.entity());
@@ -390,7 +390,7 @@ public final class ChainEnvironmental {
 
                 for (int k = 0; k < CHAINS_EACH; k++) {
                     Location cp = c.clone().add(wx[i], wy[i] + 0.7 + k * 0.5, wz[i]);
-                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.IRON_CHAIN));
                     ch.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     chainsAbove.add(ch);
                     spawnedEntities.add(ch.entity());
@@ -512,7 +512,7 @@ public final class ChainEnvironmental {
                     double py = height + (tanBy * Math.sin(a)) * LOOP_RADIUS;
                     double pz = cz + (tanAz * Math.cos(a)) * LOOP_RADIUS;
                     Location lp = c.clone().add(px, py, pz);
-                    ItemDisplayHandle h = displayBuilder.spawnItem(lp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(lp, new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     links.add(h);
                     spawnedEntities.add(h.entity());
@@ -601,7 +601,7 @@ public final class ChainEnvironmental {
                 spawnedEntities.add(h.entity());
 
                 // THICK chain tail dragging behind each ingot
-                ItemDisplayHandle t = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle t = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 t.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 tails.add(t);
                 spawnedEntities.add(t.entity());
@@ -701,7 +701,7 @@ public final class ChainEnvironmental {
 
                 for (int k = 0; k < LINKS; k++) {
                     Location cp = c.clone().add(hx[i], HOOK_Y + 0.6 + k * 0.45, hz[i]);
-                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle ch = displayBuilder.spawnItem(cp, new ItemStack(Material.IRON_CHAIN));
                     ch.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     chains.add(ch);
                     spawnedEntities.add(ch.entity());
@@ -790,7 +790,7 @@ public final class ChainEnvironmental {
             // THICK CHAIN festoon hanging from the top ring
             for (int k = 0; k < HANG_LINKS; k++) {
                 Location ch = c.clone().add(offX, 4.4 + k * 0.0 - k * 0.45, offZ);
-                ItemDisplayHandle h = displayBuilder.spawnItem(ch, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(ch, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 chainHang.add(h);
                 spawnedEntities.add(h.entity());
@@ -899,7 +899,7 @@ public final class ChainEnvironmental {
             // 2 THICK CHAIN drapes on the hinge side
             for (int k = 0; k < 2; k++) {
                 Location p = c.clone().add(DOOR_X - 0.9, DOOR_Y + 0.8 - k * 0.6, DOOR_Z);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 drapes.add(h);
                 spawnedEntities.add(h.entity());
@@ -1029,7 +1029,7 @@ public final class ChainEnvironmental {
             for (int span = 0; span < GEARS - 1; span++) {
                 for (int k = 0; k < BELT_LINKS; k++) {
                     Location p = c.clone().add((gx[span] + gx[span + 1]) / 2, gy[span] + GEAR_R, gz[span]);
-                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     belt.add(h);
                     spawnedEntities.add(h.entity());
@@ -1138,7 +1138,7 @@ public final class ChainEnvironmental {
                     double px = sx[s] + Math.cos(a) * SPIRAL_R;
                     double pz = sz[s] + Math.sin(a) * SPIRAL_R;
                     Location p = c.clone().add(px, y, pz);
-                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(AMETHYST[0], AMETHYST[1], AMETHYST[2]).interpolation(2, 0);
                     links.add(h);
                     spawnedEntities.add(h.entity());
@@ -1225,7 +1225,7 @@ public final class ChainEnvironmental {
                 double px = RING_X + Math.cos(a) * RING_R;
                 double pz = RING_Z + Math.sin(a) * RING_R;
                 Location p = c.clone().add(px, 0.2, pz);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 links.add(h);
                 spawnedEntities.add(h.entity());
@@ -1338,7 +1338,7 @@ public final class ChainEnvironmental {
             }
             for (int i = 0; i < CABLE_LINKS; i++) {
                 Location p = pivot.clone().add(0, -i * 0.35 - 0.3, 0);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 cable.add(h);
                 spawnedEntities.add(h.entity());
@@ -1428,7 +1428,7 @@ public final class ChainEnvironmental {
             for (int i = 0; i < CHAINS; i++) {
                 cx[i] = startX + i * 0.5;
                 Location p = c.clone().add(cx[i], CHAIN_Y, WALL_Z);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 curtain.add(h);
                 spawnedEntities.add(h.entity());
@@ -1542,7 +1542,7 @@ public final class ChainEnvironmental {
             // THICK chain coils draped over the pile
             for (int k = 0; k < COILS; k++) {
                 Location p = c.clone().add(CORNER_X, 0.6 + k * 0.4, CORNER_Z);
-                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(p, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 coils.add(h);
                 spawnedEntities.add(h.entity());
@@ -1651,7 +1651,7 @@ public final class ChainEnvironmental {
             // 3-segment THICK chain support bar across the top
             for (int k = 0; k < 3; k++) {
                 Location bp = c.clone().add(RACK_X + (k - 1) * 0.9, RACK_Y + 0.8, RACK_Z);
-                ItemDisplayHandle h = displayBuilder.spawnItem(bp, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(bp, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 bar.add(h);
                 spawnedEntities.add(h.entity());
@@ -1660,7 +1660,7 @@ public final class ChainEnvironmental {
             for (int k = 0; k < DROPS; k++) {
                 dropX[k] = RACK_X + (k - 1) * 0.9;
                 Location dp = c.clone().add(dropX[k], RACK_Y + 0.4, RACK_Z);
-                ItemDisplayHandle h = displayBuilder.spawnItem(dp, new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(dp, new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 drops.add(h);
                 spawnedEntities.add(h.entity());

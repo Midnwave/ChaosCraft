@@ -198,7 +198,7 @@ public final class DDBlockDisplay1 {
             // Phase 2: dissipate — fire ring outward (lightning bolt impact + needle scatter)
             else if (phase == 2 && tick == dur - 30) {
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1.6f, 0.7f);
-                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 1, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 1, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 // Animate ticks outward
                 for (int i = 0; i < dialTicks.size(); i++) {
                     double a = Math.PI * 2 * i / 16;
@@ -351,7 +351,7 @@ public final class DDBlockDisplay1 {
             // Phase B: explosion overshoot (32) — everything shoots out past origin
             if (cyclePhase == 32 && tick < dur - 40) {
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
-                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 2.3, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 2.3, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, getCenter().clone().add(0, 2.3, 0), 1, 0, 0, 0, 0);
 
                 double[][] coreOffsets = {

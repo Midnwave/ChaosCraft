@@ -1381,7 +1381,7 @@ public final class MoonbeamLight {
                 // Massive light burst
                 DisplayBuilder.dustParticles(c.clone().add(0, height, 0), 40, 5.0, 240, 240, 255, 2.5f);
                 DisplayBuilder.playSound(c, Sound.ENTITY_FIREWORK_ROCKET_BLAST_FAR, 1.2f, 1.0f);
-                c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, height, 0), 3, 0, 0, 0, 0);
+                c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, height, 0), 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             }
 
             if (ticksAlive % 20 == 0 && !impacted) {

@@ -125,7 +125,7 @@ public class GravityWellLuminaAbility extends Ability {
             double y = Math.sin(angle) * radius * Math.sin(tilt);
             double z = Math.sin(angle) * radius * Math.cos(tilt);
             Location point = center.clone().add(x, y, z);
-            world.spawnParticle(particle, point, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            world.spawnParticle(particle, point, 1, 0.0D, 0.0D, 0.0D, 0.0D, com.blockforge.chaoscraft.util.ParticleData.of(particle));
          }
 
       }

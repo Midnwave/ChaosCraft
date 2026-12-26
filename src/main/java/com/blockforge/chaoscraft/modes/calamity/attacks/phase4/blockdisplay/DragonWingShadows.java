@@ -170,7 +170,7 @@ public final class DragonWingShadows {
                     int idx = (ticksAlive / 3 + i) % shadowTiles.size();
                     Location tileLoc = shadowTiles.get(idx).entity().getLocation().clone().add(4, 0.2, 4);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tileLoc, 2,
-                            2.0, 0.1, 2.0, 0);
+                            2.0, 0.1, 2.0, 0, 1.0f);
                 }
             }
 
@@ -255,12 +255,12 @@ public final class DragonWingShadows {
                 for (int i = 0; i < 4; i++) {
                     Location tipLoc = wingTiles.get(i).entity().getLocation().clone().add(2, 0.1, 2);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tipLoc, 4,
-                            1.5, 0.1, 1.5, 0);
+                            1.5, 0.1, 1.5, 0, 1.0f);
                 }
                 for (int i = TILE_COUNT - 4; i < TILE_COUNT; i++) {
                     Location tipLoc = wingTiles.get(i).entity().getLocation().clone().add(2, 0.1, 2);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tipLoc, 4,
-                            1.5, 0.1, 1.5, 0);
+                            1.5, 0.1, 1.5, 0, 1.0f);
                 }
             }
 
@@ -420,7 +420,7 @@ public final class DragonWingShadows {
                 if (idx < 2 || idx >= TILE_COUNT - 2) {
                     Location tipLoc = wingTiles.get(idx).entity().getLocation().clone().add(1.5, 0.1, 1.5);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tipLoc, 2,
-                            1.0, 0.1, 1.0, 0);
+                            1.0, 0.1, 1.0, 0, 1.0f);
                 }
             }
         }
@@ -486,7 +486,7 @@ public final class DragonWingShadows {
                 for (int i = 0; i < shadowTiles.size(); i += 3) {
                     Location tileLoc = shadowTiles.get(i).entity().getLocation();
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tileLoc, 3,
-                            0.1, 1.5, 1.5, 0);
+                            0.1, 1.5, 1.5, 0, 1.0f);
                 }
             }
 
@@ -713,7 +713,7 @@ public final class DragonWingShadows {
                 for (int i = 0; i < floorTiles.size(); i += 4) {
                     Location tileLoc = floorTiles.get(i).entity().getLocation().clone().add(2, 0.2, 2);
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, tileLoc, 3,
-                            1.5, 0.1, 1.5, 0);
+                            1.5, 0.1, 1.5, 0, 1.0f);
                 }
             }
 
@@ -790,7 +790,7 @@ public final class DragonWingShadows {
                 for (int i = 0; i < ringPanels.size(); i += 2) {
                     Location panelLoc = ringPanels.get(i).entity().getLocation();
                     center.getWorld().spawnParticle(Particle.DRAGON_BREATH, panelLoc, 5,
-                            2.0, 0.1, 2.0, 0.02);
+                            2.0, 0.1, 2.0, 0.02, 1.0f);
                 }
             }
 
@@ -1043,7 +1043,7 @@ public final class DragonWingShadows {
             if (ticksAlive % 2 == 0) {
                 Location orbLoc = center.clone().add(0, 5, 0);
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH, orbLoc,
-                        10 * particleMult, 1.5, 1.5, 1.5, 0);
+                        10 * particleMult, 1.5, 1.5, 1.5, 0, 1.0f);
             }
 
             // SPELL_WITCH from amethyst ring

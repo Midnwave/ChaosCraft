@@ -1737,7 +1737,7 @@ public final class FreezingIceEnvironmental3 {
                     // ELECTRIC_SPARK line straight path
                     DisplayBuilder.particleLine(top, btm, Particle.ELECTRIC_SPARK, 30, null);
                     DisplayBuilder.particleLine(top, btm, Particle.END_ROD, 8, null);
-                    w.spawnParticle(Particle.FLASH, btm, 1, 0, 0, 0, 0);
+                    w.spawnParticle(Particle.FLASH, btm, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
                     // FALLING_DUST(WHITE_CONCRETE) at strike point
                     for (int j = 0; j < 14; j++) {
                         double a = Math.random() * Math.PI * 2;
@@ -1979,7 +1979,7 @@ public final class FreezingIceEnvironmental3 {
                 }
                 DisplayBuilder.playSound(prismLoc, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.1f);
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, prismLoc, 1, 0, 0, 0, 0);
-                w.spawnParticle(Particle.FLASH, prismLoc, 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, prismLoc, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                 // Launch all 20 fragments — animateTo random position with rotation chaos
                 for (int i = 0; i < fragments.size(); i++) {

@@ -135,7 +135,7 @@ public final class ChainEnvironmental4 {
         DisplayBuilder.dustParticles(p.clone().add(0, -0.4, 0), 4, 0.18, 190, 100, 35, 1.3f);
         w.spawnParticle(Particle.SMOKE, p, 2, 0.12, 0.2, 0.12, 0.005);
         if (tick % 3 == 0) w.spawnParticle(Particle.FALLING_DUST, p.clone().add(0, -0.5, 0), 1, 0.08, 0.12, 0.08, 0.0,
-                Material.CHAIN.createBlockData());
+                Material.IRON_CHAIN.createBlockData());
         if (tick % 6 == 0) w.spawnParticle(Particle.CRIT, p, 3, 0.1, 0.15, 0.1, 0.03);
     }
 
@@ -188,7 +188,7 @@ public final class ChainEnvironmental4 {
                     double helixA = t * Math.PI * 2 * 2.0;
                     double x = pillarX[p] + Math.cos(helixA) * WRAP_RADIUS;
                     double z = pillarZ[p] + Math.sin(helixA) * WRAP_RADIUS;
-                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                     links.add(h); spawnedEntities.add(h.entity());
                 }
@@ -296,7 +296,7 @@ public final class ChainEnvironmental4 {
             // 3 hanging keystone chains
             for (int i = 0; i < 3; i++) {
                 double zOff = (i - 1) * 0.35;
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(ARCH_X, ARCH_R - 0.2, zOff), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(ARCH_X, ARCH_R - 0.2, zOff), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 keyChains.add(h); spawnedEntities.add(h.entity());
             }
@@ -521,7 +521,7 @@ public final class ChainEnvironmental4 {
                     double z = STARTS[cable][2] + (ENDS[cable][2] - STARTS[cable][2]) * t;
                     double sagFactor = Math.sin(t * Math.PI);
                     y -= sagFactor * 1.2; // real catenary droop
-                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     cableLinks.add(h); spawnedEntities.add(h.entity());
                     linkInfo.add(new double[]{x, y, z, sagFactor});
@@ -805,7 +805,7 @@ public final class ChainEnvironmental4 {
                     double x = -NET_SIZE / 2 + col * (NET_SIZE / (GRID - 1));
                     double z = -NET_SIZE / 2 + row * (NET_SIZE / (GRID - 1));
                     linkBase[idx][0] = x; linkBase[idx][1] = z;
-                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, NET_Y, z), new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, NET_Y, z), new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     netLinks.add(h); spawnedEntities.add(h.entity());
                     idx++;
@@ -854,7 +854,7 @@ public final class ChainEnvironmental4 {
                 double rx = (Math.random() - 0.5) * NET_SIZE;
                 double rz = (Math.random() - 0.5) * NET_SIZE;
                 Location drop = c.clone().add(rx, NET_Y - 0.3, rz);
-                w.spawnParticle(Particle.FALLING_DUST, drop, 2, 0.15, 0.3, 0.15, 0.0, Material.CHAIN.createBlockData());
+                w.spawnParticle(Particle.FALLING_DUST, drop, 2, 0.15, 0.3, 0.15, 0.0, Material.IRON_CHAIN.createBlockData());
                 w.spawnParticle(Particle.SMOKE, drop, 2, 0.12, 0.2, 0.12, 0.0);
                 if (k % 2 == 0) w.spawnParticle(Particle.ELECTRIC_SPARK, drop, 2, 0.1, 0.2, 0.1, 0.02);
             }
@@ -906,7 +906,7 @@ public final class ChainEnvironmental4 {
                 for (int k = 0; k < 4; k++) {
                     double sa = Math.PI * 2 * k / 4;
                     Location sp = base.clone().add(Math.cos(sa) * 0.7, 0.04, Math.sin(sa) * 0.7);
-                    ItemDisplayHandle sh = displayBuilder.spawnItem(sp, new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle sh = displayBuilder.spawnItem(sp, new ItemStack(Material.IRON_CHAIN));
                     sh.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     shards.add(sh); spawnedEntities.add(sh.entity());
                 }
@@ -999,7 +999,7 @@ public final class ChainEnvironmental4 {
             for (int i = 0; i < DRIVE_LINKS; i++) {
                 double t = i / (double)(DRIVE_LINKS - 1);
                 double zPos = -1.6 + t * 3.2;
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(WALL_X + 0.15, 2.8, zPos), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(WALL_X + 0.15, 2.8, zPos), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 driveLinks.add(h); spawnedEntities.add(h.entity());
             }
@@ -1100,7 +1100,7 @@ public final class ChainEnvironmental4 {
                     double z = wall[2] + (CEILING[2] - wall[2]) * t;
                     double sagFactor = Math.sin(t * Math.PI);
                     y -= sagFactor * 0.8;
-                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, z), new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     tetherLinks.add(h); spawnedEntities.add(h.entity());
                     tetherInfo.add(new double[]{x, y, z, sagFactor});
@@ -1196,7 +1196,7 @@ public final class ChainEnvironmental4 {
             for (int i = 0; i < 6; i++) {
                 double y = 0.6 + (i / 3) * 1.8;
                 double x = -2.0 + (i % 3) * 2.0;
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, WALL_Z + 0.3), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, y, WALL_Z + 0.3), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 rails.add(h); spawnedEntities.add(h.entity());
             }
@@ -1293,7 +1293,7 @@ public final class ChainEnvironmental4 {
                 double a = Math.PI * 2 * i / RING_LINKS;
                 double x = RING_X + Math.cos(a) * RING_R;
                 double z = RING_Z + Math.sin(a) * RING_R;
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, 0.1, z), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, 0.1, z), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                 ring.add(h); spawnedEntities.add(h.entity());
             }
@@ -1385,7 +1385,7 @@ public final class ChainEnvironmental4 {
                 for (int row = 0; row < ROWS; row++) {
                     double z = -(COLS - 1) * COL_STEP / 2 + col * COL_STEP;
                     double y = 0.6 + row * ROW_STEP;
-                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(WALL_X, y, z), new ItemStack(Material.CHAIN));
+                    ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(WALL_X, y, z), new ItemStack(Material.IRON_CHAIN));
                     h.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
                     wallLinks.add(h); spawnedEntities.add(h.entity());
                     colIndex[idx++] = col;
@@ -1442,7 +1442,7 @@ public final class ChainEnvironmental4 {
 
             Location wc = c.clone().add(WALL_X - 0.3, 1.6, 0);
             ambientParticles(w, wc, tick, IRON);
-            if (tick % 4 == 0) w.spawnParticle(Particle.FALLING_DUST, wc, 3, 0.1, 1.0, 1.5, 0.0, Material.CHAIN.createBlockData());
+            if (tick % 4 == 0) w.spawnParticle(Particle.FALLING_DUST, wc, 3, 0.1, 1.0, 1.5, 0.0, Material.IRON_CHAIN.createBlockData());
             if (tick % 200 == 80) DisplayBuilder.playSound(wc, Sound.BLOCK_CHAIN_FALL, 0.3f, 0.5f);
         }
 
@@ -1493,7 +1493,7 @@ public final class ChainEnvironmental4 {
             // CHAIN drape between spikes
             for (int i = 0; i < SPIKES - 1; i++) {
                 double x = startX + (i + 0.5) * SPACING;
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, 0.35, STRIP_Z + 0.1), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(x, 0.35, STRIP_Z + 0.1), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(DARK_IRON[0], DARK_IRON[1], DARK_IRON[2]).interpolation(2, 0);
                 drapes.add(h); spawnedEntities.add(h.entity());
             }
@@ -1584,10 +1584,10 @@ public final class ChainEnvironmental4 {
             body = displayBuilder.spawnItem(c.clone().add(DOOR_X, DOOR_Y, DOOR_Z), new ItemStack(Material.NETHERITE_BLOCK));
             body.scale(0.001f, 0.001f, 0.001f).glow(AMETHYST[0], AMETHYST[1], AMETHYST[2]).interpolation(2, 0);
             spawnedEntities.add(body.entity());
-            shackleLeft = displayBuilder.spawnItem(c.clone().add(DOOR_X - 0.5, DOOR_Y + 0.8, DOOR_Z - 0.1), new ItemStack(Material.CHAIN));
+            shackleLeft = displayBuilder.spawnItem(c.clone().add(DOOR_X - 0.5, DOOR_Y + 0.8, DOOR_Z - 0.1), new ItemStack(Material.IRON_CHAIN));
             shackleLeft.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
             spawnedEntities.add(shackleLeft.entity());
-            shackleRight = displayBuilder.spawnItem(c.clone().add(DOOR_X + 0.5, DOOR_Y + 0.8, DOOR_Z - 0.1), new ItemStack(Material.CHAIN));
+            shackleRight = displayBuilder.spawnItem(c.clone().add(DOOR_X + 0.5, DOOR_Y + 0.8, DOOR_Z - 0.1), new ItemStack(Material.IRON_CHAIN));
             shackleRight.scale(0.001f, 0.001f, 0.001f).glow(IRON[0], IRON[1], IRON[2]).interpolation(2, 0);
             spawnedEntities.add(shackleRight.entity());
             keyhole = displayBuilder.spawnItem(c.clone().add(DOOR_X, DOOR_Y, DOOR_Z - 0.45), new ItemStack(Material.IRON_BLOCK));
@@ -1596,7 +1596,7 @@ public final class ChainEnvironmental4 {
             // 2 binding strands draped diagonally across the door
             for (int i = 0; i < 2; i++) {
                 double yOff = (i == 0 ? -1.2 : 1.2);
-                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(DOOR_X, DOOR_Y + yOff, DOOR_Z - 0.05), new ItemStack(Material.CHAIN));
+                ItemDisplayHandle h = displayBuilder.spawnItem(c.clone().add(DOOR_X, DOOR_Y + yOff, DOOR_Z - 0.05), new ItemStack(Material.IRON_CHAIN));
                 h.scale(0.001f, 0.001f, 0.001f).glow(RUST[0], RUST[1], RUST[2]).interpolation(2, 0);
                 bindings.add(h); spawnedEntities.add(h.entity());
             }

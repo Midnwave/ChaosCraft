@@ -506,7 +506,7 @@ public final class PhaseTransitionArch {
                 for (double[] pos : ECHO_POSITIONS) {
                     Location echoPos = center.clone().add(pos[0], pos[1], pos[2]);
                     w.spawnParticle(Particle.PORTAL, echoPos, 40, 4.0, 4.0, 4.0, 0);
-                    w.spawnParticle(Particle.DRAGON_BREATH, echoPos, 25, 3.5, 3.5, 3.5, 0);
+                    w.spawnParticle(Particle.DRAGON_BREATH, echoPos, 25, 3.5, 3.5, 3.5, 0, 1.0f);
                     w.spawnParticle(Particle.WITCH, echoPos, 20, 4.0, 4.0, 4.0, 0);
                 }
 
@@ -612,7 +612,7 @@ public final class PhaseTransitionArch {
                 moonCore.interpolation(3, 0);
 
                 if (ticksAlive == 1) {
-                    w.spawnParticle(Particle.DRAGON_BREATH, moon.getLocation(), 40, 5.0, 5.0, 5.0, 0);
+                    w.spawnParticle(Particle.DRAGON_BREATH, moon.getLocation(), 40, 5.0, 5.0, 5.0, 0, 1.0f);
                     DisplayBuilder.playSound(moon.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.6f);
                 }
             }
@@ -793,7 +793,7 @@ public final class PhaseTransitionArch {
             // Stream B: NE -> SW (SPELL_WITCH + DRAGON_BREATH)
             Location streamB = center.clone().add(spread * 0.7, skyY, -spread * 0.7);
             w.spawnParticle(Particle.WITCH, streamB, 8, spread, 0.5, spread, 0);
-            w.spawnParticle(Particle.DRAGON_BREATH, streamB, 3, spread, 0.5, spread, 0);
+            w.spawnParticle(Particle.DRAGON_BREATH, streamB, 3, spread, 0.5, spread, 0, 1.0f);
 
             // Stream C: E -> W (END_ROD + CRIT)
             Location streamC = center.clone().add(spread, skyY, 0);

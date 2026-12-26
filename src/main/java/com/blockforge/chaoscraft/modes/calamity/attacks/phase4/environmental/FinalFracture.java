@@ -75,7 +75,7 @@ public final class FinalFracture {
             for (Location pillar : pillarPositions) {
                 if (pillar == null) continue;
                 w.spawnParticle(Particle.END_ROD, pillar.clone().add(0, 3, 0), 15, 0.5, 2, 0.5, 0.03);
-                w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 10, 0.5, 1, 0.5, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 10, 0.5, 1, 0.5, 0.02, 1.0f);
             }
         }
 
@@ -92,7 +92,7 @@ public final class FinalFracture {
                     for (Location pillar : pillarPositions) {
                         if (pillar == null) continue;
                         w.spawnParticle(Particle.END_ROD, pillar.clone().add(0, 4, 0), 10, 0.5, 2, 0.5, 0.02);
-                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 8, 0.5, 1, 0.5, 0.02);
+                        w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 5, 0), 8, 0.5, 1, 0.5, 0.02, 1.0f);
                     }
                 }
                 return;
@@ -117,14 +117,14 @@ public final class FinalFracture {
 
                     w.spawnParticle(Particle.BLOCK, pillarPositions[idx], 80, 1, 3, 1, 0,
                             Material.AMETHYST_BLOCK.createBlockData());
-                    w.spawnParticle(Particle.DRAGON_BREATH, pillarPositions[idx], 60, 2, 2, 2, 0.03);
+                    w.spawnParticle(Particle.DRAGON_BREATH, pillarPositions[idx], 60, 2, 2, 2, 0.03, 1.0f);
                 }
 
                 // Ground cloud after collapse: 4 dmg/sec for 5 seconds (100 ticks)
                 if (collapseTick > collapseStart && collapseTick <= collapseStart + 100) {
                     if ((collapseTick - collapseStart) % 6 == 0) {
                         w.spawnParticle(Particle.DRAGON_BREATH, pillarPositions[i].clone().add(0, 0.5, 0),
-                                8, 2, 0.5, 2, 0.01);
+                                8, 2, 0.5, 2, 0.01, 1.0f);
                     }
 
                     if ((collapseTick - collapseStart) % 20 == 0) {
@@ -142,7 +142,7 @@ public final class FinalFracture {
             if (collapseTick > 60 && ticksAlive % 15 == 0) {
                 for (Location pillar : pillarPositions) {
                     if (pillar == null) continue;
-                    w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 0.3, 0), 3, 1.5, 0.3, 1.5, 0.01);
+                    w.spawnParticle(Particle.DRAGON_BREATH, pillar.clone().add(0, 0.3, 0), 3, 1.5, 0.3, 1.5, 0.01, 1.0f);
                 }
             }
         }
@@ -195,7 +195,7 @@ public final class FinalFracture {
                     int type = (int) (Math.random() * 4);
                     switch (type) {
                         case 0 -> {
-                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoint, 50, 2, 2, 2, 0.03);
+                            w.spawnParticle(Particle.DRAGON_BREATH, burstPoint, 50, 2, 2, 2, 0.03, 1.0f);
                             DisplayBuilder.playSound(burstPoint, Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.4f, 0.5f);
                         }
                         case 1 -> {
@@ -276,7 +276,7 @@ public final class FinalFracture {
                         case 0 -> DisplayBuilder.dustParticles(skyPos, 8, 0.8, 180, 0, 200, 2.0f);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 6, 0.5, 0.5, 0.5, 0.03);
                         case 2 -> w.spawnParticle(Particle.END_ROD, skyPos, 6, 0.5, 0.5, 0.5, 0.02);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 6, 0.5, 0.5, 0.5, 0.02);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 6, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
             }
@@ -447,7 +447,7 @@ public final class FinalFracture {
                         case 0 -> DisplayBuilder.dustParticles(streamPos, 8, 0.5, 180, 0, 200, 2.0f);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 6, 0.5, 0.5, 0.5, 0.03);
                         case 2 -> w.spawnParticle(Particle.END_ROD, streamPos, 6, 0.5, 0.5, 0.5, 0.02);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 0.5, 0.5, 0.5, 0.02);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 0.5, 0.5, 0.5, 0.02, 1.0f);
                     }
                 }
             }
@@ -524,7 +524,7 @@ public final class FinalFracture {
                         double a = (y * 0.2) % (2 * Math.PI);
                         w.spawnParticle(Particle.DRAGON_BREATH,
                                 beamLoc.clone().add(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5),
-                                2, 0.2, 0.2, 0.2, 0.01);
+                                2, 0.2, 0.2, 0.2, 0.01, 1.0f);
                     }
 
                     // Gold sparkle throughout
@@ -650,7 +650,7 @@ public final class FinalFracture {
                         case 0 -> DisplayBuilder.dustParticles(skyPos, 3, 0.5, 180, 0, 200, 1.0f);
                         case 1 -> w.spawnParticle(Particle.TOTEM_OF_UNDYING, skyPos, 2, 0.3, 0.3, 0.3, 0.01);
                         case 2 -> w.spawnParticle(Particle.END_ROD, skyPos, 2, 0.3, 0.3, 0.3, 0.01);
-                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 2, 0.3, 0.3, 0.3, 0.01);
+                        case 3 -> w.spawnParticle(Particle.DRAGON_BREATH, skyPos, 2, 0.3, 0.3, 0.3, 0.01, 1.0f);
                     }
                 }
             }
@@ -717,7 +717,7 @@ public final class FinalFracture {
             if (!activated) {
                 activated = true;
 
-                w.spawnParticle(Particle.DRAGON_BREATH, eggPos.clone().add(0, 1, 0), 30, 0.5, 0.5, 0.5, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, eggPos.clone().add(0, 1, 0), 30, 0.5, 0.5, 0.5, 0.02, 1.0f);
                 DisplayBuilder.playSound(center, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.0f);
             }
 

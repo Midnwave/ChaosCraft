@@ -47,7 +47,7 @@ public class IvoryEffectsManager {
         if (world == null) return;
         world.spawnParticle(Particle.ELECTRIC_SPARK, location.clone().add(0, 1, 0), 30, 0.5, 1.0, 0.5, 0.1);
         world.spawnParticle(Particle.END_ROD, location.clone().add(0, 0.5, 0), 15, 0.3, 0.5, 0.3, 0.05);
-        world.spawnParticle(Particle.FLASH, location.clone().add(0, 1, 0), 1, 0, 0, 0, 0);
+        world.spawnParticle(Particle.FLASH, location.clone().add(0, 1, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
     }
 
     private void applyWhiteFlash(LivingEntity target, int durationTicks) {
@@ -59,7 +59,7 @@ public class IvoryEffectsManager {
         Location loc = target.getLocation().add(0, target.getHeight() / 2.0, 0);
         World world = loc.getWorld();
         if (world != null) {
-            world.spawnParticle(Particle.FLASH, loc, 1, 0, 0, 0, 0);
+            world.spawnParticle(Particle.FLASH, loc, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             world.spawnParticle(Particle.END_ROD, loc, 20, 0.5, 0.5, 0.5, 0.1);
         }
     }
@@ -77,7 +77,7 @@ public class IvoryEffectsManager {
     public void spawnParticleBurst(Location location, Particle particle, int count,
                                    double spreadX, double spreadY, double spreadZ, double speed) {
         World world = location.getWorld();
-        if (world != null) world.spawnParticle(particle, location, count, spreadX, spreadY, spreadZ, speed);
+        if (world != null) world.spawnParticle(particle, location, count, spreadX, spreadY, spreadZ, speed, com.blockforge.chaoscraft.util.ParticleData.of(particle));
     }
 
     public void spawnParticleRing(Location center, Particle particle, double radius, int points) {
@@ -87,7 +87,7 @@ public class IvoryEffectsManager {
         for (int i = 0; i < points; i++) {
             double angle = i * angleStep;
             var point = center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-            world.spawnParticle(particle, point, 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, point, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -102,7 +102,7 @@ public class IvoryEffectsManager {
             double angle = i * angleStep;
             double y = i * heightStep;
             var point = base.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-            world.spawnParticle(particle, point, 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, point, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -114,7 +114,7 @@ public class IvoryEffectsManager {
         direction.normalize().multiply(spacing);
         Location current = from.clone();
         for (double traveled = 0; traveled < distance; traveled += spacing) {
-            world.spawnParticle(particle, current, 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, current, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
             current.add(direction);
         }
     }
@@ -142,7 +142,7 @@ public class IvoryEffectsManager {
             double x = radius * Math.sin(phi) * Math.cos(theta);
             double y = radius * Math.sin(phi) * Math.sin(theta);
             double z = radius * Math.cos(phi);
-            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -170,7 +170,7 @@ public class IvoryEffectsManager {
             double x = radius * Math.sin(phi) * Math.cos(theta);
             double y = radius * Math.cos(phi);
             double z = radius * Math.sin(phi) * Math.sin(theta);
-            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0);
+            world.spawnParticle(particle, center.clone().add(x, y, z), 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(particle));
         }
     }
 
@@ -181,7 +181,7 @@ public class IvoryEffectsManager {
             @Override public void run() {
                 if (ticksRemaining[0] <= 0) { cancel(); return; }
                 World world = location.getWorld();
-                if (world != null) world.spawnParticle(particle, location, count, spread, spread, spread, speed);
+                if (world != null) world.spawnParticle(particle, location, count, spread, spread, spread, speed, com.blockforge.chaoscraft.util.ParticleData.of(particle));
                 ticksRemaining[0] -= intervalTicks;
             }
         }.runTaskTimer(plugin, 0L, intervalTicks).getTaskId();
@@ -203,7 +203,7 @@ public class IvoryEffectsManager {
         int count = (int) (size * 10);
         double spread = size * 0.5;
         world.spawnParticle(Particle.EXPLOSION, location, 1, 0, 0, 0, 0);
-        world.spawnParticle(Particle.FLASH, location, 1, 0, 0, 0, 0);
+        world.spawnParticle(Particle.FLASH, location, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
         world.spawnParticle(Particle.SOUL_FIRE_FLAME, location, count, spread, spread, spread, 0.1);
         world.spawnParticle(Particle.END_ROD, location, count / 2, spread, spread, spread, 0.15);
         world.spawnParticle(Particle.FIREWORK, location, count / 2, spread, spread, spread, 0.1);

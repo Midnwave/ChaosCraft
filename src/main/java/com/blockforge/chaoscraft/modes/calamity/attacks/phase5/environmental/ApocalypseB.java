@@ -179,7 +179,7 @@ public final class ApocalypseB {
                             case 0: w.spawnParticle(Particle.WITCH, streamPos, 6, 1.0, 0.5, 1.0, 0); break;
                             case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 4, 1.0, 0.5, 1.0, 0.02); break;
                             case 2: w.spawnParticle(Particle.END_ROD, streamPos, 5, 1.0, 0.5, 1.0, 0.01); break;
-                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 1.0, 0.5, 1.0, 0.01); break;
+                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 6, 1.0, 0.5, 1.0, 0.01, 1.0f); break;
                             default: DisplayBuilder.dustParticles(streamPos, 5, 1.0, 180, 0, 0, 1.5f); break;
                         }
                     }
@@ -204,7 +204,7 @@ public final class ApocalypseB {
                                 case 0: w.spawnParticle(Particle.WITCH, streamPos, 4, 1.0, 0.5, 1.0, 0); break;
                                 case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 3, 1.0, 0.5, 1.0, 0.01); break;
                                 case 2: w.spawnParticle(Particle.END_ROD, streamPos, 4, 1.0, 0.5, 1.0, 0.005); break;
-                                case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 4, 1.0, 0.5, 1.0, 0.005); break;
+                                case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 4, 1.0, 0.5, 1.0, 0.005, 1.0f); break;
                                 default: DisplayBuilder.dustParticles(streamPos, 4, 1.0, 180, 0, 0, 1.0f); break;
                             }
                         }
@@ -396,7 +396,7 @@ public final class ApocalypseB {
                         case 0: w.spawnParticle(Particle.WITCH, pos, 3, 0.5, 0.5, 0.5, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 2, 0.5, 0.5, 0.5, 0.01); break;
                         case 2: w.spawnParticle(Particle.END_ROD, pos, 3, 0.5, 0.5, 0.5, 0.005); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 3, 0.5, 0.5, 0.5, 0.005); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 3, 0.5, 0.5, 0.5, 0.005, 1.0f); break;
                         default: DisplayBuilder.dustParticles(pos, 3, 0.5, 180, 0, 0, 1.0f); break;
                     }
                 }
@@ -892,7 +892,7 @@ public final class ApocalypseB {
                             case 0: w.spawnParticle(Particle.WITCH, streamPos, 4, 0.5, 0.5, 0.5, 0); break;
                             case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, streamPos, 3, 0.5, 0.5, 0.5, 0.01); break;
                             case 2: w.spawnParticle(Particle.END_ROD, streamPos, 4, 0.5, 0.5, 0.5, 0.005); break;
-                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 3, 0.5, 0.5, 0.5, 0.005); break;
+                            case 3: w.spawnParticle(Particle.DRAGON_BREATH, streamPos, 3, 0.5, 0.5, 0.5, 0.005, 1.0f); break;
                             default: DisplayBuilder.dustParticles(streamPos, 3, 0.5, 180, 0, 0, 1.0f); break;
                         }
                     }
@@ -929,7 +929,7 @@ public final class ApocalypseB {
                         case 0: w.spawnParticle(Particle.WITCH, floodPos, 5, 0.5, 0.5, 0.5, 0); break;
                         case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, floodPos, 4, 0.5, 0.5, 0.5, 0.02); break;
                         case 2: w.spawnParticle(Particle.END_ROD, floodPos, 5, 0.5, 0.5, 0.5, 0.01); break;
-                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, floodPos, 4, 0.5, 0.5, 0.5, 0.01); break;
+                        case 3: w.spawnParticle(Particle.DRAGON_BREATH, floodPos, 4, 0.5, 0.5, 0.5, 0.01, 1.0f); break;
                         default: DisplayBuilder.dustParticles(floodPos, 4, 0.5, 180, 0, 0, 1.5f); break;
                     }
                 }
@@ -1037,7 +1037,7 @@ public final class ApocalypseB {
                         w.spawnParticle(Particle.WITCH, stormPos, 4, 0.5, 0.5, 0.5, 0);
                         w.spawnParticle(Particle.TOTEM_OF_UNDYING, stormPos, 3, 0.5, 0.5, 0.5, 0.02);
                         w.spawnParticle(Particle.END_ROD, stormPos, 4, 0.5, 0.5, 0.5, 0.01);
-                        w.spawnParticle(Particle.DRAGON_BREATH, stormPos, 3, 0.5, 0.5, 0.5, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, stormPos, 3, 0.5, 0.5, 0.5, 0.01, 1.0f);
                     }
                 }
 

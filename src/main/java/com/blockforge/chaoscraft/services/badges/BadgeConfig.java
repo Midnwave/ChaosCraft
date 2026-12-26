@@ -192,7 +192,7 @@ public class BadgeConfig {
         addDefault(defaults, "doom", "&#880000Doom", false, 0,
                 "Faced the doom and lived.", "dummy", "NETHERITE_SWORD", 0);
         addDefault(defaults, "chain", "&#AAAAAAChain", false, 0,
-                "Survived the Chain mode.", "dummy", "CHAIN", 0);
+                "Survived the Chain mode.", "dummy", "IRON_CHAIN", 0);
         addDefault(defaults, "creeper_infestation", "&#00CC00Creeper Infestation", false, 0,
                 "Survived a creeper infestation.", "dummy", "CREEPER_HEAD", 0);
         addDefault(defaults, "unpredictable_randomness", "&#FFFF00Unpredictable Randomness", false, 0,

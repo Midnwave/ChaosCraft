@@ -470,7 +470,7 @@ public final class SerpentinePhantom {
             // Dragon breath from crown end rods
             if (ticksAlive % 6 == 0) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        headCenter.clone().add(0, 2.5, 0), 2, 0.3, 0.2, 0.3, 0.01);
+                        headCenter.clone().add(0, 2.5, 0), 2, 0.3, 0.2, 0.3, 0.01, 1.0f);
             }
 
             // Sound every 120 ticks
@@ -885,7 +885,7 @@ public final class SerpentinePhantom {
             // Dragon breath from head
             if (ticksAlive % 10 == 0 && !bodySegments.isEmpty()) {
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH,
-                        bodySegments.get(0).entity().getLocation().add(0, 0, 1), 2, 0.3, 0.2, 0.3, 0.01);
+                        bodySegments.get(0).entity().getLocation().add(0, 0, 1), 2, 0.3, 0.2, 0.3, 0.01, 1.0f);
             }
 
             // Sound every 200 ticks (distant worm-like)

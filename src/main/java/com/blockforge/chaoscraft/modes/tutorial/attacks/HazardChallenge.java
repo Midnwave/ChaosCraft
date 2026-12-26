@@ -590,7 +590,7 @@ public final class HazardChallenge {
             // Arm segments (chain)
             for (int i = 0; i < ARM_SEGMENTS; i++) {
                 BlockDisplayHandle arm = displayBuilder.spawnBlock(
-                        center.clone().add(0, 7 - i, 0), Material.CHAIN);
+                        center.clone().add(0, 7 - i, 0), Material.IRON_CHAIN);
                 arm.scale(0.3f, 0.8f, 0.3f)
                    .glow(200, 200, 220)
                    .interpolation(2, 0);

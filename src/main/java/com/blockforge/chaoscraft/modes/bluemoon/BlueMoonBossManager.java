@@ -865,7 +865,7 @@ public class BlueMoonBossManager {
             spawnLaserModelEntity(beam, bossLoc, world);
 
             // Burst effect on fire start
-            world.spawnParticle(Particle.FLASH, bossLoc, 2, 0, 0, 0, 0);
+            world.spawnParticle(Particle.FLASH, bossLoc, 2, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             world.spawnParticle(Particle.END_ROD, bossLoc, 50, 2, 2, 2, 0.15);
             world.playSound(bossLoc, config.getSuperLaserFireSound(), SoundCategory.HOSTILE,
                     config.getSuperLaserFireSoundVolume(), config.getSuperLaserFireSoundPitch());
@@ -947,7 +947,7 @@ public class BlueMoonBossManager {
             beam.removeAll();
             // Dissipation burst
             world.spawnParticle(Particle.END_ROD, bossLoc, 30, 3, 3, 3, 0.1);
-            world.spawnParticle(Particle.FLASH, targetLoc, 1, 0, 0, 0, 0);
+            world.spawnParticle(Particle.FLASH, targetLoc, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             world.playSound(bossLoc, config.getSuperLaserEndSound(), SoundCategory.HOSTILE,
                     config.getSuperLaserEndSoundVolume(), config.getSuperLaserEndSoundPitch());
         }
@@ -1264,7 +1264,7 @@ public class BlueMoonBossManager {
 
         world.spawnParticle(Particle.DUST, bossLoc, 200, 8, 8, 8, 0.1, phaseColor);
         world.spawnParticle(Particle.END_ROD, bossLoc, 100, 5, 5, 5, 0.05);
-        world.spawnParticle(Particle.FLASH, bossLoc, 3, 0, 0, 0, 0);
+        world.spawnParticle(Particle.FLASH, bossLoc, 3, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
         // Sound
         world.playSound(bossLoc, Sound.ENTITY_WITHER_AMBIENT, SoundCategory.HOSTILE, 2.0f, 0.3f);
@@ -1299,7 +1299,7 @@ public class BlueMoonBossManager {
                 world.spawnParticle(Particle.DUST, deathLoc, 300, 10, 10, 10, 0.1,
                         new Particle.DustOptions(Color.fromRGB(80, 140, 255), 3.0f));
                 world.spawnParticle(Particle.END_ROD, deathLoc, 200, 8, 8, 8, 0.1);
-                world.spawnParticle(Particle.FLASH, deathLoc, 5, 0, 0, 0, 0);
+                world.spawnParticle(Particle.FLASH, deathLoc, 5, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             }
         }
 

@@ -1225,7 +1225,7 @@ public final class DoomEnvironmental {
 
             // Periodic center dome flash
             if (tick % 18 == 0) {
-                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 2, 0), 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.FLASH, getCenter().clone().add(0, 2, 0), 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             }
         }
 

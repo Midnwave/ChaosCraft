@@ -165,7 +165,7 @@ public final class FinalCalamityD {
             if (t == 1) for (int i = 0; i < 5; i++) DisplayBuilder.playSound(center, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 0.2f + i*0.1f);
             // Everything at maximum: all particle types
             if (t % 2 == 0) {
-                for (int i = 0; i < 30; i++) { Location pos = center.clone().add((Math.random()-0.5)*18, Math.random()*15, (Math.random()-0.5)*18); switch ((int)(Math.random()*6)) { case 0: w.spawnParticle(Particle.SOUL_FIRE_FLAME, pos, 8, 0.5, 0.5, 0.5, 0.01); break; case 1: w.spawnParticle(Particle.WITCH, pos, 6, 0.5, 0.5, 0.5, 0); break; case 2: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 4, 0.5, 0.5, 0.5, 0.02); break; case 3: w.spawnParticle(Particle.END_ROD, pos, 6, 0.5, 0.5, 0.5, 0.01); break; case 4: w.spawnParticle(Particle.DRAGON_BREATH, pos, 4, 0.5, 0.5, 0.5, 0.01); break; default: DisplayBuilder.dustParticles(pos, 4, 0.5, 180, 0, 0, 1.5f); break; } }
+                for (int i = 0; i < 30; i++) { Location pos = center.clone().add((Math.random()-0.5)*18, Math.random()*15, (Math.random()-0.5)*18); switch ((int)(Math.random()*6)) { case 0: w.spawnParticle(Particle.SOUL_FIRE_FLAME, pos, 8, 0.5, 0.5, 0.5, 0.01); break; case 1: w.spawnParticle(Particle.WITCH, pos, 6, 0.5, 0.5, 0.5, 0); break; case 2: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 4, 0.5, 0.5, 0.5, 0.02); break; case 3: w.spawnParticle(Particle.END_ROD, pos, 6, 0.5, 0.5, 0.5, 0.01); break; case 4: w.spawnParticle(Particle.DRAGON_BREATH, pos, 4, 0.5, 0.5, 0.5, 0.01, 1.0f); break; default: DisplayBuilder.dustParticles(pos, 4, 0.5, 180, 0, 0, 1.5f); break; } }
             }
             if (t % 20 == 0) for (Player p : w.getPlayers()) { if (isExempt(p)) continue; p.damage(20.0); }
         }
@@ -183,7 +183,7 @@ public final class FinalCalamityD {
             double density = Math.max(1.0 - t / 120.0, 0.1);
             if (t % 4 == 0) {
                 int count = Math.max((int)(density * 15), 1);
-                for (int i = 0; i < count; i++) { Location pos = center.clone().add((Math.random()-0.5)*20, 15+Math.random()*15, (Math.random()-0.5)*20); switch ((int)(Math.random()*5)) { case 0: w.spawnParticle(Particle.WITCH, pos, 3, 0.5, 0.5, 0.5, 0); break; case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 2, 0.5, 0.5, 0.5, 0.005); break; case 2: w.spawnParticle(Particle.END_ROD, pos, 3, 0.5, 0.5, 0.5, 0.003); break; case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 2, 0.5, 0.5, 0.5, 0.003); break; default: DisplayBuilder.dustParticles(pos, 2, 0.5, 180, 0, 0, 0.8f); break; } }
+                for (int i = 0; i < count; i++) { Location pos = center.clone().add((Math.random()-0.5)*20, 15+Math.random()*15, (Math.random()-0.5)*20); switch ((int)(Math.random()*5)) { case 0: w.spawnParticle(Particle.WITCH, pos, 3, 0.5, 0.5, 0.5, 0); break; case 1: w.spawnParticle(Particle.TOTEM_OF_UNDYING, pos, 2, 0.5, 0.5, 0.5, 0.005); break; case 2: w.spawnParticle(Particle.END_ROD, pos, 3, 0.5, 0.5, 0.5, 0.003); break; case 3: w.spawnParticle(Particle.DRAGON_BREATH, pos, 2, 0.5, 0.5, 0.5, 0.003, 1.0f); break; default: DisplayBuilder.dustParticles(pos, 2, 0.5, 180, 0, 0, 0.8f); break; } }
             }
         }
         @Override protected void onCleanup() { displayBuilder.removeAll(); } @Override public AbstractAttack newInstance() { return new SkyDims(plugin); }

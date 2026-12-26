@@ -222,8 +222,8 @@ public class SeerOrbManager implements Listener {
         world.spawnParticle(Particle.DUST, center, 50, 1.5, 1.5, 1.5, 0.1,
                 new Particle.DustOptions(Color.fromRGB(170, 0, 255), 2.5f));
         world.spawnParticle(Particle.END_ROD, center, 30, 1, 1, 1, 0.15);
-        world.spawnParticle(Particle.DRAGON_BREATH, center, 20, 1, 1, 1, 0.08);
-        world.spawnParticle(Particle.FLASH, center, 1, 0, 0, 0, 0);
+        world.spawnParticle(Particle.DRAGON_BREATH, center, 20, 1, 1, 1, 0.08, 1.0f);
+        world.spawnParticle(Particle.FLASH, center, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
         // Breaker effects
         breaker.playSound(breaker.getLocation(), Sound.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 1.0f, 0.5f);

@@ -255,7 +255,7 @@ public final class FinalSequenceArch {
                 // DRAGON_BREATH from crown cap
                 Location crownLoc = center.clone().add(0, 7, -0.5);
                 w.spawnParticle(Particle.DRAGON_BREATH, crownLoc, 2,
-                        0.3, 0.3, 0.3, 0.02);
+                        0.3, 0.3, 0.3, 0.02, 1.0f);
             }
 
             // Rise completion sound
@@ -354,7 +354,7 @@ public final class FinalSequenceArch {
             } else if (ticksAlive == 60) {
                 // Removal burst
                 w.spawnParticle(Particle.SOUL_FIRE_FLAME, target, 30, 2.0, 2.0, 2.0, 0.1);
-                w.spawnParticle(Particle.DRAGON_BREATH, target, 20, 2.0, 2.0, 2.0, 0.1);
+                w.spawnParticle(Particle.DRAGON_BREATH, target, 20, 2.0, 2.0, 2.0, 0.1, 1.0f);
                 w.spawnParticle(Particle.CRIT, target, 15, 2.0, 2.0, 2.0, 0.1);
 
                 DisplayBuilder.playSound(target, Sound.ENTITY_ENDER_DRAGON_DEATH, 0.5f, 1.4f);
@@ -651,7 +651,7 @@ public final class FinalSequenceArch {
 
             // Central intensifying glow
             w.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 3, 0),
-                    5, 1.0, 1.0, 1.0, 0.02);
+                    5, 1.0, 1.0, 1.0, 0.02, 1.0f);
             w.spawnParticle(Particle.TOTEM_OF_UNDYING, center.clone().add(0, 3, 0),
                     3, 1.5, 1.5, 1.5, 0);
         }
@@ -698,7 +698,7 @@ public final class FinalSequenceArch {
                 double ry = Math.random() * 25;
                 double rz = (Math.random() - 0.5) * 56;
                 Location fillLoc = center.clone().add(rx, ry, rz);
-                w.spawnParticle(Particle.DRAGON_BREATH, fillLoc, 1, 0, 0, 0, 0);
+                w.spawnParticle(Particle.DRAGON_BREATH, fillLoc, 1, 0, 0, 0, 0, 1.0f);
             }
 
             // CRIT rain from canopy level (Y+30)
@@ -784,7 +784,7 @@ public final class FinalSequenceArch {
             // Death sequence particles (ticks 0-120)
             if (ticksAlive < 120) {
                 w.spawnParticle(Particle.SOUL_FIRE_FLAME, sealLoc, 3, 1.0, 0.2, 1.0, 0.03);
-                w.spawnParticle(Particle.DRAGON_BREATH, sealLoc, 2, 1.0, 0.2, 1.0, 0.02);
+                w.spawnParticle(Particle.DRAGON_BREATH, sealLoc, 2, 1.0, 0.2, 1.0, 0.02, 1.0f);
                 w.spawnParticle(Particle.DUST, sealLoc, 1, 0.5, 0.1, 0.5, 0,
                         new Particle.DustOptions(Color.fromRGB(180, 0, 0), 2.0f));
             } else {

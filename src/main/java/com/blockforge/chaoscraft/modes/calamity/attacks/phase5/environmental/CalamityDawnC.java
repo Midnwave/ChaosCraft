@@ -720,7 +720,7 @@ public final class CalamityDawnC {
                         double dx = center.getX() + (Math.random() - 0.5) * 20;
                         double dz = center.getZ() + (Math.random() - 0.5) * 20;
                         double dy = center.getY() + 25 + Math.random() * 10;
-                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, dx, dy, dz), 3, 1, 1, 1, 0.01);
+                        w.spawnParticle(Particle.DRAGON_BREATH, new Location(w, dx, dy, dz), 3, 1, 1, 1, 0.01, 1.0f);
                         DisplayBuilder.dustParticles(new Location(w, dx, dy, dz), 3, 1.0, 50, 50, 50, 1.5f);
                     }
                 }

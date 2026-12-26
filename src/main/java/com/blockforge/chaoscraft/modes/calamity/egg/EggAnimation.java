@@ -411,7 +411,7 @@ public class EggAnimation {
                             new Particle.DustOptions(Color.fromRGB(0, 200, 255), 2.5f));
                     world.spawnParticle(Particle.REVERSE_PORTAL, center, 60,
                             3, 3, 3, 0.5);
-                    world.spawnParticle(Particle.FLASH, center, 5, 0, 0, 0, 0);
+                    world.spawnParticle(Particle.FLASH, center, 5, 0, 0, 0, 0, org.bukkit.Color.WHITE);
 
                     // Explosion sounds
                     world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.5f);

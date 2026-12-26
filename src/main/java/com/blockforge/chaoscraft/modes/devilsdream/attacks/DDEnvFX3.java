@@ -910,7 +910,7 @@ public final class DDEnvFX3 {
                     double bx = hubCenter.getX() + dir.getX() * t * 8.5;
                     double by = hubCenter.getY() - t * 5.4;
                     double bz = hubCenter.getZ() + dir.getZ() * t * 8.5;
-                    w.spawnParticle(p, bx, by, bz, 1, 0, 0, 0, 0);
+                    w.spawnParticle(p, bx, by, bz, 1, 0, 0, 0, 0, com.blockforge.chaoscraft.util.ParticleData.of(p));
                 }
             }
 
@@ -1351,7 +1351,7 @@ public final class DDEnvFX3 {
                         double z = c.getZ() + off.getZ() + Math.sin(a) * r;
                         w.spawnParticle(Particle.PORTAL, x, y, z, 1, 0.05, 0.5, 0.05, 0.4);
                         if (Math.random() < 0.3)
-                            w.spawnParticle(Particle.DRAGON_BREATH, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+                            w.spawnParticle(Particle.DRAGON_BREATH, x, y, z, 1, 0.02, 0.02, 0.02, 0.0, 1.0f);
                     }
                 }
             }
