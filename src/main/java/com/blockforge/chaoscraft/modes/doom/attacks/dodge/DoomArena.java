@@ -70,7 +70,7 @@ final class DoomArena {
                     option("pulses", 7, 3, 10, "Discharges"),
                     option("arcs", 3, 2, 4, "Arcs each time")),
             DodgeSpec.of("maelstrom", "Magma Maelstrom", ARENA, 3, Set.of(KEEP_MOVING), false,
-                    "Walk round with the gap between the spiral arms, and be ready when they swing back.",
+                    "Walk round with the gap between the spiral arms, sidestep the globs it spits, and watch for the swing back.",
                     36, 70, 20, Maelstrom::new,
                     option("arms", 2, 2, 3, "Spiral arms"),
                     option("reversals", 2, 0, 3, "Times it swings back"),

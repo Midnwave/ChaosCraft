@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.doom.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.*;
+import com.blockforge.chaoscraft.modes.doom.attacks.display.DoomParts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.List;
 /**
  * The arena drain opens: spiral arms of churning magma wheel around it. Walk round with the gap
  * between two arms, not too close and not too far, and watch for the moments they swing back.
+ * The drain also spits globs at you, so hanging back at the edge is no way out.
  */
 public class Maelstrom extends DoomZones {
     private static final float CZ = 4.5f;
@@ -21,7 +23,9 @@ public class Maelstrom extends DoomZones {
     private float[] angles;
     private float spin;
     private int[] reversals;
+    /** Globs spat so far: {x, z} of where each lands. */
     private final float[][] sprays = new float[24][];
+    private static final int FLIGHT = 30;
 
     @Override
     protected void build() {
@@ -119,7 +123,43 @@ public class Maelstrom extends DoomZones {
                         to[0] * c + to[1] * s, CZ - to[0] * s + to[1] * c, 0.95f * stage.size(), 0, 2.5f));
             }
         }
+        for (int i = 0; i < sprays.length; i++) {
+            if (sprays[i] != null && t >= land(i) && t < land(i) + 3) hits.add(glob(i));
+        }
         return hits;
+    }
+
+    private int land(int i) {
+        return stage.warn() + 20 + i * ticks(46) + FLIGHT;
+    }
+
+    private Hit glob(int i) {
+        return new Hit.Circle(sprays[i][0], sprays[i][1], 1.4f * stage.size(), 0, 2.5f);
+    }
+
+    /** Spits, flies and bursts. */
+    private void spit(int t, Frame f) {
+        for (int i = 0; i < sprays.length && land(i) < duration() - 4; i++) {
+            int since = t - land(i) + FLIGHT;
+            if (since == 0) {
+                sprays[i] = new float[]{stage.target.pos.x, stage.target.pos.z};
+                replan();
+                sound(f, "entity.magma_cube.squish", 0, CZ, 4f, 0.6f);
+            }
+            if (sprays[i] == null || since < 0 || since > FLIGHT + 2) continue;
+            float u = Math.min(1, since / (float) FLIGHT);
+            float x = sprays[i][0] * u, z = CZ + (sprays[i][1] - CZ) * u, y = 0.8f + 26 * u * (1 - u);
+            if (since < FLIGHT) {
+                f.prop("glob" + i % 4, "item:magma_block", x, y + ground, z, t * 0.3f, 2.2f);
+                burst(f, "FLAME", x, y, z, 4, 0.3f);
+                if (since % 4 == 0) f.warn(glob(i), 0xFFDD22);
+            }
+            if (since == FLIGHT) {
+                sound(f, "entity.generic.explode", x, z, 2.5f, 1.1f);
+                burst(f, "EXPLOSION", x, 0.6f, z, 4, 0.8f);
+                burst(f, "LAVA", x, 0.4f, z, 14, 1f);
+            }
+        }
     }
 
     @Override
@@ -156,12 +196,24 @@ public class Maelstrom extends DoomZones {
             }
             if (t == at + 6) sound(f, "block.piston.extend", 0, CZ, 4f, 0.5f);
         }
+        spit(t, f);
         if (t == 0) {
             f.notice("Walk round with the gap!", 0xFF8833);
             sound(f, "entity.warden.roar", 0, CZ, 3f, 0.6f);
         }
         if (t % 16 == 0) sound(f, "block.lava.ambient", 0, CZ, 4f, 0.6f);
         if (t % 11 == 0) sound(f, "entity.breeze.whirl", 0, CZ, 3f, 0.6f);
+    }
+
+    @Override
+    public Coach coach(int t, Actor me) {
+        // Stay midway between two arms, close enough in that they turn slower than you walk
+        float r = 6;
+        float middle = turned(t + 4) + (r - CORE) * CURL + Kit.PI / arms.length;
+        float step = Kit.TAU / arms.length;
+        float a = middle + step * Math.round(wrap(Kit.angle(me.pos.x, me.pos.z - CZ) - middle) / step);
+        Coach go = Coach.run(sin(a) * r, CZ + cos(a) * r, "Stay in the gap");
+        return DoomParts.weave(t, me, go, this::at, fence(t));
     }
 
     @Override

@@ -74,7 +74,8 @@ public class TopplingSpire extends DoomZones {
     }
 
     private int period() {
-        return ticks(64);
+        // The next tower waits for slow halves to finish rolling, so it never pushes you along with them
+        return Math.max(ticks(64), rollTicks() + 28);
     }
 
     private int impact(int i) {

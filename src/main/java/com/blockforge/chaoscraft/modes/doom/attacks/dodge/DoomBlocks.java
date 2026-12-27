@@ -19,7 +19,7 @@ final class DoomBlocks {
                     30, 120, 32, TopplingSpire::new,
                     option("spires", 3, 1, 4, "Towers that fall"),
                     option("fall-width", 3, 2.6, 4, "Width of the crushed strip"),
-                    option("drum-speed", 0.32, 0.2, 0.42, "Speed of the rolling halves")),
+                    option("drum-speed", 0.32, 0.25, 0.42, "Speed of the rolling halves")),
             DodgeSpec.of("doomsmith_anvil", "Doomsmith's Anvil", BLOCK, 2, Set.of(REPOSITION), false,
                     "Get off the hammer's target and out of the gaps between the cracks it splits open.",
                     30, 130, 34, DoomsmithAnvil::new,

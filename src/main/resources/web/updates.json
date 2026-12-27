@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Doom block display and environmental attacks",
+      "changes": [
+        "15 new block display attacks and 15 new environmental attacks, so Doom has 30 of each.",
+        "15 of them ask for a job: punch shots back, carry, hold a spot, lure, find the real one and more.",
+        "Two older attacks were adjusted: the maelstrom now spits at you, so running to the edge no longer works, and no panel setting breaks them."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Freezing Ice block display and environmental attacks",
       "changes": [
         "15 new block display attacks and 15 new environmental attacks, so Freezing Ice has 30 of each.",
