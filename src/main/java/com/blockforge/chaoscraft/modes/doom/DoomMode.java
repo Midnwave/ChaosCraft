@@ -23,7 +23,7 @@ import org.bukkit.entity.Player;
  *
  * Core systems:
  * - Arena boundary enforcement (pos1/pos2 cuboid)
- * - Lagless rising lava (batched setType with physics disabled)
+ * - Rising lava (see {@link DoomLavaRise})
  * - Custom configurable lava damage
  * - Weighted multi-type attack scheduler (block display + environmental + model engine)
  * - MobSpawnService integration

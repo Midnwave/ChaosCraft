@@ -3,39 +3,38 @@ package com.blockforge.chaoscraft.modes.doom;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.GameRule;
-import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.CraftWorld;
 
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+
 /**
- * Lagless rising lava system for Doom Mode.
+ * Rising lava for Doom Mode.
  *
  * <p>Fills the arena with real lava blocks from the configured start Y upward,
- * one layer at a time, at a configurable interval.
+ * a set number of positions per rise, and removes them when the mode ends.
  *
- * <p><b>Performance strategy — chunk-batched iteration:</b>
+ * <p>How the cost is kept down:
  * <ul>
- *   <li>Instead of calling {@code world.getBlockAt()} 10,000 times (each doing a chunk lookup),
- *       we iterate chunk-by-chunk: find which chunks the arena spans, then for each chunk
- *       set all blocks within that chunk's arena overlap in one tight loop.</li>
- *   <li>{@code block.setType(Material.LAVA, false)} skips physics/neighbor/lighting updates.</li>
- *   <li>Only AIR blocks are replaced — terrain, builds, and structures are preserved.</li>
- *   <li>Configurable blocks-per-tick (default 5000) — a 100×100 arena fills one Y level
- *       in 2 ticks at 5000 blocks/tick. At 10000 blocks/tick it fills instantly.</li>
- *   <li>Cleanup has its own separate configurable batch size.</li>
- *   <li>Chunk pre-loading: arena chunks are loaded before fill begins to avoid async chunk load stalls.</li>
+ *   <li>Blocks are written with {@code LevelChunk.setBlockState} with onPlace
+ *       skipped. Section counts, heightmaps, lighting and saving stay correct,
+ *       but new lava gets no scheduled fluid tick of its own. (Lava flow is
+ *       cancelled by {@link DoomDamageHandler}, so those ticks did nothing
+ *       visible.)</li>
+ *   <li>Clients are told through {@code sendBlockUpdated}, which the server
+ *       collects into one packet per chunk section per tick.</li>
+ *   <li>The chunk and section are looked up once per run of up to 16 blocks.</li>
+ *   <li>Cleanup asks each section's palette whether it can hold lava or fire at
+ *       all, and skips it if not.</li>
  * </ul>
- *
- * <p><b>Tested capacity:</b> 10,000 blocks/tick with no measurable TPS impact on Paper 1.21.4.
- * The key is setType(mat, false) which skips physics, and chunk-ordered iteration which
- * maximizes CPU cache locality (all blocks in one chunk section are contiguous in memory).
  */
 public class DoomLavaRise {
 
@@ -43,21 +42,15 @@ public class DoomLavaRise {
     private final DoomConfig config;
     private final DoomArenaManager arena;
 
-    // Pre-cached lava block data (avoid re-creating each call)
-    private static final BlockData LAVA_DATA = Material.LAVA.createBlockData();
-    private static final BlockData AIR_DATA = Material.AIR.createBlockData();
-
-    // NMS lava source state (shared immutable instance)
     private static final BlockState NMS_LAVA = Blocks.LAVA.defaultBlockState();
     private static final BlockState NMS_AIR = Blocks.AIR.defaultBlockState();
 
-    // Block-update flag bits for ServerLevel.setBlock():
-    //   1 = UPDATE_NEIGHBORS   2 = UPDATE_CLIENTS   16 = UPDATE_KNOWN_SHAPE
-    //  32 = UPDATE_SUPPRESS_DROPS
-    // We want clients to see the change but skip every neighbor/shape/drop
-    // update (those are what cause the split-second FPS spike when a full
-    // layer fills at once).
-    private static final int FAST_PLACE_FLAGS = 2 | 16 | 32;
+    // No onPlace, neighbour updates, shape updates or drops
+    private static final int WRITE_FLAGS = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+
+    private static final Predicate<BlockState> IS_AIR = BlockState::isAir;
+    private static final Predicate<BlockState> IS_LAVA_OR_FIRE =
+            state -> state.is(Blocks.LAVA) || state.is(Blocks.FIRE);
 
     // Fill state
     private boolean active = false;
@@ -65,37 +58,29 @@ public class DoomLavaRise {
     private boolean filling = false;
     private int riseGapCounter = 0;   // ticks waited since last rise ended
     private int riseFillCounter = 0;  // ticks elapsed within current rise
-    private int blocksPlacedThisRise = 0; // running count for current rise
+    private int blocksPlacedThisRise = 0; // positions swept in current rise
     // Sweep cursor — position within the current Y layer, persists across rises
     private int sweepX;
     private int sweepZ;
 
+    // Cost of the current layer, shown in the debug log
+    private int layerLavaPlaced;
+    private long layerNanos;
+
     // Arena dimensions (cached)
     private int minX, maxX, minZ, maxZ;
-    private int xWidth, zWidth;
-    private int totalBlocksPerLevel;
-
-    // Cleanup state
-    private boolean cleaning = false;
-    private int cleanupY;
-    private int cleanupChunkIndex = 0;
-    private int cleanupBlocksInCurrentChunk = 0;
 
     // Saved gamerule state (restored on stop to avoid permanent world changes)
     private Boolean savedDoFireTick = null;
     private Boolean savedMobGriefing = null;
 
     // Cleanup padding — lava at the surface flows outward a handful of blocks
-    // before the source-distance check halts it, so ~12 is plenty. Larger
-    // values turn cleanup into a multi-minute sweep over tens of millions of
-    // empty blocks, which is what we're trying to avoid.
+    // before the source-distance check halts it, so ~12 is plenty.
     private static final int CLEANUP_PADDING_XZ = 12;
     // Lava flows DOWN not up, so vertical padding is tiny.
     private static final int CLEANUP_PADDING_UP = 2;
     private static final int CLEANUP_PADDING_DOWN = 4;
-    // Cleanup runs AFTER mode end — no players fighting — so new configs
-    // default to a huge batch to finish in seconds. But users can still
-    // override below this in doom.yml if they want slower cleanup.
+    // Tiny floor so 0 or negative values cannot freeze cleanup
     private static final int CLEANUP_BATCH_FLOOR = 100;
 
     public DoomLavaRise(ChaosCraftPlugin plugin, DoomConfig config, DoomArenaManager arena) {
@@ -123,15 +108,16 @@ public class DoomLavaRise {
         riseGapCounter = 0;
         riseFillCounter = 0;
         blocksPlacedThisRise = 0;
+        layerLavaPlaced = 0;
+        layerNanos = 0;
 
         // Cache arena dimensions
         minX = arena.getMinX();
         maxX = arena.getMaxX();
         minZ = arena.getMinZ();
         maxZ = arena.getMaxZ();
-        xWidth = maxX - minX + 1;
-        zWidth = maxZ - minZ + 1;
-        totalBlocksPerLevel = xWidth * zWidth;
+        int xWidth = maxX - minX + 1;
+        int zWidth = maxZ - minZ + 1;
 
         // Reset sweep cursor to arena's NW corner
         sweepX = minX;
@@ -154,7 +140,7 @@ public class DoomLavaRise {
 
         plugin.getLogger().info("[Doom] Lava rise started at Y=" + currentFillY
                 + ", max Y=" + config.getLavaRiseMaxY()
-                + ", arena=" + xWidth + "x" + zWidth + " (" + totalBlocksPerLevel + " blocks/level)"
+                + ", arena=" + xWidth + "x" + zWidth + " (" + (xWidth * zWidth) + " blocks/level)"
                 + ", blocks-per-rise=" + config.getBlocksPerRise()
                 + ", ticks-per-rise=" + config.getTicksPerRise()
                 + ", rise-interval=" + config.getRiseIntervalTicks()
@@ -215,11 +201,8 @@ public class DoomLavaRise {
     }
 
     /**
-     * Place this tick's share of the current rise's block budget.
-     *
-     * <p>blocks-per-rise is auto-divided across ticks-per-rise. We use a
-     * running target so non-even divisions still add up exactly:
-     * targetByTickN = ceil(blocksPerRise * (tickN+1) / ticksPerRise).
+     * Sweep this tick's share of the current rise's block budget. Every swept
+     * position counts towards the budget, whether or not it was air.
      */
     private void processFillTick(int maxY) {
         World world = arena.getArenaWorld();
@@ -230,30 +213,25 @@ public class DoomLavaRise {
 
         int blocksPerRise = Math.max(1, config.getBlocksPerRise());
         int ticksPerRise = Math.max(1, config.getTicksPerRise());
+        int remaining = LavaSweep.positionsThisTick(
+                blocksPerRise, ticksPerRise, riseFillCounter, blocksPlacedThisRise);
 
-        // How many blocks should have been placed by the END of this tick
-        int targetByEndOfTick = (int) Math.ceil(
-                (double) blocksPerRise * (riseFillCounter + 1) / ticksPerRise);
-        if (targetByEndOfTick > blocksPerRise) targetByEndOfTick = blocksPerRise;
-        int blocksThisTick = targetByEndOfTick - blocksPlacedThisRise;
-
-        ServerLevel nmsLevel = ((CraftWorld) world).getHandle();
-        for (int i = 0; i < blocksThisTick; i++) {
+        ServerLevel level = ((CraftWorld) world).getHandle();
+        long started = System.nanoTime();
+        while (remaining > 0) {
             if (currentFillY > maxY) {
                 // Reached ceiling mid-tick — stop
                 filling = false;
                 return;
             }
 
-            // Place lava at the current sweep cursor (if air)
-            BlockPos pos = new BlockPos(sweepX, currentFillY, sweepZ);
-            BlockState existing = nmsLevel.getBlockState(pos);
-            if (existing.isAir()) {
-                nmsLevel.setBlock(pos, NMS_LAVA, FAST_PLACE_FLAGS);
-            }
+            int run = LavaSweep.runLength(sweepX, maxX, remaining);
+            layerLavaPlaced += fillRun(level, sweepX, currentFillY, sweepZ, run);
+            remaining -= run;
+            blocksPlacedThisRise += run;
 
             // Advance sweep cursor: X → Z → Y
-            sweepX++;
+            sweepX += run;
             if (sweepX > maxX) {
                 sweepX = minX;
                 sweepZ++;
@@ -261,12 +239,17 @@ public class DoomLavaRise {
                     // Layer fully swept — advance Y by rise-amount, reset XZ
                     sweepZ = minZ;
                     currentFillY += config.getRiseAmount();
-                    plugin.debug("[Doom] Lava layer complete — advancing to Y=" + currentFillY);
+                    long now = System.nanoTime();
+                    plugin.debug("[Doom] Lava layer complete (" + layerLavaPlaced + " lava placed, "
+                            + millis(layerNanos + now - started) + " ms of server time) — advancing to Y="
+                            + currentFillY);
+                    layerLavaPlaced = 0;
+                    layerNanos = 0;
+                    started = now;
                 }
             }
-
-            blocksPlacedThisRise++;
         }
+        layerNanos += System.nanoTime() - started;
 
         riseFillCounter++;
 
@@ -274,6 +257,34 @@ public class DoomLavaRise {
         if (blocksPlacedThisRise >= blocksPerRise || riseFillCounter >= ticksPerRise) {
             filling = false;
         }
+    }
+
+    /**
+     * Turn the air in a run along X into lava. The run must not cross a chunk
+     * border. Returns how many blocks were changed.
+     */
+    private int fillRun(ServerLevel level, int x, int y, int z, int length) {
+        if (level.isOutsideBuildHeight(y)) return 0;
+        LevelChunk chunk = level.getChunk(x >> 4, z >> 4);
+        LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+        if (!section.maybeHas(IS_AIR)) return 0; // nothing in this section to fill
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int placed = 0;
+        for (int i = 0; i < length; i++) {
+            BlockState existing = section.getBlockState((x + i) & 15, y & 15, z & 15);
+            if (existing.isAir()) {
+                replace(level, chunk, pos.set(x + i, y, z), existing, NMS_LAVA);
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    private static void replace(ServerLevel level, LevelChunk chunk, BlockPos pos,
+                                BlockState from, BlockState to) {
+        chunk.setBlockState(pos, to, WRITE_FLAGS);
+        level.sendBlockUpdated(pos, from, to, Block.UPDATE_CLIENTS);
     }
 
     /**
@@ -328,10 +339,6 @@ public class DoomLavaRise {
             plugin.getLogger().warning("[Doom] Cleanup aborted — arena not configured.");
             return;
         }
-        int aMinX = arena.getMinX();
-        int aMaxX = arena.getMaxX();
-        int aMinZ = arena.getMinZ();
-        int aMaxZ = arena.getMaxZ();
 
         // Y range: tight to the actual fill range, not the entire arena column.
         // currentFillY is the next-to-fill Y, so the top lava block is at
@@ -346,14 +353,16 @@ public class DoomLavaRise {
         int endY = Math.min(world.getMaxHeight() - 1, topFill + CLEANUP_PADDING_UP);
 
         // Padded X/Z sweep — extend beyond arena bounds to catch overflow lava
-        int sweepMinX = aMinX - CLEANUP_PADDING_XZ;
-        int sweepMaxX = aMaxX + CLEANUP_PADDING_XZ;
-        int sweepMinZ = aMinZ - CLEANUP_PADDING_XZ;
-        int sweepMaxZ = aMaxZ + CLEANUP_PADDING_XZ;
+        int sweepMinX = arena.getMinX() - CLEANUP_PADDING_XZ;
+        int sweepMaxX = arena.getMaxX() + CLEANUP_PADDING_XZ;
+        int sweepMinZ = arena.getMinZ() - CLEANUP_PADDING_XZ;
+        int sweepMaxZ = arena.getMaxZ() + CLEANUP_PADDING_XZ;
 
-        // Config value is honoured directly — tiny floor just to prevent 0/
-        // negative values from freezing cleanup entirely.
-        int cleanupBatch = Math.max(CLEANUP_BATCH_FLOOR, config.getCleanupBlocksPerTick());
+        int positionsPerTick = Math.max(CLEANUP_BATCH_FLOOR, config.getCleanupBlocksPerTick());
+        int maxChanges = config.getCleanupMaxChangesPerTick();
+        long changesPerTick = maxChanges > 0 ? Math.max(CLEANUP_BATCH_FLOOR, maxChanges) : Long.MAX_VALUE;
+        int maxMillis = config.getCleanupMaxMillisPerTick();
+        long nanosPerTick = maxMillis > 0 ? TimeUnit.MILLISECONDS.toNanos(maxMillis) : Long.MAX_VALUE;
 
         if (startY >= endY) {
             plugin.getLogger().warning("[Doom] Cleanup aborted — invalid Y range ("
@@ -364,47 +373,12 @@ public class DoomLavaRise {
         plugin.getLogger().info("[Doom] Starting lava cleanup — sweep box ["
                 + sweepMinX + ".." + sweepMaxX + "] x ["
                 + sweepMinZ + ".." + sweepMaxZ + "] y=" + startY + ".." + endY
-                + " (" + cleanupBatch + " blocks/tick)");
+                + " (up to " + positionsPerTick + " blocks/tick)");
 
-        final int[] cursor = { sweepMinX, sweepMinZ, startY };
+        Cleanup job = new Cleanup(new LavaSweep.Box(
+                sweepMinX, startY, sweepMinZ, sweepMaxX, endY, sweepMaxZ));
 
-        // Sweeps up to "budget" blocks and returns true once the whole box is done
-        java.util.function.IntPredicate sweep = budget -> {
-            World w = arena.getArenaWorld();
-            if (w == null) return true;
-            ServerLevel nmsLevel = ((CraftWorld) w).getHandle();
-
-            for (int processed = 0; processed < budget; processed++) {
-                int x = cursor[0];
-                int z = cursor[1];
-                int y = cursor[2];
-
-                if (y > endY) {
-                    plugin.getLogger().info("[Doom] Lava cleanup complete.");
-                    return true;
-                }
-
-                BlockPos pos = new BlockPos(x, y, z);
-                BlockState existing = nmsLevel.getBlockState(pos);
-                if (existing.is(Blocks.LAVA) || existing.is(Blocks.FIRE)) {
-                    nmsLevel.setBlock(pos, NMS_AIR, FAST_PLACE_FLAGS);
-                }
-
-                // Advance cursor: x, then z, then y
-                cursor[0]++;
-                if (cursor[0] > sweepMaxX) {
-                    cursor[0] = sweepMinX;
-                    cursor[1]++;
-                    if (cursor[1] > sweepMaxZ) {
-                        cursor[1] = sweepMinZ;
-                        cursor[2]++;
-                    }
-                }
-            }
-            return false;
-        };
-
-        Runnable finishNow = () -> sweep.test(Integer.MAX_VALUE);
+        Runnable finishNow = () -> job.run(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
         if (!plugin.isEnabled()) {
             finishNow.run();
             return;
@@ -413,11 +387,82 @@ public class DoomLavaRise {
         var pending = plugin.getModeManager().getPendingCleanups();
         pending.add(finishNow);
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
-            if (sweep.test(cleanupBatch)) {
+            if (job.run(positionsPerTick, changesPerTick, nanosPerTick)) {
                 task.cancel();
                 pending.remove(finishNow);
             }
         }, 0L, 1L);
+    }
+
+    /** One lava cleanup, resumable from where the last call stopped. */
+    private final class Cleanup {
+
+        private final LavaSweep.Box box;
+        private long removed;
+        private long nanos;
+        private int calls;
+
+        Cleanup(LavaSweep.Box box) {
+            this.box = box;
+        }
+
+        /**
+         * Remove lava and fire until a limit is reached. Positions in sections
+         * that cannot hold either are skipped and do not count.
+         *
+         * @return true once the whole box is done
+         */
+        boolean run(long positionLimit, long changeLimit, long nanoLimit) {
+            World world = arena.getArenaWorld();
+            if (world == null) return true;
+            ServerLevel level = ((CraftWorld) world).getHandle();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+            long started = System.nanoTime();
+            long examined = 0;
+            long changed = 0;
+            boolean outOfTime = false;
+            while (!box.done() && !outOfTime && examined < positionLimit && changed < changeLimit) {
+                LevelChunk chunk = level.getChunk(box.chunkX(), box.chunkZ());
+                LevelChunkSection section =
+                        chunk.getSection(level.getSectionIndexFromSectionY(box.sectionY()));
+
+                int size = box.size();
+                if (section.maybeHas(IS_LAVA_OR_FIRE)) {
+                    while (box.offset() < size && !outOfTime
+                            && examined < positionLimit && changed < changeLimit) {
+                        int x = box.x(), y = box.y(), z = box.z();
+                        BlockState existing = section.getBlockState(x & 15, y & 15, z & 15);
+                        if (IS_LAVA_OR_FIRE.test(existing)) {
+                            replace(level, chunk, pos.set(x, y, z), existing, NMS_AIR);
+                            changed++;
+                        }
+                        box.advance();
+                        // Reading the clock costs more than a block, so only now and then
+                        if ((++examined & 255) == 0) {
+                            outOfTime = System.nanoTime() - started >= nanoLimit;
+                        }
+                    }
+                    if (box.offset() >= size) box.nextSlice();
+                } else {
+                    box.nextSlice();
+                }
+                if (!outOfTime) outOfTime = System.nanoTime() - started >= nanoLimit;
+            }
+
+            removed += changed;
+            nanos += System.nanoTime() - started;
+            calls++;
+            if (!box.done()) return false;
+
+            plugin.getLogger().info("[Doom] Lava cleanup complete — removed " + removed
+                    + " blocks in " + calls + " ticks, " + millis(nanos) + " ms of server time.");
+            return true;
+        }
+    }
+
+    private static String millis(long nanos) {
+        return String.format(java.util.Locale.ROOT, "%.1f", nanos / 1_000_000.0);
     }
 
     /**

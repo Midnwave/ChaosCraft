@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Lighter rising lava in Doom",
+      "changes": [
+        "The rising lava makes much less work for the server.",
+        "Clearing the lava after a round is spread out more gently. A very large arena can take a few seconds longer to clear.",
+        "Two new settings in doom.yml limit how much lava is cleared at a time."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Updates page",
       "changes": [
         "The panel now has this page, with what changed in every update."

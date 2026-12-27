@@ -97,6 +97,8 @@ public class DoomConfig {
         if (!config.contains("lava-rise.rise-amount")) { config.set("lava-rise.rise-amount", 1); needsSave = true; }
         if (!config.contains("lava-rise.cleanup-on-end")) { config.set("lava-rise.cleanup-on-end", true); needsSave = true; }
         if (!config.contains("lava-rise.cleanup-blocks-per-tick")) { config.set("lava-rise.cleanup-blocks-per-tick", 50000); needsSave = true; }
+        if (!config.contains("lava-rise.cleanup-max-changes-per-tick")) { config.set("lava-rise.cleanup-max-changes-per-tick", 16384); needsSave = true; }
+        if (!config.contains("lava-rise.cleanup-max-millis-per-tick")) { config.set("lava-rise.cleanup-max-millis-per-tick", 10); needsSave = true; }
 
         // ── Doom-specific: lava damage ──────────────────────────────────
         if (!config.contains("lava-damage.enabled")) { config.set("lava-damage.enabled", true); needsSave = true; }
@@ -221,6 +223,8 @@ public class DoomConfig {
     public int getRiseAmount() { return config.getInt("lava-rise.rise-amount", 1); }
     public boolean isCleanupOnEnd() { return config.getBoolean("lava-rise.cleanup-on-end", true); }
     public int getCleanupBlocksPerTick() { return config.getInt("lava-rise.cleanup-blocks-per-tick", 5000); }
+    public int getCleanupMaxChangesPerTick() { return config.getInt("lava-rise.cleanup-max-changes-per-tick", 16384); }
+    public int getCleanupMaxMillisPerTick() { return config.getInt("lava-rise.cleanup-max-millis-per-tick", 10); }
 
     // ========================
     // Lava Damage
@@ -308,7 +312,7 @@ public class DoomConfig {
                 "",
                 "=== LAVA RISE ===",
                 "The core Doom Mode mechanic. Real lava blocks fill the arena from below.",
-                "Uses batched block placement (setType with physics disabled) for zero lag.",
+                "Blocks are written without block updates or fluid ticks to keep it cheap.",
                 "Only AIR blocks are replaced — existing structures and terrain are preserved."));
         defaults.set("lava-rise.start-y", 0);
         defaults.setComments("lava-rise.start-y", List.of(
@@ -352,10 +356,17 @@ public class DoomConfig {
         defaults.set("lava-rise.cleanup-blocks-per-tick", 50000);
         defaults.setComments("lava-rise.cleanup-blocks-per-tick", List.of(
                 "How many blocks to process per tick during lava cleanup.",
-                "Cleanup runs AFTER the mode ends, so no players are fighting —",
-                "a large batch finishes quickly without affecting gameplay.",
-                "50000 = a large arena cleans in a few seconds.",
+                "Parts of the arena that hold no lava or fire are skipped and do not count.",
                 "5000-10000 = slower, gentler on server during cleanup."));
+        defaults.set("lava-rise.cleanup-max-changes-per-tick", 16384);
+        defaults.setComments("lava-rise.cleanup-max-changes-per-tick", List.of(
+                "Most lava/fire blocks removed in one tick. Every removed block is work for",
+                "each nearby player's game, so lower this if players stutter during cleanup.",
+                "0 = no limit."));
+        defaults.set("lava-rise.cleanup-max-millis-per-tick", 10);
+        defaults.setComments("lava-rise.cleanup-max-millis-per-tick", List.of(
+                "Cleanup stops for the tick after about this many milliseconds (a tick is 50).",
+                "0 = no limit."));
 
         // ── Lava Damage ──────────────────────────────────────────────────
         defaults.set("lava-damage.enabled", true);
