@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Doom attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "The end of the world: four horsemen, a walking mountain, seven trumpets, carpet bombing and the Cursed Wyrm."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Krampus now has a death scene",
       "changes": [
         "When players killed Krampus he vanished without his death animation. He plays it now."
