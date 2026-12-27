@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Server uploads retry on a dropped connection",
+      "changes": [
+        "Developer tools: if sending a file to the server is cut off partway, it now tries again instead of giving up."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Attack checks no longer lag the computer",
       "changes": [
         "Developer tools: attack checks and model previews now run one at a time or at low priority on half the processor, so the computer stays usable while attacks are being built."

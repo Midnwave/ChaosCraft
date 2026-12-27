@@ -173,9 +173,16 @@ switch ($Action) {
                 if ($listed -or $status -ne 404) { throw "Could not back up the old $name, so nothing was uploaded. $_" }
             }
         }
-        $url = (Invoke-Panel GET "$server/files/upload").attributes.url
-        curl.exe -sS --fail -A server-script -F "files=@$local" "$url&directory=$([Uri]::EscapeDataString($dir))"
-        if ($LASTEXITCODE -ne 0) { throw "Upload failed (curl exit $LASTEXITCODE)" }
+        # Big uploads sometimes drop partway with a connection error, so try a few times, each with a
+        # fresh upload address
+        for ($attempt = 1; $attempt -le 5; $attempt++) {
+            $url = (Invoke-Panel GET "$server/files/upload").attributes.url
+            curl.exe -sS --fail -A server-script -F "files=@$local" "$url&directory=$([Uri]::EscapeDataString($dir))"
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($attempt -eq 5) { throw "Upload failed $attempt times (curl exit $LASTEXITCODE)" }
+            "Upload attempt $attempt failed, trying again"
+            Start-Sleep -Seconds 10
+        }
         "Uploaded $name to $dir"
     }
     'backup' {
