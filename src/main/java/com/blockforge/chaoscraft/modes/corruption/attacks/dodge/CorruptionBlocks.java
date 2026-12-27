@@ -2,12 +2,96 @@ package com.blockforge.chaoscraft.modes.corruption.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
 
 /** Block display attacks: structures aimed at a player. */
 final class CorruptionBlocks {
     private CorruptionBlocks() {}
 
-    static final List<DodgeSpec> LIST = new ArrayList<>();
+    static final List<DodgeSpec> LIST = List.of(
+            DodgeSpec.of("null_pointer", "Null Pointer", BLOCK, 2, Set.of(REPOSITION), false,
+                    "A giant cursor drags a box and deletes it. Leave the box, unless it says INVERT: then get inside.",
+                    30, 85, 24, NullPointer::new,
+                    option("rounds", 4, 2, 8, "Selections made"),
+                    option("gap-ticks", 16, 10, 60, "Pause between selections")),
+            DodgeSpec.of("z_fight", "Z-Fight", BLOCK, 2, Set.of(REPOSITION), false,
+                    "Two walls render at once. After the flash, the solid one is real: go through its doorway.",
+                    32, 90, 24, ZFight::new,
+                    option("walls", 3, 1, 6, "Walls, one after another"),
+                    option("gap-ticks", 48, 36, 100, "Time between walls")),
+            DodgeSpec.of("mirror_image", "Mirror Image", BLOCK, 3, Set.of(REPOSITION), false,
+                    "Read the pistons in the mirror: stand where the reflection has none. A red crack also swaps left and right.",
+                    34, 110, 28, MirrorImage::new,
+                    option("rounds", 4, 2, 8, "Times the pistons fall"),
+                    option("flips", 1, 0, 3, "Rounds with a cracked mirror")),
+            DodgeSpec.of("fork_bomb", "Fork Bomb", BLOCK, 2, Set.of(REPOSITION), false,
+                    "A cube splits into two, four, eight. Each child bursts where its wire ends: stand between them.",
+                    28, 70, 20, ForkBomb::new,
+                    option("forks", 2, 1, 4, "Cubes dropped, one after another"),
+                    option("flight-ticks", 30, 26, 70, "Time between one split and the next")),
+            DodgeSpec.of("rewind_shatter", "Shatter Rewind", BLOCK, 2, Set.of(REPOSITION), false,
+                    "Stand between the flying shards. Then they rewind along new lines: move to where one just flew.",
+                    30, 75, 22, RewindShatter::new,
+                    option("shards", 8, 5, 10, "Shards in each burst"),
+                    option("bursts", 2, 1, 4, "Times the monolith shatters")),
+            DodgeSpec.of("creeping_vein", "Creeping Vein", BLOCK, 2, Set.of(KEEP_MOVING), false,
+                    "Sculk veins crawl after you and burst joint by joint. Keep walking and do not double back.",
+                    28, 60, 18, CreepingVein::new,
+                    option("veins", 3, 1, 4, "Veins at once"),
+                    option("waves", 2, 1, 4, "Times they crawl in"),
+                    option("length", 14, 8, 22, "Joints in a vein")),
+            DodgeSpec.of("stack_overflow", "Stack Overflow", BLOCK, 1, Set.of(REPOSITION), false,
+                    "Towers lean, then crash along the line to you. Later two cross, then three fall as a fan.",
+                    30, 120, 30, StackOverflow::new,
+                    option("singles", 2, 0, 5, "Single towers"),
+                    option("pairs", 2, 0, 4, "Crossing pairs"),
+                    option("fans", 2, 1, 4, "Fans of three")),
+            DodgeSpec.of("scanlines", "Scanlines", BLOCK, 3, Set.of(JUMP, SNEAK), false,
+                    "Jump the magenta line, sneak under the cyan one, and stand where they do not arrive together.",
+                    30, 70, 20, Scanlines::new,
+                    option("passes", 5, 2, 10, "Times the lines cross"),
+                    option("gap-ticks", 6, 0, 40, "Pause between crossings")),
+            DodgeSpec.of("blind_hands", "Blind Hands", BLOCK, 2, Set.of(STAND_STILL, REPOSITION), false,
+                    "While the hands listen, do not move at all. When they reach for you, get out from under.",
+                    32, 100, 26, BlindHands::new,
+                    option("cycles", 4, 2, 7, "Listen and grab cycles"),
+                    option("freeze-ticks", 34, 28, 70, "How long each listening lasts")),
+            DodgeSpec.of("screen_burn", "Screen Burn", BLOCK, 2, Set.of(REPOSITION), false,
+                    "A screen slams down showing a picture. Only its dark pixels are holes: stand in one.",
+                    30, 120, 30, ScreenBurn::new,
+                    option("screens", 3, 1, 6, "Screens dropped"),
+                    option("hover-ticks", 38, 32, 80, "How long each picture hangs before it falls")),
+            DodgeSpec.of("parasite_orbit", "Parasite Orbit", BLOCK, 2, Set.of(STRIKE, REPOSITION), false,
+                    "Parasites dive through you one at a time. Punch the soft ones, step out of the shelled ones' lines.",
+                    28, 70, 18, ParasiteOrbit::new,
+                    option("parasites", 5, 3, 8, "Parasites circling"),
+                    option("dives", 8, 3, 16, "Dives in all"),
+                    option("gap-ticks", 18, 14, 60, "Pause between dives")),
+            DodgeSpec.of("anchor_overload", "Anchor Overload", BLOCK, 2, Set.of(REPOSITION), false,
+                    "Charged anchors blow: more lights, wider blast. Find the floor no blast reaches.",
+                    30, 100, 26, AnchorOverload::new,
+                    option("anchors", 5, 3, 7, "Anchors each round"),
+                    option("rounds", 3, 1, 6, "Times they overload")),
+            DodgeSpec.of("logic_gate", "Logic Gate", BLOCK, 3, Set.of(REPOSITION), false,
+                    "Read the sign over the rings: stand in exactly that many of them, 0, 1 or 2.",
+                    30, 110, 28, LogicGate::new,
+                    option("rounds", 4, 2, 8, "Rules dealt"),
+                    option("think-ticks", 44, 36, 100, "Time to obey each rule")),
+            DodgeSpec.of("void_watchers", "Void Watchers", BLOCK, 1, Set.of(LOOK_AWAY, REPOSITION), false,
+                    "Do not look at an open eye: face the shut one, and step off the circle under you.",
+                    30, 60, 18, Watchers::new,
+                    option("rounds", 5, 2, 9, "Times they open"),
+                    option("open-ticks", 22, 12, 50, "How long they stare")),
+            DodgeSpec.of("lag_spike", "Lag Spike", BLOCK, 3, Set.of(JUMP, REPOSITION), false,
+                    "Jump the sweeping blade. When it freezes, leave the glowing slice it is about to skip over.",
+                    28, 75, 22, LagSpike::new,
+                    option("arms", 2, 1, 2, "Blades on the post"),
+                    option("lags", 3, 1, 5, "Times it lags"),
+                    option("skip-degrees", 95, 60, 120, "How much it skips"),
+                    option("active-ticks", 260, 120, 500, "How long it sweeps")));
 }

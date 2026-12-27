@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Corrupted Corruption attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "Themed on a broken game: error pop-ups, lag spikes, scanlines, memory leaks and more."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Four new Chain bosses",
       "changes": [
         "Iron Angler, Winch Golem, Padlock Heart and Bell Warden, each with a new animated model.",
