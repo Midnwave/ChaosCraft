@@ -29,6 +29,12 @@ public final class Sim {
         actor.velocity.set(move);
         actor.pos.add(move);
 
+        // Eyes go where the coach says, or else the way you are walking
+        Vector3f eyes = coach.look() == null ? new Vector3f(move)
+                : new Vector3f(coach.look()[0] - actor.pos.x, 0, coach.look()[1] - actor.pos.z);
+        eyes.y = 0;
+        if (eyes.lengthSquared() > 1e-4f) actor.facing.set(eyes.normalize());
+
         if (coach.jump() && actor.air <= 0.001f) rise = JUMP;
         if (rise != 0 || actor.air > 0) {
             actor.air = Math.max(0, actor.air + rise);

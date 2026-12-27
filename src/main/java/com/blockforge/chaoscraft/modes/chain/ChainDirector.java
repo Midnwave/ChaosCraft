@@ -246,7 +246,8 @@ public final class ChainDirector implements RigHost {
     /** Can something be thrown in on top? Not when it asks you to stand in one place or behind one thing. */
     private static boolean leavesRoom(DodgeSpec spec) {
         return !spec.harmless() && !spec.moves().contains(DodgeSpec.Move.REPOSITION)
-                && !spec.moves().contains(DodgeSpec.Move.COVER);
+                && !spec.moves().contains(DodgeSpec.Move.COVER)
+                && !spec.moves().contains(DodgeSpec.Move.STAND_STILL);
     }
 
     private void arena(List<Player> players) {
@@ -411,7 +412,8 @@ public final class ChainDirector implements RigHost {
 
     private static boolean opposed(DodgeSpec a, DodgeSpec b) {
         return a.moves().contains(DodgeSpec.Move.JUMP) && b.moves().contains(DodgeSpec.Move.SNEAK)
-                || a.moves().contains(DodgeSpec.Move.COVER) && b.moves().contains(DodgeSpec.Move.KEEP_MOVING);
+                || a.moves().contains(DodgeSpec.Move.COVER) && b.moves().contains(DodgeSpec.Move.KEEP_MOVING)
+                || a.moves().contains(DodgeSpec.Move.STAND_STILL) && b.moves().contains(DodgeSpec.Move.KEEP_MOVING);
     }
 
     // ---- Players ----

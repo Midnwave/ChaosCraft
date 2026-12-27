@@ -492,6 +492,11 @@
         arc(x, z, r0, r1, from, to, 0.04, colour, 0.34 * beat);
         arc(x, z, r0, r1, from, to, y0 > 1 ? y0 : top(y1), colour, 0.18);
         wall(x, z, r1, from, to, Math.max(0.02, y0), top(y1), colour, 0.2);
+      } else if (h[0] === 'motion') {
+        // Do not move: a cold ring over the whole floor
+        const [, x, z, r] = h;
+        arc(x, z, 0, r, 0, Math.PI * 2, 0.035, [0.35, 0.7, 1], 0.22 * beat);
+        arc(x, z, Math.max(0, r - 0.2), r, 0, Math.PI * 2, 0.05, [0.35, 0.7, 1], 0.8);
       } else if (h[0] === 'gaze') {
         const [, ex, ey, ez, x, z, r] = h;
         arc(x, z, 0, r, 0, Math.PI * 2, 0.045, RED, 0.36 * beat);
@@ -637,7 +642,7 @@
         a.a.forEach((now, i) => {
           const next = b.a[i] || now;
           const pos = [lerp(now[0], next[0], f), lerp(now[1], next[1], f), lerp(now[2], next[2], f)];
-          figure(pos, now[3] === 1, walk[i] || 0, heading[i] || 0, now[4] === 1, i);
+          figure(pos, now[3] === 1, walk[i] || 0, now.length > 5 ? now[5] : heading[i] || 0, now[4] === 1, i);
         });
         for (const hit of a.h || []) zone(hit);
       }

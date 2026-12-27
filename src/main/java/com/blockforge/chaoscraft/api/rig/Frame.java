@@ -29,7 +29,7 @@ public final class Frame {
     /** A sound or particle burst, in the attack's own coordinates. */
     public record Cue(Kind kind, String key, float x, float y, float z, int count, float spread,
                       float volume, float pitch, int color) {
-        public enum Kind { SOUND, PARTICLE, DUST }
+        public enum Kind { SOUND, PARTICLE, DUST, NOTICE }
     }
 
     /**
@@ -70,6 +70,11 @@ public final class Frame {
     /** @param key a Bukkit Particle name that needs no extra data, e.g. CRIT or FLAME */
     public void particle(String key, float x, float y, float z, int count, float spread) {
         cues.add(new Cue(Cue.Kind.PARTICLE, key, x, y, z, count, spread, 0, 0, 0));
+    }
+
+    /** Words put in front of the players the attack is for, for something they must not miss. */
+    public void notice(String text, int rgb) {
+        cues.add(new Cue(Cue.Kind.NOTICE, text, 0, 0, 0, 1, 0, 0, 0, rgb));
     }
 
     public void dust(int rgb, float x, float y, float z, int count, float spread, float size) {

@@ -131,6 +131,8 @@ public final class HitMath {
                 double span = Math.abs(sector.to() - sector.from()) / 2.0;
                 yield Math.abs(DodgeScript.wrap(angle - middle)) <= span + slack;
             }
+            case Hit.Motion still -> actor.distanceXZ(still.x(), still.z()) <= still.radius()
+                    && (Math.hypot(actor.velocity.x, actor.velocity.z) > 0.04 || actor.air > 0.3f);
             case Hit.Gaze gaze -> actor.distanceXZ(gaze.x(), gaze.z()) <= gaze.radius()
                     && !covered(gaze.eye(), actor, cover);
         };

@@ -4,7 +4,8 @@
   const TABS = ['overview', 'difficulty', 'attacks', 'mobs', 'settings'];
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
-    KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7']
+    KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
+    STAND_STILL: ['Freeze', '#9fd4ff']
   };
   const TYPES = {
     BLOCK_DISPLAY: 'Block display', ENVIRONMENTAL: 'Environmental', MODEL_ENGINE: 'ModelEngine', BOSS: 'Boss'

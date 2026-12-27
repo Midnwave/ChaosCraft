@@ -127,6 +127,35 @@ public abstract class DodgeScript {
         return false;
     }
 
+    /** A test of one spot on the floor. */
+    protected interface Spot {
+        boolean is(float x, float z);
+    }
+
+    /** The nearest spot that passes, searched outward from the player; null when none is within reach. */
+    protected static float[] nearest(Actor me, Spot spot, float reach) {
+        if (spot.is(me.pos.x, me.pos.z)) return new float[]{me.pos.x, me.pos.z};
+        for (float r = 0.5f; r <= reach; r += 0.5f) {
+            int around = Math.max(12, Math.round(r * 8));
+            for (int i = 0; i < around; i++) {
+                double a = Math.PI * 2 * i / around;
+                float x = me.pos.x + (float) Math.sin(a) * r;
+                float z = me.pos.z + (float) Math.cos(a) * r;
+                if (spot.is(x, z)) return new float[]{x, z};
+            }
+        }
+        return null;
+    }
+
+    /** Distance from a floor point to the line between two others. */
+    protected static float fromLine(float px, float pz, float ax, float az, float bx, float bz) {
+        float dx = bx - ax;
+        float dz = bz - az;
+        float length = dx * dx + dz * dz;
+        float t = length < 1e-6f ? 0 : clamp01(((px - ax) * dx + (pz - az) * dz) / length);
+        return (float) Math.hypot(px - ax - dx * t, pz - az - dz * t);
+    }
+
     // Small maths helpers shared by the scripts
 
     protected static float clamp01(float v) {

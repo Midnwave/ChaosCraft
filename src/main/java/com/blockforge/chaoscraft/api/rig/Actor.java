@@ -13,6 +13,8 @@ public final class Actor {
     public final Vector3f pos = new Vector3f();
     public final Vector3f velocity = new Vector3f();
     public boolean sneaking;
+    /** Which way they are looking, flat and of length one. */
+    public final Vector3f facing = new Vector3f(0, 0, 1);
     /** Height of the feet above the floor under the player. */
     public float air;
 
@@ -22,6 +24,14 @@ public final class Actor {
 
     public float height() {
         return sneaking ? 1.5f : 1.8f;
+    }
+
+    /** Is this spot within an angle of where they are looking? */
+    public boolean looksAt(float x, float z, double halfAngle) {
+        float dx = x - pos.x;
+        float dz = z - pos.z;
+        float length = (float) Math.sqrt(dx * dx + dz * dz);
+        return length < 1e-3f || (dx * facing.x + dz * facing.z) / length >= Math.cos(halfAngle);
     }
 
     public float distanceXZ(float x, float z) {

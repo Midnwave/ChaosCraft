@@ -102,7 +102,8 @@ public final class PreviewBuilder {
             JsonArray standIns = new JsonArray();
             for (int i = 0; i < players.size(); i++) {
                 Actor a = players.get(i).actor;
-                standIns.add(numbers(a.pos.x, a.pos.y, a.pos.z, a.sneaking ? 1 : 0, hurt[i] ? 1 : 0));
+                standIns.add(numbers(a.pos.x, a.pos.y, a.pos.z, a.sneaking ? 1 : 0, hurt[i] ? 1 : 0,
+                        (float) Math.atan2(a.facing.x, a.facing.z)));
                 hurt[i] = false;
             }
             frame.add("a", standIns);
@@ -114,7 +115,8 @@ public final class PreviewBuilder {
             }
             JsonArray dots = new JsonArray();
             for (Frame.Cue cue : step.frame().cues) {
-                if (cue.kind() == Frame.Cue.Kind.SOUND) continue;
+                if (cue.kind() == Frame.Cue.Kind.NOTICE) tip = cue.key();
+                if (cue.kind() == Frame.Cue.Kind.SOUND || cue.kind() == Frame.Cue.Kind.NOTICE) continue;
                 int colour = cue.kind() == Frame.Cue.Kind.DUST ? cue.color() : particleColour(cue.key());
                 JsonArray dot = numbers(cue.x(), cue.y(), cue.z(), Math.min(2, cue.spread()));
                 dot.add(colour);
@@ -155,6 +157,10 @@ public final class PreviewBuilder {
                 for (float v : new float[]{s.x(), s.z(), s.rMin(), s.rMax(), s.from(), s.to(), s.yMin(), s.yMax()}) {
                     out.add(round(v));
                 }
+            }
+            case Hit.Motion m -> {
+                out.add("motion");
+                for (float v : new float[]{m.x(), m.z(), m.radius()}) out.add(round(v));
             }
             case Hit.Gaze g -> {
                 out.add("gaze");

@@ -19,6 +19,9 @@ public sealed interface Hit {
     record Sector(float x, float z, float rMin, float rMax, float from, float to, float yMin, float yMax)
             implements Hit {}
 
+    /** A circle where moving at all is what gets you: walking, sneaking along or being in the air. */
+    record Motion(float x, float z, float radius) implements Hit {}
+
     /** A lit spot seen from an eye: cover between the eye and the player blocks it. */
     record Gaze(Vector3f eye, float x, float z, float radius) implements Hit {}
 }

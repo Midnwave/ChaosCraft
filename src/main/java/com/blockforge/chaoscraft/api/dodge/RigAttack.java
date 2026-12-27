@@ -7,6 +7,8 @@ import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.rig.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
@@ -14,6 +16,7 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -314,6 +317,10 @@ public final class RigAttack extends AbstractAttack {
                 (float) (at.getZ() - origin.getZ())));
         if (!fresh) actor.velocity.set(local).sub(actor.pos);
         actor.pos.set(local);
+        Vector look = player.getLocation().getDirection();
+        Vector3f eyes = unturn.transform(new Vector3f((float) look.getX(), 0, (float) look.getZ()));
+        eyes.y = 0;
+        if (eyes.lengthSquared() > 1e-4f) actor.facing.set(eyes.normalize());
         actor.sneaking = player.isSneaking() && !player.isFlying();
         actor.air = heightAboveFloor(at);
         return actor;
@@ -358,6 +365,10 @@ public final class RigAttack extends AbstractAttack {
         World world = origin.getWorld();
         double amount = host.particleAmount();
         for (Frame.Cue cue : step.frame().cues) {
+            if (cue.kind() == Frame.Cue.Kind.NOTICE) {
+                notice(cue.key(), cue.color());
+                continue;
+            }
             Location at = toWorld(cue.x(), cue.y(), cue.z());
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
                 world.playSound(at, cue.key(), SoundCategory.HOSTILE, cue.volume(), cue.pitch());
@@ -384,6 +395,15 @@ public final class RigAttack extends AbstractAttack {
             } else {
                 host.hit(player, this);
             }
+        }
+    }
+
+    private void notice(String text, int colour) {
+        Title shown = Title.title(Component.empty(), Component.text(text, TextColor.color(colour)),
+                Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(200)));
+        for (UUID id : involved) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) player.showTitle(shown);
         }
     }
 

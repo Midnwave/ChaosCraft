@@ -15,7 +15,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
     public enum Kind { BLOCK, ARENA, MODEL }
 
     /** What an attack asks of the player, so two that contradict each other are not sent together. */
-    public enum Move { JUMP, SNEAK, REPOSITION, KEEP_MOVING, COVER, TEAM }
+    public enum Move { JUMP, SNEAK, REPOSITION, KEEP_MOVING, COVER, TEAM, STAND_STILL }
 
     /** A tunable number with safe limits. */
     public record Option(String name, double value, double min, double max, String label) {}
