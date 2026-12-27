@@ -25,11 +25,6 @@ public final class FluffyCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.fluffy.attacks.unique.FluffyUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.fluffy.attacks.classic.FluffyClassics.LIST);
-        // Only the puzzles keep players in: find the safe spot, or get through the gap
-        return DodgeSpec.holding(all,
-                "present_shuffle", "simon_squeaks", "brolly_shower", "musical_cushions", "chatter_teeth",
-                "donut_drop", "popup_book", "marshmallow_squeeze", "soap_rafts", "toy_piano",
-                "inchworm_gate", "sakura_gale", "lucky_dice", "mirror_mirror", "marsh_bounce",
-                "blanket_fort", "fox_trail", "fizz_lift");
+        return List.copyOf(all);
     }
 }

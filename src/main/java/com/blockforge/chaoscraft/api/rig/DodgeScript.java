@@ -33,12 +33,12 @@ public abstract class DodgeScript {
     public final Frame frame(int tick) {
         Frame frame = new Frame(bones.size());
         frame(tick, frame);
-        boolean holds = holds();
-        if (!holds) {
+        boolean walled = walled();
+        if (!walled) {
             for (Bone bone : boundaries) frame.bone(bone).hide();
         }
         if (rail != null) {
-            Fence fence = holds ? fence(tick) : null;
+            Fence fence = walled ? fence(tick) : null;
             Frame.State state = frame.bone(rail);
             if (fence == null) state.hide();
             else {
@@ -68,11 +68,16 @@ public abstract class DodgeScript {
     }
 
     /**
-     * True when players cannot simply walk away. Otherwise {@link #fence} is only the area the attack
-     * plays out in: nothing drags them back, and its edge is not drawn.
+     * True when a chain edge keeps players in {@link #fence}. Otherwise nothing drags them back and
+     * no edge is drawn: they go where they like, and the attack {@link #follows() comes along}.
      */
-    public final boolean holds() {
-        return stage.holds();
+    public final boolean walled() {
+        return stage.walled();
+    }
+
+    /** True when the attack moves after players who walk out of {@link #fence}. */
+    public final boolean follows() {
+        return stage.follows();
     }
 
     /** Marks scenery that draws the edge players are held to, so it only shows when they are. */

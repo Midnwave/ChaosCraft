@@ -36,9 +36,18 @@ public class Stage {
     public float speed() { return option("speed"); }
     public float size() { return option("size"); }
 
-    /** Whether this attack keeps its players inside its area. Only puzzles do, unless someone switches it. */
-    public boolean holds() {
-        Double value = options.get("hold");
+    /** Whether a chain edge keeps players inside the attack's area. Off unless someone switches it on. */
+    public boolean walled() {
+        return isOn("walls");
+    }
+
+    /** Whether the attack comes along when the players it is after walk out of its area. */
+    public boolean follows() {
+        return isOn("follow");
+    }
+
+    private boolean isOn(String name) {
+        Double value = options.get(name);
         return value != null && value >= 0.5;
     }
 

@@ -13,7 +13,8 @@ public record Preset(String id, String name, String description, Profile profile
         List<Preset> list = new ArrayList<>();
 
         add(list, "showcase", "Showcase", "No damage, slow and one at a time: for looking at attacks.",
-                HARMLESS, 1, COACHING, 1, WARNING, 2, SPEED, 0.7, PACE, 0.6, AT_ONCE, 0.25, RAMP, 0, SHACKLES, 0);
+                HARMLESS, 1, COACHING, 1, WARNING, 2, SPEED, 0.7, PACE, 0.6, AT_ONCE, 0.25, RAMP, 0, SHACKLES, 0,
+                FOLLOW, 0);
         add(list, "practice", "Practice", "Nothing hurts. Learn each dodge with tips on screen.",
                 HARMLESS, 1, COACHING, 1, WARNING, 1.75, SPEED, 0.8, PACE, 0.8, AT_ONCE, 0.5, RAMP, 0, SHACKLES, 0);
         add(list, "story", "Story", "Very gentle. For people who want to see the mode, not fight it.",

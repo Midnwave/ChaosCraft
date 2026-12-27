@@ -25,12 +25,6 @@ public final class DoomCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.doom.attacks.unique.DoomUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.doom.attacks.classic.DoomClassics.LIST);
-        // Only the puzzles keep players in: find the safe spot, or get through the gap
-        return DodgeSpec.holding(all,
-                "blast_doors", "carpet_bomber", "ground_zero", "geyser_wall", "portcullis_run",
-                "hells_loom", "crusher_ceiling", "furnace_eyes", "scales_of_ash", "hells_metronome",
-                "caldera_pulse", "tectonic_shift", "one_grate_each", "hell_organ", "branding_press",
-                "branding_wheel", "toll_arches", "cooling_tower", "brimstone_downpour", "comet_ward",
-                "pumice_stones", "bellows_leap");
+        return List.copyOf(all);
     }
 }

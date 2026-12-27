@@ -70,7 +70,10 @@ public final class Sim {
     /** Has been inside the fence, so the chain has hold of them. */
     private boolean held;
 
-    /** What the chain does in the game: once inside a fence, you stay inside it. */
+    /**
+     * What a chain edge or a following attack does in the game: once inside the area, you stay inside
+     * it. An attack that comes along is the same thing seen from the attack.
+     */
     public void hold(Fence fence) {
         if (fence == null) return;
         if (fence.contains(actor.pos.x, actor.pos.z, 0.05f)) held = true;
@@ -89,7 +92,7 @@ public final class Sim {
                 }
             }
         }
-        if (script.holds()) hold(script.fence(tick));
+        if (script.walled() || script.follows()) hold(script.fence(tick));
     }
 
     /** How a run went. */

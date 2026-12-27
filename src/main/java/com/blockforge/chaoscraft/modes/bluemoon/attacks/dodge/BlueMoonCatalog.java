@@ -25,6 +25,7 @@ public final class BlueMoonCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.bluemoon.attacks.unique.BlueMoonUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.bluemoon.attacks.classic.BlueMoonClassics.LIST);
-        return List.copyOf(all);
+        // You are already running from the moon: nothing else comes after you
+        return DodgeSpec.stayingPut(all);
     }
 }

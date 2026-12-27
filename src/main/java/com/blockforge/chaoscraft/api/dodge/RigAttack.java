@@ -51,6 +51,10 @@ public final class RigAttack extends AbstractAttack {
     private static final int MOST_MOBS = 12;
     private static final int MOST_FLOORS = 600;
     private static final int DYING_TICKS = 40;
+    /** Further outside than this in one go means a pearl or a teleport: a way out they paid for. */
+    private static final float GOT_AWAY = 10;
+    /** The fastest an attack comes after someone, blocks a tick: faster than any sprint. */
+    private static final float FASTEST_CHASE = 0.8f;
 
     private final DodgeSpec spec;
     private final RigHost host;
@@ -71,7 +75,7 @@ public final class RigAttack extends AbstractAttack {
     private final Map<UUID, Actor> actors = new LinkedHashMap<>();
     private final Set<UUID> involved = new LinkedHashSet<>();
     private final Set<UUID> wasHit = new HashSet<>();
-    /** Players the attack's chain has hold of. */
+    /** Players who have been inside the attack's area, so it keeps up with them or holds them. */
     private final Set<UUID> held = new HashSet<>();
     private ModelHost model;
     private BossFight boss;
@@ -80,7 +84,11 @@ public final class RigAttack extends AbstractAttack {
     private boolean dying;
     private boolean broken;
 
-    private final Map<Location, Integer> floors = new LinkedHashMap<>();
+    /** Painted floor squares by where they are now, each remembering its place in the attack. */
+    private final Map<Location, Tile> floors = new LinkedHashMap<>();
+
+    private record Tile(int until, float x, float z, BlockData data) {}
+
     private final Map<Entity, Integer> mobs = new LinkedHashMap<>();
     private final Map<String, Target> targets = new HashMap<>();
     private final Map<String, Entity> props = new HashMap<>();
@@ -299,23 +307,113 @@ public final class RigAttack extends AbstractAttack {
         animate(step.frame().figure);
         if (broken || dying) return;
         perform(step, ticksAlive);
-        holdIn(ticksAlive);
+        keepUp(ticksAlive);
         expire(ticksAlive);
         if (ticksAlive % 4 == 0 && host.coaching()) coach(ticksAlive);
     }
 
-    /** The chain: players this attack is for cannot simply walk away from it. */
-    private void holdIn(int tick) {
-        Fence fence = spec.harmless() || !script.holds() ? null : script.fence(tick);
+    /**
+     * Walking off is no way out: the attack comes along, or, where someone has switched the chain
+     * edge on, it hauls them back.
+     */
+    private void keepUp(int tick) {
+        if (spec.harmless() || !script.walled() && !script.follows()) return;
+        Fence fence = script.fence(tick);
         if (fence == null) return;
+        if (script.walled()) holdIn(fence, tick);
+        else follow(fence, tick);
+    }
+
+    private boolean playing(Player player) {
+        return player != null && !player.isDead() && !isExempt(player)
+                && player.getWorld().equals(origin.getWorld());
+    }
+
+    /** Nobody is stopped, but walking out of the attack's area takes the attack with you. */
+    private void follow(Fence fence, int tick) {
+        boolean occupied = false;
+        Player leaver = null;
         for (UUID id : involved) {
             Player player = Bukkit.getPlayer(id);
             Actor actor = actors.get(id);
-            if (player == null || actor == null || player.isDead() || isExempt(player)
-                    || !player.getWorld().equals(origin.getWorld())
-                    || player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
-                continue;
+            if (actor == null || !playing(player)) continue;
+            if (fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
+                held.add(id);
+                occupied = true;
+            } else if (leaver == null && held.contains(id)) {
+                leaver = player;
             }
+        }
+        // While anyone it is after is still inside, it stays where it is under them
+        if (occupied || leaver == null) return;
+
+        Actor actor = actors.get(leaver.getUniqueId());
+        Vector3f inside = new Vector3f(actor.pos);
+        fence.hold(inside);
+        Vector3f gap = new Vector3f(actor.pos).sub(inside);
+        gap.y = 0;
+        float over = gap.length();
+        if (over > GOT_AWAY) {
+            held.remove(leaver.getUniqueId());
+            return;
+        }
+        if (over < 1e-3f) return;
+        if (over > FASTEST_CHASE) gap.mul(FASTEST_CHASE / over);
+        turn.transform(gap);
+        // Up and down hills with them, so a low sweep is still low where they are
+        double floor = actor.air < 3 ? leaver.getLocation().getY() - actor.air : origin.getY();
+        shift(gap.x, Math.max(-0.5, Math.min(0.5, floor - origin.getY())), gap.z);
+        if (tick % 5 == 0) chasing(leaver);
+    }
+
+    /** Moves the whole set: what is drawn now, and where everything from here on is measured from. */
+    private void shift(double dx, double dy, double dz) {
+        origin = origin.clone().add(dx, dy, dz);
+        Vector3f moved = unturn.transform(new Vector3f((float) dx, (float) dy, (float) dz));
+        // Where players stand is measured from the set, so their own speed stays true
+        for (Actor actor : actors.values()) actor.pos.sub(moved);
+        renderer.move(origin);
+        if (sign != null && sign.isValid()) sign.teleport(sign.getLocation().add(dx, dy, dz));
+        relayFloor();
+    }
+
+    /** Something to hear and see while it comes after you, in the mode's own voice. */
+    private void chasing(Player player) {
+        String mode = config.getModeName();
+        Sound sound = switch (mode) {
+            case "chain" -> Sound.BLOCK_CHAIN_STEP;
+            case "bluemoon" -> Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+            case "corruption" -> Sound.BLOCK_SCULK_SPREAD;
+            case "devilsdream" -> Sound.BLOCK_SOUL_SAND_BREAK;
+            case "doom" -> Sound.BLOCK_BASALT_BREAK;
+            case "fluffy" -> Sound.ENTITY_SLIME_SQUISH_SMALL;
+            case "freezingice" -> Sound.BLOCK_SNOW_BREAK;
+            default -> Sound.BLOCK_WOOD_STEP;
+        };
+        Particle particle = switch (mode) {
+            case "chain" -> Particle.CRIT;
+            case "bluemoon" -> Particle.END_ROD;
+            case "corruption" -> Particle.REVERSE_PORTAL;
+            case "devilsdream" -> Particle.SOUL;
+            case "doom" -> Particle.FLAME;
+            case "fluffy" -> Particle.CHERRY_LEAVES;
+            case "freezingice" -> Particle.SNOWFLAKE;
+            default -> Particle.HAPPY_VILLAGER;
+        };
+        Location at = player.getLocation().add(0, 0.15, 0);
+        at.getWorld().playSound(at, sound, SoundCategory.HOSTILE, 0.8f, 0.7f);
+        int count = (int) Math.ceil(8 * host.particleAmount());
+        if (count > 0 && Effects.showable(particle)) {
+            at.getWorld().spawnParticle(particle, at, count, 0.4, 0.1, 0.4, 0.02, Effects.data(particle), true);
+        }
+    }
+
+    /** The chain edge: players this attack is for are hauled back when they walk out. */
+    private void holdIn(Fence fence, int tick) {
+        for (UUID id : involved) {
+            Player player = Bukkit.getPlayer(id);
+            Actor actor = actors.get(id);
+            if (actor == null || !playing(player)) continue;
             if (fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
                 held.add(id);
                 continue;
@@ -648,12 +746,33 @@ public final class RigAttack extends AbstractAttack {
         Block block = surface(toWorld(ground.x(), 0, ground.z()));
         if (block == null || floors.size() >= MOST_FLOORS && !floors.containsKey(block.getLocation())) return;
         BlockData data = RigRenderer.block(ground.block());
-        for (Player player : origin.getWorld().getPlayers()) {
-            if (player.getLocation().distanceSquared(block.getLocation()) <= 4096) {
-                player.sendBlockChange(block.getLocation(), data);
-            }
+        paint(block.getLocation(), data);
+        floors.put(block.getLocation(), new Tile(tick + Math.max(1, ground.ticks()), ground.x(), ground.z(), data));
+    }
+
+    private void paint(Location location, BlockData data) {
+        for (Player player : location.getWorld().getPlayers()) {
+            if (player.getLocation().distanceSquared(location) <= 4096) player.sendBlockChange(location, data);
         }
-        floors.put(block.getLocation(), tick + Math.max(1, ground.ticks()));
+    }
+
+    /** Painted squares slide along with the set, so none are left behind to mislead. */
+    private void relayFloor() {
+        if (floors.isEmpty()) return;
+        Map<Location, Tile> moved = new LinkedHashMap<>();
+        for (Tile tile : floors.values()) {
+            Block block = surface(toWorld(tile.x(), 0, tile.z()));
+            if (block != null) moved.put(block.getLocation(), tile);
+        }
+        for (Location old : floors.keySet()) {
+            if (!moved.containsKey(old)) showRealBlock(old);
+        }
+        moved.forEach((location, tile) -> {
+            Tile there = floors.get(location);
+            if (there == null || !there.data().equals(tile.data())) paint(location, tile.data());
+        });
+        floors.clear();
+        floors.putAll(moved);
     }
 
     /** The solid block you would stand on around the attack's floor height, or null. */
@@ -676,7 +795,7 @@ public final class RigAttack extends AbstractAttack {
 
     private void expire(int tick) {
         floors.entrySet().removeIf(entry -> {
-            if (entry.getValue() > tick) return false;
+            if (entry.getValue().until() > tick) return false;
             showRealBlock(entry.getKey());
             return true;
         });
@@ -763,6 +882,7 @@ public final class RigAttack extends AbstractAttack {
                 entity.setPersistent(false);
                 entity.setBillboard(Display.Billboard.CENTER);
                 entity.setSeeThrough(true);
+                entity.setTeleportDuration(2);
                 entity.setBrightness(new Display.Brightness(15, 15));
                 entity.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                         new Vector3f(2.5f, 2.5f, 2.5f), new Quaternionf()));

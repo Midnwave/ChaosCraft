@@ -64,6 +64,7 @@ final class RigRenderer {
                 display.setBlock(data);
                 display.setBrightness(new Display.Brightness(15, 15));
                 display.setViewRange(2f);
+                display.setTeleportDuration(2);
                 for (String tag : tags) display.addScoreboardTag(tag);
                 display.setTransformation(new Transformation(t, r, s, new Quaternionf()));
                 if (part.glow >= 0) {
@@ -102,6 +103,16 @@ final class RigRenderer {
             display.setInterpolationDuration(ticks);
             display.setTransformation(new Transformation(new Vector3f(t), new Quaternionf(r), new Vector3f(s),
                     new Quaternionf()));
+        }
+    }
+
+    /** Carries the whole structure to a new spot; the client glides it there. */
+    void move(Location to) {
+        Location at = to.clone();
+        at.setYaw(0);
+        at.setPitch(0);
+        for (BlockDisplay display : displays) {
+            if (display != null && display.isValid()) display.teleport(at);
         }
     }
 

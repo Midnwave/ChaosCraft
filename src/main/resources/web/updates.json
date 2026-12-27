@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Attacks come after you instead of fencing you in",
+      "changes": [
+        "The chain edge is off. Walk out of an attack's area and the attack comes along with you, painted floor and all.",
+        "Pearling or teleporting well away still escapes. ModelEngine attacks, simple radius attacks and everything in Blue Moon stay where they are.",
+        "Difficulty has a new switch, Attacks come after you, and each attack has its own settings Comes after players and Chain edge."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Doom: the rising lava no longer freezes your game",
       "changes": [
         "Only the lava near you rises block by block. Further out it arrives a few chunks at a time, so it may rise in small steps there.",

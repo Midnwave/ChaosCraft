@@ -129,8 +129,10 @@ public final class Checks {
                 standingStill(spec, depth, problems);
                 dodging(spec, depth, problems);
                 presets(spec, depth, problems);
-                // Only attacks that hold players promise that running off is no way out
-                if (spec.defaults().getOrDefault("hold", 0.0) >= 0.5 && !spec.moves().contains(DodgeSpec.Move.AREA)
+                // Attacks that follow or wall players in promise that running off is no way out
+                boolean noWayOut = spec.defaults().getOrDefault("follow", 0.0) >= 0.5
+                        || spec.defaults().getOrDefault("walls", 0.0) >= 0.5;
+                if (noWayOut && !spec.moves().contains(DodgeSpec.Move.AREA)
                         && !spec.moves().contains(DodgeSpec.Move.STAND_STILL)) {
                     runningAway(spec, depth, problems);
                 }
