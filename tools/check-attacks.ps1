@@ -1,0 +1,55 @@
+# Checks one mode's dodge attacks without building the whole plugin.
+#
+#   tools\check-attacks.ps1 -Mode doom                     every attack of the mode
+#   tools\check-attacks.ps1 -Mode doom -Only magma_bellows,ash_wheel
+#   tools\check-attacks.ps1 -Mode doom -Quick              fewer random layouts, for while you work
+#
+# Only the attack framework and that mode's attacks are compiled, so half-written
+# attacks in other modes do not get in the way.
+param(
+    [Parameter(Mandatory)]
+    [ValidateSet('chain', 'bluemoon', 'corruption', 'devilsdream', 'doom', 'fluffy', 'freezingice', 'tutorial')]
+    [string]$Mode,
+    [string[]]$Only,
+    [switch]$Quick
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$java = $env:JAVA_HOME
+if (-not $java) { $java = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine') }
+if (-not $java) { $java = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'User') }
+$gradle = $env:GRADLE_USER_HOME
+if (-not $gradle) { $gradle = [Environment]::GetEnvironmentVariable('GRADLE_USER_HOME', 'User') }
+if (-not $gradle) { $gradle = Join-Path $env:USERPROFILE '.gradle' }
+$joml = Get-ChildItem (Join-Path $gradle 'caches\modules-2\files-2.1\org.joml\joml') -Recurse -Filter 'joml-*.jar' |
+    Where-Object { $_.Name -notmatch 'sources|javadoc' } | Select-Object -First 1
+if (-not $joml) { throw 'JOML is not in the Gradle cache yet: run a Gradle build once' }
+
+$scratch = if (Test-Path 'D:\') { 'D:\CC\claude-files\tmp\check' } else { Join-Path $env:TEMP 'cc-check' }
+$out = Join-Path $scratch $Mode
+if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+New-Item -ItemType Directory -Force $out | Out-Null
+
+$base = Join-Path $root 'src\main\java\com\blockforge\chaoscraft'
+$sources = @(Get-ChildItem (Join-Path $base 'api\rig') -Filter *.java)
+$sources += 'Knob', 'Preset', 'Profile' | ForEach-Object { Get-Item (Join-Path $base "api\difficulty\$_.java") }
+$sources += Get-ChildItem (Join-Path $base "modes\$Mode\attacks\dodge") -Filter *.java
+$list = Join-Path $out 'sources.txt'
+[IO.File]::WriteAllLines($list, [string[]]($sources | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' }))
+
+& (Join-Path $java 'bin\javac.exe') -encoding utf8 -d (Join-Path $out 'classes') -cp $joml.FullName "@$list"
+if ($LASTEXITCODE -ne 0) { throw 'Compiling failed' }
+
+$catalog = @{
+    chain = 'DodgeCatalog'; bluemoon = 'BlueMoonCatalog'; corruption = 'CorruptionCatalog'
+    devilsdream = 'DevilsDreamCatalog'; doom = 'DoomCatalog'; fluffy = 'FluffyCatalog'
+    freezingice = 'FreezingIceCatalog'; tutorial = 'TutorialCatalog'
+}[$Mode]
+$arguments = @('-cp', ((Join-Path $out 'classes') + ';' + $joml.FullName), "-Dcc.lists=$(Join-Path $root 'tools\lists')")
+if ($Quick) { $arguments += '-Dcc.quick=true' }
+$arguments += 'com.blockforge.chaoscraft.api.rig.Checks', "com.blockforge.chaoscraft.modes.$Mode.attacks.dodge.$catalog"
+# -Only a,b arrives as one string when the script is run with -File
+if ($Only) { $arguments += $Only -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+& (Join-Path $java 'bin\java.exe') @arguments
+exit $LASTEXITCODE

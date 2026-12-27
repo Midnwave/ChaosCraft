@@ -383,3 +383,231 @@ permafrost_glyph: spawn idle dissipate
 permafrost_nova: spawn idle dissipate
 polar_vortex_ring: spawn idle dissipate
 eyeboss: idle beam_charge beam_fire beam_off death
+abyssal_charge: spawn
+abyssal_knight: idle walk overhead overhead_into_back_sweep overhead_into_right_sweep stab right_sweep right_sweep_into_left_sweep left_sweep leap_smash front_flip front_flip_into_front_flip scream stab_dash backstep abyssal_charge abyssal_splash spin_sweep sweep_jump death
+abyssal_knight_spawner_slim: idle kill
+abyssal_knight_spawner_wide: idle kill
+abyssal_puddle: spawn
+arquero_demoniaco_gm: idle walk spawn death tiro cabesota interactgolpe
+ber: idle walk death skill1 skill2 skill3 skill4
+ber_chain: idle spawn death
+ber_fish: idle spawn death
+ber_lan: idle spawn death
+ber_lore: idle
+ber_magic_1: idle
+ber_pounch:
+berserker_demoniaco: idle walk hachazo1 hachazo2 agarre salto spawn death
+berserker_leap_1: animation
+bloodbound_barrier: animation idle_bloodbound_barrier hit
+bloodmoon_boomhammer_crack_1: skill1
+bloodmoon_boomhammer_swing_1: skill1 skill2 skill3 skill4
+bloodmoon_dash: skill1
+bloodmoon_riflespear_bullet: skill1
+bloodmoon_riflespear_gunblast_1: skill1
+bloodmoon_riflespear_slash_1: skill1 skill2
+bloodmoon_riflespear_sting_1: skill1
+bloodmoon_scythe_slash_1: skill1 skill2 skill3
+boss_runestone_titan: animation idle walk melee_sweep_left melee_sweep_right melee_slam_both melee_slam_sweep_right melee_slam_sweep_left summon death
+brutal_combo_1: slash_left slash_right slash_left_diag slash_right_diag pierce spin spin_loop strike slash_up slash_up2
+cinder_moth: idle walk flutter death
+creeper_badlands: idle walk
+creeper_beach: idle walk
+creeper_cave: idle walk
+creeper_dark_oak: idle walk
+creeper_desert: idle walk
+creeper_dripstone: idle walk
+creeper_mushroom: idle walk
+creeper_savannah: idle walk
+creeper_snowy: idle walk attack
+creeper_swamp: idle walk
+cursed_archer: idle walk shoot_1 shoot_2 shoot_3 death
+cursed_arrow_rain_vfx: spawn
+cursed_arrow_vfx: idle
+cursed_beast: idle walk death basic_attack1 basic_attack2 grasp basic_attack1_jump jump jump2 punch punch2 punch3 frenzy scream scream2 burst
+cursed_beast_impact: basic_attack1 basic_attack2 basic_attack3 small_blast small_blast2 big_blast small_blast3 grasp
+cursed_cast_vfx: idle
+cursed_dragon: waiting walkingmove takeoff flapping landing flyfire flyskill meleehit firebreath meteorshower curse dying body pethead pethappy flymeleehit
+cursed_flames_vfx: idle
+cursed_hollow_vfx: spawn
+cursed_knight: idle walk attack_1 attack_2 attack_3 death
+cursed_mage: idle walk attack_1 holow_attack death
+cursed_ray_vfx: spawn
+cursed_slash_vfx: idle
+cursed_spiral_vfx: spawn
+demon_of_chaos: spawn idle walk attack attack2 subattack2 distanceattack1 attack3 attack3_1 attack3_conectattack2 subattack3_1 combo_attack1 combo_attack1_2 combo_attack1_3 aliento_attack1 attack4 death attack5
+demon_pet_anarchy: idle walk attack1 attackcircle assault paint
+demon_reaper: idle walk shot knockback_shot slash_shot_slashwave slash_hard_rush hellgate c_jump_slash_start c_slash_start c_right_slash c_right_updder c_left_slash c_left_slash_spin c_left_shot_end c_right_slash_end spawn death
+demon_reaper_hellgate: spawn idle death
+demon_reaper_hellgate_slime: idle walk attack spawn death
+demon_reaper_hellgate_snail: spawn idle walk attack death
+demon_reaper_hellgate_snail_lava: idle
+demon_reaper_rock: spawn
+demon_reaper_rock_spilt: spawn
+demon_reaper_shotend: spawn
+demon_reaper_shotend2: spawn
+demon_reaper_slashwave: idle death
+demon_reaper_spawner: idle trigger
+demon_reaper_spawnvfx: spawn
+demonio_reloj_gm: idle walk attack1 attack2 relojattack invocations attackdistance interactgolpe death
+demonio_reloj_gm_relojjentity: idle interactgolpe interactgolpe2 interactgolpe3
+desert_golem_zone: idle
+desert_guardian: spawn_idle idle walk attack_blunt attack_slash cast spawn death
+desert_guardian_lifeless_statue: idle
+desert_guardian_meteor_down: idle
+desert_guardian_meteor_up: idle
+ecankylosaurus: waiting walking eating defstart defloop defhit melee defend blockstart blockloop dying body
+ecarchaeopteryx: waiting walking melee lunge eating call dying body
+ecbrachiobaby: waiting walking eating melee dying body
+ecbrachiosaurus: waiting walking eating melee dying body
+ecchristmaself1: waiting running die body
+ecchristmaself2: waiting running die body
+ecchristmaself3: waiting running die body
+ecdilophosaurus: waiting walking melee spit lunge eating call dying body
+ecdracorex: waiting walking melee eating stun dying body
+ecparasaurbaby: waiting walking eating sprintstart sprint sprintend dying body
+ecparasaurolophus: waiting walking eating sprintstart sprint sprintend dying body
+ectricerababy: waiting walking eating melee charge dying body
+ectriceratops: waiting walking eating melee charge bullfightstart bullfightwait bullfight1 bullfight2 bullfightrecoil bullfightstop dying body
+ectupanbaby: flapping divestart dive divegrab land takeoff walking waiting melee flyingmelee flyeat groundeat dying body
+ectupandactylus: flapping divestart dive divegrab land takeoff walking waiting melee flyingmelee flyeat groundeat dying body
+ectyrannobaby: waiting walking melee lunge roar eating dying body
+ectyrannosaurus: waiting walking melee lunge roar eating dying body
+ecutahraptor: waiting walking melee lunge eating call dying body
+ecutahraptorbaby: waiting walking melee lunge eating call dying body
+em_ssanta_present_green: idle idle2 idle3
+em_ssanta_present_red: idle idle2 idle3
+em_super_santa: idle idlecombat walk walkcombat idlecombatstance hurt1 hurt2 hurt3 basecombatr box1 box2 box3 attack1 attack2 attack2b attack3 attack4 attack5 attack6 throwgrenade1 throwgrenade2 attack2xd pose1 kneel_loop kneel unkneel idlerocket walkrocket idlerocketstance rocket_throwgrenade1 rocketbase rocketlaunch1 rocketlaunch2 rocketmelee1 rocketmelee2 rocketkick rocketxd rocketacbase reloadfeet reload pullrocketlauncher putawayrocketlauncher death
+endbeast: idle walk smash roar grab grab1 grab2eat grab2throw punch stomp projectile boulder lunge claw death
+ero_skeleton: idle walk spin_kick jump_back shoot shoot_4_shots death
+ero_spider: idle idle2 walk walk3 attack walk1 walk2 shoot death
+ero_vindicator: idle walk run attack axe_throwing blow_the_horn death
+ero_vindicator_axe: spawnspin
+ero_witch: idle walk drink throw_1 throw_2 death
+ero_zombie: idle walk walk_away left_arm_missing right_arm_missing right_arm_grows attack attack2 death death_one_arm death_no_arm
+experience_golem: idle walk death attack throw skill1
+fallenherald2: idle idle2 walk activate idlestatic hurt1 hurt2 hurt3 attack1 attack2 attack3 attack3b attack4 attack5 attack6 attack7 base death
+fallenreaper2: idle idle2 walk activate idlestatic hurt1 hurt2 hurt3 attack1 attack2 attack3a attack3b attack3c attack4 attack5 attack6 attract attack7 leap1 land1 leap2 land2 leap3 land3front land3uppercut base death basexdd
+fallensoldier: idle idle2 walk hurt1 hurt2 attack1 attack2 attack3 attack3b attack8xd attack4 manum1 attack7 death
+fallenwarden2: idle idle2 walk idlestatic activate hurt1 hurt2 attack1 attack2 attack3 attack4 attack5 attack6 attackmove1 attackmove2 base death
+ghoul: idle walk run necrotic_claws_left necrotic_claws_right grave_leap death
+golem_king: idle awake_idle death walk run punch_dash punch_1 punch_2 punch_3 punch_4 awaken cubes flinch_1 flinch_2 flinch_3 stun stun_hit
+golem_king_cubes: idle spawn swarm chunk hurt
+golemking_construct: idle spawn walk punch_1 punch_2 backflip_inair drop_kick jitter_1 jitter_2 backflip_land backflip cubes
+golemking_construct_death: spawn
+green_grenade: idle fallen fall
+groundshake: idle
+guerrero_demoniaco_gm: idle walk melee1 melee2 melee3 mele22 impulsoswords death spawn interactgolpe
+habilidad1_demonofchaos: animation.model.new
+hp3_banshee: idle walk death
+hp3_cauldron_minion: idle walk
+hp3_cauldron_monster: idle walk death slam bats
+hp3_eyeballjar: idle
+hp3_groundslam: idle
+hp3_imp: idle walk stab death flinch firebreath
+hp3_mummy: idle walk sitting attack1 attack2 sit getup flinch death
+hp3_tesla: idle
+hp3_werewolf: spawn idle flinch walk run attack1 attack2 eat roar death
+infernal_marauder: idle walk right_slash left_slash right_slash_into_left_slash left_slash_into_right_slash leap double_slash command overhead death
+krampi: waiting running stab die body
+krampusbagsanta: open santaout
+krampusklaus: waiting baghit stompspike walking bagspin charge kick bagplayer summonminion die crouch
+krampusklausrage: waiting riseup petsword spiketrail swipe stabandthrow pullandkick roar whip die body walking summon
+krampusspike: riseup spike
+lava_crab: idle walk attack interact death
+leviathan: idle walk bite bite2 rip summon death
+mago_demoniaco: idle walk idleevent attack attack_melee attack_anillofuego no_use death
+mega_warden: idle run walk sniff_idle sniff_walk spawn swipe_1 swipe_2 swipe_3 slam blast rage submerge emerge stun death eat
+mega_warden_rocks: spawn idle
+mf_fallen_devil: idle walk attack eat mask death
+mf_fallen_devil_mask: spawn
+mf_fallen_devil_trap: idle walk spawn cast
+mf_fallen_knight: idle walk attack combo_1 death
+mf_fallen_nun: idle walk attack range_attack stab death
+mf_fallen_nun_shoot: idle
+mf_fallen_twins: idle walk attack devour death
+mf_goosezilla: idle walk attack pull death
+mf_goosezilla_exp: idle
+mf_goosezilla_fireball: idle
+mf_goosezilla_ice: spawn
+mf_goosezilla_phase2: spawn idle walk smash punch laser idle_phase2 walk_phase2 attack_fire attack_ice combo summon phase2 death
+mf_goosezilla_summon: idle walk attack spawn death
+mimic: idle walk attack hit death
+minion1: idle walk run left_hit right_hit chargue patada death spawn
+minion2: idle walk run left_hit right_hit chargue patada death spawn
+mob_cobble_golem: animation idle walk melee roll_start roll_loop crash death
+mob_golem_stone_projectile: loop
+mob_mini_golem_1: animation idle walk melee summon death
+mob_mini_golem_2: animation idle walk melee summon death
+mob_mini_golem_3: animation idle walk melee summon death
+mob_mini_golem_4: animation idle walk melee summon death
+mob_pillarbound_golem: animation idle stomp_left stomp_right create_left create_right create_mid death
+mob_stacker_golem: animation idle walk melee death
+mso_laval_lord: idle walk trail_charge slam toss_boulder rampage yeet_magma fire_tornado swandive death statue_sit statue_stand
+mso_lavastone_golem: idle walk smash_left smash_right fire_torrent death
+nightharrow_wendigo: idle walk run combo1 combo2 combo3 summon leap_up leap_down_loop smash howl death
+piglin_glutten_minion: idle walk death spawn hurt atk1 atk2 dead
+piglin_glutton: idle walk spawn death charge charge1 charge2 charge3 charge4 vertical_atk horizontal_atk healing spin_slam foot_stomp upchuck body_slam summoning_chant damaged_to_stunned stunned_standing stunned_to_idle stunned_sitting stunned_sitting_to_idle no_effects
+possessed_cinder_armor: idle walk overhead_attack stab swing slices pummel dash explosion death
+possessed_ruin_armor: idle walk headbutt swing overhead_attack stab underslash rampage ruination death
+possessed_viking_armor: idle walk headbutt right_chop left_chop axe_combo axe_throw reckless_strike reckless_leap ice_spikes death
+presentblue: waiting open stayopen
+presentgreen: waiting open stayopen
+presentred: waiting open stayopen
+presentyellow: waiting open stayopen
+projectile: idle
+red_grenade: idle fallen fall
+relentless_whirlwind_1: spin back_step dash_pierce spin2
+shark: idle walk bite1 bite2 death
+shark_hammer: idle walk bite1 bite2 death
+sleigh: waiting run
+sleighmount: waiting run die body
+slim_player_projectile: idle
+soldier_fireblade:
+soldierrelojspirti_demoniaco_gm: idle walk melee1 melee2 melee3 retrocederpatada death
+specter: idle walk spectral_bolt ectoplasmic_explosion death
+strike_of_fury_1: charge_sword sword_idle sword_slash1 sword_slash2 sword_jump sword_stomp floor_crack
+summon1_demonofchaos: idle walk attack attack2 elevation death distance1 ballmagic
+t_jellyblue: idle
+t_jellygreen: idle
+t_jellypink: idle
+t_mine: idle
+toro_wither: idle walk shoot wither_pool claw1 claw2 overhead_swipe roundhouse smash cont_smash death
+toro_wither_pool:
+toro_wither_skull:
+toro_wither_skull_2ndphase: intro
+toro_wither_still: idle walk intro
+toro_wither_terror: idle head_off_idle walk head_off_walk left_smash left_smash2 right_smash right_smash2 left_swing right_swing shoot head_off head_off_left_smash head_off_left_smash2 head_off_left_swing head_off_smash2_shoot head_off_swing_shoot death spawn
+tractor1gray: idle walk
+tractor1green: idle walk
+tractor1orange: idle walk
+tractor1red: idle walk
+tractor1yellow: idle walk
+tractor2gray: idle walk
+tractor2green: idle walk
+tractor2orange: idle walk
+tractor2red: idle walk
+tractor2yellow: idle walk
+tractor3gray: idle walk
+tractor3green: idle walk
+tractor3orange: idle walk
+tractor3red: idle walk
+tractor3yellow: idle walk
+treviuspet: idle walk
+vfx_earthquake_dust: skill
+vfx_earthquake_rupture_1: skill death skill2 skill3
+vfx_earthquake_wave: skill small
+vfx_eruption_explosion_1: skill skill2 skill3
+vfx_ground_pound: skill big
+vfx_rubbles: skill skill2
+vfx_warhammer: skill
+vicious_strike_1: animation
+vicious_strike_charge: charge
+volcanic_gecko: idle walk run backflip death
+volcanic_raptor: spawn idle walk peck death
+volcanic_raptor_adult: spawn idle walk peck fire kick claws call death
+wendigo: idle death spawn walk run scream swing_1 swing_2 scream_layer consume passive
+wendigo_cow: idle walk summon_wendigo
+wendigo_heart: idle_ground idle land
+wide_player_projectile: idle
+wither_storm.1.1: left_head_look_right left_head_look_up left_head_look_down left_head_look_left center_head_look_right center_head_look_left center_head_look_up center_head_look_down right_head_look_right right_head_look_left right_head_look_up right_head_look_down idle_loop
+zombie_brute: idle walk run decay_swing_left revenant_smash bear death

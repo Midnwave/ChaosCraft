@@ -1,0 +1,229 @@
+model	cubes	height	width	animations	worn by
+abyssal_charge	155	4.0	4.7	spawn	abyssal_charge
+abyssal_knight	83	3.4	4.1	idle walk overhead overhead_into_back_sweep overhead_into_right_sweep stab right_sweep right_sweep_into_left_sweep left_sweep leap_smash front_flip front_flip_into_front_flip scream stab_dash backstep abyssal_charge abyssal_splash spin_sweep sweep_jump death	abyssal_knight
+abyssal_knight_spawner_slim	74	3.4	3.3	idle kill	abyssal_knight_spawner_slim
+abyssal_knight_spawner_wide	74	3.4	3.3	idle kill	abyssal_knight_spawner_wide
+abyssal_puddle	10	0.2	2.0	spawn	abyssal_puddle
+arquero_demoniaco_gm	48	2.0	1.2	idle walk spawn death tiro cabesota interactgolpe	gm_demonpackvol2_archerdemon,gm_demonpackvol2_archerdemon
+ber	125	3.8	12.3	idle walk death skill1 skill2 skill3 skill4	amethyest
+ber_chain	16	2.0	0.7	idle spawn death	ber_chain
+ber_fish	8	1.9	2.2	idle spawn death	ber_fish
+ber_lan	16	2.2	1.2	idle spawn death	ber_lan
+ber_lore	25	0.8	13.0	idle	ber_lore
+ber_magic_1	5	14.5	11.2	idle	amethyest_magic
+ber_pounch	6	3.1	4.1		ber_pounch
+berserker_demoniaco	66	3.4	4.3	idle walk hachazo1 hachazo2 agarre salto spawn death	berserker_demoniaco_gm_joh
+berserker_leap_1	56	2.4	6.0	animation	VFX_Berserkers_Leap_LINE
+bloodbound_barrier	43	2.4	4.4	animation idle_bloodbound_barrier hit	VFX_Bloodbound_Barrier
+bloodmoon_boomhammer_crack_1	1	0.0	4.4	skill1	FX_Bloodmoon_boomhammer_Crack
+bloodmoon_boomhammer_swing_1	2	1.1	4.1	skill1 skill2 skill3 skill4	FX_Bloodmoon_boomhammer_swing1,FX_Bloodmoon_boomhammer_swing2,FX_Bloodmoon_boomhammer_swing3,FX_Bloodmoon_boomhammer_swing4
+bloodmoon_dash	24	2.0	1.0	skill1	FX_Bloodmoon_Dash
+bloodmoon_riflespear_bullet	1	1.5	0.4	skill1	FX_Bloodmoon_riflespear_Bullet
+bloodmoon_riflespear_gunblast_1	3	1.9	1.9	skill1	FX_Bloodmoon_riflespear_Gunblast
+bloodmoon_riflespear_slash_1	1	1.1	4.1	skill1 skill2	FX_Bloodmoon_riflespear_Slash1,FX_Bloodmoon_riflespear_Slash2
+bloodmoon_riflespear_sting_1	3	1.9	3.0	skill1	FX_Bloodmoon_riflespear_Sting
+bloodmoon_scythe_slash_1	1	1.1	4.1	skill1 skill2 skill3	FX_Bloodmoon_scythe_Slash1,FX_Bloodmoon_scythe_Slash2,FX_Bloodmoon_scythe_Slash3
+boss_runestone_titan	40	5.1	6.2	animation idle walk melee_sweep_left melee_sweep_right melee_slam_both melee_slam_sweep_right melee_slam_sweep_left summon death	Runestone_Titan
+brutal_combo_1	12	0.4	6.5	slash_left slash_right slash_left_diag slash_right_diag pierce spin spin_loop strike slash_up slash_up2	VFX_Brutal_Combo_SLASH_L,VFX_Brutal_Combo_SLASH_R,VFX_Brutal_Combo_SLASH_LD,VFX_Brutal_Combo_SLASH_RD
+cinder_moth	23	1.6	2.2	idle walk flutter death	cinder_moth,cinder_moth_pet
+creeper_badlands	19	2.0	1.0	idle walk	MSO_Creeper_Badlands
+creeper_beach	21	1.6	0.8	idle walk	MSO_Creeper_Beach
+creeper_cave	19	1.7	0.9	idle walk	MSO_Creeper_Cave
+creeper_dark_oak	23	1.9	1.0	idle walk	MSO_Creeper_DarkOak
+creeper_desert	20	1.9	1.1	idle walk	MSO_Creeper_Desert
+creeper_dripstone	21	1.8	0.7	idle walk	MSO_Creeper_Dripstone
+creeper_mushroom	22	1.8	0.9	idle walk	MSO_Creeper_Mushroom
+creeper_savannah	26	2.3	0.8	idle walk	MSO_Creeper_Savannah
+creeper_snowy	32	1.8	1.1	idle walk attack	MSO_Creeper_Snowy
+creeper_swamp	32	2.1	1.0	idle walk	MSO_Creeper_Swamp
+cursed_archer	145	3.6	3.8	idle walk shoot_1 shoot_2 shoot_3 death	cursed_archer
+cursed_arrow_rain_vfx	31	3.6	3.7	spawn	cursed_arrow_rain_vfx
+cursed_arrow_vfx	27	2.1	3.1	idle	cursed_arrow_vfx
+cursed_beast	159	6.8	13.8	idle walk death basic_attack1 basic_attack2 grasp basic_attack1_jump jump jump2 punch punch2 punch3 frenzy scream scream2 burst	cursed_beast
+cursed_beast_impact	39	0.4	1.3	basic_attack1 basic_attack2 basic_attack3 small_blast small_blast2 big_blast small_blast3 grasp	FX_Bloodmoon_boomhammer_Small_Blast,fx_cursed_beast_impact,fx_cursed_beast_Basicimpact1,fx_cursed_beast_Basicimpact2
+cursed_cast_vfx	16	1.7	1.2	idle	cursed_cast_vfx
+cursed_dragon	141	3.7	16.0	waiting walkingmove takeoff flapping landing flyfire flyskill meleehit firebreath meteorshower curse dying body pethead pethappy flymeleehit	CursedDragon,CursedDragonDeath,CursedDragonPet,CursedDragonMountDeath
+cursed_flames_vfx	17	0.1	2.4	idle	cursed_flames_vfx
+cursed_hollow_vfx	18	1.0	1.3	spawn	cursed_hollow_vfx
+cursed_knight	88	3.0	3.0	idle walk attack_1 attack_2 attack_3 death	cursed_knight
+cursed_mage	77	3.2	3.9	idle walk attack_1 holow_attack death	cursed_mage
+cursed_ray_vfx	26	13.0	1.4	spawn	cursed_ray_vfx
+cursed_slash_vfx	24	2.1	5.3	idle	cursed_slash_vfx
+cursed_spiral_vfx	3	0.4	4.2	spawn	cursed_spiral_vfx
+demon_of_chaos	258	4.4	6.7	spawn idle walk attack attack2 subattack2 distanceattack1 attack3 attack3_1 attack3_conectattack2 subattack3_1 combo_attack1 combo_attack1_2 combo_attack1_3 aliento_attack1 attack4 death attack5	demon_of_chaos_gama05
+demon_pet_anarchy	45	1.7	1.5	idle walk attack1 attackcircle assault paint	pet_demon_reaper
+demon_reaper	56	7.5	6.4	idle walk shot knockback_shot slash_shot_slashwave slash_hard_rush hellgate c_jump_slash_start c_slash_start c_right_slash c_right_updder c_left_slash c_left_slash_spin c_left_shot_end c_right_slash_end spawn death	demon_reaper
+demon_reaper_hellgate	1	0.0	3.2	spawn idle death	demon_reaper_hellgate
+demon_reaper_hellgate_slime	7	1.1	0.8	idle walk attack spawn death	demon_reaper_hellgate_slime
+demon_reaper_hellgate_snail	5	1.2	1.1	spawn idle walk attack death	demon_reaper_hellgate_snail
+demon_reaper_hellgate_snail_lava	1	1.0	0.3	idle	demon_reaper_hellgate_snail_lava
+demon_reaper_rock	9	0.3	2.7	spawn	demon_reaper_rock
+demon_reaper_rock_spilt	14	0.1	3.2	spawn	demon_reaper_rock_spilt
+demon_reaper_shotend	4	1.3	1.7	spawn	demon_reaper_shotend
+demon_reaper_shotend2	8	1.3	2.3	spawn	demon_reaper_shotend2
+demon_reaper_slashwave	4	1.8	5.0	idle death	demon_reaper_slashwave
+demon_reaper_spawner	21	2.9	1.4	idle trigger	demon_reaper_spawner
+demon_reaper_spawnvfx	8	1.2	0.8	spawn	demon_reaper_spawnvfx
+demonio_reloj_gm	112	2.9	2.7	idle walk attack1 attack2 relojattack invocations attackdistance interactgolpe death	gm_demonpackvol2_demonmagictime,gm_demonpackvol2_demonmagictime
+demonio_reloj_gm_relojjentity	13	2.6	1.1	idle interactgolpe interactgolpe2 interactgolpe3	gm_demonpackvol2_gm_relojjentity,gm_demonpackvol2_gm_relojjentity
+desert_golem_zone	61	2.1	6.5	idle	Guardian_Zone,Guardian_Zone_01
+desert_guardian	97	6.7	4.8	spawn_idle idle walk attack_blunt attack_slash cast spawn death	Desert_Guardian
+desert_guardian_lifeless_statue	97	6.7	4.7	idle	Desert_Guardian_Lifless
+desert_guardian_meteor_down	15	3.2	1.8	idle	Guardian_M_DOWN,Guardian_M_DOWN_01
+desert_guardian_meteor_up	15	3.2	1.8	idle	Guardian_M_UP
+ecankylosaurus	168	2.6	8.5	waiting walking eating defstart defloop defhit melee defend blockstart blockloop dying body	DinoPlainsAnkylosaurusLeader,DinoPlainsAnkylosaurus,DinoPlainsAnkylosaurusPet,DinoDeathAnkylosaurus
+ecarchaeopteryx	82	0.8	2.6	waiting walking melee lunge eating call dying body	DinoPlainsArchaeopteryxLeader,DinoPlainsArchaeopteryx,DinoDeathArchaeopteryx
+ecbrachiobaby	72	4.8	8.7	waiting walking eating melee dying body	DinoPlainsBrachiosaurusBaby,DinoDeathBrachiosaurusBaby
+ecbrachiosaurus	78	12.1	21.0	waiting walking eating melee dying body	DinoPlainsBrachiosaurus,DinoPlainsBrachiosaurusPet,DinoDeathBrachiosaurus
+ecchristmaself1	26	1.4	0.6	waiting running die body	ChristmasElf1,ChristmasElf1SummonsDeath
+ecchristmaself2	26	1.4	0.6	waiting running die body	ChristmasElf2,ChristmasElf2SummonsDeath
+ecchristmaself3	26	1.4	0.6	waiting running die body	ChristmasElf3,ChristmasElf3SummonsDeath
+ecdilophosaurus	102	1.6	3.9	waiting walking melee spit lunge eating call dying body	DinoPlainsDilophosaurusLeader,DinoPlainsDilophosaurus,DinoDeathDilophosaurus
+ecdracorex	100	1.4	3.6	waiting walking melee eating stun dying body	DinoPlainsDracorexLeader,DinoPlainsDracorexPet,DinoPlainsDracorex,DinoDeathDracorex
+ecparasaurbaby	81	1.8	5.2	waiting walking eating sprintstart sprint sprintend dying body	DinoPlainsParasaurolophusBaby,DinoDeathParasaurolophusBaby
+ecparasaurolophus	86	3.8	10.1	waiting walking eating sprintstart sprint sprintend dying body	DinoPlainsParasaurolophusLeader,DinoPlainsParasaurolophus,DinoPlainsParasaurolophusPet,DinoDeathParasaurolophus
+ectricerababy	92	2.4	4.2	waiting walking eating melee charge dying body	DinoPlainsTriceratopsBaby,DinoDeathTriceratopsBaby
+ectriceratops	97	3.9	8.6	waiting walking eating melee charge bullfightstart bullfightwait bullfight1 bullfight2 bullfightrecoil bullfightstop dying body	DinoPlainsTriceratopsLeader,DinoPlainsTriceratops,DinoPlainsTriceratopsPet,DinoDeathTriceratops
+ectupanbaby	72	0.8	5.2	flapping divestart dive divegrab land takeoff walking waiting melee flyingmelee flyeat groundeat dying body	DinoPlainsTupandactylusBaby,DinoDeathTupandactylusBaby
+ectupandactylus	72	1.7	10.2	flapping divestart dive divegrab land takeoff walking waiting melee flyingmelee flyeat groundeat dying body	DinoPlainsTupandactylus,DinoDeathTupandactylus
+ectyrannobaby	119	2.5	7.2	waiting walking melee lunge roar eating dying body	DinoPlainsTyrannosaurusRexBaby,DinoDeathTyrannosaurusRexBaby
+ectyrannosaurus	122	4.9	13.3	waiting walking melee lunge roar eating dying body	DinoPlainsTyrannosaurusRex,DinoDeathTyrannosaurusRex
+ecutahraptor	127	2.2	7.1	waiting walking melee lunge eating call dying body	DinoPlainsUtahRaptorLeader,DinoPlainsUtahRaptor,DinoPlainsUtahRaptorPet,DinoDeathUtahRaptor
+ecutahraptorbaby	124	1.4	4.4	waiting walking melee lunge eating call dying body	DinoPlainsUtahRaptorBaby,DinoDeathUtahRaptorBaby
+em_ssanta_present_green	8	1.9	1.0	idle idle2 idle3	green_present_santa
+em_ssanta_present_red	8	1.9	1.0	idle idle2 idle3	red_present_santa
+em_super_santa	339	4.2	2.6	idle idlecombat walk walkcombat idlecombatstance hurt1 hurt2 hurt3 basecombatr box1 box2 box3 attack1 attack2 attack2b attack3 attack4 attack5 attack6 throwgrenade1 throwgrenade2 attack2xd pose1 kneel_loop kneel unkneel idlerocket walkrocket idlerocketstance rocket_throwgrenade1 rocketbase rocketlaunch1 rocketlaunch2 rocketmelee1 rocketmelee2 rocketkick rocketxd rocketacbase reloadfeet reload pullrocketlauncher putawayrocketlauncher death	supersanta
+endbeast	104	5.1	7.6	idle walk smash roar grab grab1 grab2eat grab2throw punch stomp projectile boulder lunge claw death	EndBeast
+ero_skeleton	91	2.1	0.8	idle walk spin_kick jump_back shoot shoot_4_shots death	ero_skeleton
+ero_spider	12	1.0	2.4	idle idle2 walk walk3 attack walk1 walk2 shoot death	ero_spider
+ero_vindicator	51	2.1	1.0	idle walk run attack axe_throwing blow_the_horn death	ero_vindicator
+ero_vindicator_axe	14	0.3	0.7	spawnspin	ero_vindicator_axe
+ero_witch	19	2.7	1.0	idle walk drink throw_1 throw_2 death	ero_witch
+ero_zombie	9	2.0	1.0	idle walk walk_away left_arm_missing right_arm_missing right_arm_grows attack attack2 death death_one_arm death_no_arm	ero_zombie
+experience_golem	150	3.4	3.9	idle walk death attack throw skill1	Experience_Golem
+fallenherald2	310	2.6	2.9	idle idle2 walk activate idlestatic hurt1 hurt2 hurt3 attack1 attack2 attack3 attack3b attack4 attack5 attack6 attack7 base death	heraldfallen
+fallenreaper2	272	2.2	2.1	idle idle2 walk activate idlestatic hurt1 hurt2 hurt3 attack1 attack2 attack3a attack3b attack3c attack4 attack5 attack6 attract attack7 leap1 land1 leap2 land2 leap3 land3front land3uppercut base death basexdd	reaperfallen
+fallensoldier	169	2.4	1.6	idle idle2 walk hurt1 hurt2 attack1 attack2 attack3 attack3b attack8xd attack4 manum1 attack7 death	soldierfallen
+fallenwarden2	250	2.8	2.6	idle idle2 walk idlestatic activate hurt1 hurt2 attack1 attack2 attack3 attack4 attack5 attack6 attackmove1 attackmove2 base death	wardenfallen
+ghoul	42	1.8	1.7	idle walk run necrotic_claws_left necrotic_claws_right grave_leap death	Ghoul
+golem_king	75	4.1	6.0	idle awake_idle death walk run punch_dash punch_1 punch_2 punch_3 punch_4 awaken cubes flinch_1 flinch_2 flinch_3 stun stun_hit	CORRUPTED_GOLEM_KING
+golem_king_cubes	7	1.8	2.3	idle spawn swarm chunk hurt	CORRUPTED_GOLEM_KING_CUBE,CORRUPTED_GOLEM_KING_CUBE_SWARM
+golemking_construct	16	2.1	2.0	idle spawn walk punch_1 punch_2 backflip_inair drop_kick jitter_1 jitter_2 backflip_land backflip cubes	CORRUPTED_GOLEM_KING_CONSTRUCT
+golemking_construct_death	15	1.9	2.2	spawn	CORRUPTED_GOLEM_KING_CONSTRUCT_DEAD
+green_grenade	7	0.9	0.8	idle fallen fall	green_grenade_ssanta,green_grenade_ssanta_b
+groundshake	7	2.6	4.5	idle	groundshake
+guerrero_demoniaco_gm	45	2.4	2.0	idle walk melee1 melee2 melee3 mele22 impulsoswords death spawn interactgolpe	gm_demonpackvol2_twoswordsdemon,gm_demonpackvol2_twoswordsdemon
+habilidad1_demonofchaos	72	3.6	3.6	animation.model.new	demon_of_chaos_gama05_projectile
+hp3_banshee	52	3.1	1.9	idle walk death	HALLOWEENPACKVOL3_banshee
+hp3_cauldron_minion	5	1.1	2.2	idle walk	HALLOWEENPACKVOL3_cauldron_minion
+hp3_cauldron_monster	76	6.0	4.8	idle walk death slam bats	HALLOWEENPACKVOL3_cauldron
+hp3_eyeballjar	14	1.4	1.0	idle	HALLOWEENPACKVOL3_eyeballjar
+hp3_groundslam	16	1.4	3.6	idle	HALLOWEENPACKVOL3_cauldron_slamfx
+hp3_imp	51	2.8	3.6	idle walk stab death flinch firebreath	HALLOWEENPACKVOL3_imp
+hp3_mummy	41	2.2	1.5	idle walk sitting attack1 attack2 sit getup flinch death	HALLOWEENPACKVOL3_mummy
+hp3_tesla	15	2.4	1.4	idle	HALLOWEENPACKVOL3_teslacoil
+hp3_werewolf	91	2.8	1.8	spawn idle flinch walk run attack1 attack2 eat roar death	HALLOWEENPACKVOL3_werewolf
+infernal_marauder	79	3.1	4.2	idle walk right_slash left_slash right_slash_into_left_slash left_slash_into_right_slash leap double_slash command overhead death	infernal_marauder
+krampi	31	1.0	1.0	waiting running stab die body	ChristmasKrampusKlausSummons,ChristmasKrampusKlausSummonsDeath
+krampusbagsanta	10	2.8	3.2	open santaout	ChristmasKrampusKlausBag,ChristmasKrampusKlausBagSanta
+krampusklaus	63	4.7	5.0	waiting baghit stompspike walking bagspin charge kick bagplayer summonminion die crouch	ChristmasKrampusKlaus,ChristmasKrampusKlausDeath
+krampusklausrage	71	4.7	4.2	waiting riseup petsword spiketrail swipe stabandthrow pullandkick roar whip die body walking summon	ChristmasKrampusKlausRaged,ChristmasKrampusKlausRagedDeath
+krampusspike	5	2.4	0.8	riseup spike	ChristmasKrampusKlausSpike
+lava_crab	20	1.1	1.5	idle walk attack interact death	infernal_crab,infernal_crab_pet
+leviathan	240	12.3	29.7	idle walk bite bite2 rip summon death	meg
+mago_demoniaco	40	2.2	2.1	idle walk idleevent attack attack_melee attack_anillofuego no_use death	mago_demoniaco_gm_joh
+mega_warden	99	5.5	9.3	idle run walk sniff_idle sniff_walk spawn swipe_1 swipe_2 swipe_3 slam blast rage submerge emerge stun death eat	mega_warden
+mega_warden_rocks	8	0.1	2.7	spawn idle	MEGAWARDEN_submerge_rocks
+mf_fallen_devil	42	6.4	2.7	idle walk attack eat mask death	mf_fallen_devil
+mf_fallen_devil_mask	3	3.6	2.0	spawn	mf_fallen_devil_mask
+mf_fallen_devil_trap	2	0.1	3.0	idle walk spawn cast	mf_fallen_devil_trap
+mf_fallen_knight	63	4.9	4.4	idle walk attack combo_1 death	mf_fallen_knight
+mf_fallen_nun	36	4.1	1.9	idle walk attack range_attack stab death	mf_fallen_nun
+mf_fallen_nun_shoot	13	3.1	3.3	idle	mf_fallen_nun_shoot
+mf_fallen_twins	33	3.6	3.8	idle walk attack devour death	mf_fallen_twins
+mf_goosezilla	21	2.0	3.2	idle walk attack pull death	mf_goosezilla
+mf_goosezilla_exp	2	4.0	4.0	idle	mf_goosezilla_exp
+mf_goosezilla_fireball	1	1.7	0.5	idle	mf_goosezilla_fireball
+mf_goosezilla_ice	18	4.0	3.9	spawn	mf_goosezilla_ice
+mf_goosezilla_phase2	101	22.3	19.9	spawn idle walk smash punch laser idle_phase2 walk_phase2 attack_fire attack_ice combo summon phase2 death	mf_goosezilla_phase2
+mf_goosezilla_summon	11	9.3	3.1	idle walk attack spawn death	mf_goosezilla_summon
+mimic	52	1.6	3.4	idle walk attack hit death	Mimic
+minion1	34	2.6	1.4	idle walk run left_hit right_hit chargue patada death spawn	minion1
+minion2	48	2.7	1.7	idle walk run left_hit right_hit chargue patada death spawn	minion2
+mob_cobble_golem	14	1.9	2.7	animation idle walk melee roll_start roll_loop crash death	Cobble_Golem
+mob_golem_stone_projectile	2	0.2	0.6	loop	VFX_Stone_Projectile
+mob_mini_golem_1	8	0.7	1.2	animation idle walk melee summon death	Mini_Golem_1,Mini_Golem_1_SUMMON
+mob_mini_golem_2	6	0.6	1.4	animation idle walk melee summon death	Mini_Golem_2,Mini_Golem_2_SUMMON
+mob_mini_golem_3	6	0.6	1.3	animation idle walk melee summon death	Mini_Golem_3,Mini_Golem_3_FLEE,Mini_Golem_3_SUMMON
+mob_mini_golem_4	4	0.6	1.1	animation idle walk melee summon death	Mini_Golem_4,Mini_Golem_4_FLEE,Mini_Golem_4_SUMMON
+mob_pillarbound_golem	16	3.6	2.4	animation idle stomp_left stomp_right create_left create_right create_mid death	Pillarbound_Golem
+mob_stacker_golem	21	2.4	1.4	animation idle walk melee death	Stacker_Golem
+mso_laval_lord	272	15.7	14.3	idle walk trail_charge slam toss_boulder rampage yeet_magma fire_tornado swandive death statue_sit statue_stand	MSO_LavaLord
+mso_lavastone_golem	99	5.0	3.2	idle walk smash_left smash_right fire_torrent death	MSO_LavastoneGolem
+nightharrow_wendigo	153	4.4	3.5	idle walk run combo1 combo2 combo3 summon leap_up leap_down_loop smash howl death	Nightharrow_Wendigo
+piglin_glutten_minion	42	2.0	1.3	idle walk death spawn hurt atk1 atk2 dead	piglin_glutten_minion
+piglin_glutton	152	6.1	9.7	idle walk spawn death charge charge1 charge2 charge3 charge4 vertical_atk horizontal_atk healing spin_slam foot_stomp upchuck body_slam summoning_chant damaged_to_stunned stunned_standing stunned_to_idle stunned_sitting stunned_sitting_to_idle no_effects	piglin_glutton
+possessed_cinder_armor	182	3.4	8.2	idle walk overhead_attack stab swing slices pummel dash explosion death	possessed_cinder_armor
+possessed_ruin_armor	331	3.6	12.9	idle walk headbutt swing overhead_attack stab underslash rampage ruination death	possessed_ruin_armor
+possessed_viking_armor	295	13.0	8.2	idle walk headbutt right_chop left_chop axe_combo axe_throw reckless_strike reckless_leap ice_spikes death	possessed_viking_armor
+presentblue	33	1.4	1.5	waiting open stayopen	ChristmasSantaKlausPresentBlue
+presentgreen	33	1.4	1.5	waiting open stayopen	ChristmasSantaKlausPresentGreen
+presentred	33	1.4	1.5	waiting open stayopen	ChristmasSantaKlausPresentRed
+presentyellow	33	1.4	1.5	waiting open stayopen	ChristmasSantaKlausPresentYellow
+projectile	2	4.0	3.0	idle	projectile
+red_grenade	7	0.9	0.8	idle fallen fall	red_grenade_ssanta,red_grenade_ssanta_b
+relentless_whirlwind_1	11	0.4	6.5	spin back_step dash_pierce spin2	VFX_Relentless_Whirlwind_SPIN,VFX_Relentless_Whirlwind_SPIN2,VFX_Relentless_Whirlwind_PIERCE
+shark	22	1.2	5.5	idle walk bite1 bite2 death	shark
+shark_hammer	28	1.5	5.6	idle walk bite1 bite2 death	shark_hammer
+sleigh	140	2.1	4.9	waiting run	ChristmasSantaKlausSleigh
+sleighmount	126	2.1	5.7	waiting run die body	ChristmasSantaKlausSleighMount,ChristmasSantaKlausSleighMountDeath
+slim_player_projectile	13	2.0	0.9	idle	slim_player_projectile
+soldier_fireblade	2	7.0	4.0		fallenMauler_em_spirit
+soldierrelojspirti_demoniaco_gm	21	2.2	0.9	idle walk melee1 melee2 melee3 retrocederpatada death	gm_demonpackvol2_gohstdemon,gm_demonpackvol2_gohstdemon
+specter	36	2.1	1.5	idle walk spectral_bolt ectoplasmic_explosion death	Specter
+strike_of_fury_1	113	5.1	5.3	charge_sword sword_idle sword_slash1 sword_slash2 sword_jump sword_stomp floor_crack	VFX_Strike_Of_Fury_SWORD,VFX_Strike_Of_Fury_SWORD2,VFX_Strike_Of_Fury_SWORD_SLASH1,VFX_Strike_Of_Fury_SWORD_SLASH2
+summon1_demonofchaos	111	2.2	1.5	idle walk attack attack2 elevation death distance1 ballmagic	summon1_demon_of_chaos_gama05
+t_jellyblue	10	0.5	0.5	idle	t_jellyblue
+t_jellygreen	10	0.5	0.5	idle	t_jellygreen
+t_jellypink	10	0.5	0.5	idle	t_jellypink
+t_mine	31	1.7	1.7	idle	t_mine
+toro_wither	162	8.6	27.9	idle walk shoot wither_pool claw1 claw2 overhead_swipe roundhouse smash cont_smash death	toro_wither
+toro_wither_pool	2	0.1	6.2		toro_wither_pool
+toro_wither_skull	14	0.6	1.3		toro_wither_skull_shoot
+toro_wither_skull_2ndphase	20	1.6	2.2	intro	toro_wither_skull_2ndphase
+toro_wither_still	159	8.4	27.9	idle walk intro	toro_wither_still
+toro_wither_terror	157	5.7	19.9	idle head_off_idle walk head_off_walk left_smash left_smash2 right_smash right_smash2 left_swing right_swing shoot head_off head_off_left_smash head_off_left_smash2 head_off_left_swing head_off_smash2_shoot head_off_swing_shoot death spawn	toro_wither_terror
+tractor1gray	197	3.8	6.8	idle walk	tractor1gray
+tractor1green	197	3.8	6.8	idle walk	tractor1green
+tractor1orange	197	3.8	6.8	idle walk	tractor1orange
+tractor1red	197	3.8	6.8	idle walk	tractor1red
+tractor1yellow	197	3.8	6.8	idle walk	tractor1yellow
+tractor2gray	172	3.3	6.2	idle walk	tractor2gray
+tractor2green	172	3.3	6.2	idle walk	tractor2green
+tractor2orange	172	3.3	6.2	idle walk	tractor2orange
+tractor2red	172	3.3	6.2	idle walk	tractor2red
+tractor2yellow	172	3.3	6.2	idle walk	tractor2yellow
+tractor3gray	131	3.3	6.1	idle walk	tractor3gray
+tractor3green	131	3.3	6.1	idle walk	tractor3green
+tractor3orange	131	3.3	6.1	idle walk	tractor3orange
+tractor3red	131	3.3	6.1	idle walk	tractor3red
+tractor3yellow	131	3.3	6.1	idle walk	tractor3yellow
+treviuspet	27	1.3	1.1	idle walk	treviuspet
+vfx_earthquake_dust	10	0.3	0.4	skill	VFX_Earthquake_Dust
+vfx_earthquake_rupture_1	2	0.0	12.3	skill death skill2 skill3	VFX_SW_Rupture_Small,VFX_Earthquake_Rupture
+vfx_earthquake_wave	8	0.6	0.6	skill small	VFX_Warhammer_Wave,VFX_Earthquake_Wave
+vfx_eruption_explosion_1	3	2.3	2.6	skill skill2 skill3	VFX_Warhammer_Explosion,VFX_Warhammer_Explosion_VISUALS,VFX_Eruption_Explosion
+vfx_ground_pound	8	0.6	0.6	skill big	VFX_Ground_Pound,VFX_Ground_Pound_Big
+vfx_rubbles	6	0.0	1.8	skill skill2	VFX_SW_Rubbles_Small
+vfx_warhammer	54	1.8	2.3	skill	VFX_Warhammer
+vicious_strike_1	112	2.4	9.7	animation	VFX_Vicious_Strike_LINE_LONG
+vicious_strike_charge	49	0.2	3.0	charge	VFX_Vicious_Strike_CHARGE
+volcanic_gecko	17	0.4	1.2	idle walk run backflip death	volcanic_gecko,volcanic_gecko_pet
+volcanic_raptor	30	2.4	3.2	spawn idle walk peck death	volcanic_raptor_minion
+volcanic_raptor_adult	44	3.4	4.9	spawn idle walk peck fire kick claws call death	volcanic_raptor
+wendigo	128	6.0	3.6	idle death spawn walk run scream swing_1 swing_2 scream_layer consume passive	WENDIGO
+wendigo_cow	11	1.6	1.5	idle walk summon_wendigo	WENDIGO_COW
+wendigo_heart	4	1.0	1.0	idle_ground idle land	WENDIGO_HEART
+wide_player_projectile	13	2.0	1.0	idle	wide_player_projectile
+wither_storm.1.1	49	2.9	3.0	left_head_look_right left_head_look_up left_head_look_down left_head_look_left center_head_look_right center_head_look_left center_head_look_up center_head_look_down right_head_look_right right_head_look_left right_head_look_up right_head_look_down idle_loop	WitherStormPhase1_1
+zombie_brute	52	4.5	4.5	idle walk run decay_swing_left revenant_smash bear death	Zombie_Brute
