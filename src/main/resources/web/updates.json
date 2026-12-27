@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Freezing Ice attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "Avalanches, a breaking glacier, ice floes to cross, a yeti and Krampus."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Fluffy attacks",
       "changes": [
         "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
