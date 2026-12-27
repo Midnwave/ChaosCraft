@@ -148,7 +148,7 @@ class CuckooClock extends Lesson {
         if (t % 10 == 0) f.sound("block.note_block.hat", 0, 2, Z, 1.5f, t % 20 == 0 ? 1.2f : 0.9f);
         if (t == turnAt) {
             f.sound("block.iron_door.close", 0, 1, Z, 3f, 0.7f);
-            f.notice("The hand is turning back!", 0xFFD040);
+            f.tally("The hand is turning back!", 0xFFD040);
         }
         if (t == turnAt + pause - 8) f.sound("block.lever.click", 0, 1, Z, 3f, 0.6f);
         if (t >= stage.warn() && !stopped(t) && t % 2 == 0) {

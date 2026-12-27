@@ -195,7 +195,7 @@ public class CrtHermit extends Strain {
     protected void work(Act act, int t, Frame f) {
         if (bitten != null) {
             infect(f, bitten);
-            f.notice("That one was a virus!", 0xFF4040);
+            f.tally("That one was a virus!", 0xFF4040);
             f.sound("entity.silverfish.hurt", bitten.pos.x, 1, bitten.pos.z, 3f, 0.6f);
             bitten = null;
         }
@@ -222,7 +222,7 @@ public class CrtHermit extends Strain {
                     disk.gone = true;
                     returned++;
                     stage.release(disk.by);
-                    f.notice("Sent back! " + returned + " / " + wanted(), 0x60FF80);
+                    f.tally("Sent back! " + returned + " / " + wanted(), 0x60FF80);
                     f.sound("block.glass.break", pos.x, 2.5f, pos.z, 3f, 0.8f);
                     f.particle("ELECTRIC_SPARK", pos.x, 2.5f, pos.z, 40, 1.2f);
                 }

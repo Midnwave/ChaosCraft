@@ -13,7 +13,6 @@ import org.bukkit.entity.Player;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BooleanSupplier;
 
 /**
  * Tracks per-player tutorial progress through their assigned design.
@@ -24,21 +23,9 @@ public class TutorialTracker {
     private final TutorialConfig config;
     private final Map<UUID, PlayerProgress> progress = new ConcurrentHashMap<>();
 
-    /** Titles and action bar messages only show while this is true; chat always does. */
-    private final BooleanSupplier coaching;
-
-    public TutorialTracker(ChaosCraftPlugin plugin, TutorialConfig config, BooleanSupplier coaching) {
+    public TutorialTracker(ChaosCraftPlugin plugin, TutorialConfig config) {
         this.plugin = plugin;
         this.config = config;
-        this.coaching = coaching;
-    }
-
-    private boolean actionbar() {
-        return config.showStepActionbar() && coaching.getAsBoolean();
-    }
-
-    private boolean titles() {
-        return config.showStepTitles() && coaching.getAsBoolean();
     }
 
     // ========================
@@ -101,7 +88,7 @@ public class TutorialTracker {
         }
 
         // Update actionbar with progress
-        if (actionbar()) {
+        if (config.showStepActionbar()) {
             showActionbarProgress(player, step, pp.currentStepProgress);
         }
         return false;
@@ -136,7 +123,7 @@ public class TutorialTracker {
                 advanceStep(player, pp);
                 return true;
             }
-            if (actionbar()) {
+            if (config.showStepActionbar()) {
                 int pct = (int) ((pp.moveDistanceAccumulated / step.getMoveDistance()) * 100);
                 player.sendActionBar(Component.text("Walk: " + pct + "% complete", NamedTextColor.YELLOW));
             }
@@ -178,7 +165,7 @@ public class TutorialTracker {
         }
 
         // Show step completion title
-        if (titles()) {
+        if (config.showStepTitles()) {
             player.showTitle(Title.title(
                     Component.text("Step " + stepNum + "/" + totalSteps + " Complete!", NamedTextColor.GOLD),
                     Component.text(completedStep.getDescription(), NamedTextColor.YELLOW),
@@ -193,15 +180,11 @@ public class TutorialTracker {
 
     private void onTutorialComplete(Player player, PlayerProgress pp) {
         // Celebration title
-        if (coaching.getAsBoolean()) {
-            player.showTitle(Title.title(
-                    Component.text("TUTORIAL COMPLETE!", NamedTextColor.GREEN, TextDecoration.BOLD),
-                    Component.text(pp.design.getDisplayName(), NamedTextColor.GOLD),
-                    Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofMillis(500))
-            ));
-        }
-        player.sendMessage(Component.text("[Tutorial] ", NamedTextColor.YELLOW)
-                .append(Component.text("Tutorial complete!", NamedTextColor.GREEN)));
+        player.showTitle(Title.title(
+                Component.text("TUTORIAL COMPLETE!", NamedTextColor.GREEN, TextDecoration.BOLD),
+                Component.text(pp.design.getDisplayName(), NamedTextColor.GOLD),
+                Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofMillis(500))
+        ));
 
         // Celebration sound
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
@@ -227,7 +210,7 @@ public class TutorialTracker {
         int stepNum = pp.currentStepIndex + 1;
         int total = pp.design.getStepCount();
 
-        if (actionbar()) {
+        if (config.showStepActionbar()) {
             showActionbarProgress(player, step, 0);
         }
 
@@ -241,8 +224,9 @@ public class TutorialTracker {
                         .append(Component.text(step.getDescription() + progressSuffix, NamedTextColor.GREEN))
         );
 
-        // Only the first step gets a title: later ones follow a "complete" title
-        if (pp.currentStepIndex == 0 && titles()) {
+        if (config.showStepTitles() && pp.currentStepIndex > 0) {
+            // Don't show title for first step (it was just shown by startTutorial)
+        } else if (pp.currentStepIndex == 0 && config.showStepTitles()) {
             player.showTitle(Title.title(
                     Component.text(pp.design.getDisplayName(), NamedTextColor.GOLD, TextDecoration.BOLD),
                     Component.text("Step 1/" + total + ": " + step.getDescription(), NamedTextColor.YELLOW),
@@ -268,7 +252,7 @@ public class TutorialTracker {
      * Called every second to refresh actionbar for all tracked players.
      */
     public void tickActionbar() {
-        if (!actionbar()) return;
+        if (!config.showStepActionbar()) return;
         for (Map.Entry<UUID, PlayerProgress> entry : progress.entrySet()) {
             PlayerProgress pp = entry.getValue();
             if (pp.completed) continue;

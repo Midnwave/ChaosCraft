@@ -126,11 +126,11 @@ final class LuckyDice extends Reflex {
         }
         if (t >= stage.warn() && d < TUMBLE && d % 3 == 0) f.sound("block.wood.hit", 0, 5, 0, 4f, 1.4f);
         if (t >= stage.warn() && d == TUMBLE) {
-            f.notice(NAME[first[k]] + "!", TINT[first[k]]);
+            f.tally(NAME[first[k]] + "!", TINT[first[k]]);
             f.sound("block.note_block.pling", 0, 4, 0, 4f, 1.0f + first[k] * 0.2f);
         }
         if (second[k] != first[k] && t == strike(k) - late) {
-            f.notice("...oh! " + NAME[second[k]] + "!", TINT[second[k]]);
+            f.tally("...oh! " + NAME[second[k]] + "!", TINT[second[k]]);
             f.sound("block.wood.fall", 0, 5, 0, 4f, 0.7f);
             f.sound("entity.witch.celebrate", 0, 5, 0, 3f, 1.6f);
         }

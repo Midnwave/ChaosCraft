@@ -93,7 +93,7 @@ public class CoolingFailure extends SysJob {
         f.push(0, 0, 16, sin(a) * wind, 0, cos(a) * wind);
         if ((t - stage.warn()) % turnEvery == 0) {
             f.sound("entity.breeze.wind_burst", 0, 3, 0, 4f, 0.6f);
-            f.notice("WIND FROM THE " + new String[]{"NEAR SIDE", "RIGHT", "FAR SIDE", "LEFT"}[way(t)], Sys.DATA);
+            f.tally("WIND FROM THE " + new String[]{"NEAR SIDE", "RIGHT", "FAR SIDE", "LEFT"}[way(t)], Sys.DATA);
         }
         if (charge[current].update(stage.actors)) {
             cooled++;

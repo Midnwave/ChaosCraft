@@ -86,7 +86,7 @@ final class RainbowErrand extends FluffyJob {
             }
             f.sound("block.amethyst_block.chime", gold.goalX(), 2, gold.goalZ(), 3f, 1.4f);
             f.particle("TOTEM_OF_UNDYING", gold.goalX(), 1.5f, gold.goalZ(), 30, 0.8f);
-            f.notice(made + " / " + trips + " delivered", 0x7CFF6B);
+            f.tally(made + " / " + trips + " delivered", 0x7CFF6B);
             if (made < trips) gold = load();
         } else if (!held && gold.held()) {
             f.sound("entity.item.pickup", gold.x(), 1, gold.z(), 3f, 0.8f);

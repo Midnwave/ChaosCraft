@@ -29,7 +29,7 @@ public final class Frame {
     /** A sound or particle burst, in the attack's own coordinates. */
     public record Cue(Kind kind, String key, float x, float y, float z, int count, float spread,
                       float volume, float pitch, int color) {
-        public enum Kind { SOUND, PARTICLE, DUST, NOTICE, LIGHTNING, SIGN }
+        public enum Kind { SOUND, PARTICLE, DUST, NOTICE, LIGHTNING, SIGN, TALLY }
     }
 
     /**
@@ -120,9 +120,17 @@ public final class Frame {
         cues.add(new Cue(Cue.Kind.PARTICLE, key, x, y, z, count, spread, 0, 0, 0));
     }
 
-    /** Words put in front of the players the attack is for, for something they must not miss. */
+    /** A tip on what to do to survive, put in front of the players the attack is for. Only with coaching on. */
     public void notice(String text, int rgb) {
         cues.add(new Cue(Cue.Kind.NOTICE, text, 0, 0, 0, 1, 0, 0, 0, rgb));
+    }
+
+    /**
+     * Words that are not a tip: a count of how far along someone is, how it went, or what the puzzle
+     * itself asks. Shown the same way as a notice, whether or not coaching is on.
+     */
+    public void tally(String text, int rgb) {
+        cues.add(new Cue(Cue.Kind.TALLY, text, 0, 0, 0, 1, 0, 0, 0, rgb));
     }
 
     /**

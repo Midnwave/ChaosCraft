@@ -191,7 +191,7 @@ public class CinderKing extends DoomBoss {
                 }
                 if (t == act.go + seconds(1.5f)) {
                     play("stun", t);
-                    f.notice("He is reeling: hit him!", 0x66FF66);
+                    f.tally("He is reeling: hit him!", 0x66FF66);
                 }
                 if (t >= act.go + seconds(1.5f) && t % 5 == 0) burst(f, "CRIT", x, 4.5f, z, 6, 0.6f);
                 if (t >= act.end - 1) {

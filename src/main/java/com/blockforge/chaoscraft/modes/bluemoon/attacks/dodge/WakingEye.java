@@ -177,7 +177,7 @@ final class WakingEye extends ZoneScript {
         }
         if (t == opens[now] - 16) {
             f.sound("entity.warden.heartbeat", 0, 6, 8, 3f, 0.7f);
-            f.notice("The eye is stirring...", Lunar.FROST);
+            f.tally("The eye is stirring...", Lunar.FROST);
         }
         if (t == opens[now] - 7) f.sound("entity.warden.heartbeat", 0, 6, 8, 3f, 1f);
         if (t == opens[now] && !twitch[now]) {

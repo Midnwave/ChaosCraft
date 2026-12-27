@@ -1,8 +1,6 @@
 package com.blockforge.chaoscraft.modes.chain;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.api.difficulty.Difficulty;
-import com.blockforge.chaoscraft.api.difficulty.Knob;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -69,9 +67,7 @@ public final class ShackleSystem {
         }
         refresh(player, state);
         player.playSound(player.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 1f, 0.6f);
-        if (coaching()) {
-            player.sendActionBar(Component.text("Shackled " + state.count + "/" + max, NamedTextColor.GOLD));
-        }
+        player.sendActionBar(Component.text("Shackled " + state.count + "/" + max, NamedTextColor.GOLD));
         startTicking();
     }
 
@@ -86,7 +82,7 @@ public final class ShackleSystem {
             remove(player.getUniqueId());
         } else {
             refresh(player, state);
-            if (coaching()) player.sendActionBar(Component.text("A shackle falls off", NamedTextColor.GREEN));
+            player.sendActionBar(Component.text("A shackle falls off", NamedTextColor.GREEN));
         }
     }
 
@@ -105,10 +101,6 @@ public final class ShackleSystem {
 
     // ---- Internal ----
 
-    private boolean coaching() {
-        return config.isCoaching() || Difficulty.of("chain").on(Knob.COACHING);
-    }
-
     private void haul(Player player, Shackled state) {
         Vector away = state.points.isEmpty()
                 ? player.getLocation().getDirection().multiply(-1)
@@ -120,11 +112,9 @@ public final class ShackleSystem {
 
         player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.2f, 0.6f);
-        if (coaching()) {
-            player.showTitle(Title.title(Component.empty(),
-                    Component.text("Hauled off!", NamedTextColor.RED),
-                    Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
-        }
+        player.showTitle(Title.title(Component.empty(),
+                Component.text("Hauled off!", NamedTextColor.RED),
+                Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
         if (!ChainDamage.harmless(config)) {
             boolean percent = config.isShackleHaulPercent();
             ChainDamage.hurt(plugin, config, player, percent,

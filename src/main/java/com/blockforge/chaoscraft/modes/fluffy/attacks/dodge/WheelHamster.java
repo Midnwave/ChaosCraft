@@ -253,7 +253,7 @@ public class WheelHamster extends PetBoss {
                 }
             }
             if (nearest != null) stage.release(nearest);
-            f.notice("Hic!", 0x60FF80);
+            f.tally("Hic!", 0x60FF80);
             f.sound("entity.generic.eat", pos.x, 2, pos.z, 4f, 0.8f);
             f.sound("entity.rabbit.hurt", pos.x, 2, pos.z, 4f, 1.8f);
             f.particle("CRIT", pos.x, 2.5f, pos.z, 16, 1);

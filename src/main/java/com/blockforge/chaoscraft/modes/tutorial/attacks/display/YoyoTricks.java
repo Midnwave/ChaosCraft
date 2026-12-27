@@ -158,7 +158,7 @@ class YoyoTricks extends ToyZone {
             sweepRadius[i] = Math.max(3.5f, Math.min(PEN + 1, away + 1.5f));
             sweepFrom[i] = (float) Math.atan2(dx, dz) + (float) Math.PI;
             replan();
-            f.notice(NAMES[kind[i]], 0xFFD040);
+            f.tally(NAMES[kind[i]], 0xFFD040);
             f.sound("block.note_block.flute", 0, 5, HAND_Z, 3f, 0.9f + kind[i] * 0.3f);
         }
         if (kind[i] == 0 && u == beat(30, 24) + 10) {

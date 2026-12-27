@@ -153,13 +153,13 @@ public class ShriekOrgan extends BlightJob {
             }
         }
         if (t == demoEnd()) {
-            f.notice("YOUR TURN", Rot.SICK);
+            f.tally("YOUR TURN", Rot.SICK);
             f.sound("block.note_block.chime", 0, 2, 0, 3f, 1f);
         }
         if (t == wrongAt + 1) {
             f.sound("block.sculk_shrieker.shriek", 0, 3, OZ, 3f, 0.6f);
             f.particle("SONIC_BOOM", 0, 3, OZ - 1, 1, 0f);
-            f.notice("WRONG NOTE", Rot.BLOOD);
+            f.tally("WRONG NOTE", Rot.BLOOD);
         }
         if (succeeded() && t - succeededAt() < 40 && t % 4 == 0) {
             f.sound("block.note_block.harp", 0, 2, OZ, 3f, 0.5f + (t - succeededAt()) / 30f);

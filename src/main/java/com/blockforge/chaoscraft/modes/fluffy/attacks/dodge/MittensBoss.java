@@ -241,7 +241,7 @@ public class MittensBoss extends FluffyBoss {
             case POUNCE -> {
                 if (into == 2) {
                     f.sound("entity.cat.purr", x, 1, z, 4f, 0.6f);
-                    f.notice("She's wiggling... POUNCE!", 0xFF88CC);
+                    f.tally("She's wiggling... POUNCE!", 0xFF88CC);
                 }
                 if (into < ticks(57) && into % 5 == 0) f.warn(new Hit.Circle(act.x, act.z, 2.9f, 0, 4), 0xFF66BB);
                 if (act.step > 0 && into < landing() && into % 5 == 0) {
@@ -289,7 +289,7 @@ public class MittensBoss extends FluffyBoss {
             default -> {
                 if (into == 2) {
                     f.sound("entity.cat.purr", x, 2, z, 4f, 0.5f);
-                    f.notice("She sits down to judge you...", 0xFFDD44);
+                    f.tally("She sits down to judge you...", 0xFFDD44);
                 }
                 if (into == ticks(24)) f.sound("block.note_block.bell", x, 3, z, 3f, 0.8f);
                 if (into == ticks(38)) {

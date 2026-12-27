@@ -115,7 +115,7 @@ final class CrayonScribble extends Reflex {
                         f.dust(TINT[c], o[0] + sin(at) * radius, 0.15f, o[1] + cos(at) * radius, 1, 0, 0.9f);
                     }
                 }
-                if (d == draw / 2) f.notice("Halfway round!", TINT[c]);
+                if (d == draw / 2) f.tally("Halfway round!", TINT[c]);
             }
             if (d >= draw && d < draw + 12) {
                 fill.visible = true;

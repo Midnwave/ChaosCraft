@@ -101,7 +101,7 @@ final class SilverTether extends MoonJob {
                     f.sound("block.chain.break", edge[0], 1, edge[1], 5f, 0.8f);
                     burst(f, edge[0], 1.6f, edge[1], 1.4f);
                     int cut = cuts();
-                    if (cut < need) f.notice("A strand parts: " + cut + " of " + need, SILVER);
+                    if (cut < need) f.tally("A strand parts: " + cut + " of " + need, SILVER);
                 }
             }
         }

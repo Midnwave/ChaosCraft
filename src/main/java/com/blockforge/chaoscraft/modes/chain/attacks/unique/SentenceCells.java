@@ -121,7 +121,7 @@ public class SentenceCells extends DodgeScript {
         if (r > 0 && since == 0) f.sound("block.grindstone.use", 0, 2, 0, 4f, 0.5f);
         if (since == 26 || t == stage.warn()) {
             f.sound("block.note_block.bell", 0, 3, 0, 4f, 0.8f);
-            f.notice("Which cell is yours?", 0xFFD84A);
+            f.tally("Which cell is yours?", 0xFFD84A);
         }
         if (left > 0 && left <= 30 && left % 5 == 0) f.sound("block.note_block.hat", 0, 2, 0, 4f, 1.2f);
         if (t >= stage.warn() && left > 0 && left <= 24 && t % 3 == 0) {

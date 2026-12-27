@@ -194,7 +194,7 @@ class ScienceVolcano extends ToyZone {
             }
         }
         for (int i = shown; i < fingers.length; i++) f.bone(fingers[i]).hide();
-        if (t == duration() - 24) f.notice("First prize! Very first prize", 0x80FF80);
+        if (t == duration() - 24) f.tally("First prize! Very first prize", 0x80FF80);
         cheer(t, f);
     }
 }

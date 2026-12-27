@@ -85,7 +85,7 @@ final class BottledHics extends FluffyJob {
                 if (got % 3 == 0) stage.release(actor);
                 f.sound("item.bottle.fill_dragonbreath", at[i][0], 1, at[i][1], 3f, 0.9f + got * 0.1f);
                 f.particle("BUBBLE_POP", at[i][0], 1, at[i][1], 30, 0.6f);
-                f.notice(got + " / " + count + " bottled", 0x7CFF6B);
+                f.tally(got + " / " + count + " bottled", 0x7CFF6B);
             }
         }
     }

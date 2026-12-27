@@ -118,7 +118,7 @@ public class RimeHeart extends DodgeScript {
                     if (!left) {
                         thud(f, HX, HZ);
                         f.sound("block.beacon.deactivate", HX, 2, HZ, 3f, 0.8f);
-                        f.notice("The heart is broken", 0x66FF99);
+                        f.tally("The heart is broken", 0x66FF99);
                     }
                 }
                 continue;

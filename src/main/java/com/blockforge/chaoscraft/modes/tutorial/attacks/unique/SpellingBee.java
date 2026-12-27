@@ -82,9 +82,9 @@ class SpellingBee extends LessonJob {
             if (letters[now] == word.charAt(step)) {
                 step++;
                 f.sound("block.note_block.xylophone", tiles[now][0], 1, tiles[now][1], 3f, 0.7f + step * 0.2f);
-                if (step < 4) f.notice(word.substring(0, step), GOOD);
+                if (step < 4) f.tally(word.substring(0, step), GOOD);
             } else if (step == 0 || letters[now] != word.charAt(step - 1)) {
-                if (step > 0) f.notice("Not " + letters[now] + "! You lose a letter", BAD);
+                if (step > 0) f.tally("Not " + letters[now] + "! You lose a letter", BAD);
                 f.sound("block.note_block.bass", tiles[now][0], 1, tiles[now][1], 3f, 0.6f);
                 step = Math.max(0, step - 1);
                 mistakes++;
@@ -139,7 +139,7 @@ class SpellingBee extends LessonJob {
             if (t % 20 == 0) f.sound("entity.bee.loop_aggressive", x, 1.5f, z, 2f, 0.8f);
         }
         if (passed(t)) {
-            f.notice(mistakes == 0 ? word + "! Spelled perfectly" : word + "! Well spelled", GOOD);
+            f.tally(mistakes == 0 ? word + "! Spelled perfectly" : word + "! Well spelled", GOOD);
             f.particle("FIREWORK", 0, 4, 9, 40, 2f);
             starAll(f);
         }

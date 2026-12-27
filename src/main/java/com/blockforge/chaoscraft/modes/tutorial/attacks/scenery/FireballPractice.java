@@ -185,7 +185,7 @@ class FireballPractice extends ToyJob {
         if (t == scoredAt) {
             f.sound("entity.blaze.hurt", 0, 3, FAR, 3f, 1.3f);
             f.sound("block.note_block.bell", 0, 3, 0, 3f, 0.9f + scored * 0.12f);
-            f.notice(scored >= returns ? "Coaches beaten!" : "Returns left: " + (returns - scored), 0x80FF80);
+            f.tally(scored >= returns ? "Coaches beaten!" : "Returns left: " + (returns - scored), 0x80FF80);
             if (succeeded()) Toy.confetti(f, 0, 3.5f, 5, 25);
         }
         int shown = 0;

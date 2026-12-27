@@ -183,7 +183,7 @@ public class AshImp extends DoomBoss {
             burst(f, "LARGE_SMOKE", act.origin[0], 1.2f, act.origin[1], 30, 0.8f);
             burst(f, "LARGE_SMOKE", at[0], 1.2f, at[1], 30, 0.8f);
             sound(f, "entity.enderman.teleport", at[0], at[1], 3f, 0.6f);
-            f.notice("It is behind you!", 0xFF8844);
+            f.tally("It is behind you!", 0xFF8844);
         }
         if (t < act.go) return;
         if (t == act.go) {

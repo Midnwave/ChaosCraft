@@ -221,7 +221,7 @@ public class CinderToad extends FiBoss {
             f.particle("LARGE_SMOKE", mouth.x, 1.5f, mouth.z, 20, 0.5f);
             f.particle("FLAME", mouth.x, 1.5f, mouth.z, 30, 0.8f);
             if (sender != null) thaw(f, sender, 12);
-            if (!done()) f.notice("Down its throat! " + (coals() - returned) + " more", 0xFFB040);
+            if (!done()) f.tally("Down its throat! " + (coals() - returned) + " more", 0xFFB040);
             replan();
         }
         if (volley.flying(t) && !done()) {

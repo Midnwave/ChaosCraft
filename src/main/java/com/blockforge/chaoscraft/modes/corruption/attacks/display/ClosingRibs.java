@@ -82,7 +82,7 @@ public class ClosingRibs extends Blight {
             int r = since / every;
             choose(r);
             f.sound("entity.warden.nearby_close", 0, 4, 0, 3f, 0.6f);
-            f.notice(kind[r] == TEETH ? "THE RIBS BITE" : kind[r] == SIDE ? "ONE SIDE CAVES IN" : "THE SPINE DROPS",
+            f.tally(kind[r] == TEETH ? "THE RIBS BITE" : kind[r] == SIDE ? "ONE SIDE CAVES IN" : "THE SPINE DROPS",
                     Rot.WHITE);
         }
         int r = since < 0 ? -1 : Math.min(rounds - 1, since / every);

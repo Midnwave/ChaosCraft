@@ -117,7 +117,7 @@ final class Constellation extends ZoneScript {
             }
             aimed[now] = true;
             replan();
-            f.notice(names[now % names.length], Lunar.FROST);
+            f.tally(names[now % names.length], Lunar.FROST);
         }
         int from = now * cycle;
         boolean over = t > burns(now) + 14;

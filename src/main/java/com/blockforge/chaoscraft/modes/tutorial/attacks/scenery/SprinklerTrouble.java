@@ -158,7 +158,7 @@ class SprinklerTrouble extends ToyJob {
         if (t == shutAt && last >= 0) {
             f.sound("block.iron_trapdoor.close", at[last][0], 1.6f, at[last][1], 3f, 0.8f);
             f.particle("SPLASH", at[last][0], 2.4f, at[last][1], 40, 0.6f);
-            f.notice(succeeded() ? "The pitch is saved!" : "Valve shut!", 0x80FF80);
+            f.tally(succeeded() ? "The pitch is saved!" : "Valve shut!", 0x80FF80);
         }
     }
 

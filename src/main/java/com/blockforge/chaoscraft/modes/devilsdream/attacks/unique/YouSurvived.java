@@ -87,7 +87,7 @@ final class YouSurvived extends Omen {
                 }
                 greedy = 0;
                 took = -1;
-                f.notice("NIGHTMARE SURVIVED!", 0x55FF55);
+                f.tally("NIGHTMARE SURVIVED!", 0x55FF55);
                 f.sound("ui.toast.challenge_complete", 0, 2, 0, 3f, 1f);
                 threats.add(new Hit.Circle(chestX, chestZ, BITE, 0, 3), t + calm, 6);
                 threats.add(new Hit.Circle(mark.pos.x, mark.pos.z, 2.4f * big(), 0, 3), t + calm, 6);
@@ -148,7 +148,7 @@ final class YouSurvived extends Omen {
         if (since == calm) {
             f.sound("entity.evoker_fangs.attack", chestX, 1, chestZ, 4f, 0.6f);
             f.sound("entity.witch.celebrate", chestX, 2, chestZ, 4f, 0.5f);
-            f.notice("No you didn't", 0xFF3030);
+            f.tally("No you didn't", 0xFF3030);
         }
     }
 

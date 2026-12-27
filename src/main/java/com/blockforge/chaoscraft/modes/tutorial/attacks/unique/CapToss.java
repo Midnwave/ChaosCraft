@@ -116,7 +116,7 @@ class CapToss extends LessonJob {
                 if (actor.air < 1.3f && actor.distanceXZ(cap.x, cap.z) <= 1.3f) {
                     if (cap.kind == GOLD) {
                         caught++;
-                        if (caught < need) f.notice("Caught! " + (need - caught) + " to go", GOOD);
+                        if (caught < need) f.tally("Caught! " + (need - caught) + " to go", GOOD);
                     } else {
                         bonus++;
                         star(f, actor);
@@ -178,7 +178,7 @@ class CapToss extends LessonJob {
         for (int i = blacks; i < black.length; i++) hide(f, black[i]);
         if (!jewel) hide(f, diamond);
         if (passed(t)) {
-            f.notice("Every cap caught. Congratulations, graduate!", GOOD);
+            f.tally("Every cap caught. Congratulations, graduate!", GOOD);
             f.particle("FIREWORK", 0, 4, 0, 60, 3f);
             starAll(f);
         }

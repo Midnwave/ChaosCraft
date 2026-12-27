@@ -171,7 +171,7 @@ public class AngryDuck extends DodgeScript {
         for (int turn : turns) {
             if (t == turn) {
                 f.sound("entity.chicken.hurt", 0, 4, HUB_Z, 3f, 0.5f);
-                f.notice("It's turning back!", 0xFFDD33);
+                f.tally("It's turning back!", 0xFFDD33);
             }
         }
         if (t == second - 34) f.notice("Both ends are about to blow", 0x66CCFF);

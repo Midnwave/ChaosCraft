@@ -203,7 +203,7 @@ public class RoofSlide extends ZoneScript {
                 }
             }
         }
-        if (t == 2) f.notice("Smoking chimney, sliding roof", 0x9FE8FF);
+        if (t == 2) f.tally("Smoking chimney, sliding roof", 0x9FE8FF);
         if (t % 4 == 0) frost(f, sin(t * 0.05) * 3, 5, cos(t * 0.08) * 7, 10, 2.5f);
     }
 }

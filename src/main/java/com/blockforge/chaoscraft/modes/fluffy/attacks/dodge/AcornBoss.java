@@ -295,7 +295,7 @@ public class AcornBoss extends FluffyBoss {
                 }
                 if (into == ticks(99)) {
                     f.sound("entity.fox.screech", x, 2, z, 3f, 2f);
-                    f.notice("...and back again, faster", 0xFF4444);
+                    f.tally("...and back again, faster", 0xFF4444);
                 }
             }
             case CACHE -> {

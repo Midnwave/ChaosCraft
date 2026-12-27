@@ -150,7 +150,7 @@ public class ShellGame extends DodgeScript {
             f.sound("item.armor.equip_chain", 0, 1, 0, 3f, 0.8f);
         }
         if (t == round.shuffle + round.swaps.size() * round.swapTicks) {
-            f.notice("Which one? Get to it!", 0xFF6040);
+            f.tally("Which one? Get to it!", 0xFF6040);
             f.sound("block.bell.use", 0, 3, 0, 3f, 1.2f);
         }
         int left = round.blast - t;

@@ -111,13 +111,13 @@ final class PretendToSleep extends Vigil {
     protected void succeed(Frame f) {
         super.succeed(f);
         fear().sootheAll();
-        f.notice("It believes you", 0x80FF80);
+        f.tally("It believes you", 0x80FF80);
     }
 
     @Override
     protected void blast(Frame f) {
         super.blast(f);
-        f.notice("You're awake!", 0xFF3030);
+        f.tally("You're awake!", 0xFF3030);
         fear().frightenAll(f);
     }
 

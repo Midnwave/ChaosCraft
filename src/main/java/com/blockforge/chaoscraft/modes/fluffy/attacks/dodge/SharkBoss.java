@@ -330,7 +330,7 @@ public class SharkBoss extends FluffyBoss {
                 }
             }
             default -> {
-                if (into == 2) f.notice("Jaws first: three lunges", 0xFF6666);
+                if (into == 2) f.tally("Jaws first: three lunges", 0xFF6666);
                 for (int i = 0; i < act.step; i++) {
                     float x1 = act.spots[i * 5], z1 = act.spots[i * 5 + 1], yaw = yawOf(act, i);
                     float reach = lengthOf(act, i) + 2.4f;

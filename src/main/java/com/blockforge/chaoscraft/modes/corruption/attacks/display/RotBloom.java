@@ -107,7 +107,7 @@ public class RotBloom extends Blight {
         if (since >= 0 && since % every == 0 && since / every < rounds) {
             choose(since / every);
             f.sound("block.spore_blossom.break", 0, 3, CZ, 4f, 0.5f);
-            if (snap[since / every]) f.notice("THE BUD WILL SNAP", Rot.AMBER);
+            if (snap[since / every]) f.tally("THE BUD WILL SNAP", Rot.AMBER);
         }
         int r = since < 0 ? -1 : Math.min(rounds - 1, since / every);
         int into = r < 0 ? -1 : since - r * every;

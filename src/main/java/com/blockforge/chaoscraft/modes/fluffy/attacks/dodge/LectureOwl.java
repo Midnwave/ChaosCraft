@@ -191,7 +191,7 @@ public class LectureOwl extends PetBoss {
             // A wrong book: the professor tuts, you hiccup and the order is shown again
             f.affect("hiccups", 1, slipped.pos.x, slipped.pos.z, 0.5f);
             f.sound("entity.villager.no", pos.x, 3, pos.z, 3f, 1.3f);
-            f.notice("Wrong book! Watch the order again", 0xFF6060);
+            f.tally("Wrong book! Watch the order again", 0xFF6060);
             slipped = null;
             solved = 0;
             showFrom = u + 0.2f;

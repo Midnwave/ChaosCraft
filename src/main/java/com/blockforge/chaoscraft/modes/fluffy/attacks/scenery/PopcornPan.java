@@ -96,7 +96,7 @@ final class PopcornPan extends FluffyYard {
         }
         // Every fourth go the whole pan gets a shake
         if (++volleys % 4 == 0) {
-            f.notice("Pan shake!", 0xFFC000);
+            f.tally("Pan shake!", 0xFFC000);
             f.sound("block.anvil.land", 0, 1, -12, 2f, 0.6f);
         }
     }

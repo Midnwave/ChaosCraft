@@ -256,7 +256,7 @@ public class Decontaminator extends Strain {
 
     @Override
     protected void beaten(Act act, Frame f) {
-        f.notice("Decontamination shower!", 0x80E0FF);
+        f.tally("Decontamination shower!", 0x80E0FF);
         f.sound("block.water.ambient", pos.x, 4, pos.z, 3f, 1.4f);
         f.sound("block.fire.extinguish", pos.x, 3, pos.z, 3f, 0.5f);
     }

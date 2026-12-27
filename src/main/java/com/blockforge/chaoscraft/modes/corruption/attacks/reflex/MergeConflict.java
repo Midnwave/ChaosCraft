@@ -127,7 +127,7 @@ public class MergeConflict extends Quick {
             }
             if (t == start[r]) {
                 f.sound("entity.illusioner.mirror_move", 0, 1, 0, 2.5f, 0.6f);
-                f.notice("MERGE CONFLICT", 0xFF3050);
+                f.tally("MERGE CONFLICT", 0xFF3050);
             }
             if (t > start[r] && t < start[r] + travel() && t % 10 == 0) {
                 f.sound("block.piston.extend", x(r, 0, t), 1, 0, 0.8f, 0.7f);

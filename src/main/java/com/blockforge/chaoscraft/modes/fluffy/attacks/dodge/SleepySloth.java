@@ -156,7 +156,7 @@ public class SleepySloth extends PetBoss {
                 Vector3f at = mouth(act);
                 if (moment(act, t, 0.8f)) {
                     f.sound("entity.sniffer.sniffing", at.x, 2, at.z, 4f, 0.5f);
-                    f.notice("A huge yawn... it's pulling you in!", 0xC080FF);
+                    f.tally("A huge yawn... it's pulling you in!", 0xC080FF);
                 }
                 if (during(act, t, 0.8f, 2.0f)) {
                     for (Actor actor : stage.actors) {

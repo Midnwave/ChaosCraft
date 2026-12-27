@@ -166,7 +166,7 @@ class PicnicBees extends ToyJob {
             f.sound("block.beehive.exit", at[0], 1, at[1], 3f, 0.7f);
             f.particle("CAMPFIRE_SIGNAL_SMOKE", at[0], 1, at[1], 25, 0.9f);
             f.particle("CLOUD", at[0], 1.2f, at[1], 30, 1.2f);
-            if (!succeeded()) f.notice("Calmer! Another pot has been lit", 0x80FF80);
+            if (!succeeded()) f.tally("Calmer! Another pot has been lit", 0x80FF80);
         }
         for (float[] at : used) {
             if (t % 8 == 0) f.particle("SMOKE", at[0], 1.1f, at[1], 2, 0.2f);

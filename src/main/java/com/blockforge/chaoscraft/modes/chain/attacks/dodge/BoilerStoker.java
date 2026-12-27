@@ -368,7 +368,7 @@ public class BoilerStoker extends Fiend {
             f.sound(chime > 0 ? "block.note_block.chime" : "block.note_block.bass", pos.x, 2, pos.z, 4f,
                     chime > 0 ? 0.6f + opened() * 0.25f : 0.5f);
             if (chime > 0) f.sound("block.lava.extinguish", pos.x, 2, pos.z, 3f, 1.2f);
-            else f.notice("Wrong valve! They all slam shut.", 0xFF4040);
+            else f.tally("Wrong valve! They all slam shut.", 0xFF4040);
             chime = 0;
         }
     }

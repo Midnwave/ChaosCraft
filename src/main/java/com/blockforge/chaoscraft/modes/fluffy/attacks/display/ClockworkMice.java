@@ -100,14 +100,14 @@ final class ClockworkMice extends FluffyJob {
             f.sound("entity.fox.screech", at[0], 1, at[1], 2f, 2f);
             f.sound("entity.player.levelup", at[0], 1, at[1], 2f, 1.6f);
             f.particle("TOTEM_OF_UNDYING", at[0], 0.8f, at[1], 25, 0.5f);
-            f.notice(found + " / " + rounds + " caught", 0x7CFF6B);
+            f.tally(found + " / " + rounds + " caught", 0x7CFF6B);
         } else if (t - wrongAt > 12) {
             wrongAt = t;
             float x = at[0], z = at[1];
             dangers.add(t + 1, t + 3, new Hit.Circle(x, z, 4.5f, 0, 3));
             f.sound("block.note_block.didgeridoo", x, 1, z, 3f, 1.4f);
             f.particle("EXPLOSION", x, 0.8f, z, 6, 1.2f);
-            f.notice("That one was clockwork!", 0xFF5555);
+            f.tally("That one was clockwork!", 0xFF5555);
         }
     }
 

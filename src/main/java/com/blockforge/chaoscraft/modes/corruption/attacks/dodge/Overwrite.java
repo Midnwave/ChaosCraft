@@ -153,7 +153,7 @@ public class Overwrite extends Planned {
             }
         }
         if (!printing) Glitch.pose(f, printer).at(-HALF - 2, t < stage.warn() ? 2 * (1 - smooth(t / 20f)) : 0, z(order[0] > 0 ? 0 : ROWS - 1));
-        if (t == 2) f.notice("OVERWRITING...", Glitch.MAGENTA);
+        if (t == 2) f.tally("OVERWRITING...", Glitch.MAGENTA);
     }
 
     @Override

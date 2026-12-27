@@ -260,7 +260,7 @@ public class MothBoss extends FluffyBoss {
                 if (bladesOut(into) && into % 8 == 0) f.sound("entity.ender_dragon.flap", x, 2, z, 1.5f, 1.6f);
                 if (into == ticks(91)) {
                     f.sound("entity.phantom.bite", x, 3, z, 4f, 1.4f);
-                    f.notice("...and BACK!", 0xFF4444);
+                    f.tally("...and BACK!", 0xFF4444);
                 }
             }
             case FLASH -> {
@@ -282,7 +282,7 @@ public class MothBoss extends FluffyBoss {
                         f.particle("END_ROD", 0, y, at, 80, 3f);
                     }
                 }
-                if (into == ticks(GLARE[1]) - ticks(22)) f.notice("Now the MOTH is glowing!", 0xFFFF88);
+                if (into == ticks(GLARE[1]) - ticks(22)) f.tally("Now the MOTH is glowing!", 0xFFFF88);
             }
             default -> {
                 if (into == 2) {

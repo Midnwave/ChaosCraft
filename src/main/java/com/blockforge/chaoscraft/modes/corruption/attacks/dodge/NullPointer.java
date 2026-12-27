@@ -122,7 +122,7 @@ public class NullPointer extends Planned {
         if (into == 1) {
             f.sound("block.note_block.hat", cx, 1, cz, 2f, 0.6f);
             if (pick.invert) {
-                f.notice("INVERT SELECTION", Glitch.RED);
+                f.tally("INVERT SELECTION", Glitch.RED);
                 f.sound("block.respawn_anchor.deplete", pick.x, 1, pick.z, 2f, 1.4f);
             }
         }

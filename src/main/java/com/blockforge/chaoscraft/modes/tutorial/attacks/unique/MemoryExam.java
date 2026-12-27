@@ -118,7 +118,7 @@ class MemoryExam extends DodgeScript {
                 f.particle("END_ROD", x(tile), 0.6f, z(tile), 15, cell / 4);
             }
         }
-        if (t == first - 36) f.notice("Pencils down. Stand on answer 1", 0xFF8040);
+        if (t == first - 36) f.tally("Pencils down. Stand on answer 1", 0xFF8040);
 
         for (int i = 0; i < answers.length; i++) {
             int beat = beatOf(i);
@@ -142,7 +142,7 @@ class MemoryExam extends DodgeScript {
                         wrong.add(actor.id);
                     }
                 }
-                if (i + 1 < answers.length) f.notice("Now answer " + (i + 2), 0xFF8040);
+                if (i + 1 < answers.length) f.tally("Now answer " + (i + 2), 0xFF8040);
             }
             if (t >= beat && t < beat + 12) {
                 for (int k = 0; k < 9; k++) {
@@ -159,7 +159,7 @@ class MemoryExam extends DodgeScript {
             }
         }
         if (t == beatOf(answers.length - 1) + 14) {
-            f.notice("Exam over", 0x80FF80);
+            f.tally("Exam over", 0x80FF80);
             f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
             for (Actor actor : stage.actors) {
                 if (!wrong.contains(actor.id)) LessonJob.star(f, actor);

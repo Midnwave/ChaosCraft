@@ -97,7 +97,7 @@ final class MoonwellDraw extends MoonJob {
                 }
                 chime(f, well[0], 1, well[1], 4f, 1.2f);
                 f.particle("END_ROD", well[0], 1.5f, well[1], 30, 0.8f);
-                f.notice("A moonwell is full", TIDE);
+                f.tally("A moonwell is full", TIDE);
             } else if (t % 10 == 0) {
                 f.sound("block.note_block.chime", well[0], 1, well[1], 2f, 0.6f + well[2] / fill);
             }

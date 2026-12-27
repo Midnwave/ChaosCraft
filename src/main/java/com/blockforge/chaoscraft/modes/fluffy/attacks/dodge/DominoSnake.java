@@ -144,7 +144,7 @@ public class DominoSnake extends ZoneScript {
             if (t == laidAt[s]) {
                 wave(s, t);
                 f.sound("entity.cat.purreow", stage.target.pos.x, 2, stage.target.pos.z, 3f, 1.4f);
-                f.notice("Another snake!", 0xFF77AA);
+                f.tally("Another snake!", 0xFF77AA);
             }
         }
         float rise = smooth(t / 14f);

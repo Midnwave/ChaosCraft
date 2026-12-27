@@ -115,13 +115,13 @@ final class Peekaboo extends Reflex {
             if (d == 1) {
                 f.sound("entity.rabbit.ambient", x, 2, z, 4f, 1.2f);
                 f.sound("block.note_block.flute", x, 2, z, 4f, 0.8f);
-                f.notice("Peek...", 0xFFD1E8);
+                f.tally("Peek...", 0xFFD1E8);
             }
             if (d % 6 == 0) f.sound("block.note_block.hat", x, 2, z, 4f, 0.9f + d / (float) turn);
             if (t % 3 == 0) ring(f, 0xFF4FA0, x, y + 1.9f, z, 0.9f + 1.6f * (1 - d / (float) turn), 14);
         }
         if (on && d == turn) {
-            f.notice("...ABOO!", 0xFF4FA0);
+            f.tally("...ABOO!", 0xFF4FA0);
             f.sound("entity.rabbit.attack", x, 3, z, 4f, 0.7f);
             f.sound("block.note_block.cow_bell", x, 3, z, 4f, 1.6f);
             f.particle("HEART", x, y + 4f, z, 8, 0.8f);

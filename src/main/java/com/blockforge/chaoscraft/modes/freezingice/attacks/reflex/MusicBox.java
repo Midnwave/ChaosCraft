@@ -136,7 +136,7 @@ final class MusicBox extends Reflex {
         for (int i = 0; i < dance.length; i++) {
             if (t == dance[i]) f.notice("Dance!", 0xFFDD66);
             if (t == wind[i]) f.sound("block.iron_trapdoor.close", 0, 2, z, 4f, 0.5f);
-            if (t == stop[i] - 14) f.notice("It is running down...", 0xAADDFF);
+            if (t == stop[i] - 14) f.tally("It is running down...", 0xAADDFF);
             if (t == stop[i]) {
                 f.notice("Freeze!", 0x55AAFF);
                 f.sound("block.glass.break", 0, 2, 0, 3f, 1.8f);

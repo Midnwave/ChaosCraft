@@ -210,7 +210,7 @@ public class RunawayCoat extends FrostJob {
                     frost(f, d, 2, k * 2.3f, 4, 0.8f);
                 }
             }
-            if (left == 40) f.notice("Gale coming!", 0x9FE8FF);
+            if (left == 40) f.tally("Gale coming!", 0x9FE8FF);
             if (left == 0) {
                 f.sound("entity.breeze.wind_burst", 0, 2, 0, 5f, 0.4f);
                 for (int k = 0; k < 20; k++) {

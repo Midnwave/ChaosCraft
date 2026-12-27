@@ -100,7 +100,7 @@ final class NestingKittens extends FluffyJob {
         } else if (standing() > standing) {
             f.sound("block.note_block.didgeridoo", x, 1.5f, z, 3f, 1.2f);
             f.particle("ANGRY_VILLAGER", x, 3, z, 6, 0.5f);
-            f.notice("Too big! Start again", 0xFF5555);
+            f.tally("Too big! Start again", 0xFF5555);
         }
     }
 

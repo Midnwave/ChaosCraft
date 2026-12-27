@@ -183,7 +183,7 @@ class ThinIce extends DodgeScript {
         else f.bone(fish).hide();
 
         if (t == stage.warn() + length) {
-            f.notice("You kept moving. Frostbite hates that", 0x80FF80);
+            f.tally("You kept moving. Frostbite hates that", 0x80FF80);
             f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
         }
     }

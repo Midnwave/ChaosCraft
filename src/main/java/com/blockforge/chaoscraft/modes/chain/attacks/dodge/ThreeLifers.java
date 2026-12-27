@@ -304,7 +304,7 @@ public class ThreeLifers extends Fiend {
         if (chime != 0) {
             f.sound(chime > 0 ? "block.note_block.chime" : "block.note_block.bass", pos.x, 2, pos.z, 3f,
                     chime > 0 ? 0.7f + step * 0.2f : 0.5f);
-            if (chime < 0) f.notice("Wrong lock! From the start.", 0xFF4040);
+            if (chime < 0) f.tally("Wrong lock! From the start.", 0xFF4040);
             chime = 0;
         }
     }

@@ -121,7 +121,7 @@ final class BloodMoonfall extends ZoneScript {
             huntZ = pz;
             aimed[now] = true;
             replan();
-            f.notice("THE MOON FALLS", Lunar.BLOOD);
+            f.tally("THE MOON FALLS", Lunar.BLOOD);
             f.sound("entity.wither.spawn", px, 8, pz, 1.4f, 0.6f);
         }
         boolean falling = t >= locks(now) && t <= lands(now);

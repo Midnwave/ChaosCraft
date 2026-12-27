@@ -121,7 +121,7 @@ final class GlitterCannon extends Reflex {
         if (t >= stage.warn() && d == 9) f.sound("block.note_block.bass", at[0], 1, at[1], 4f, 0.6f);
         if (hopping && since == -late) {
             f.sound("entity.slime.jump", at[0], 1, at[1], 4f, 1.4f);
-            f.notice("It moved!", 0xFF5050);
+            f.tally("It moved!", 0xFF5050);
         }
         if (t >= stage.warn() && d >= 9 && since < 0) {
             // A dotted line of sight up to the block

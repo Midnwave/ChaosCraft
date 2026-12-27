@@ -97,7 +97,7 @@ public class HighPing extends DodgeScript {
     protected void frame(int t, Frame f) {
         for (Hit hit : table.getOrDefault(t, List.of())) f.hit(hit);
         if (t == 2) delay = Math.min(28, asked + 3 * stage.stacks(stage.target));
-        if (t == 4) f.notice("PING " + delay * 50 + "ms: what you see is LATE", Sys.DATA);
+        if (t == 4) f.tally("PING " + delay * 50 + "ms: what you see is LATE", Sys.DATA);
         f.bone(low).hide();
         f.bone(high).hide();
         f.bone(left).hide();

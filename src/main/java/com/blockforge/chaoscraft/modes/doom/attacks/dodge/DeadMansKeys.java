@@ -204,7 +204,7 @@ public class DeadMansKeys extends DoomScript {
             sound(f, "block.note_block.bit", 0, CZ, 4f, until < 40 ? 1.8f : 1f);
         }
         if (aborted[r] && t == Math.max(struck[r][0], struck[r][1]) + 1) {
-            f.notice("Launch aborted!", 0x66FF66);
+            f.tally("Launch aborted!", 0x66FF66);
             sound(f, "block.beacon.deactivate", 0, CZ, 4f, 1.2f);
         }
         Frame.State boom = put(f, blast, 0, 2, CZ);

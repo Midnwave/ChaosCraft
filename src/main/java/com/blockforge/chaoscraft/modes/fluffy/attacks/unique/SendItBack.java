@@ -113,7 +113,7 @@ final class SendItBack extends FluffyJob {
                 gotAt = t;
                 f.sound("entity.generic.explode", 0, 3, end(side), 1.5f, 1.8f);
                 f.particle("HEART", 0, 5, end(side), 6, 1f);
-                f.notice(got + " / " + need + " sent back", 0x7CFF6B);
+                f.tally(got + " / " + need + " sent back", 0x7CFF6B);
                 next(t);
             }
         }

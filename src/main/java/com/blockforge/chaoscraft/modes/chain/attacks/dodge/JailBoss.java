@@ -215,7 +215,7 @@ abstract class JailBoss extends ChainBossScript {
             if (done()) {
                 doneAt = t;
                 replan();
-                f.notice("It's reeling: hit it now!", 0x60FF80);
+                f.tally("It's reeling: hit it now!", 0x60FF80);
                 f.sound("block.anvil.destroy", pos.x, 3, pos.z, 3f, 0.6f);
                 f.sound("entity.player.levelup", pos.x, 3, pos.z, 2f, 0.6f);
                 return;

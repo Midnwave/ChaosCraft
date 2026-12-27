@@ -164,7 +164,7 @@ public class CinderChariot extends DoomShow {
                 from[i + 1] = angle(ex, ez);
                 replan();
                 f.sound("entity.horse.angry", sx, 1, sz, 3f, 0.6f);
-                f.notice("It turns on you!", 0xFF5533);
+                f.tally("It turns on you!", 0xFF5533);
             }
             if (since < 0) continue;
             if (since < lapTicks()) {

@@ -205,7 +205,7 @@ public class Switchboard extends Strain {
     protected void work(Act act, int t, Frame f) {
         if (wrong != null) {
             infect(f, wrong);
-            f.notice("Wrong number! Watch again.", 0xFF4040);
+            f.tally("Wrong number! Watch again.", 0xFF4040);
             f.sound("block.note_block.didgeridoo", pos.x, 3, pos.z, 3f, 0.5f);
             wrong = null;
             show(t + ticks(1.0f));
@@ -227,7 +227,7 @@ public class Switchboard extends Strain {
         }
         if (!asked && t >= asking()) {
             asked = true;
-            f.notice("Your turn: " + order.size() + " jacks, same order", 0xFFD84A);
+            f.tally("Your turn: " + order.size() + " jacks, same order", 0xFFD84A);
         }
         if (t >= nextLane && t + lead() + 6 < failAt(act)) {
             Actor who = stage.actors.get(stage.random.nextInt(stage.actors.size()));

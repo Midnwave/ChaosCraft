@@ -277,13 +277,13 @@ final class WickStag extends NightBoss {
         if (right) {
             right = false;
             f.sound("block.note_block.chime", pos.x, 3, pos.z, 4, 0.8f + 0.3f * found);
-            f.notice(found < PICKS ? "That was it! They move again." : "Caught!", 0xFFE080);
+            f.tally(found < PICKS ? "That was it! They move again." : "Caught!", 0xFFE080);
             if (found < PICKS) scatter(t);
         }
         if (wrong) {
             wrong = false;
             f.sound("block.candle.extinguish", pos.x, 3, pos.z, 4, 0.5f);
-            f.notice("Only a shadow!", 0xFF5050);
+            f.tally("Only a shadow!", 0xFF5050);
             if (fooled != null) frighten(f, fooled);
             scatter(t);
         }

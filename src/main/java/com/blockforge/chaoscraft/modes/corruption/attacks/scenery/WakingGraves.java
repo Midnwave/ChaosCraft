@@ -162,7 +162,7 @@ public class WakingGraves extends BlightJob {
             }
         }
         if (t == reveal()) {
-            f.notice("WHICH NEVER OPENED?", Rot.SOUL);
+            f.tally("WHICH NEVER OPENED?", Rot.SOUL);
             f.sound("block.bell.use", 0, 3, 0, 3f, 0.6f);
         }
         if (succeeded() && t == succeededAt()) {

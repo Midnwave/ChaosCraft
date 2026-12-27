@@ -242,7 +242,7 @@ public class LanternMoth extends FiBoss {
             f.sound("entity.phantom.hurt", x, 2, z, 3f, 0.6f);
             f.particle("LARGE_SMOKE", x, 2, z, 30, 0.6f);
             f.particle("FLAME", x, 1.8f, z, 30, 0.8f);
-            if (!done()) f.notice("Scorched! " + (scorches() - scorched) + " more", 0xFFB040);
+            if (!done()) f.tally("Scorched! " + (scorches() - scorched) + " more", 0xFFB040);
         }
         if (u >= 2.8f) {
             goAt = -1;

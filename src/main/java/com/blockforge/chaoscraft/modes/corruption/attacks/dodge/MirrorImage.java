@@ -150,7 +150,7 @@ public class MirrorImage extends DodgeScript {
         }
         if (t == appears) {
             f.sound(flip ? "entity.illusioner.prepare_mirror" : "block.amethyst_block.resonate", 0, 3, MIRROR, 3f, 0.7f);
-            if (flip) f.notice("THE MIRROR IS CRACKED", Glitch.RED);
+            if (flip) f.tally("THE MIRROR IS CRACKED", Glitch.RED);
         }
         if (t == at) {
             f.sound("block.anvil.land", 0, 1, 0, 2f, 0.6f);

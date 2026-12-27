@@ -284,7 +284,7 @@ public class WinchGolem extends ChainBossScript {
             case "flail" -> f.sound("block.grindstone.use", pos.x, 3, pos.z, 2.5f, 1.4f);
             case "haul" -> {
                 f.sound("block.respawn_anchor.charge", pos.x, 3, pos.z, 2.5f, 0.6f);
-                f.notice("It's reeling the floor in!", 0xF0A030);
+                f.tally("It's reeling the floor in!", 0xF0A030);
             }
             default -> {
             }

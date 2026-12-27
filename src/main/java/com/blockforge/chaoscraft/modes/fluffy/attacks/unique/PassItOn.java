@@ -80,7 +80,7 @@ final class PassItOn extends FluffyJob {
         Hics.hic(f, at[0], 3, at[1]);
         f.sound("entity.puffer_fish.blow_up", at[0], 2, at[1], 3f, 1.4f);
         f.particle("HEART", at[0], 3.5f, at[1], 8, 0.8f);
-        f.notice(given + " / " + passes + " passed on", 0x7CFF6B);
+        f.tally(given + " / " + passes + " passed on", 0x7CFF6B);
         // He hiccups, spins round the other way and drops the next one behind him
         turn += way * pace * (t - turnedAt);
         turnedAt = t;

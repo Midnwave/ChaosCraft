@@ -435,7 +435,7 @@ abstract class DoomFiend extends DoomZones {
             if (done()) {
                 doneAt = t;
                 replan();
-                f.notice("It's reeling: hit it now!", 0x60FF80);
+                f.tally("It's reeling: hit it now!", 0x60FF80);
                 sound(f, "block.anvil.destroy", x, z, 3f, 0.6f);
                 sound(f, "entity.player.levelup", x, z, 2f, 0.6f);
                 f.affect("scorch", -1, 0, 0, YARD + 2);

@@ -136,7 +136,7 @@ public class Captcha extends SysJob {
             if (round < rounds) {
                 deal();
                 shownAt = t + 16;
-                f.notice(round % 2 == 0 ? "Now JUMP on every VIRUS" : "Now JUMP on every FLOWER", Sys.DATA);
+                f.tally(round % 2 == 0 ? "Now JUMP on every VIRUS" : "Now JUMP on every FLOWER", Sys.DATA);
                 f.sound("block.note_block.pling", 0, 2, 0, 3f, 1.4f);
             }
         }

@@ -165,7 +165,7 @@ class RollingShelves extends ToyZone {
             if (used[w]) continue;
             for (Bone piece : walls[w]) f.bone(piece).hide();
         }
-        if (t == duration() - 24) f.notice("Shhh. Quiet in the library again", 0x80FF80);
+        if (t == duration() - 24) f.tally("Shhh. Quiet in the library again", 0x80FF80);
         cheer(t, f);
     }
 }

@@ -184,7 +184,7 @@ class WakeTheSunflower extends ToyJob {
             wokeAt = t;
             f.sound("entity.fox.screech", 0, 5, 11, 1f, 1.8f);
             f.sound("block.amethyst_block.chime", 0, 4, 8, 4f, 1.2f);
-            f.notice("Good morning, sunshine!", 0x80FF80);
+            f.tally("Good morning, sunshine!", 0x80FF80);
             Toy.confetti(f, 0, 6, 9, 25);
         }
     }

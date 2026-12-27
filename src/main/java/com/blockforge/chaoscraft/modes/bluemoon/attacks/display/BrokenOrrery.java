@@ -141,7 +141,7 @@ final class BrokenOrrery extends MoonJob {
             home++;
             f.sound("block.beacon.power_select", 0, 2, 0, 3f, 1.2f);
             f.particle("TOTEM_OF_UNDYING", 0, 1.5f, 0, 30, 0.8f);
-            if (home < count) f.notice(home + " of " + count + " home", GOLD);
+            if (home < count) f.tally(home + " of " + count + " home", GOLD);
         }
     }
 

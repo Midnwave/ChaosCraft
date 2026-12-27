@@ -114,7 +114,7 @@ public class CtrlAltDel extends SysJob {
             turn += 1.05f;
             cureAll();
             f.sound("block.beacon.activate", 0, 2, 0, 4f, 1.6f);
-            f.notice("REBOOT " + reboot + " OF " + reboots, Sys.CLEAN);
+            f.tally("REBOOT " + reboot + " OF " + reboots, Sys.CLEAN);
             f.particle("FLASH", 0, 2, 0, 1, 0);
         }
         if ((t - stage.warn()) % slamEvery == 10 && t + notice() + 6 < deadline()) {

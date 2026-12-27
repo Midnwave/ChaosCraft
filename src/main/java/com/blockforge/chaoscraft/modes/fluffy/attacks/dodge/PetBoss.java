@@ -350,7 +350,7 @@ abstract class PetBoss extends ZoneScript {
                 replan();
                 height = 0;
                 play("stunned", doneAt);
-                f.notice("It's dizzy: hit it now!", 0x60FF80);
+                f.tally("It's dizzy: hit it now!", 0x60FF80);
                 f.sound("entity.player.levelup", pos.x, 3, pos.z, 2f, 1.2f);
                 FluffyShapes.confetti(f, pos.x, 3, pos.z, 2, 16);
                 return;

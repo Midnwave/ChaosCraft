@@ -53,7 +53,7 @@ public class TutorialMode extends AbstractMode implements DodgeMode {
         this.director = new DodgeDirector(plugin, this, attackRegistry,
                 DirectorSettings.forMode(this, new DirectorSettings.Defaults(60, 1.0, 2, 800, 2400, 15)), this::getTutorialWorld);
         this.attackScheduler = new DodgeScheduler(director);
-        this.tracker = new TutorialTracker(plugin, tutorialConfig, director::coaching);
+        this.tracker = new TutorialTracker(plugin, tutorialConfig);
         this.listener = new TutorialListener(plugin, tracker);
         // No custom recipes needed — all tutorial steps use vanilla crafting
         registerAllAttacks();

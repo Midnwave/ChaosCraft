@@ -153,7 +153,7 @@ public class IronMasks extends Reflex {
             if (t == call[k] - TELL) {
                 String text = kind[k] == RED ? "Red eyes: LOOK AWAY" : kind[k] == GOLD ? "Gold eyes: FACE IT"
                         : "Face the gold, back to the red";
-                f.notice(text, kind[k] == RED ? 0xFF3030 : 0xFFD030);
+                f.tally(text, kind[k] == RED ? 0xFF3030 : 0xFFD030);
                 f.sound("block.iron_trapdoor.open", 0, 2, 0, 2.5f, 0.6f);
             }
             if (t == call[k]) {

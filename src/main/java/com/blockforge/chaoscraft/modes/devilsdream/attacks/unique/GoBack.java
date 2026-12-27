@@ -62,7 +62,7 @@ final class GoBack extends Omen {
             threats.add(Hit.outside(here[0], here[1], safe, -1, 6), burn, 4);
             int shiver = pushed + away / 2 - 4;
             Waves.send(threats, 0, 0, shiver, YARD + 0.5f);
-            f.notice("Remember this spot", 0xFFD84A);
+            f.tally("Remember this spot", 0xFFD84A);
             f.sound("block.note_block.bell", here[0], 2, here[1], 3f, 0.8f + taken * 0.15f);
             taken++;
         }
@@ -70,7 +70,7 @@ final class GoBack extends Omen {
             goal = flags.getFirst();
             burn = t + 72;
             threats.add(Hit.outside(goal[0], goal[1], safe, -1, 6), burn, 4);
-            f.notice("Now back to the FIRST one", 0xFF8040);
+            f.tally("Now back to the FIRST one", 0xFF8040);
             f.sound("block.bell.use", 0, 2, 0, 4f, 0.6f);
         }
         if (t == burn) {

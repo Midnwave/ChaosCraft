@@ -246,7 +246,7 @@ public class StaticMoth extends Strain {
         f.particle("ELECTRIC_SPARK", x, 1.8f, z, 60, 1.4f);
         f.particle("FLASH", x, 2, z, 1, 0);
         stage.release(lure);
-        f.notice("Zap! " + zapped + " / 2", 0x80E0FF);
+        f.tally("Zap! " + zapped + " / 2", 0x80E0FF);
         locked = -1;
         animate(null, 0);
     }

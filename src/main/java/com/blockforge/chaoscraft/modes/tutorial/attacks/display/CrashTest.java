@@ -135,7 +135,7 @@ class CrashTest extends ToyJob {
             Actor p = stage.target;
             if (p.distanceXZ(stack[hitStack][0], stack[hitStack][1]) <= BAIT) {
                 crashes++;
-                f.notice(crashes >= needed ? "Test passed!" : "Crash! " + (needed - crashes) + " to go", 0x80FF80);
+                f.tally(crashes >= needed ? "Test passed!" : "Crash! " + (needed - crashes) + " to go", 0x80FF80);
             } else {
                 f.notice("Stand close behind the hay", 0xFF9060);
             }

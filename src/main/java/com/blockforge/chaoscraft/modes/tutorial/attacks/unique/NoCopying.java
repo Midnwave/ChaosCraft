@@ -143,7 +143,7 @@ class NoCopying extends DodgeScript {
             roll.at(slap[0], 2.6f + swing, slap[1]).rotZ(0.4 + swing);
         }
         if (t == bell(lit.length - 1) + 12) {
-            f.notice("Papers in. Well done", 0x80FF80);
+            f.tally("Papers in. Well done", 0x80FF80);
             f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
             for (Actor actor : stage.actors) {
                 if (!caught.contains(actor.id)) LessonJob.star(f, actor);

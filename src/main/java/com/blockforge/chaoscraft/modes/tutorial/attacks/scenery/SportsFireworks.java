@@ -137,7 +137,7 @@ class SportsFireworks extends ToyZone {
             int colour = Toy.SPARKS[v * 3 % Toy.SPARKS.length];
             if (since == 0) {
                 f.sound("entity.firework_rocket.launch", 0, 3, 0, 4f, 0.8f);
-                f.notice(NAMES[picture[v]], 0xFFD84A);
+                f.tally(NAMES[picture[v]], 0xFFD84A);
             }
             if (since >= 0 && since < fuse) {
                 float u = since / (float) fuse;
@@ -166,7 +166,7 @@ class SportsFireworks extends ToyZone {
         }
         if (t == duration() - 30) {
             Toy.confetti(f, 0, 4, 0, 25);
-            f.notice("What a show!", 0x80FF80);
+            f.tally("What a show!", 0x80FF80);
         }
         cheer(t, f);
     }

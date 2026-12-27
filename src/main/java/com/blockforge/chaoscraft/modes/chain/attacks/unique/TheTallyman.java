@@ -157,7 +157,7 @@ public class TheTallyman extends ZoneScript {
         if (t == e.start) {
             f.sound("entity.ravager.roar", x, 3, z, 4f, 0.7f);
             f.sound("block.chain.break", x, 3, z, 3f, 0.5f);
-            f.notice("The tallyman has counted you!", 0xFF6040);
+            f.tally("The tallyman has counted you!", 0xFF6040);
         }
         if (t == e.lands) {
             f.sound("block.anvil.land", e.x, 0, e.z, 4f, 0.5f);

@@ -111,7 +111,7 @@ public class GumdropRain extends ZoneScript {
         }
         for (int i = 0; i < gums.length; i++) if (!used[i]) f.bone(gums[i]).hide();
         if (t == 3) {
-            f.notice("Gumdrops incoming!", 0xFF66CC);
+            f.tally("Gumdrops incoming!", 0xFF66CC);
             f.sound("block.bubble_column.upwards_ambient", 0, 6, 0, 3f, 0.8f);
         }
     }

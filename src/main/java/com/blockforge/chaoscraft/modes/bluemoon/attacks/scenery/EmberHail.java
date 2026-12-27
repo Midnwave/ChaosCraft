@@ -134,7 +134,7 @@ final class EmberHail extends MoonJob {
             if (--left[shot] <= 0) {
                 sealed++;
                 f.sound("block.glass.place", seam[0], HIGH, seam[1], 6f, 0.5f);
-                if (sealed < count) f.notice(sealed + " of " + count + " seams shut", GOLD);
+                if (sealed < count) f.tally(sealed + " of " + count + " seams shut", GOLD);
             }
         }
     }

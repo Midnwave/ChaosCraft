@@ -103,7 +103,7 @@ final class SnapTraps extends Reflex {
             if (dud[k] && t == starts[k] + 2 * click) {
                 f.sound("entity.bat.ambient", at[0], 0.5f, at[1], 4f, 1.8f);
                 f.particle("NOTE", at[0], 1.4f, at[1], 6, 0.6f);
-                if (i == 0) f.notice("squeak?", 0x9FE8FF);
+                if (i == 0) f.tally("squeak?", 0x9FE8FF);
             }
             if (t == lock) f.sound("block.piston.contract", at[0], 0.5f, at[1], 4f, 1.6f);
             if (t >= lock && t < hits[k] && t % 2 == 0) ring(f, 0xFF3030, at[0], 0.25f, at[1], wide, 30);

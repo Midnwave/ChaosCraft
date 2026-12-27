@@ -296,7 +296,7 @@ abstract class ClassBoss extends ZoneScript {
                 if (t == act.go) {
                     f.sound("entity.player.levelup", pos.x, 2, pos.z, 2f, 1.2f);
                     f.particle("HAPPY_VILLAGER", pos.x, 2.5f, pos.z, 40, 1.6f);
-                    f.notice("Class dismissed!", 0x60FF60);
+                    f.tally("Class dismissed!", 0x60FF60);
                 }
                 if (moment(act, t, 1.4f)) f.particle("CLOUD", pos.x, 0.5f, pos.z, 30, 1.5f);
             }

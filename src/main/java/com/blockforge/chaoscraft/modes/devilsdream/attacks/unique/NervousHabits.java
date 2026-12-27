@@ -147,7 +147,7 @@ final class NervousHabits extends Omen {
             for (Actor actor : stage.actors) {
                 if (flinched.contains(actor)) continue;
                 fear().soothe(actor);
-                f.notice("You never flinched", 0x80FF80);
+                f.tally("You never flinched", 0x80FF80);
             }
         }
         scene(t, f);
@@ -158,7 +158,7 @@ final class NervousHabits extends Omen {
             if (extra.taken || extra.tell < t + 2) continue;
             extra.taken = true;
             extra.low = low;
-            f.notice(low ? "It saw you hop. Here's one more" : "It saw you duck. Here's one more", 0xFF3030);
+            f.tally(low ? "It saw you hop. Here's one more" : "It saw you duck. Here's one more", 0xFF3030);
             f.sound("entity.witch.celebrate", 0, 3, AWAY, 4f, 0.6f);
             if (!flinched.contains(actor)) {
                 flinched.add(actor);

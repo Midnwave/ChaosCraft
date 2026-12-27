@@ -127,16 +127,16 @@ class UnderTheBed extends LessonJob {
         if (t == foundAt + 1) {
             f.sound("entity.phantom.death", lastX, 1, lastZ, 2f, 1.6f);
             f.particle("SQUID_INK", lastX, 1.2f, lastZ, 25, 0.5f);
-            if (!succeeded()) f.notice("Found! It has crept under another bed", GOOD);
+            if (!succeeded()) f.tally("Found! It has crept under another bed", GOOD);
         }
         if (t == wrongAt + 1) {
             f.hit(new Hit.Circle(wrongX, wrongZ, 0.4f, 0, 3));
             f.particle("SQUID_INK", wrongX, 1.4f, wrongZ, 20, 0.4f);
-            f.notice("Only a sock under that one. Boo!", BAD);
+            f.tally("Only a sock under that one. Boo!", BAD);
             f.sound("entity.ghast.scream", wrongX, 1, wrongZ, 1.5f, 1.6f);
         }
         if (passed(t)) {
-            f.notice("Nightmare caught! In Devil's Dream, a Night Light calms dread", GOOD);
+            f.tally("Nightmare caught! In Devil's Dream, a Night Light calms dread", GOOD);
             f.particle("END_ROD", 0, 3, 0, 60, 2f);
             starAll(f);
         }

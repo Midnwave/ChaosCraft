@@ -78,7 +78,7 @@ final class BreathBubble extends FluffyJob {
         f.sound("entity.puffer_fish.blow_out", bx, 1, bz, 3f, 1.4f);
         f.particle("BUBBLE_POP", bx, 1.5f, bz, 60, 1.4f);
         f.particle("HEART", bx, 2, bz, 6, 0.8f);
-        f.notice(taken + " / " + breaths + " deep breaths", 0x7CFF6B);
+        f.tally(taken + " / " + breaths + " deep breaths", 0x7CFF6B);
         if (taken < breaths) move();
     }
 

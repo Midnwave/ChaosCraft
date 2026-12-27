@@ -169,7 +169,7 @@ final class SnowDevils extends ZoneScript {
             if (wave.width() > 0 && wave.radius() < 1.3f) f.sound("block.glass.break", wave.x(), 0.5f, wave.z(), 2f, 1.4f);
         }
         if (t == merges) {
-            f.notice("They are winding into one!", Lunar.FROST);
+            f.tally("They are winding into one!", Lunar.FROST);
             f.sound("entity.warden.roar", 0, 3, 0, 2f, 1.6f);
         }
     }

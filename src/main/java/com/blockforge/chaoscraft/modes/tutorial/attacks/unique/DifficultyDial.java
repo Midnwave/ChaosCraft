@@ -125,7 +125,7 @@ class DifficultyDial extends ToyZone {
             }
             if (v % volleys == 0 && t == fires(v) - 40) {
                 String name = LEVELS[level(v)];
-                f.notice("Difficulty: " + name, level(v) == 0 ? 0x60E060 : level(v) == 1 ? 0xFFE030 : 0xFF5040);
+                f.tally("Difficulty: " + name, level(v) == 0 ? 0x60E060 : level(v) == 1 ? 0xFFE030 : 0xFF5040);
                 f.sound("block.note_block.bell", 0, 3, 8, 4f, 0.8f + level(v) * 0.3f);
             }
         }
@@ -184,7 +184,7 @@ class DifficultyDial extends ToyZone {
             }
         }
         if (t == duration() - 20) {
-            f.notice(down ? "Done, on Easy" : "Done, all the way to Hard", 0x80FF80);
+            f.tally(down ? "Done, on Easy" : "Done, all the way to Hard", 0x80FF80);
         }
         cheer(t, f);
     }

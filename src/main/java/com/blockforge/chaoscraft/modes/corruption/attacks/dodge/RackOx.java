@@ -215,7 +215,7 @@ public class RackOx extends Strain {
             }
             stage.release(by);
             poured++;
-            f.notice("Coolant in! " + poured + " / " + cans.length, 0x80E0FF);
+            f.tally("Coolant in! " + poured + " / " + cans.length, 0x80E0FF);
             f.sound("item.bucket.empty", dock.x, 1, dock.z, 3f, 0.7f);
             f.sound("block.fire.extinguish", pos.x, 3, pos.z, 3f, 0.7f);
             f.particle("SNOWFLAKE", dock.x, 0.8f, dock.z, 30, 0.8f);

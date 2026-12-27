@@ -125,7 +125,7 @@ public class OrbitCage extends DodgeScript {
         if (t == flailFrom()) f.sound("item.trident.riptide_1", x, 1, z, 2f, 0.6f);
         if (t == reverseAt - 20) {
             f.sound("block.bell.use", hx, 6, hz, 3f, 0.7f);
-            f.notice("The cage is about to swing back!", 0xFF4040);
+            f.tally("The cage is about to swing back!", 0xFF4040);
         }
         if (t == reverseAt + REST) f.sound("block.iron_door.close", x, 2, z, 3f, 0.5f);
         if (t == end) f.sound("block.iron_door.open", x, 2, z, 3f, 0.6f);

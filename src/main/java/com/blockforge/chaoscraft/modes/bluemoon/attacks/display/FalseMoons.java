@@ -130,7 +130,7 @@ final class FalseMoons extends MoonJob {
         if (t == shuffleAt + 1) {
             burst(f, stage.target.pos.x, 2, stage.target.pos.z, 2f);
             f.sound("block.beacon.activate", 0, 2, 0, 3f, 1.6f);
-            if (found < need) f.notice("True! " + (need - found) + " more", GOLD);
+            if (found < need) f.tally("True! " + (need - found) + " more", GOLD);
         }
         for (int i = 0; i < count; i++) {
             float[] p = place(i, t);

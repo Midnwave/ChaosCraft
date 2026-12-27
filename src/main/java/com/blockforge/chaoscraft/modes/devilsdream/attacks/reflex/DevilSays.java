@@ -120,7 +120,7 @@ final class DevilSays extends ReflexHunt {
                 threats.addUnmarked(new Hit.Motion(0, 0, all), at, 14);
             }
             f.sound("entity.illusioner.cast_spell", 0, 5, BACK, 5, fake ? 1.2f : 0.6f);
-            f.notice(fake ? WORD[k].charAt(0) + WORD[k].substring(1).toLowerCase() + "..."
+            f.tally(fake ? WORD[k].charAt(0) + WORD[k].substring(1).toLowerCase() + "..."
                     : "THE DEVIL SAYS " + WORD[k], fake ? 0x909090 : 0xFF3020);
         }
         float rise = -12 * (1 - smooth(t / 20f));

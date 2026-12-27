@@ -186,7 +186,7 @@ class EarthquakeDrill extends ToyZone {
         for (int i = chunk; i < chunks.length; i++) f.bone(chunks[i]).hide();
         for (int i = falling; i < rubble.length; i++) f.bone(rubble[i]).hide();
         f.bone(room).at(shake, -down, shake * 0.6f);
-        if (t == duration() - 24) f.notice("Drill over. Well done, everyone", 0x80FF80);
+        if (t == duration() - 24) f.tally("Drill over. Well done, everyone", 0x80FF80);
         cheer(t, f);
     }
 }

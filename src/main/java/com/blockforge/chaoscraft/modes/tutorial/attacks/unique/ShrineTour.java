@@ -114,7 +114,7 @@ class ShrineTour extends LessonJob {
                 f.hit(new Hit.Circle(actor.pos.x, actor.pos.z, 0.4f, 0, 3));
                 f.particle("WITCH", actor.pos.x, 1.2f, actor.pos.z, 30, 0.6f);
             }
-            f.notice("The " + LOOKS[sick][0] + " burst! Next one", BAD);
+            f.tally("The " + LOOKS[sick][0] + " burst! Next one", BAD);
             next(t);
         }
     }
@@ -176,7 +176,7 @@ class ShrineTour extends LessonJob {
         }
         if (t == burst) f.sound("entity.witch.drink", 0, 1, 0, 3f, 0.6f);
         if (passed(t)) {
-            f.notice(missed == 0 ? "Every cure first time!" : "Shrine tour passed", GOOD);
+            f.tally(missed == 0 ? "Every cure first time!" : "Shrine tour passed", GOOD);
             starAll(f);
         }
         if (succeeded() && missed == 0 && t == succeededAt() + 8) starAll(f);

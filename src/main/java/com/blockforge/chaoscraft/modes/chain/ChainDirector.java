@@ -67,7 +67,7 @@ public final class ChainDirector extends DodgeDirector {
         double distance = 8 + random.nextDouble() * 4;
         Location spot = who.getLocation().add(Math.sin(angle) * distance, 0, Math.cos(angle) * distance);
         shrine = special("key_shrine", null, spot);
-        if (shrine != null && coaching()) who.sendActionBar(Component.text("A key shrine appeared nearby", NamedTextColor.GOLD));
+        if (shrine != null) who.sendActionBar(Component.text("A key shrine appeared nearby", NamedTextColor.GOLD));
     }
 
     @Override

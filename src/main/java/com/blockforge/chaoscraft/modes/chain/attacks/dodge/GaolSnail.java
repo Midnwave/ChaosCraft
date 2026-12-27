@@ -230,7 +230,7 @@ public class GaolSnail extends Fiend {
             f.sound("entity.slime.death", pos.x, 2, pos.z, 4f, 0.6f);
             f.particle("SNOWFLAKE", carry.goalX(), 1.4f, carry.goalZ(), 40, 1.2f);
             if (brought < 3) {
-                f.notice((3 - brought) + " more sacks!", 0xE0E0FF);
+                f.tally((3 - brought) + " more sacks!", 0xE0E0FF);
                 carry = fetch();
             }
         }

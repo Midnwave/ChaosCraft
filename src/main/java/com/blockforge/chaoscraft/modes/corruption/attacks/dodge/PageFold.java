@@ -102,7 +102,7 @@ public class PageFold extends DodgeScript {
         }
         if (into == lift + hang) {
             f.sound(back[i] ? "block.respawn_anchor.deplete" : "entity.ender_dragon.flap", 0, 5, 0, 3f, back[i] ? 1.6f : 0.5f);
-            if (back[i]) f.notice("IT FALLS BACK", Glitch.RED);
+            if (back[i]) f.tally("IT FALLS BACK", Glitch.RED);
         }
         // The half it comes down on
         float on = back[i] ? 1 : -1;

@@ -416,7 +416,7 @@ abstract class Strain extends ZoneScript {
                 timeline.removeIf(z -> z.owner() == act);
                 marks.removeIf(m -> m.owner() == act);
                 replan();
-                f.notice("It's reeling: hit it now!", 0x60FF80);
+                f.tally("It's reeling: hit it now!", 0x60FF80);
                 f.sound("block.beacon.deactivate", pos.x, 3, pos.z, 3f, 1.4f);
                 f.sound("entity.player.levelup", pos.x, 3, pos.z, 2f, 0.7f);
                 beaten(act, f);

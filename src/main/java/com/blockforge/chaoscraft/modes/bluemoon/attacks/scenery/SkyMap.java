@@ -139,7 +139,7 @@ final class SkyMap extends MoonJob {
             } else if (progress > 0 && on != order[progress - 1]) {
                 progress = 0;
                 showFrom = t + 16;
-                f.notice("Wrong star. Watch again", BLOOD);
+                f.tally("Wrong star. Watch again", BLOOD);
                 f.sound("block.note_block.bass", spots[on][0], 2, spots[on][1], 6f, 0.5f);
                 f.particle("LARGE_SMOKE", spots[on][0], 0.8f, spots[on][1], 20, 0.8f);
             }

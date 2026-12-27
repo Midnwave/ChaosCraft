@@ -113,7 +113,7 @@ final class MarshmallowSqueeze extends Reflex {
             f.sound("entity.panda.pre_sneeze", back[0], 2, back[1], 4f, 0.8f);
         }
         if (d == SETTLE) {
-            f.notice("SQUEEZE!", 0xFF4FA0);
+            f.tally("SQUEEZE!", 0xFF4FA0);
             f.sound("block.piston.extend", w[0], 1, w[1], 3f, 0.6f);
         }
         if (since < 0 && t % 3 == 0) {

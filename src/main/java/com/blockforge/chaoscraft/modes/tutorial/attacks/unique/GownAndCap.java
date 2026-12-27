@@ -99,10 +99,10 @@ class GownAndCap extends LessonJob {
                 step++;
                 stepAt = t;
                 f.sound("item.armor.equip_leather", stands[now][0], 1, stands[now][1], 3f, 0.9f + step * 0.1f);
-                if (step < order.length) f.notice("On goes the " + NAMES[now], GOOD);
+                if (step < order.length) f.tally("On goes the " + NAMES[now], GOOD);
                 step = Math.min(step, order.length);
             } else {
-                if (step > 0) f.notice("Not the " + NAMES[now] + " yet! Start again", BAD);
+                if (step > 0) f.tally("Not the " + NAMES[now] + " yet! Start again", BAD);
                 f.sound("block.note_block.bass", stands[now][0], 1, stands[now][1], 3f, 0.6f);
                 step = 0;
                 mistakes++;
@@ -157,7 +157,7 @@ class GownAndCap extends LessonJob {
         }
         if (t == stepAt) f.particle("END_ROD", stage.target.pos.x, 1.4f, stage.target.pos.z, 25, 0.5f);
         if (passed(t)) {
-            f.notice(mistakes == 0 ? "Dressed perfectly!" : "Ready to graduate", GOOD);
+            f.tally(mistakes == 0 ? "Dressed perfectly!" : "Ready to graduate", GOOD);
             starAll(f);
         }
         if (succeeded() && mistakes == 0 && t == succeededAt() + 8) starAll(f);

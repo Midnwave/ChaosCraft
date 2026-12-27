@@ -130,7 +130,7 @@ public class RustMoth extends Fiend {
             case "tiles" -> {
                 if (moment(act, t, 0.5f)) {
                     f.sound("entity.phantom.flap", pos.x, 3, pos.z, 4f, 0.5f);
-                    f.notice("Black squares first, then white!", 0xD0D0D0);
+                    f.tally("Black squares first, then white!", 0xD0D0D0);
                 }
                 for (float at : new float[]{1.4f, 2.1f}) {
                     if (!moment(act, t, at)) continue;

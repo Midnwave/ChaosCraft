@@ -238,7 +238,7 @@ public class BreakingWheel extends Fiend {
             f.sound("block.anvil.land", pos.x, 1, pos.z, 4f, 0.5f);
             f.sound("block.anvil.destroy", pos.x, 1, pos.z, 4f, 0.7f);
             f.particle("EXPLOSION", post[i][0], 1.4f, post[i][1], 6, 0.8f);
-            if (jams < 2) f.notice("One more post!", 0xFFB030);
+            if (jams < 2) f.tally("One more post!", 0xFFB030);
             break;
         }
     }

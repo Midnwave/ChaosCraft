@@ -279,7 +279,7 @@ public final class RigAttack extends AbstractAttack {
         for (UUID id : boss.fighters()) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) continue;
-            if (host.coaching()) player.showTitle(Title.title(Component.empty(), name));
+            player.showTitle(Title.title(Component.empty(), name));
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
         }
         host.slain(this, boss.fighters());
@@ -336,9 +336,7 @@ public final class RigAttack extends AbstractAttack {
             player.setVelocity(new Vector(back.x, Math.min(0, player.getVelocity().getY()), back.z));
             if (tick % 6 == 0) {
                 player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_HIT, 1f, 0.7f);
-                if (host.coaching()) {
-                    player.sendActionBar(Component.text("The chain holds you in", NamedTextColor.RED));
-                }
+                player.sendActionBar(Component.text("The chain holds you in", NamedTextColor.RED));
             }
         }
     }
@@ -361,9 +359,7 @@ public final class RigAttack extends AbstractAttack {
             if (wasHit.contains(id)) continue;
             Player player = Bukkit.getPlayer(id);
             if (player == null || isExempt(player)) continue;
-            if (host.coaching()) {
-                player.sendActionBar(Component.text("Dodged the " + spec.name() + "!", NamedTextColor.GREEN));
-            }
+            player.sendActionBar(Component.text("Dodged the " + spec.name() + "!", NamedTextColor.GREEN));
             player.playSound(player.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.6f);
         }
     }
@@ -561,10 +557,14 @@ public final class RigAttack extends AbstractAttack {
                 if (host.coaching()) notice(cue.key(), cue.color());
                 continue;
             }
+            if (cue.kind() == Frame.Cue.Kind.TALLY) {
+                notice(cue.key(), cue.color());
+                continue;
+            }
             Location at = toWorld(cue.x(), cue.y(), cue.z());
             if (cue.kind() == Frame.Cue.Kind.SIGN) {
                 sign(at, cue.key(), cue.color());
-                if (host.coaching()) notice(cue.key(), cue.color());
+                notice(cue.key(), cue.color());
                 continue;
             }
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
@@ -603,10 +603,7 @@ public final class RigAttack extends AbstractAttack {
             if (player == null || spec.harmless()) continue;
             wasHit.add(actor.id);
             if (isExempt(player)) {
-                if (host.coaching()) {
-                    player.sendActionBar(Component.text("The " + spec.name() + " would have hit you",
-                            NamedTextColor.GOLD));
-                }
+                player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
             } else {
                 host.hit(player, this);
             }

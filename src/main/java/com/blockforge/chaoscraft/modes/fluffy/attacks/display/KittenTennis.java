@@ -118,7 +118,7 @@ final class KittenTennis extends FluffyJob {
             returned++;
             f.sound("entity.cat.hurt", RACKET_X, 3, RACKET_Z, 3f, 1.4f);
             f.particle("ANGRY_VILLAGER", 0, 5.5f, 9.5f, 8, 1.2f);
-            f.notice(returned + " / " + rally, 0x7CFF6B);
+            f.tally(returned + " / " + rally, 0x7CFF6B);
             volley = null;
             next = t + beat(16);
         }

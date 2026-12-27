@@ -180,11 +180,11 @@ public class DeathRadar extends DoomZones {
             f.notice("Freeze while the beam is on you", 0xFF4444);
         }
         if (t == turnsBack) {
-            f.notice("It turns back!", 0xFFAA33);
+            f.tally("It turns back!", 0xFFAA33);
             sound(f, "block.grindstone.use", 0, TZ, 3f, 1.4f);
         }
         if (t == second - 24) {
-            f.notice("A second beam!", 0xFF4444);
+            f.tally("A second beam!", 0xFF4444);
             sound(f, "block.beacon.power_select", 0, TZ, 3f, 1.8f);
         }
         if (t >= stage.warn() && t % 8 == 0) sound(f, "block.note_block.pling", sin(facing) * 6, TZ + cos(facing) * 6, 1.5f, 0.8f);

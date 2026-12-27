@@ -78,7 +78,7 @@ class MentalMaths extends LessonJob {
     }
 
     private void ask(Frame f) {
-        f.notice("What is " + left[solved] + " + " + right[solved] + "?", 0xFFD84A);
+        f.tally("What is " + left[solved] + " + " + right[solved] + "?", 0xFFD84A);
         f.sound("block.note_block.bell", 0, 3, 6, 4f, 1f);
     }
 
@@ -140,16 +140,16 @@ class MentalMaths extends LessonJob {
         rubbers.show(t, f, "sponge");
         if (t == askedAt - 23 && solved < questions) {
             f.sound("entity.player.levelup", 0, 2, 0, 2f, 1.6f);
-            f.notice("Correct!", GOOD);
+            f.tally("Correct!", GOOD);
         }
         if (t == wrongAt + 1) {
             f.hit(new Hit.Circle(wrongX, wrongZ, 0.4f, 0, 3));
             f.particle("WHITE_SMOKE", wrongX, 1.6f, wrongZ, 20, 0.4f);
-            f.notice("Not quite. Count again", BAD);
+            f.tally("Not quite. Count again", BAD);
             f.sound("block.note_block.didgeridoo", wrongX, 1, wrongZ, 4f, 0.6f);
         }
         if (passed(t)) {
-            f.notice(mistakes == 0 ? "Full marks!" : "Sums done", GOOD);
+            f.tally(mistakes == 0 ? "Full marks!" : "Sums done", GOOD);
             starAll(f);
         }
         if (succeeded() && mistakes == 0 && t == succeededAt() + 8) starAll(f);

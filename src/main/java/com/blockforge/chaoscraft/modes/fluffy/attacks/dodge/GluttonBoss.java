@@ -211,7 +211,7 @@ public class GluttonBoss extends FluffyBoss {
             case FLOP -> {
                 if (into == 2) {
                     f.sound("entity.pig.ambient", x, 4, z, 3f, 0.4f);
-                    f.notice("BELLY FLOP incoming!", 0xFF3333);
+                    f.tally("BELLY FLOP incoming!", 0xFF3333);
                 }
                 if (into < ticks(60) && into % 5 == 0) f.warn(new Hit.Circle(act.x, act.z, 3.6f, 0, 4), 0xFF3333);
                 if (into == ticks(43)) f.sound("entity.goat.long_jump", x, 2, z, 3f, 0.5f);

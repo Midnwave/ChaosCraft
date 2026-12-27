@@ -139,7 +139,7 @@ final class WhitePaws extends Reflex {
             }
             if (feint[i] && u == -SWAP) {
                 f.sound("entity.polar_bear.warning", 0, 3, DEEP + 3, 4f, 1.4f);
-                f.notice("It changed paws!", 0xFFCC66);
+                f.tally("It changed paws!", 0xFFCC66);
                 f.particle("ENCHANTED_HIT", 0, 4, DEEP + 1.5f, 30, 1.2f);
             }
             if (u < -UP || u > 16) continue;

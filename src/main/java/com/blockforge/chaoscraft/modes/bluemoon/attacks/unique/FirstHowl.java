@@ -117,7 +117,7 @@ final class FirstHowl extends MoonJob {
             rings.add(t + 14);
             replan();
             f.sound("entity.wolf.growl", 0, 2, 0, 4f, 0.5f);
-            f.notice("Who began it?", GOLD);
+            f.tally("Who began it?", GOLD);
         }
         for (int i = 0; i < count && choosing(t); i++) {
             f.target("wolf" + i, spots[i][0], 1.6f, spots[i][1], 0.9f);
@@ -130,7 +130,7 @@ final class FirstHowl extends MoonJob {
             chime(f, x, 2, z, 4f, 1.8f);
             f.particle("TOTEM_OF_UNDYING", x, 1.5f, z, 30, 0.6f);
             if (found < rounds) {
-                f.notice(found + " of " + rounds + " packs silenced", GOLD);
+                f.tally(found + " of " + rounds + " packs silenced", GOLD);
                 shuffle(order[0]);
                 from = t + 24;
             }
@@ -140,11 +140,11 @@ final class FirstHowl extends MoonJob {
             if (!punished) f.affect(UniqueKit.STATUS, 1, striker.pos.x, striker.pos.z, 0.6f);
             punished = true;
             f.sound("entity.wolf.angry_growl", 0, 2, 0, 4f, 0.8f);
-            f.notice("That was only an echo", BLOOD);
+            f.tally("That was only an echo", BLOOD);
             shuffle(order[0]);
             from = t + 24;
         } else if (t == chorusEnd() + 4 + choose) {
-            f.notice("The pack starts again", SILVER);
+            f.tally("The pack starts again", SILVER);
             shuffle(order[0]);
             from = t + 20;
         }

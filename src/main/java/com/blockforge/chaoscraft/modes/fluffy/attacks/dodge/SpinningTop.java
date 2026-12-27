@@ -135,7 +135,7 @@ public class SpinningTop extends ZoneScript {
             fallAngle = dx * dx + dz * dz < 0.1f ? phase[0] : (float) Math.atan2(dx, dz);
             replan();
             f.sound("block.grindstone.use", fallFrom[0], 2, fallFrom[1], 3f, 0.6f);
-            f.notice("It's toppling!", 0xFFCC33);
+            f.tally("It's toppling!", 0xFFCC33);
         }
 
         int i = hop(t);

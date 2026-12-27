@@ -114,7 +114,7 @@ final class MoonlitRevival extends MoonJob {
                 UniqueKit.relieve(stage);
                 chime(f, trip[2], 1, trip[3], 5f, 1.3f);
                 burst(f, trip[2], 1, trip[3], 1.4f);
-                f.notice("Home: " + home + " of " + need, GOLD);
+                f.tally("Home: " + home + " of " + need, GOLD);
                 bearer = null;
                 if (home < need) {
                     beamX = trips[home][0];

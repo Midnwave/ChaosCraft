@@ -140,7 +140,7 @@ final class HeavenCollapse extends ZoneScript {
         }
         f.bone(eye).at(0, 13, 0).rotY(t * 0.07).rotX(t * 0.03);
         if (t == r * cycle + 2) {
-            f.notice(r == 0 ? "THE SKY IS BREAKING" : "Again, the other way round", Lunar.BLOOD);
+            f.tally(r == 0 ? "THE SKY IS BREAKING" : "Again, the other way round", Lunar.BLOOD);
             f.sound("entity.lightning_bolt.thunder", 0, 12, 0, 6f, 0.5f);
             f.sound("block.glass.break", 0, 12, 0, 6f, 0.5f);
         }

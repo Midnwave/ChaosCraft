@@ -104,7 +104,7 @@ class BrandingArches extends DoomFree {
 
     @Override
     protected void draw(int t, Frame f) {
-        if (t == 3) f.notice("Wide arch brands you. The narrow door pays one back", 0xFFAA33);
+        if (t == 3) f.tally("Wide arch brands you. The narrow door pays one back", 0xFFAA33);
         for (int k = 0; k < count; k++) {
             Frame.State wall = f.bone(walls[k][0]);
             if (!there(k, t)) {

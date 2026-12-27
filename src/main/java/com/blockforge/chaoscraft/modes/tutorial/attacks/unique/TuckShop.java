@@ -101,7 +101,7 @@ class TuckShop extends LessonJob {
             if (open) {
                 openAt = t;
                 f.sound("block.iron_door.open", 0, 1, 7, 4f, 0.8f);
-                if (!paid) f.notice("Open! Everyone inside", GOOD);
+                if (!paid) f.tally("Open! Everyone inside", GOOD);
             }
         }
     }
@@ -145,7 +145,7 @@ class TuckShop extends LessonJob {
         sweets.show(t, f, "slime_ball");
         if (running(t) && t % 40 == 0) f.sound("entity.breeze.idle_air", 0, 6, 0, 3f, 0.7f);
         if (passed(t)) {
-            f.notice(paid ? "Safe inside, and worth every star" : "Safe inside!", GOOD);
+            f.tally(paid ? "Safe inside, and worth every star" : "Safe inside!", GOOD);
             if (!paid) starAll(f);
         }
     }

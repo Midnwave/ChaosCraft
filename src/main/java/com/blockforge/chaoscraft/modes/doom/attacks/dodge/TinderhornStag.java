@@ -254,7 +254,7 @@ final class TinderhornStag extends DoomFiend {
                 if (got % 2 == 0) stage.release(actor);
                 sound(f, "entity.experience_orb.pickup", tines[i][0], tines[i][1], 2f, 0.6f + got * 0.2f);
                 burst(f, "FLAME", tines[i][0], 0.8f, tines[i][1], 14, 0.5f);
-                if (got < count) f.notice(got + " of " + count + " tines", 0x60FF80);
+                if (got < count) f.tally(got + " of " + count + " tines", 0x60FF80);
                 break;
             }
         }

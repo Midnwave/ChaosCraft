@@ -298,7 +298,7 @@ public class RatKing extends Fiend {
     protected void work(Act act, int t, Frame f) {
         if (wrongAt >= 0) {
             wrongAt = -1;
-            f.notice("Wrong rat! They change places again.", 0xFF6040);
+            f.tally("Wrong rat! They change places again.", 0xFF6040);
             f.sound("entity.silverfish.death", wrong.x, 1, wrong.z, 3f, 1.4f);
             f.particle("LARGE_SMOKE", wrong.x, 0.8f, wrong.z, 16, 0.6f);
             if (!punished) f.affect("shackles", 1, wrong.x, wrong.z, 4);

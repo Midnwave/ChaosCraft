@@ -252,7 +252,7 @@ public class IronMatron extends JailBoss {
         if (carry.delivered()) {
             f.sound("block.anvil.use", carry.goalX(), 2, carry.goalZ(), 3f, 0.7f);
             f.particle("CRIT", carry.goalX(), 1.6f, carry.goalZ(), 30, 0.8f);
-            f.notice(done() ? "Both doors are jammed!" : "One door is jammed, now the other!", 0xFFB030);
+            f.tally(done() ? "Both doors are jammed!" : "One door is jammed, now the other!", 0xFFB030);
         }
         if (t >= nextSpear && t + lead() < failAt(act)) {
             Vector3f at = stage.target.pos;

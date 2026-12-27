@@ -97,7 +97,7 @@ final class MirrorHarvest extends MoonJob {
                 chime(f, spots[i][0], 1.2f, spots[i][1], 4f, 0.8f + got * 0.14f);
                 f.particle("FIREWORK", spots[i][0], 1.2f, spots[i][1], 20, 0.3f);
                 if (got % 3 == 0) stage.release(actor);
-                if (got < count) f.notice(got + " of " + count + " stars", GOLD);
+                if (got < count) f.tally(got + " of " + count + " stars", GOLD);
                 break;
             }
         }

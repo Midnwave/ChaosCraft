@@ -124,7 +124,7 @@ public class EventHorizon extends DoomZones {
                 if (t == starts(i)) {
                     sound(f, "entity.breeze.inhale", 0, CZ, 4f, 0.4f);
                     sound(f, "block.portal.ambient", 0, CZ, 3f, 0.5f);
-                    f.notice("It is pulling you in!", 0xCC66FF);
+                    f.tally("It is pulling you in!", 0xCC66FF);
                 }
                 if ((t - starts(i)) % 3 == 0) {
                     float dx = -stage.target.pos.x, dz = CZ - stage.target.pos.z;

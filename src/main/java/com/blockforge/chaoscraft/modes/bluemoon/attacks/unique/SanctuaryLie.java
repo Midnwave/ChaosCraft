@@ -108,7 +108,7 @@ final class SanctuaryLie extends MoonJob {
             if (!spoiled) {
                 kept++;
                 UniqueKit.relieve(stage);
-                f.notice(kept + " of " + need + ": now get out!", GOLD);
+                f.tally(kept + " of " + need + ": now get out!", GOLD);
                 even(f);
             } else {
                 f.notice("Someone was left outside. Get out!", BLOOD);

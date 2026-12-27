@@ -101,7 +101,7 @@ final class JadeRabbit extends MoonJob {
                 stage.release(actor);
                 chime(f, drop[1], 1, drop[2], 3f, 0.9f + got * 0.1f);
                 f.particle("WAX_ON", drop[1], 1, drop[2], 14, 0.4f);
-                f.notice(got + " of " + need, GOLD);
+                f.tally(got + " of " + need, GOLD);
                 break;
             }
         }

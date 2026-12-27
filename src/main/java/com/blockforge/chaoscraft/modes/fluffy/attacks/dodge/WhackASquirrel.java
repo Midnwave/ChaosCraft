@@ -198,7 +198,7 @@ public class WhackASquirrel extends ZoneScript {
             if (t == s.from) {
                 f.sound("entity.fox.screech", x, 1, z, 1f, 1.9f);
                 f.sound("block.wood.break", x, 1, z, 2f, 1.2f);
-                if (s.golden) f.notice("A golden squirrel: three acorns!", 0xFFD700);
+                if (s.golden) f.tally("A golden squirrel: three acorns!", 0xFFD700);
             }
             if (s.whacked < 0 && t == s.from + WIND - 8) f.sound("block.note_block.pling", x, 2, z, 3f, 1.8f);
             if (s.thrown && t == s.from + WIND) f.sound("entity.snowball.throw", x, 2, z, 3f, 0.5f);

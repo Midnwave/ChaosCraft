@@ -215,7 +215,7 @@ public class BlightPeacock extends Strain {
             if (under != null) {
                 caught++;
                 stage.release(under);
-                f.notice("Caught! " + caught + " / " + wanted(), 0x60FF80);
+                f.tally("Caught! " + caught + " / " + wanted(), 0x60FF80);
                 f.sound("entity.item.pickup", seed.to.x, 1, seed.to.z, 3f, 0.7f);
                 f.particle("HAPPY_VILLAGER", seed.to.x, 1.2f, seed.to.z, 20, 0.8f);
             } else if (rooted.size() < PATCHES) {

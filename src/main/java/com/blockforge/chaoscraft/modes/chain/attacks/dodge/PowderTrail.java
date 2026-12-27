@@ -160,7 +160,7 @@ public class PowderTrail extends ZoneScript {
         if (t == 0) f.sound("block.wood.place", 0, 1, 0, 3f, 0.6f);
         if (t == stage.warn() - 14) f.notice("Watch the spark: the kegs go up in its order", 0xFFA030);
         if (t == second - PAUSE / 2) {
-            f.notice("Two sparks this time!", 0xFF5030);
+            f.tally("Two sparks this time!", 0xFF5030);
             f.sound("item.flintandsteel.use", 0, 1, 0, 3f, 0.7f);
         }
     }

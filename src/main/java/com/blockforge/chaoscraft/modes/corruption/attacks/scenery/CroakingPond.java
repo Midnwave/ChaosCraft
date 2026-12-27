@@ -216,7 +216,7 @@ public class CroakingPond extends BlightJob {
             }
         }
         if (t == changed + 2 && round < rounds) {
-            f.notice(bigFirst ? "RED: BIGGEST FIRST" : "GREEN: SMALLEST FIRST", bigFirst ? Rot.BLOOD : Rot.SICK);
+            f.tally(bigFirst ? "RED: BIGGEST FIRST" : "GREEN: SMALLEST FIRST", bigFirst ? Rot.BLOOD : Rot.SICK);
             f.sound("entity.frog.death", 0, 1, 0, 3f, 0.6f);
         }
         if (t % 5 == 0) f.particle("BUBBLE_POP", 0, 0.3f, 0, 10, 1.8f);

@@ -79,7 +79,7 @@ final class HiccupChick extends FluffyJob {
             f.sound("entity.puffer_fish.blow_out", toX, 0, toZ, 4f, 0.5f);
             f.sound("entity.chicken.hurt", toX, 2, toZ, 3f, 1.6f);
             f.particle("POOF", toX, 0.5f, toZ, 40, 2f);
-            f.notice("PFFFT! What a fright " + got + " / " + scares, 0x7CFF6B);
+            f.tally("PFFFT! What a fright " + got + " / " + scares, 0x7CFF6B);
             break;
         }
     }

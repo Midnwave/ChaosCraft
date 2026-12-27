@@ -90,7 +90,7 @@ class QuietLibrary extends LessonJob {
                 if (Math.hypot(actor.velocity.x, actor.velocity.z) > 0.1 || actor.air > 0.35f) {
                     f.hit(new Hit.Circle(actor.pos.x, actor.pos.z, 0.3f, 0, 3));
                     if (t % 5 == 0) {
-                        f.notice("SHHH!", BAD);
+                        f.tally("SHHH!", BAD);
                         f.sound("block.fire.extinguish", actor.pos.x, 1.5f, actor.pos.z, 3f, 1.8f);
                         f.particle("ANGRY_VILLAGER", actor.pos.x, 2.4f, actor.pos.z, 4, 0.4f);
                     }
@@ -134,7 +134,7 @@ class QuietLibrary extends LessonJob {
             if (t % 6 == 0) f.particle("WAX_ON", 0, 0.8f, DESK - 2.6f, 3, 0.3f);
         }
         if (running(t) && into(t) == quiet - 20) {
-            f.notice("The librarian looks up... hush", 0xFFD84A);
+            f.tally("The librarian looks up... hush", 0xFFD84A);
             f.sound("entity.villager.ambient", 0, 3, DESK, 3f, 1.3f);
         }
         if (on && t % 4 == 0) {
@@ -146,7 +146,7 @@ class QuietLibrary extends LessonJob {
             }
         }
         if (passed(t)) {
-            f.notice("All books home. Lovely and quiet", GOOD);
+            f.tally("All books home. Lovely and quiet", GOOD);
             starAll(f);
         }
     }

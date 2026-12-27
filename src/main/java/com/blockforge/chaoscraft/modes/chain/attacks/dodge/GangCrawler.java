@@ -246,7 +246,7 @@ public class GangCrawler extends Fiend {
                 f.sound("block.iron_trapdoor.close", carry[next].x(), 1, carry[next].z(), 4f, 0.7f);
                 f.particle("CRIT", carry[next].goalX(), 1.4f, carry[next].goalZ(), 24, 0.8f);
                 next++;
-                if (next < 3) f.notice((3 - next) + " to go!", 0xFFD040);
+                if (next < 3) f.tally((3 - next) + " to go!", 0xFFD040);
             }
         }
         // It thrashes while you work: a spike of legs under you, then a lunge your way

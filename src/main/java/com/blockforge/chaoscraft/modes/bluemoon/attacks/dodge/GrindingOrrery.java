@@ -116,7 +116,7 @@ final class GrindingOrrery extends ZoneScript {
         if (t >= stage.warn() && t % 20 == 0) f.sound("block.grindstone.use", 0, 1, 0, 1.6f, 0.5f);
         int since = t - stage.warn() - windEvery / 2;
         if (since >= -30 && (since + 30) % windEvery == 0) {
-            f.notice("The orrery is winding in!", Lunar.FROST);
+            f.tally("The orrery is winding in!", Lunar.FROST);
             f.sound("block.bell.resonate", 0, 3, 0, 3f, 0.6f);
         }
         if (since >= 0 && since % windEvery == 0) f.sound("entity.breeze.wind_burst", 0, 2, 0, 3f, 0.6f);

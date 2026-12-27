@@ -186,7 +186,7 @@ final class PaleRay extends MoonFiend {
                 f.sound("block.anvil.land", 0, 0.5f, 0, 1.5f, 0.6f);
                 f.sound("entity.phantom.hurt", pos.x, 4, pos.z, 3f, 0.6f);
                 f.particle("END_ROD", 0, 1, 0, 24, 1);
-                if (delivered < count) f.notice("It sags! " + (count - delivered) + " to go", 0xFFD84A);
+                if (delivered < count) f.tally("It sags! " + (count - delivered) + " to go", 0xFFD84A);
             }
         }
         int since = t - act.go - 16;

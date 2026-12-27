@@ -111,7 +111,7 @@ public class LastChunk extends Planned {
             }
             if (since == 0) {
                 f.sound("entity.illusioner.mirror_move", x, 1, z, 3f, 0.7f);
-                f.notice("THE CHUNK IS COPIED", Glitch.MAGENTA);
+                f.tally("THE CHUNK IS COPIED", Glitch.MAGENTA);
             }
         }
         for (int k = 0; k < debris.length; k++) {

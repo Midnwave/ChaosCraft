@@ -88,7 +88,7 @@ class RevolvingDoor extends Drill {
         if (t > stage.warn() + 2 && t < stage.warn() + spin) {
             if (angle[i] == angle[i - 1] && angle[i - 1] != angle[i - 2]) {
                 f.sound("block.bell.use", 0, 3, HZ, 3f, 1.3f);
-                f.notice("Other way!", 0xFF8030);
+                f.tally("Other way!", 0xFF8030);
             }
             if (t % 12 == 0 && angle[i] != angle[i - 1]) f.sound("block.wooden_door.open", 0, 1, HZ, 0.6f, 1.6f);
         }

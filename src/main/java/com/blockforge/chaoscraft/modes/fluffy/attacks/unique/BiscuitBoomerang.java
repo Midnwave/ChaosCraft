@@ -92,7 +92,7 @@ final class BiscuitBoomerang extends FluffyYard {
             throwOne(t, aim, way, flight());
             if (thrown % 3 == 0) {
                 Hics.hic(f, 0, 5, 10.5f);
-                f.notice("hic! A double!", 0xFF9AD5);
+                f.tally("hic! A double!", 0xFF9AD5);
                 // The second half of a double goes for whoever is fullest
                 throwOne(t, aim(Hics.fullest(stage), 0.4f), -way, flight() + beat(12));
             }

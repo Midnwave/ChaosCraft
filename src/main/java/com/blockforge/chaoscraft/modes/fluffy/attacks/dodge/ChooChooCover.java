@@ -180,7 +180,7 @@ public class ChooChooCover extends DodgeScript {
         }
         if (turns.contains(t)) {
             f.sound("block.bell.use", DX + sin(a) * TRACK, 2, DZ + cos(a) * TRACK, 3f, 1.4f);
-            f.notice("The train is backing up!", 0xFF5555);
+            f.tally("The train is backing up!", 0xFF5555);
         }
         if (t > stage.warn() && t % 9 == 0) {
             f.sound("block.piston.extend", DX + sin(a) * TRACK, 1, DZ + cos(a) * TRACK, 1f, 1.8f);

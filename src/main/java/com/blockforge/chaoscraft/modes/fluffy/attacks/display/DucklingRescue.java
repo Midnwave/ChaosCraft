@@ -84,7 +84,7 @@ final class DucklingRescue extends FluffyJob {
                 home++;
                 f.sound("entity.player.levelup", 0, 2, HOME_Z, 2f, 1.7f);
                 f.particle("HEART", 0, 3, HOME_Z + 1, 10, 0.9f);
-                f.notice(home + " / " + count + " home", 0xFFE04A);
+                f.tally(home + " / " + count + " home", 0xFFE04A);
             }
         }
     }

@@ -282,6 +282,6 @@ public class SnifflesMammoth extends ClassBoss {
             f.bone(remedies[i]).at(carry.x(), high, carry.z()).rotY(t * 0.05);
             if (!carry.held() && t % 6 == 0) f.particle("END_ROD", carry.x(), 1.8f, carry.z(), 2, 0.2f);
         }
-        if (lesson && carry != null && t % 30 == 0) f.notice("Fetch " + NAMES[brought % 3] + "!", 0xFFFFFF);
+        if (lesson && carry != null && t % 30 == 0) f.tally("Fetch " + NAMES[brought % 3] + "!", 0xFFFFFF);
     }
 }

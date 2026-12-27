@@ -216,7 +216,7 @@ final class UnblinkingOwl extends NightBoss {
             sent++;
             f.sound("entity.generic.explode", pos.x, 4, pos.z, 3, 1.5f);
             f.particle("END_ROD", pos.x, 4, pos.z, 40, 1);
-            f.notice(sent < count() ? "Right in the eye!" : "It can't keep that eye open!", 0xFFE080);
+            f.tally(sent < count() ? "Right in the eye!" : "It can't keep that eye open!", 0xFFE080);
             if (sent < count()) lob(t);
             else volley = null;
         } else if (landed) {

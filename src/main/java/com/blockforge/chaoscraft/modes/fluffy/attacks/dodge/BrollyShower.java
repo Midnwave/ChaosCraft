@@ -174,7 +174,7 @@ public class BrollyShower extends DodgeScript {
                     FluffyShapes.confetti(f, sin(a) * 5.5f, 0.3f, cos(a) * 5.5f, 0.8f, 2);
                 }
             }
-            if (shower == 3 && left == every - 12) f.notice("The wind is taking them!", 0x99DDFF);
+            if (shower == 3 && left == every - 12) f.tally("The wind is taking them!", 0x99DDFF);
         }
         if (t == stage.warn() - 20) f.notice("Get under the open brolly!", 0xFF88CC);
         f.bone(fence).at(0, -1.4f * (1 - smooth(t / 10f)), 0);

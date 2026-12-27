@@ -207,7 +207,7 @@ class TargetPractice extends Lesson {
         if (cheered) {
             cheered = false;
             f.sound("entity.player.levelup", 0, 1, 0, 2f, 1.4f);
-            f.notice("All targets hit!", 0x60FF60);
+            f.tally("All targets hit!", 0x60FF60);
         }
         if (t == start(now)) f.notice("Punch every target!", 0xFFD040);
         if (!cleared(now) && t >= start(now) && t < whistle(now)) {

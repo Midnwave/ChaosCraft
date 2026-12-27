@@ -85,7 +85,7 @@ class BalancedLunch extends LessonJob {
                     taken[i] = true;
                     got++;
                     f.sound("entity.generic.eat", plates[i][0], 1, plates[i][1], 3f, 1.1f);
-                    if (got < need) f.notice("Yum, " + food[i].replace('_', ' ') + ". " + (need - got) + " to go", GOOD);
+                    if (got < need) f.tally("Yum, " + food[i].replace('_', ' ') + ". " + (need - got) + " to go", GOOD);
                 }
             }
             if (!appleTaken && actor.distanceXZ(appleX, appleZ) <= 1.2f) {
@@ -130,7 +130,7 @@ class BalancedLunch extends LessonJob {
         }
         trays.show(t, f, "bowl");
         if (passed(t)) {
-            f.notice("A very balanced lunch", GOOD);
+            f.tally("A very balanced lunch", GOOD);
             f.sound("entity.player.burp", stage.target.pos.x, 1, stage.target.pos.z, 2f, 1.2f);
             starAll(f);
         }

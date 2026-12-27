@@ -106,7 +106,7 @@ class ShinyThief extends LessonJob {
                 got = armed;
                 gotAt = t;
                 armed = (armed + 1 + stage.random.nextInt(2)) % 3;
-                if (caught < need) f.notice("Caged! It squeezes out, " + (need - caught) + " to go", GOOD);
+                if (caught < need) f.tally("Caged! It squeezes out, " + (need - caught) + " to go", GOOD);
             }
         }
         // Dropped twigs keep dawdlers moving between dives
@@ -185,7 +185,7 @@ class ShinyThief extends LessonJob {
             f.particle("WHITE_SMOKE", cages[got][0], 0.5f, cages[got][1], 25, 1f);
         }
         if (passed(t)) {
-            f.notice("Thief caught, stars safe!", GOOD);
+            f.tally("Thief caught, stars safe!", GOOD);
             star(f, shiniest());
         }
     }

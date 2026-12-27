@@ -245,7 +245,7 @@ class SneezeSeason extends ToyJob {
         if (t == sneezedAt && sneezedAt > 0) {
             f.sound("entity.generic.explode", 0, 3, 0, 2f, 1.9f);
             f.sound("entity.player.burp", 0, 3, 0, 3f, 1.6f);
-            f.notice(succeeded() ? "Bless you! All clear" : "ACHOO! Now move again", 0x80FF80);
+            f.tally(succeeded() ? "Bless you! All clear" : "ACHOO! Now move again", 0x80FF80);
             for (float[] d : from) {
                 f.particle("CLOUD", d[0], 2.8f, d[1], 30, 1.4f);
                 f.particle("SNEEZE", d[0], 2.8f, d[1], 30, 2f);

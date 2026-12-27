@@ -199,7 +199,7 @@ public class AnvilTortoise extends Fiend {
             f.sound("entity.generic.explode", fromX, 1, fromZ, 4f, 0.6f);
             f.sound("block.anvil.destroy", fromX, 1, fromZ, 4f, 0.6f);
             f.particle("EXPLOSION_EMITTER", fromX, 1.5f, fromZ, 1, 0);
-            if (sent < 3) f.notice((3 - sent) + " more!", 0xFFB030);
+            if (sent < 3) f.tally((3 - sent) + " more!", 0xFFB030);
         }
         if (volley.flying(t)) {
             float[] at = volley.at(t);

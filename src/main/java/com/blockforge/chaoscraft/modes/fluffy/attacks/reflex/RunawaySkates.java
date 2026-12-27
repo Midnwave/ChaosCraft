@@ -141,7 +141,7 @@ final class RunawaySkates extends Reflex {
         } else if (fake[k] && at < 0) {
             if (along(k, s - 2) != at && along(k, s - 1) == at) {
                 f.sound("block.grindstone.use", p[0], 0.5f, p[1], 4f, 1.7f);
-                f.notice("SCREEECH...", 0xFFE66D);
+                f.tally("SCREEECH...", 0xFFE66D);
             }
             f.particle("CRIT", p[0], 0.2f, p[1], 6, half * 0.6f);
         }

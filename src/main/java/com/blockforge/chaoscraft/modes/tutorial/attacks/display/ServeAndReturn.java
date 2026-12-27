@@ -189,7 +189,7 @@ class ServeAndReturn extends ToyJob {
         if (scoredAt == t) {
             f.sound("block.note_block.bell", 0, 3, MACHINE_Z, 3f, 1f + scored * 0.15f);
             f.particle("CRIT", 0, 3.4f, MACHINE_Z, 30, 0.8f);
-            f.notice(scored >= returns ? "Jammed it!" : "Returns left: " + (returns - scored), 0x80FF80);
+            f.tally(scored >= returns ? "Jammed it!" : "Returns left: " + (returns - scored), 0x80FF80);
         }
         if (succeeded()) {
             int u = t - succeededAt();

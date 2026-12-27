@@ -116,7 +116,7 @@ final class FoxTrail extends FluffyJob {
                 shownUntil = Math.max(shownUntil, t + 45);
                 f.sound("entity.fox.screech", at[on][0], 1, at[on][1], 3f, 1.1f);
                 f.particle("SMOKE", at[on][0], 0.6f, at[on][1], 30, 0.8f);
-                f.notice("Wrong print! Start over", 0xFF5555);
+                f.tally("Wrong print! Start over", 0xFF5555);
             }
         }
         standing = on;

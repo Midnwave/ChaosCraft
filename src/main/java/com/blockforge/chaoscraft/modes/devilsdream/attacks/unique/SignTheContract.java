@@ -109,7 +109,7 @@ final class SignTheContract extends Omen {
                 float[] line = inkLine(clause);
                 threats.add(new Hit.Lane(line[0], line[1], line[2], line[3], 0.6f, 0, 0.4f), t + 18, read - 22);
             }
-            f.notice("Sign here", 0xFFD84A);
+            f.tally("Sign here", 0xFFD84A);
             f.sound("item.book.page_turn", 0, 1, 0, 3f, 0.6f);
         }
         if (!clauses.isEmpty()) {
@@ -120,7 +120,7 @@ final class SignTheContract extends Omen {
                             || Math.abs(actor.pos.z - clause.goldZ()) > 2) continue;
                     signed.add(actor);
                     fear().frighten(f, actor);
-                    f.notice("Signed in gold: it keeps a piece of you", 0xFFB020);
+                    f.tally("Signed in gold: it keeps a piece of you", 0xFFB020);
                 }
                 f.sound("item.firecharge.use", 0, 1, 0, 3f, 0.6f);
                 f.sound("entity.blaze.shoot", 0, 1, 0, 3f, 0.5f);

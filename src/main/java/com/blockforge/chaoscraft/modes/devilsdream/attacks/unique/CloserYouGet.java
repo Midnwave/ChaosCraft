@@ -108,7 +108,7 @@ final class CloserYouGet extends Vigil {
                 turnBy = (stage.random.nextBoolean() ? 1 : -1) * roll(1.8f, 2.6f);
                 slid = t;
                 f.sound("block.wooden_door.open", goal[0], 1, goal[1], 4f, 0.5f);
-                f.notice("The bed backs away", 0xFF8080);
+                f.tally("The bed backs away", 0xFF8080);
             } else if (flees <= 0 && far <= 1.8f && t > slid + 16) {
                 delivered = true;
             }

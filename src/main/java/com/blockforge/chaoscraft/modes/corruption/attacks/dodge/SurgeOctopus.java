@@ -189,7 +189,7 @@ public class SurgeOctopus extends Strain {
             f.sound("entity.firework_rocket.blast", x, 1, z, 3f, 1.2f);
             f.particle("ELECTRIC_SPARK", x, 1, z, 50, 0.9f);
             f.particle("FLASH", x, 1.2f, z, 1, 0);
-            f.notice("Unplugged! " + popped + " / " + SOCKETS, 0x80E0FF);
+            f.tally("Unplugged! " + popped + " / " + SOCKETS, 0x80E0FF);
             justOut = -1;
         }
         if (t >= nextSurge && t + lead() + 8 < failAt(act)) {

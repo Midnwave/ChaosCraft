@@ -361,7 +361,7 @@ public class BellWarden extends ChainBossScript {
             }
             if (t == born + outward()) {
                 f.sound("block.bell.resonate", act.at.x, 2, act.at.z, 4f, tall[i] ? 0.7f : 1.4f);
-                f.notice(tall[i] ? "The echo comes back low" : "The echo comes back high",
+                f.tally(tall[i] ? "The echo comes back low" : "The echo comes back high",
                         tall[i] ? ORANGE : PURPLE);
             }
             for (int echo = 0; echo < 2; echo++) {

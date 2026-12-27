@@ -104,7 +104,7 @@ final class CuddleOctopus extends FluffyYard {
                 .rotY(Math.atan2(stage.target.pos.x, stage.target.pos.z - OUT));
         if (building && left == 20) {
             f.sound("entity.fox.sniff", 0, 4, OUT, 3f, 1.4f);
-            f.notice("hic... it's turning round!", 0xFF9AD5);
+            f.tally("hic... it's turning round!", 0xFF9AD5);
         }
         for (int i = 0; i < count; i++) {
             float a = angle[Math.min(t, angle.length - 1)] + i * 6.2832f / count;

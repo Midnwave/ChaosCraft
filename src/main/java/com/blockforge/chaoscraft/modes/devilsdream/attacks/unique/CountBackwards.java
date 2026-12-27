@@ -96,7 +96,7 @@ final class CountBackwards extends Vigil {
     protected void work(int t, Frame f) {
         for (Actor actor : wrong) {
             fear().frighten(f, actor);
-            f.notice("Miscounted. Start again", 0xFF3030);
+            f.tally("Miscounted. Start again", 0xFF3030);
             f.sound("block.note_block.didgeridoo", 0, 1, 0, 3f, 0.5f);
         }
         wrong.clear();

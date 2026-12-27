@@ -137,7 +137,7 @@ public class DeepListener extends Beast {
             shockwave(t - into + up + 8, heard.x, heard.z, m(2.3f), 10, 0.3f);
             pos.set(heard.x, 0, heard.z);
             bursts = t - into + up;
-            f.notice("IT HEARD YOU", Glitch.RED);
+            f.tally("IT HEARD YOU", Glitch.RED);
         }
         if (heard != null && into > found && into < up && t % 3 == 0) {
             f.particle("SCULK_SOUL", heard.x, 0.3f, heard.z, 8, 1.6f);

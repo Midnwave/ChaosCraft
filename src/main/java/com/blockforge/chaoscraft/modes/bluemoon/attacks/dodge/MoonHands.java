@@ -121,7 +121,7 @@ final class MoonHands extends ZoneScript {
                 replan();
                 String call = move.kind == RAKE ? "A hand rakes the floor: JUMP"
                         : move.kind == CLAP ? "Both hands: get out from between!" : "A hand above you: move!";
-                f.notice(call, move.kind == RAKE ? Lunar.FROST : Lunar.BLOOD);
+                f.tally(call, move.kind == RAKE ? Lunar.FROST : Lunar.BLOOD);
                 f.sound("entity.warden.agitated", move.x, 6, move.z, 3f, 0.6f + move.kind * 0.2f);
             }
             if (move.aimed && t >= move.lock && t < move.hits + RAKE_TICKS) now = move;

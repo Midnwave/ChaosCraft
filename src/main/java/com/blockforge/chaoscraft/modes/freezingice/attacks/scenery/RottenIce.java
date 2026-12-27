@@ -141,7 +141,7 @@ public class RottenIce extends ZoneScript {
         if (t % 5 == 0) frost(f, sin(t * 0.05) * 6, 2, cos(t * 0.08) * 6, 12, 3);
         if (t % 8 == 0) f.particle("CLOUD", sin(t * 0.31) * 8, 0.3f, cos(t * 0.23) * 8, 4, 1.4f);
         if (t % 40 == 0 && t >= stage.warn()) chill(f, 1, 0, 0, 13);
-        if (t == 4) f.notice("The ice is rotten. Every slab you tread gives way behind you", 0xFFB877);
+        if (t == 4) f.tally("The ice is rotten. Every slab you tread gives way behind you", 0xFFB877);
         if (t == stage.warn() + run) f.sound("block.glass.place", 0, 1, 0, 4f, 0.5f);
     }
 

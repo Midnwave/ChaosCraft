@@ -96,7 +96,7 @@ public class Overclock extends Quick {
         }
         if (brake && !braking[Math.max(0, t - 1)]) {
             f.sound("block.grindstone.use", 0, 1, HUB, 3f, 0.5f);
-            f.notice("THERMAL REVERSE", 0xFF8030);
+            f.tally("THERMAL REVERSE", 0xFF8030);
         }
         if (t % 12 == 0) f.sound("block.beacon.ambient", 0, 1, HUB, 2f, 1.4f + Math.min(0.5f, t / 500f));
         if (brake && t % 3 == 0) f.particle("ELECTRIC_SPARK", 0, 2.2f, HUB, 8, 0.5f);

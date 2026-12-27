@@ -163,7 +163,7 @@ final class Snowflake extends ZoneScript {
             }
         }
         if (t == shatters(now) - 24) {
-            f.notice("The whole flake is about to shatter", Lunar.FROST);
+            f.tally("The whole flake is about to shatter", Lunar.FROST);
             f.sound("block.respawn_anchor.charge", cx, 2, cz, 3f, 1.2f);
         }
         if (t == shatters(now)) {

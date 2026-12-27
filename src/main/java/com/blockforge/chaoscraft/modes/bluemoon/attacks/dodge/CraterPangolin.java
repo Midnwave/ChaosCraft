@@ -197,7 +197,7 @@ final class CraterPangolin extends MoonFiend {
             f.sound("entity.ravager.hurt", to.x, 1, to.z, 3f, 1.3f);
             f.particle("CLOUD", to.x, 1.5f, to.z, 80, 1.2f);
             f.particle("LAVA", to.x, 0.5f, to.z, 20, 1);
-            if (flips < need) f.notice("Flipped! " + (need - flips) + " more", 0xFFD84A);
+            if (flips < need) f.tally("Flipped! " + (need - flips) + " more", 0xFFD84A);
         } else {
             restUntil = t + Math.max(8, ticks(0.6f));
         }

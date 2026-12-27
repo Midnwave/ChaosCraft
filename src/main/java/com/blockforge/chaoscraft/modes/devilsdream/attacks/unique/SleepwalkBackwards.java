@@ -145,7 +145,7 @@ final class SleepwalkBackwards extends Vigil {
                 if (++held[1] == DWELL && next < steps - 1) {
                     next++;
                     fear().frighten(f, actor);
-                    f.notice("Wrong footprint: one step lost", 0xFF3030);
+                    f.tally("Wrong footprint: one step lost", 0xFF3030);
                     f.sound("block.note_block.didgeridoo", actor.pos.x, 1, actor.pos.z, 3f, 0.5f);
                 }
             }
@@ -213,7 +213,7 @@ final class SleepwalkBackwards extends Vigil {
             hide(f, ghost);
         }
         if (t == show) {
-            f.notice("Now walk it back", 0xFFD84A);
+            f.tally("Now walk it back", 0xFFD84A);
             f.sound("block.bell.use", 0, 2, 0, 3f, 0.7f);
         }
         int since = t - grabTick;

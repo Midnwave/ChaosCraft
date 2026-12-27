@@ -108,7 +108,7 @@ final class RimeGorgon extends Reflex {
                 shut = t < at ? 1 - smooth((t - at + 20) / 20f) * 0.85f : t < at + GAZE ? 0 : smooth((t - at - GAZE) / 8f);
                 if (t == at - 20) {
                     f.sound("block.respawn_anchor.charge", 0, 4, Z, 4f, 1.4f);
-                    f.notice("Her eyes are opening!", 0x66FFCC);
+                    f.tally("Her eyes are opening!", 0x66FFCC);
                 }
                 if (t == at) f.sound("entity.elder_guardian.curse", 0, 4, Z, 3f, 1.4f);
                 if (t >= at && t < at + GAZE && t % 2 == 0) {

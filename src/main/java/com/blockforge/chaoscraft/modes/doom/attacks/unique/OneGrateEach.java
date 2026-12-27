@@ -122,7 +122,7 @@ class OneGrateEach extends DoomFree {
         if (k >= 0 && t == starts(k)) {
             deal(k);
             f.sound("block.iron_trapdoor.open", 0, 1, 0, 4f, 0.6f);
-            f.notice(k == 0 ? "One grate each!" : "New grates!", 0x55CCFF);
+            f.tally(k == 0 ? "One grate each!" : "New grates!", 0x55CCFF);
         }
         if (k >= 0 && t > starts(k) && t < surge(k) - 40 && (t - starts(k)) % Math.max(30, ticks(34)) == 4) {
             Actor me = stage.target;

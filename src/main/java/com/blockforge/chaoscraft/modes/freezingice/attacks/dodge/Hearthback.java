@@ -212,7 +212,7 @@ public class Hearthback extends FiBoss {
             f.particle("FLAME", carry.goalX(), 1.5f, carry.goalZ(), 60, 1);
             thawAll(f, 5);
             carried++;
-            if (!done()) f.notice("More coals: " + (carries.length - carried) + " to go", 0xFFB040);
+            if (!done()) f.tally("More coals: " + (carries.length - carried) + " to go", 0xFFB040);
         }
         if (t >= nextDrop) {
             Actor who = stage.actors.get((t / 60) % stage.actors.size());

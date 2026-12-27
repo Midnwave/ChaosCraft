@@ -95,7 +95,7 @@ final class TeddySwing extends FluffyYard {
         if (since >= 0 && since < active - 60 && since % twist == twist - 20) {
             turnToward(t, Hics.fullest(stage));
             f.sound("entity.fox.sniff", 0, 4, 0, 3f, 1.3f);
-            f.notice("hic... the swing's going to twist!", 0xFF9AD5);
+            f.tally("hic... the swing's going to twist!", 0xFF9AD5);
         }
         float a = lineAt(t), out = out(since < 0 ? stage.warn() : t), high = height(out);
         float x = sin(a) * out, z = cos(a) * out;

@@ -112,7 +112,7 @@ public class HiveBurn extends BlightJob {
                 snuffed = t;
                 f.sound("block.fire.extinguish", flameX, 1, flameZ, 3f, 1f);
                 f.particle("LARGE_SMOKE", flameX, 2, flameZ, 20, 0.5f);
-                f.notice("THE FLAME GUTTERED OUT", Rot.BLOOD);
+                f.tally("THE FLAME GUTTERED OUT", Rot.BLOOD);
             }
         }
         int every = Math.max(20, ticks(stage.option("swarm-ticks")));

@@ -92,7 +92,7 @@ public final class DoomParts {
     static void liftCues(Frame f, int from, float ground) {
         for (int i = from; i < f.cues.size(); i++) {
             Frame.Cue c = f.cues.get(i);
-            if (c.kind() == Frame.Cue.Kind.NOTICE) continue;
+            if (c.kind() == Frame.Cue.Kind.NOTICE || c.kind() == Frame.Cue.Kind.TALLY) continue;
             f.cues.set(i, new Frame.Cue(c.kind(), c.key(), c.x(), c.y() + ground, c.z(), c.count(), c.spread(),
                     c.volume(), c.pitch(), c.color()));
         }

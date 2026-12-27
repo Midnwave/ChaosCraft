@@ -104,7 +104,7 @@ class TrophyPush extends LessonJob {
             if (t % 9 == 0) f.sound("entity.minecart.riding", at[0], 0.5f, at[1], 0.6f, 1.8f);
             stalled = 0;
         } else if (t >= stage.warn() && ++stalled == 40) {
-            f.notice("It only rolls when everyone is inside the ring", BAD);
+            f.tally("It only rolls when everyone is inside the ring", BAD);
             stalled = -60;
         }
     }
@@ -143,7 +143,7 @@ class TrophyPush extends LessonJob {
         }
         stage.release(rich);
         star(f, poor);
-        f.notice("A star is shared round", GOOD);
+        f.tally("A star is shared round", GOOD);
     }
 
     @Override
@@ -166,7 +166,7 @@ class TrophyPush extends LessonJob {
         for (int i = shown; i < balls.length; i++) hide(f, balls[i]);
         if (running(t) && moving && t % 4 == 0) f.particle("HAPPY_VILLAGER", at[0], 2.6f, at[1], 2, 0.5f);
         if (passed(t)) {
-            f.notice("Delivered together!", GOOD);
+            f.tally("Delivered together!", GOOD);
             f.particle("FIREWORK", plinth[0], 3, plinth[1], 40, 1f);
             share(f);
         }

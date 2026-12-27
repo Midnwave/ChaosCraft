@@ -115,7 +115,7 @@ public class ZFight extends DodgeScript {
                 f.sound("entity.illusioner.mirror_move", 0, 2, z, 3f, 0.7f);
                 f.sound("block.glass.break", 0, 2, z, 2f, 1.6f);
                 f.particle("ELECTRIC_SPARK", 0, 2, z, 80, 4f);
-                f.notice("RESYNC", Glitch.CYAN);
+                f.tally("RESYNC", Glitch.CYAN);
             }
             if (t % 6 == 0) f.particle("REVERSE_PORTAL", door[w][shown], 0.4f, z, 8, 0.6f);
             if (t == arrive[w]) f.sound("entity.enderman.scream", 0, 1, 0, 1.5f, 0.6f);

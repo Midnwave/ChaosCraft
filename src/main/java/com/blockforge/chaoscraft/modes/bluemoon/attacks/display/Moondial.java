@@ -110,7 +110,7 @@ final class Moondial extends MoonJob {
         current++;
         burst(f, hour.x, 1, hour.z, 2f);
         f.sound("block.bell.use", hour.x, 2, hour.z, 4f, 1.2f);
-        if (current < rounds) f.notice("The hour moves on", GOLD);
+        if (current < rounds) f.tally("The hour moves on", GOLD);
     }
 
     @Override

@@ -256,7 +256,7 @@ final class Wardrobe extends NightBoss {
             replan();
             f.sound("entity.blaze.shoot", pos.x, 3, pos.z, 3, 0.5f);
             f.particle("END_ROD", pos.x, 3, pos.z, 60, 1.6f);
-            f.notice(lit < light.length ? "It screams! The moon has moved." : "Burnt!", 0xC0E0FF);
+            f.tally(lit < light.length ? "It screams! The moon has moved." : "Burnt!", 0xC0E0FF);
         }
     }
 

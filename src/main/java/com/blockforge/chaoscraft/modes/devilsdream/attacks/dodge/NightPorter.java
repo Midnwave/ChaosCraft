@@ -263,7 +263,7 @@ final class NightPorter extends NightBoss {
     protected void pose(Act act, int t, Frame f) {
         if (wronged != null) {
             f.sound("block.note_block.bass", pos.x, 3, pos.z, 4, 0.5f);
-            f.notice("Wrong bell: they all spring back!", 0xFF5050);
+            f.tally("Wrong bell: they all spring back!", 0xFF5050);
             frighten(f, wronged);
             wronged = null;
             heard = 0;

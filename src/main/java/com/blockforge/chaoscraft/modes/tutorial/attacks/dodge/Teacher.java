@@ -223,7 +223,7 @@ abstract class Teacher extends Lesson {
                 pos.y = 0;
                 f.sound("entity.player.levelup", pos.x, 1, pos.z, 2f, 1.2f);
                 f.particle("HAPPY_VILLAGER", pos.x, 2, pos.z, 25, 1.2f);
-                f.notice("Class dismissed!", 0x60FF60);
+                f.tally("Class dismissed!", 0x60FF60);
             }
         } else {
             idle(t);

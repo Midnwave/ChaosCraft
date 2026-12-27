@@ -81,7 +81,7 @@ class TrueOrFalse extends LessonJob {
     protected void work(int t, Frame f) {
         if (t == launch) {
             launch();
-            f.notice(a + " + " + b + " = " + c + " ?", 0xFFD84A);
+            f.tally(a + " + " + b + " = " + c + " ?", 0xFFD84A);
         }
         if (ball != null && !settled) {
             if (ball.update(f, t)) {
@@ -89,7 +89,7 @@ class TrueOrFalse extends LessonJob {
                 burstAt = t;
                 if (truth) {
                     mistakes++;
-                    f.notice("That one was true!", BAD);
+                    f.tally("That one was true!", BAD);
                 } else {
                     boolean clear = true;
                     for (Actor actor : stage.actors) clear &= actor.distanceXZ(spot[0], spot[1]) > fit(1.3f) + 0.3f;
@@ -178,15 +178,15 @@ class TrueOrFalse extends LessonJob {
         if (t == struckAt + 1) {
             f.hit(new Hit.Circle(struckX, struckZ, 0.4f, 0, 3));
             f.particle("EXPLOSION", struckX, 1.2f, struckZ, 3, 0.4f);
-            f.notice("That was false!", BAD);
+            f.tally("That was false!", BAD);
             f.sound("entity.generic.explode", struckX, 1, struckZ, 2f, 1.6f);
         }
         if (t == goodAt) {
             f.sound("block.note_block.bell", 0, 3, 0, 4f, 0.8f + right * 0.15f);
-            if (right < need) f.notice("Correct. " + (need - right) + " to go", GOOD);
+            if (right < need) f.tally("Correct. " + (need - right) + " to go", GOOD);
         }
         if (passed(t)) {
-            f.notice(mistakes == 0 ? "Not one mistake!" : "Quiz passed", GOOD);
+            f.tally(mistakes == 0 ? "Not one mistake!" : "Quiz passed", GOOD);
             starAll(f);
         }
         if (succeeded() && mistakes == 0 && t == succeededAt() + 8) starAll(f);

@@ -134,7 +134,7 @@ public class BunnyStampede extends ZoneScript {
             // Time to turn round before the herd comes from the other side
             if (waves.size() == total / 2) {
                 next += interval();
-                f.notice("The herd is turning round!", 0xFFCC44);
+                f.tally("The herd is turning round!", 0xFFCC44);
             }
         }
 

@@ -154,7 +154,7 @@ final class CraterCradles extends MoonJob {
                 before = spots;
                 turn += PI / count + (stage.random.nextFloat() - 0.5f) * 0.5f;
                 spots = lay();
-                f.notice("The craters shift!", GOLD);
+                f.tally("The craters shift!", GOLD);
                 f.sound("block.deepslate.break", 0, 1, 0, 6f, 0.5f);
             }
         }

@@ -188,7 +188,7 @@ class FollowTheTune extends ToyJob {
         }
         if (!succeeded() && t == listenFrom) f.notice("Listen...", 0x80C0FF);
         if (!succeeded() && t == turnFrom) {
-            f.notice("Your turn!", 0x80FF80);
+            f.tally("Your turn!", 0x80FF80);
             f.sound("block.note_block.chime", 0, 2, ARC, 3f, 1.6f);
         }
         if (cue != 0) {
@@ -200,7 +200,7 @@ class FollowTheTune extends ToyJob {
             } else {
                 f.sound("block.note_block.didgeridoo", p[0], 1, p[1], 3f, 0.6f);
                 f.particle("SMOKE", p[0], 1.5f, p[1], 20, 0.4f);
-                f.notice("Not quite, listen again", 0xFF9060);
+                f.tally("Not quite, listen again", 0xFF9060);
             }
             cue = 0;
         }

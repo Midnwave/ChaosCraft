@@ -195,7 +195,7 @@ class BossOpenings extends LessonJob {
             }
         }
         if (passed(t)) {
-            f.notice("Boss beaten! Wait for the opening, every time", GOOD);
+            f.tally("Boss beaten! Wait for the opening, every time", GOOD);
             f.sound("entity.ender_dragon.hurt", 0, 3, DEN, 2f, 1.6f);
             starAll(f);
         }

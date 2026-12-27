@@ -180,11 +180,11 @@ final class GrandmotherSteps extends NightTask {
         if (on) {
             if (s == 0) {
                 f.sound("block.note_block.flute", 0, 6, 15, 4, 1.0f);
-                f.notice("Her back is turned", 0x80FF90);
+                f.tally("Her back is turned", 0x80FF90);
             }
             if (s == away) {
                 f.sound("block.bell.use", 0, 6, 15, 4, 1.4f);
-                f.notice("She's turning...", 0xFFD040);
+                f.tally("She's turning...", 0xFFD040);
             }
             if (s > away && s < away + TURN && s % 4 == 0) f.sound("block.wooden_button.click_on", 0, 6, 15, 4, 0.6f);
             if (s == away + TURN) {

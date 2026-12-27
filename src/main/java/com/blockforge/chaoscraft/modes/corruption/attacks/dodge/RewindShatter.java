@@ -133,7 +133,7 @@ public class RewindShatter extends Planned {
         }
         if (into == out) {
             f.sound("block.beacon.deactivate", 0, 2, SOURCE, 3f, 1.8f);
-            f.notice("◀◀ REWIND", Glitch.MAGENTA);
+            f.tally("◀◀ REWIND", Glitch.MAGENTA);
         }
         if (into == out + hold) f.sound("item.chorus_fruit.teleport", 0, 2, SOURCE, 3f, 0.6f);
     }

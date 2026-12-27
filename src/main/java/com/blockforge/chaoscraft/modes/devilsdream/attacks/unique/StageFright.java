@@ -137,7 +137,7 @@ final class StageFright extends Omen {
         }
         if (t == start + acts * act) {
             fear().sootheAll();
-            f.notice("A standing ovation", 0x80FF80);
+            f.tally("A standing ovation", 0x80FF80);
             f.sound("entity.player.levelup", 0, 2, 0, 3f, 1.2f);
         }
         scene(t, f, part);

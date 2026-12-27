@@ -100,7 +100,7 @@ public class Ransomware extends SysJob {
         }
         if (paidAt >= 0) {
             f.affect("infection", 2, 0, 0, 40);
-            f.notice("PAYMENT TAKEN", Sys.GOLD);
+            f.tally("PAYMENT TAKEN", Sys.GOLD);
             f.sound("entity.zombie_villager.converted", 0, 2, 0, 3f, 0.6f);
         } else if (taken >= bits) {
             cureAll();

@@ -160,7 +160,7 @@ public class BrittleToll extends FrostJob {
                 dustRing(f, actor.pos.x, actor.pos.z, radius(actor), touching(i, actor) ? 0xFF4444 : 0x66FF99, 18);
             }
         }
-        if (t % 40 == 0) f.notice("Toll in " + Math.max(1, (left + 10) / 20), 0x9FE8FF);
+        if (t % 40 == 0) f.tally("Toll in " + Math.max(1, (left + 10) / 20), 0x9FE8FF);
     }
 
     @Override

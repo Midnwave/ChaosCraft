@@ -157,7 +157,7 @@ public class LollipopTimber extends ZoneScript {
             if (made == count - 1 && falls.size() > before) topple(t + 6, falls.get(before).lolly);
             made++;
             next = t + gap();
-            if (made == count) f.notice("Two at once!", 0xFF4F9A);
+            if (made == count) f.tally("Two at once!", 0xFF4F9A);
         }
         for (Fall fall : falls) {
             float x = bx(fall.lolly), z = bz(fall.lolly);

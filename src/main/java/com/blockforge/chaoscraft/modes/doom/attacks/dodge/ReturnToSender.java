@@ -171,7 +171,7 @@ public class ReturnToSender extends DoomZones {
         if (t == destroyed) {
             burst(f, "EXPLOSION_EMITTER", 0, 2, ENGINE, 3, 1.5f);
             sound(f, "block.anvil.destroy", 0, ENGINE, 3f, 0.5f);
-            f.notice("The catapult is smashed!", 0x66FF66);
+            f.tally("The catapult is smashed!", 0x66FF66);
         }
         if (t == launch(0)) f.notice("Punch the boulder back!", 0xFFAA33);
     }

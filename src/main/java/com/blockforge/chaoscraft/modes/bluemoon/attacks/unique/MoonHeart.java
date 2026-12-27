@@ -187,7 +187,7 @@ final class MoonHeart extends MoonJob {
         }
         if (t == hurtAt + 1) {
             burst(f, hx, high, hz, 1.6f);
-            f.notice(Math.min(landed, need) + " of " + need, GOLD);
+            f.tally(Math.min(landed, need) + " of " + need, GOLD);
         }
         int slot = 0;
         for (float[] shard : ice) {

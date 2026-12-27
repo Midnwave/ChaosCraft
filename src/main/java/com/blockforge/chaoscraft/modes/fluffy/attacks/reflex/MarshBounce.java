@@ -100,7 +100,7 @@ final class MarshBounce extends Reflex {
             choose(k);
             // Just short of three blocks high, so the landing itself costs nothing
             f.push(0, 0, yard() + 1, 0, 0.66f, 0);
-            f.notice("BOING!", 0xFF4FA0);
+            f.tally("BOING!", 0xFF4FA0);
             f.sound("block.slime_block.fall", 0, 0, 0, 4f, 0.6f);
             f.sound("entity.slime.jump", 0, 0, 0, 4f, 0.7f);
             f.particle("CLOUD", 0, 0.3f, 0, 80, yard() * 0.6f);

@@ -149,7 +149,7 @@ final class TideCarillon extends MoonJob {
             f.particle("BUBBLE_POP", 0, 1, 0, 20, 1f);
         }
         if (toll > 0 && t % 3 == 0 && !succeeded()) dustRing(f, TIDE, 0, 0.2f, 0, toll, 30);
-        if (t == listenUntil && !succeeded()) f.notice("Now ring them back", GOLD);
+        if (t == listenUntil && !succeeded()) f.tally("Now ring them back", GOLD);
     }
 
     @Override

@@ -124,7 +124,7 @@ class Steamroller extends DodgeScript {
         if (i > 0 && way[i - 1] != dir) {
             f.sound("block.note_block.didgeridoo", x, 2, z, 4f, 1.2f);
             f.sound("block.note_block.didgeridoo", x, 2, z, 4f, 0.9f);
-            f.notice("It's turning round!", 0xFF8030);
+            f.tally("It's turning round!", 0xFF8030);
         }
         Kit.cheer(t, duration(), f);
     }

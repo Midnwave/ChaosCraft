@@ -95,7 +95,7 @@ final class BallastStones extends MoonJob {
             }
             stage.release(nearest);
             at++;
-            if (at < count) f.notice(at + " of " + count + " chains drawn tight", GOLD);
+            if (at < count) f.tally(at + " of " + count + " chains drawn tight", GOLD);
         }
         if (t >= nextRing) {
             rings.add(t + 16);
@@ -178,7 +178,7 @@ final class BallastStones extends MoonJob {
         if (!succeeded() && t > stage.warn() && t % 40 == 0) f.sound("block.chain.hit", 0, 5, 0, 5f, 0.5f);
         if (succeeded() && t == succeededAt() + 1) {
             f.sound("block.anvil.land", 0, 8, 0, 5f, 0.5f);
-            f.notice("The moon is held fast", GOLD);
+            f.tally("The moon is held fast", GOLD);
         }
         if (t % 4 == 0) UniqueKit.motes(f, stage.random, 11, 5);
     }

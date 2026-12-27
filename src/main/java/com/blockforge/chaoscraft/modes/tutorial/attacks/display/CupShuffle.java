@@ -210,11 +210,11 @@ class CupShuffle extends ToyJob {
             if (cue > 0) {
                 f.sound("entity.player.levelup", p[0], 1, p[1], 2f, 1.5f);
                 Toy.confetti(f, p[0], 2.4f, p[1], 12);
-                f.notice(succeeded() ? "Sharp eyes!" : "Yes! Again...", 0x80FF80);
+                f.tally(succeeded() ? "Sharp eyes!" : "Yes! Again...", 0x80FF80);
             } else {
                 f.sound("entity.villager.no", p[0], 1.5f, p[1], 3f, 1f);
                 f.particle("CLOUD", p[0], 1.2f, p[1], 30, 0.7f);
-                f.notice("Not that one! Watch again", 0xFF9060);
+                f.tally("Not that one! Watch again", 0xFF9060);
             }
         }
         int u = t - from - SHOW;

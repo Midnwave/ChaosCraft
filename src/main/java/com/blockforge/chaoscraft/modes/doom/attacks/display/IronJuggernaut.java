@@ -136,7 +136,7 @@ public class IronJuggernaut extends DoomJob {
             }
             go = t + ticks(18);
             f.sound("entity.ravager.roar", startX, 1, startZ, 3f, 0.6f);
-            f.notice("It is charging!", 0xFF5533);
+            f.tally("It is charging!", 0xFF5533);
         }
         if (go >= 0 && rested < 0 && (t - go) * speed() >= reach) {
             rested = t;

@@ -144,7 +144,7 @@ final class MarkedPrey extends MoonJob {
             f.sound("block.anvil.land", x, 2, z, 6f, 0.6f);
             f.sound("entity.wolf.growl", x, 2, z, 5f, 1.6f);
             burst(f, x, 1.5f, z, 2.2f);
-            f.notice("It broke on the stone: " + crashes + " of " + need, SILVER);
+            f.tally("It broke on the stone: " + crashes + " of " + need, SILVER);
         }
     }
 

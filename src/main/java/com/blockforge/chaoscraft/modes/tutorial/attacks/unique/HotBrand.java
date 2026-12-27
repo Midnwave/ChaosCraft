@@ -102,7 +102,7 @@ class HotBrand extends LessonJob {
         }
         if (heat >= limit) {
             f.hit(new Hit.Circle(bx, bz, 0.4f, 0, 3));
-            f.notice("Too hot! You dropped it", BAD);
+            f.tally("Too hot! You dropped it", BAD);
             f.particle("LAVA", bx, 1, bz, 14, 0.4f);
             burnt = true;
             holder = null;
@@ -117,7 +117,7 @@ class HotBrand extends LessonJob {
             bz = anvil[1];
             f.sound("block.fire.extinguish", basin[0], 1, basin[1], 3f, 0.8f);
             f.particle("LARGE_SMOKE", basin[0], 1, basin[1], 30, 0.6f);
-            if (quenched < brands) f.notice("Quenched! Fetch the next brand", GOOD);
+            if (quenched < brands) f.tally("Quenched! Fetch the next brand", GOOD);
         }
     }
 
@@ -160,7 +160,7 @@ class HotBrand extends LessonJob {
         }
         if (t % 6 == 0) f.particle("SPLASH", stone[0], 0.4f, stone[1], 6, 0.6f);
         if (passed(t)) {
-            f.notice(burnt ? "All quenched!" : "All quenched without a single burn!", GOOD);
+            f.tally(burnt ? "All quenched!" : "All quenched without a single burn!", GOOD);
             starAll(f);
         }
         if (succeeded() && !burnt && t == succeededAt() + 8) starAll(f);

@@ -138,7 +138,7 @@ public class ReaperGauntlet extends DoomShow {
         if (t == 2) f.notice("Stay ahead of the fire!", 0xFF7722);
         int since = t - stage.warn();
         if (since > 0 && since % pass() == pass() - 40 && since / pass() < passes - 1) {
-            f.notice("It comes back from the other end!", 0xFF7722);
+            f.tally("It comes back from the other end!", 0xFF7722);
             f.sound("entity.wither.shoot", 0, 3, 6, 2f, 0.5f);
         }
         if (t == 0) f.sound("block.iron_door.close", 0, 2, 2, 3f, 0.5f);

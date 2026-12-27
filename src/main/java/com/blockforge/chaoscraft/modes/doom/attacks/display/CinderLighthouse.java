@@ -129,7 +129,7 @@ public class CinderLighthouse extends DoomFree {
         if (t == open() - 30) f.notice("Get behind the tower!", 0xFFCC33);
         if (t > 0 && t < shut.length && shut[t] && !shut[t - 1]) {
             f.sound("block.iron_door.close", x, 2, z, 4f, 0.5f);
-            f.notice("It blinks...", 0xAAAAAA);
+            f.tally("It blinks...", 0xAAAAAA);
         }
         if (t > 0 && lit(t) && shut[t - 1]) f.sound("entity.warden.sonic_charge", x, 2, z, 2.5f, 1.4f);
 

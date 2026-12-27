@@ -149,7 +149,7 @@ final class Moonstrider extends MoonFiend {
             for (int i = 0; i < count; i++) left += spilt.taken(i) ? 0 : 1;
             f.sound("entity.experience_orb.pickup", spilt.x(taken), 1, spilt.z(taken), 2f, 0.7f);
             f.particle("END_ROD", spilt.x(taken), 0.8f, spilt.z(taken), 14, 0.3f);
-            if (left > 0 && left <= 2) f.notice(left + " to go", 0xFFD84A);
+            if (left > 0 && left <= 2) f.tally(left + " to go", 0xFFD84A);
         }
         int since = t - act.go - 20;
         if (since >= 0 && since % 40 == 0) {

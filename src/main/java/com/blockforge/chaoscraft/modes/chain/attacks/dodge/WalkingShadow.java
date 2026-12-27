@@ -127,7 +127,7 @@ public class WalkingShadow extends DodgeScript {
         if (t == 0) f.sound("entity.enderman.stare", 0, 2, 0, 2f, 0.5f);
         if (t == warn) f.notice("They move when you look away", 0xB15CFF);
         if (beat == FLICKER - 24) {
-            f.notice("The lights gutter...", 0xB15CFF);
+            f.tally("The lights gutter...", 0xB15CFF);
             f.sound("block.lantern.hit", 0, 3, 0, 3f, 0.5f);
         }
     }

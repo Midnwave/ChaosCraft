@@ -175,7 +175,7 @@ class WhereIsWhiskers extends ToyJob {
             if (t - sprungAt < 14 && t % 3 == 0) f.warn(new Hit.Circle(x, z, 2.4f, 0, 3), 0xFF5030);
             if (t == sprungAt) {
                 f.sound("block.tripwire.click_on", x, 1.5f, z, 3f, 0.7f);
-                f.notice("That one was clockwork! Get back", 0xFF6060);
+                f.tally("That one was clockwork! Get back", 0xFF6060);
             }
             if (t == sprungAt + 14) {
                 f.sound("entity.slime.jump", x, 1.5f, z, 3f, 0.6f);
@@ -186,7 +186,7 @@ class WhereIsWhiskers extends ToyJob {
         }
         if (t == foundAt && t > 0) {
             f.sound("entity.cat.ambient", 0, 2, 0, 3f, 1.3f);
-            f.notice(succeeded() ? "Whiskers is safe!" : "Found! Whiskers has run off again", 0x80FF80);
+            f.tally(succeeded() ? "Whiskers is safe!" : "Found! Whiskers has run off again", 0x80FF80);
         }
     }
 

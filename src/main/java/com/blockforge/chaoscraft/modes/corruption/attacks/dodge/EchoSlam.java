@@ -135,7 +135,7 @@ public class EchoSlam extends DodgeScript {
             }
         }
         if (since >= 0 && since % volleyLength() == stage.warn() + each * beat) {
-            f.notice("ECHO, MIRRORED", Glitch.CYAN);
+            f.tally("ECHO, MIRRORED", Glitch.CYAN);
             f.sound("block.bell.resonate", 0, 2, 0, 3f, 0.7f);
         }
     }

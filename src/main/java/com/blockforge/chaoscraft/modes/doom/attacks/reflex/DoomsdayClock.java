@@ -128,7 +128,7 @@ class DoomsdayClock extends Dart {
             if (t == chime) {
                 f.sound("block.bell.use", 0, 3, CZ, 4f, 0.5f);
                 f.sound("block.bell.resonate", 0, 3, CZ, 3f, 1);
-                f.notice("The clock runs backwards!", 0xFFDD55);
+                f.tally("The clock runs backwards!", 0xFFDD55);
             }
         }
         if (t == 0) {

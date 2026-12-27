@@ -139,7 +139,8 @@ public final class PreviewBuilder {
             }
             JsonArray dots = new JsonArray();
             for (Frame.Cue cue : step.frame().cues) {
-                if (cue.kind() == Frame.Cue.Kind.NOTICE || cue.kind() == Frame.Cue.Kind.SIGN) {
+                if (cue.kind() == Frame.Cue.Kind.NOTICE || cue.kind() == Frame.Cue.Kind.SIGN
+                        || cue.kind() == Frame.Cue.Kind.TALLY) {
                     tip = cue.key();
                     continue;
                 }

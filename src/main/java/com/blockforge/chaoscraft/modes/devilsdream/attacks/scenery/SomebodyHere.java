@@ -187,7 +187,7 @@ final class SomebodyHere extends NightTask {
             float[] mote = polar(t * 0.17, 4 + (t % 37) / 4f);
             f.particle("ASH", mote[0], 2, mote[1], 16, 2);
         }
-        if (t == 4) f.notice("Somebody is in the room", 0xB090FF);
+        if (t == 4) f.tally("Somebody is in the room", 0xB090FF);
     }
 
     @Override

@@ -137,7 +137,7 @@ class ColourClass extends Lesson {
             else hide(f, splats[k]);
         }
         if (t == shown) {
-            f.notice(NAME[c] + "!", RGB[c]);
+            f.tally(NAME[c] + "!", RGB[c]);
             f.sound("block.note_block.chime", x(c), 2, z(c), 3f, 0.7f + c * 0.2f);
         }
         if (t >= shown && t < splash(i) && t % 6 == 0) f.dust(RGB[c], x(c), 1.2f, z(c), 8, mat * 0.6f, 1.6f);

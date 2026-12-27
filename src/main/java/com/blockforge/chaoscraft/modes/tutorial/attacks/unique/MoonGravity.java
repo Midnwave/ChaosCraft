@@ -138,7 +138,7 @@ class MoonGravity extends DodgeScript {
             else f.bone(starBones[k]).at(pads[k][0], 2.6f, pads[k][1]).rotY(t * 0.15);
         }
         if (t == duration() - 20) {
-            f.notice("Under a Blue Moon every jump turns floaty", 0x80FF80);
+            f.tally("Under a Blue Moon every jump turns floaty", 0x80FF80);
             f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
         }
     }

@@ -137,7 +137,7 @@ public class GumballSpiral extends DodgeScript {
         if (t == 4) f.notice("Walk round between the spirals", 0xFF77CC);
         if (since == turnA * every - 16 || since == turnB * every - 16) {
             f.sound("block.bell.use", MX, 4, MZ, 3f, 1.6f);
-            f.notice("It's turning the other way!", 0xFFDD33);
+            f.tally("It's turning the other way!", 0xFFDD33);
             f.particle("LARGE_SMOKE", MX, 5.5f, MZ, 20, 0.6f);
         }
         f.bone(fence).at(MX, -1.4f * (1 - rise), MZ);

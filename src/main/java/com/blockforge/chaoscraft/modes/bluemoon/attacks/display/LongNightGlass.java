@@ -101,7 +101,7 @@ final class LongNightGlass extends MoonJob {
                 grain.taken = true;
                 caught++;
                 chime(f, grain.x, 1, grain.z, 5f, 0.8f + caught * 0.12f);
-                if (caught < need) f.notice(caught + " of " + need + " grains", GOLD);
+                if (caught < need) f.tally(caught + " of " + need + " grains", GOLD);
                 break;
             }
         }

@@ -272,7 +272,7 @@ public class OublietteMaw extends Fiend {
             sent = volley.returned();
             f.sound("entity.generic.explode", pos.x, 2, pos.z, 4f, 0.7f);
             f.particle("EXPLOSION_EMITTER", pos.x, 2.5f, pos.z, 1, 0);
-            if (sent < 3) f.notice((3 - sent) + " more!", 0xFFB030);
+            if (sent < 3) f.tally((3 - sent) + " more!", 0xFFB030);
         }
         if (volley.flying(t)) {
             float[] at = volley.at(t);

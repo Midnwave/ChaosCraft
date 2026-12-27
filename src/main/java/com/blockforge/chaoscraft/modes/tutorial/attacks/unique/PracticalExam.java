@@ -78,7 +78,7 @@ class PracticalExam extends LessonJob {
         passedAt = t;
         String[] words = {"", "Station 2: carry the egg to the nest", "Station 3: stand on the scales",
                 "Station 4: punch the ball back"};
-        f.notice(words[station], 0xFFD84A);
+        f.tally(words[station], 0xFFD84A);
         if (station == 3) {
             ball = new Tasks.Volley(0, 2.6f, EXAMINER - 1, MARK_AT[0], MARK_AT[1], t + 34, beat(44, 34), 16);
         }
@@ -154,7 +154,7 @@ class PracticalExam extends LessonJob {
         stamps.show(t, f, "red_dye");
         if (t == passedAt && live) f.sound("entity.player.levelup", 0, 2, 0, 2f, 1.5f);
         if (passed(t)) {
-            f.notice("Practical passed with honours!", GOOD);
+            f.tally("Practical passed with honours!", GOOD);
             f.particle("FIREWORK", 0, 5, 0, 60, 3f);
             starAll(f);
         }

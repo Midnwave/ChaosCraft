@@ -123,7 +123,7 @@ final class BeaconRelay extends MoonJob {
             home++;
             f.sound("block.beacon.power_select", x, 4, z, 6f, 1.1f);
             f.particle("END_ROD", x, 4.5f, z, 60, 1.2f);
-            if (home < count) f.notice(home + " of " + count + " lit", GOLD);
+            if (home < count) f.tally(home + " of " + count + " lit", GOLD);
         }
     }
 

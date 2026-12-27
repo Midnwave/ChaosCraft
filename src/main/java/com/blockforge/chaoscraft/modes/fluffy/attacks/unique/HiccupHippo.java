@@ -82,7 +82,7 @@ final class HiccupHippo extends FluffyJob {
         float[] at = noseAt();
         f.sound("block.note_block.cow_bell", at[0], 1, at[1], 3f, 0.8f + got * 0.15f);
         f.particle("HEART", at[0], 2, at[1], 6, 0.6f);
-        f.notice("Boop " + got + " / " + boops, 0x7CFF6B);
+        f.tally("Boop " + got + " / " + boops, 0x7CFF6B);
         if (got >= boops) Hics.cure(stage);
     }
 

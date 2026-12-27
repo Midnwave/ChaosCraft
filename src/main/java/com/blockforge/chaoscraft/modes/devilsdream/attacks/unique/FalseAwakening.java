@@ -168,7 +168,7 @@ final class FalseAwakening extends Vigil {
     protected void succeed(Frame f) {
         super.succeed(f);
         fear().sootheAll();
-        f.notice("This time you really wake up", 0xFFF0A0);
+        f.tally("This time you really wake up", 0xFFF0A0);
     }
 
     @Override
@@ -186,7 +186,7 @@ final class FalseAwakening extends Vigil {
             f.sound("block.glass.break", 0, 2, 0, 3f, 0.6f);
             f.sound("entity.chicken.ambient", 0, 3, 0, 2f, 0.5f);
             f.particle("END_ROD", 0, 2, 0, 80, 3f);
-            if (layer < layers) f.notice("You woke up... didn't you?", 0xFFF0A0);
+            if (layer < layers) f.tally("You woke up... didn't you?", 0xFFF0A0);
         }
         float slide = smooth((t - broke) / (float) wake);
         boolean over = succeeded();

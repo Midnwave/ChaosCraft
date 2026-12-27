@@ -97,7 +97,7 @@ class ShackleLesson extends LessonJob {
         if (broken > open) {
             open = broken;
             f.sound("block.iron_door.open", 0, 1, WINCH, 3f, 1.4f);
-            if (open < 3) f.notice("A lock gives way, " + (3 - open) + " to go", GOOD);
+            if (open < 3) f.tally("A lock gives way, " + (3 - open) + " to go", GOOD);
         }
     }
 
@@ -149,7 +149,7 @@ class ShackleLesson extends LessonJob {
         if (!succeeded() && t < deadline()) locks.declare(f);
         if (t == stage.warn()) f.sound("block.chain.place", p.pos.x, 1, p.pos.z, 3f, 0.6f);
         if (passed(t)) {
-            f.notice("Shackle off! In Chain, three of those haul you away", GOOD);
+            f.tally("Shackle off! In Chain, three of those haul you away", GOOD);
             starAll(f);
         }
     }

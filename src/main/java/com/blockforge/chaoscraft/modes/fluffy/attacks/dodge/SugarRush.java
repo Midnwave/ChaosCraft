@@ -172,7 +172,7 @@ public class SugarRush extends DodgeScript {
         }
         if (t == start || t == start1) f.sound("entity.generic.explode", 0, 2, z, 2f, 0.5f);
         if (t == end0) {
-            f.notice("Another one! Turn round!", 0xFF3333);
+            f.tally("Another one! Turn round!", 0xFF3333);
             f.sound("entity.ravager.roar", 0, 3, 13, 2f, 1f);
             FluffyShapes.confetti(f, 0, 2, z, 3, 20);
         }

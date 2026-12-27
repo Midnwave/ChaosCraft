@@ -72,7 +72,7 @@ class StarGrab extends LessonJob {
                     taken[i] = true;
                     grabbed++;
                     star(f, actor);
-                    f.notice("A star! The storm grows fiercer", 0xFFD820);
+                    f.tally("A star! The storm grows fiercer", 0xFFD820);
                     break;
                 }
             }
@@ -120,7 +120,7 @@ class StarGrab extends LessonJob {
         }
         paint.show(t, f, "magenta_dye");
         if (running(t) && grabbed > 0 && t % 10 == 0) f.particle("CLOUD", 0, 8, 0, 8 * grabbed, 4f);
-        if (passed(t)) f.notice(grabbed == 0 ? "Safe and sound" : "Bell rung with " + grabbed + " in the bag", GOOD);
+        if (passed(t)) f.tally(grabbed == 0 ? "Safe and sound" : "Bell rung with " + grabbed + " in the bag", GOOD);
     }
 
     @Override

@@ -124,7 +124,7 @@ class LineUp extends LessonJob {
             f.sound("block.note_block.flute", 0, 2, 10, 4f, 2f);
         }
         if (passed(t)) {
-            f.notice("A perfect line!", GOOD);
+            f.tally("A perfect line!", GOOD);
             starAll(f);
         }
         if (succeeded() && mistakes == 0 && t == succeededAt() + 8) starAll(f);

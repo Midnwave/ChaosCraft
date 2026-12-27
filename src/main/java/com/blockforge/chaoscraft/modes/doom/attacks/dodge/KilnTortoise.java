@@ -257,7 +257,7 @@ final class KilnTortoise extends DoomFiend {
         int reached = (int) (crank * 4 / need);
         if (reached > quarter && reached < 4) {
             quarter = reached;
-            f.notice("Millstone " + reached * 25 + "% down", 0xFFD060);
+            f.tally("Millstone " + reached * 25 + "% down", 0xFFD060);
         }
         // Burning tar flicked at whoever is at the winch: a step to the other side of it dodges it
         if (t >= nextGlob && t + stage.warn() < failAt(act)) {

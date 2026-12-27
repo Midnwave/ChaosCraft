@@ -103,7 +103,7 @@ final class SippyCup extends FluffyJob {
         if (actor.air > 0.25f) {
             f.sound("entity.generic.splash", actor.pos.x, 1, actor.pos.z, 2f, 1.4f);
             f.particle("SPLASH", actor.pos.x, 1.5f, actor.pos.z, 30, 0.6f);
-            f.notice("You spilt it! Fetch it again", 0xFF5555);
+            f.tally("You spilt it! Fetch it again", 0xFF5555);
             holding = -1;
             spilledAt = t;
         } else if (actor.distanceXZ(0, MOUTH) <= 2) {

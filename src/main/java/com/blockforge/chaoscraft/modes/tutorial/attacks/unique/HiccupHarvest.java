@@ -136,7 +136,7 @@ class HiccupHarvest extends LessonJob {
         }
         if (running(t) && t == next) f.sound("block.slime_block.place", 0, 1, 0, 3f, 1.7f);
         if (passed(t)) {
-            f.notice("Fluff collected! In Fluffy, sneaking holds a hiccup in", GOOD);
+            f.tally("Fluff collected! In Fluffy, sneaking holds a hiccup in", GOOD);
             starAll(f);
         }
     }

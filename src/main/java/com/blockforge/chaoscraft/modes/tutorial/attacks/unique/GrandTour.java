@@ -193,7 +193,7 @@ class GrandTour extends ToyZone {
                     aim[i] = new float[]{p.x, p.z, p.x > 0 ? -1 : 1, 0};
                 }
                 replan();
-                f.notice(NAMES[stop], 0xFFD84A);
+                f.tally(NAMES[stop], 0xFFD84A);
                 f.sound("block.note_block.chime", post[stop][0] * 0.6f, 3, post[stop][1] * 0.6f, 5f, 0.7f + stop * 0.15f);
             }
             if (aim[i] == null || into < 0 || into >= period) continue;
@@ -278,7 +278,7 @@ class GrandTour extends ToyZone {
             }
         }
         if (t == duration() - 20) {
-            f.notice("Tour over. You have met every mode", 0x80FF80);
+            f.tally("Tour over. You have met every mode", 0x80FF80);
             for (Actor actor : stage.actors) {
                 if (!touched.contains(actor.id)) LessonJob.star(f, actor);
             }

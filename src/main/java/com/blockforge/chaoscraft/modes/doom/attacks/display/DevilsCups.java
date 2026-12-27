@@ -179,7 +179,7 @@ public class DevilsCups extends DoomJob {
             f.sound("block.iron_trapdoor.close", 0, 1, 0, 2.5f, 0.6f + 0.05f * ((t - shown()) / swapTicks()));
         }
         if (t == mixed() + 4 && !succeeded()) {
-            f.notice("Which one?", 0xFFD84A);
+            f.tally("Which one?", 0xFFD84A);
             f.sound("block.note_block.chime", 0, 2, 0, 3f, 0.8f);
         }
         if (t == wrongAt + 1) f.sound("entity.witch.celebrate", 0, 2, 0, 2.5f, 0.6f);

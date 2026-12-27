@@ -106,7 +106,7 @@ public class Quarantine extends SysZone {
         int i = t < 6 ? -1 : (t - 6) / period();
         if (i >= 0 && i < boxes && t == starts(i)) {
             drop(i);
-            f.notice("THREAT DETECTED: quarantine", Sys.BAD);
+            f.tally("THREAT DETECTED: quarantine", Sys.BAD);
             f.sound("entity.elder_guardian.curse", 0, 4, 0, 1f, 1.8f);
         }
         boolean on = i >= 0 && i < boxes && centre[i] != null && t < deletes(i) + 8;

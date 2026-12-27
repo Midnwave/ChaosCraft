@@ -260,7 +260,7 @@ final class BellowsToad extends DoomFiend {
                 stage.release(who);
                 sound(f, "entity.generic.eat", x, z, 3f, 0.5f);
                 burst(f, "LARGE_SMOKE", drop[0], 1.5f, drop[1], 20, 0.8f);
-                if (fed < needed) f.notice(fed + " of " + needed + " swallowed", 0x60FF80);
+                if (fed < needed) f.tally(fed + " of " + needed + " swallowed", 0x60FF80);
             } else if (left <= SLIP) {
                 // Too slow: it slips from your hands, and you have a second to get away from it
                 fallen[0] = who.pos.x;

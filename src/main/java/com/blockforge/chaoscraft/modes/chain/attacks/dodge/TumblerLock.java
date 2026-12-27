@@ -197,7 +197,7 @@ public class TumblerLock extends DodgeScript {
             boolean open = true;
             for (int i = 0; i < PINS; i++) open &= done[i] >= 0;
             if (open) {
-                f.notice("The lock springs open", 0x55FF55);
+                f.tally("The lock springs open", 0x55FF55);
                 f.sound("block.iron_door.open", 0, 3, 0, 3f, 0.8f);
                 f.particle("TOTEM_OF_UNDYING", 0, 2, 0, 40, 1.5f);
             }

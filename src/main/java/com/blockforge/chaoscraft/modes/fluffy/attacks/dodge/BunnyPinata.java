@@ -141,7 +141,7 @@ public class BunnyPinata extends ZoneScript {
         }
         if (broke < 0 && t == warn + active - 20) {
             shower(t, 6);
-            f.notice("It's going to burst!", 0xFF66CC);
+            f.tally("It's going to burst!", 0xFF66CC);
         }
 
         float rise = smooth(t / 16f);

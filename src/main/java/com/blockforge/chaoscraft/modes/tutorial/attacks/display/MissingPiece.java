@@ -132,7 +132,7 @@ class MissingPiece extends ToyJob {
             f.sound("block.note_block.chime", 0, 2, BOARD_Z, 3f, 1 + placed * 0.25f);
             if (placed < pieces - 1) {
                 placed++;
-                f.notice("And the next piece!", 0xFFD040);
+                f.tally("And the next piece!", 0xFFD040);
             }
         }
     }

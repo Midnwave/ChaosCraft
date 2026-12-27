@@ -182,7 +182,7 @@ public class IceFishing extends FrostJob {
             circle.at(0, 0, 0).scale(r, 1, r);
             if (age % 72 == 0) f.sound("block.glass.break", 0, 1, 0, 3f, 0.6f);
         } else circle.hide();
-        if (t % 20 == 0 && !succeeded() && t > stage.warn()) f.notice("Fish: " + caught + " of " + need, 0xFFD84A);
+        if (t % 20 == 0 && !succeeded() && t > stage.warn()) f.tally("Fish: " + caught + " of " + need, 0xFFD84A);
     }
 
     @Override

@@ -146,7 +146,7 @@ public class ClawMachine extends ZoneScript {
             if (made >= 3) start(1, t + period(made) / 2, prey.pos.x, prey.pos.z).aimed = false;
             next = t + period(made);
             made++;
-            if (made == 4) f.notice("A second claw!", 0xFFAA22);
+            if (made == 4) f.tally("A second claw!", 0xFFAA22);
         }
         if (made == total && finale < 0 && t >= next + 24) {
             finale = t;
@@ -156,7 +156,7 @@ public class ClawMachine extends ZoneScript {
             start(0, t, prey.pos.x, prey.pos.z);
             start(1, t, prey.pos.x + dx, prey.pos.z + dz);
             start(2, t, prey.pos.x - dx, prey.pos.z - dz);
-            f.notice("JACKPOT!", 0xFFEE33);
+            f.tally("JACKPOT!", 0xFFEE33);
             f.sound("ui.toast.challenge_complete", 0, 4, 0, 2f, 1.6f);
         }
         for (Grab grab : grabs) {

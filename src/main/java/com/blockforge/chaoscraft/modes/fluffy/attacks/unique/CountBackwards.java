@@ -103,13 +103,13 @@ final class CountBackwards extends FluffyJob {
             int left = 0;
             for (int i = 0; i < count; i++) left += weak.health("number" + i);
             f.sound("block.note_block.xylophone", 0, 2, 0, 3f, 0.7f + 0.2f * (count - left));
-            f.notice(left == 0 ? "...zero!" : (left + 1) + "...", 0x7CFF6B);
+            f.tally(left == 0 ? "...zero!" : (left + 1) + "...", 0x7CFF6B);
             if (left == 0) Hics.cure(stage);
         }
         if (wrong) {
             wrong = false;
             f.sound("block.note_block.didgeridoo", 0, 2, 0, 3f, 0.7f);
-            f.notice("Lost count! From the top", 0xFF5555);
+            f.tally("Lost count! From the top", 0xFF5555);
         }
     }
 

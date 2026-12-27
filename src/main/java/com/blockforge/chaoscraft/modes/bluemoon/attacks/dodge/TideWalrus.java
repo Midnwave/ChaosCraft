@@ -152,7 +152,7 @@ final class TideWalrus extends MoonFiend {
                 f.sound("block.bubble_column.upwards_inside", spot.x, 0.5f, spot.z, 2f, 0.6f + held / (float) needed);
                 f.particle("BUBBLE_POP", spot.x, 0.4f, spot.z, 12, 0.8f);
             }
-            if (held == needed / 2) f.notice("Half drained!", 0x70D6FF);
+            if (held == needed / 2) f.tally("Half drained!", 0x70D6FF);
         }
         // Water thrown at whoever it is after, now and then
         int since = t - act.go - 20;

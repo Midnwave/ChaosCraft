@@ -117,7 +117,7 @@ final class SlinkyStairs extends DreamScript {
             }
             replan();
             f.sound("block.wooden_door.open", 0, 2, way(w) * 7, 3, 0.5f);
-            f.notice("The stairs are coming down", 0xC9824A);
+            f.tally("The stairs are coming down", 0xC9824A);
         }
         hide(f, flights);
         for (int w = 0; w < waves; w++) {

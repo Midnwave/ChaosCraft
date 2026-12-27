@@ -187,7 +187,7 @@ final class Sleepwalkers extends MoonJob {
         if (t == foundAt + 1) {
             f.sound("entity.phantom.death", 0, 2, 0, 3f, 1.7f);
             f.particle("POOF", 0, 1, 0, 1, 0);
-            f.notice("Found it: " + found + " of " + rounds, GOLD);
+            f.tally("Found it: " + found + " of " + rounds, GOLD);
         }
         int slot = 0;
         for (float[] shard : shards) {

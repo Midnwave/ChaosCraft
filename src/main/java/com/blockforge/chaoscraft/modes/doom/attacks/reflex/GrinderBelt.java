@@ -183,7 +183,7 @@ class GrinderBelt extends Dart {
         for (int turn : turns) {
             if (t == turn - ticks(20, 16)) {
                 f.sound("block.anvil.destroy", 0, 1, 0, 3f, 0.6f);
-                f.notice("The belt is reversing!", 0xFFAA22);
+                f.tally("The belt is reversing!", 0xFFAA22);
             }
         }
         if (t == start() - 10) f.notice("Walk against the belt!", 0xFFAA22);

@@ -94,7 +94,7 @@ final class PaperBag extends FluffyYard {
             // It is the oldest cure there is: every whole breath in the bag takes one hiccup away
             if (phase == period - 1) Hics.cure(stage);
             if (phase == 2) f.sound("entity.ghast.ambient", 0, 3, 0, 1.5f, 0.6f);
-            if (phase == 2) f.notice("...breathing in", 0xE8D8B0);
+            if (phase == 2) f.tally("...breathing in", 0xE8D8B0);
             if (phase == period * 3 / 4 - 24) {
                 f.sound("entity.fox.sniff", 0, 2, 0, 3f, 1.2f);
                 f.notice("hic... get out of the middle!", 0xFF9AD5);

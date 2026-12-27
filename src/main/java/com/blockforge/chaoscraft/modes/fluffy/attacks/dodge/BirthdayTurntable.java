@@ -209,7 +209,7 @@ public class BirthdayTurntable extends ZoneScript {
         }
         if (t == turn - 24) {
             f.sound("block.bell.use", 0, 2, 0, 3f, 1.2f);
-            f.notice("It's changing direction!", 0xFF77CC);
+            f.tally("It's changing direction!", 0xFF77CC);
         }
         if (t == 4) f.notice("Happy birthday! Watch the candles", 0xFF77CC);
         if (live(t) && t % 16 == 0) f.sound("block.note_block.chime", 0, 2, 0, 1.5f, (t / 16) % 2 == 0 ? 1f : 1.2f);

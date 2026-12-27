@@ -146,7 +146,7 @@ final class CuckooClock extends Reflex {
                 .hide().visible = out > 0;
 
         if (c > 0 && t == c - 14) {
-            f.notice("CUCKOO!", 0xFFD21F);
+            f.tally("CUCKOO!", 0xFFD21F);
             f.sound("block.note_block.flute", sill[0], 3, sill[1], 4f, 1.6f);
             f.sound("block.bell.use", 0, 3, 0, 3f, 1.4f);
         }
@@ -163,7 +163,7 @@ final class CuckooClock extends Reflex {
             }
         }
         if (c > 0 && t == c + freeze) {
-            f.notice("...and backwards!", 0xC080FF);
+            f.tally("...and backwards!", 0xC080FF);
             f.sound("block.iron_trapdoor.close", 0, 2, 0, 4f, 1.4f);
         }
         if (live[now] && t % 8 == 0) f.sound("block.note_block.hat", 0, 1, 0, 3f, t % 16 == 0 ? 1.0f : 1.5f);

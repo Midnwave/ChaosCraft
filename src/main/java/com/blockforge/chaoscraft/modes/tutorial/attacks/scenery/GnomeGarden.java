@@ -186,7 +186,7 @@ class GnomeGarden extends DodgeScript {
         for (int i = shown; i < pots.length; i++) f.bone(pots[i]).hide();
         if (t == 4) f.notice("The gnomes only move when you are not looking", 0xFFD84A);
         if (t == duration() - 30) {
-            f.notice("The gnomes have dozed off", 0x80FF80);
+            f.tally("The gnomes have dozed off", 0x80FF80);
             f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
         }
     }

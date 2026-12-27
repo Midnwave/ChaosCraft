@@ -96,14 +96,14 @@ final class CalmDown extends Omen {
         for (int turn : turns) {
             if (t == turn - 34) {
                 turnAt = t;
-                f.notice("It turns...", 0xFF8040);
+                f.tally("It turns...", 0xFF8040);
                 f.sound("entity.warden.listening", 0, 2, CZ, 4f, 1.2f);
             }
         }
         // Only those who never once ran come away calmer
         if (t == first + active) {
             for (Actor actor : stage.actors) if (!ran.contains(actor.id)) fear().soothe(actor);
-            f.notice("Calm", 0x80FF80);
+            f.tally("Calm", 0x80FF80);
         }
         scene(t, f, live);
     }

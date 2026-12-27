@@ -107,7 +107,7 @@ public class MemoryGolem extends Beast {
             case RECALL -> {
                 recall(hit);
                 f.sound("block.beacon.power_select", pos.x, 3, pos.z, 3f, 0.6f);
-                f.notice("THE MEMORIES COME HOME", Glitch.GREEN);
+                f.tally("THE MEMORIES COME HOME", Glitch.GREEN);
             }
             case SLAM -> {
                 Hit.Circle where = stomp(0, m(2f), m(2.2f));

@@ -172,7 +172,7 @@ public class TallyCaterpillar extends ClassBoss {
             if (t == showAt + k * apart) {
                 int colour = order.get(k);
                 f.sound("block.note_block.xylophone", 0, 4, 0, 3f, 0.8f + 0.2f * colour);
-                f.notice((k + 1) + ": " + NAMES[colour], 0xFFFFFF);
+                f.tally((k + 1) + ": " + NAMES[colour], 0xFFFFFF);
             }
         }
         if (t >= shownBy) {

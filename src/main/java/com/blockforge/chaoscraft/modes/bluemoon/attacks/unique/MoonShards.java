@@ -145,7 +145,7 @@ final class MoonShards extends MoonJob {
             }
         }
         f.bone(rim).at(0, 8.5f * rise, 0).rotX(PI / 2);
-        if (t == succeededAt() + 1 && succeeded()) f.notice("The moon is whole", SILVER);
+        if (t == succeededAt() + 1 && succeeded()) f.tally("The moon is whole", SILVER);
         int slot = 0;
         for (float[] chunk : chunks) {
             float left = chunk[0] - t;

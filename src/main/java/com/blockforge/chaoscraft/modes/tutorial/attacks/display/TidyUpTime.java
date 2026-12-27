@@ -150,7 +150,7 @@ class TidyUpTime extends ToyZone {
         if (live && u == 0) f.notice("Run against the pull!", 0xFFD040);
         if (live && u >= suck && u < suck + blowWarn) {
             if (u == suck) {
-                f.notice("Ah... ah...", 0xFF9060);
+                f.tally("Ah... ah...", 0xFF9060);
                 f.sound("block.note_block.didgeridoo", 0, 2, BODY_Z, 3f, 1.4f);
             }
             if (t % 4 == 0) f.warn(new Hit.Sector(0, MOUTH_Z, 0.5f, 17, aimed[i] - half, aimed[i] + half, 0, 3), 0xFF4030);
@@ -158,7 +158,7 @@ class TidyUpTime extends ToyZone {
         if (live && u == suck + blowWarn) {
             f.sound("entity.generic.explode", 0, 1, MOUTH_Z, 2f, 1.5f);
             f.sound("entity.player.burp", 0, 1, MOUTH_Z, 3f, 0.7f);
-            f.notice("CHOO!", 0x80C0FF);
+            f.tally("CHOO!", 0x80C0FF);
             for (int k = 0; k < 9; k++) {
                 double a = aimed[i] - half + half * 2 * k / 8;
                 for (int d = 2; d <= 14; d += 3) {

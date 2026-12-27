@@ -145,7 +145,7 @@ class StarChart extends LessonJob {
         }
         rubbers.show(t, f, "pink_dye");
         if (passed(t)) {
-            f.notice("Chart full!", GOOD);
+            f.tally("Chart full!", GOOD);
             f.particle("FIREWORK", 0, 3, 0, 40, 2f);
             starAll(f);
         }

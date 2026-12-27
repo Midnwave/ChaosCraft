@@ -135,16 +135,16 @@ public class SimonSqueaks extends DodgeScript {
             f.sound("block.note_block.pling", x, 1, z, 3f, PITCH[shown]);
             f.sound("block.slime_block.place", x, 1, z, 2f, PITCH[shown]);
             f.dust(GUIDE[shown], x, 2.2f, z, 20, 0.4f, 1.8f);
-            f.notice(COLOUR[shown], RGB[shown]);
+            f.tally(COLOUR[shown], RGB[shown]);
         }
         if (t == round.from() - 12) f.notice("Listen to the toys...", 0xFF99DD);
         if (t == recall(round) - 12) {
             f.sound("block.note_block.bell", 0, 2, 0, 3f, 1.4f);
-            f.notice("Your turn: follow the tune!", 0xFFFFFF);
+            f.tally("Your turn: follow the tune!", 0xFFFFFF);
         }
         if (playing) {
             if (inBeat == 0) {
-                f.notice("Step " + (step + 1) + " of " + round.pads().length, 0xFFFFFF);
+                f.tally("Step " + (step + 1) + " of " + round.pads().length, 0xFFFFFF);
             }
             if (inBeat % 8 == 0 && inBeat < beat - 6) f.sound("block.note_block.hat", 0, 2, 0, 2f, 1f + inBeat / 40f);
             if (inBeat == beat - 3) {

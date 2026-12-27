@@ -88,7 +88,7 @@ final class WhosHiccuping extends FluffyJob {
             f.sound("entity.wolf.pant", at[0], 1, at[1], 3f, 1.6f);
             f.sound("entity.player.levelup", at[0], 1, at[1], 2f, 1.6f);
             f.particle("HEART", at[0], 2, at[1], 10, 0.8f);
-            f.notice(found + " / " + rounds + " found", 0x7CFF6B);
+            f.tally(found + " / " + rounds + " found", 0x7CFF6B);
         } else if (t - wrongAt > 14) {
             wrongAt = t;
             // Never more than two from this, so it cannot set anyone off by itself
@@ -96,7 +96,7 @@ final class WhosHiccuping extends FluffyJob {
             dangers.add(t + 1, t + 3, new Hit.Circle(at[0], at[1], 3.6f, 0, 3));
             f.sound("entity.wolf.whine", at[0], 1, at[1], 3f, 1.4f);
             f.particle("EXPLOSION", at[0], 1, at[1], 4, 1f);
-            f.notice("Just copying! Now you've caught it", 0xFF5555);
+            f.tally("Just copying! Now you've caught it", 0xFF5555);
         }
     }
 

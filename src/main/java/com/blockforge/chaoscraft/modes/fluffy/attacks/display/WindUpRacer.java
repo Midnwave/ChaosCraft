@@ -193,7 +193,7 @@ final class WindUpRacer extends FluffyJob {
                         f.sound("block.bamboo_wood.break", x, 1, z, 3f, 0.6f);
                         f.particle("EXPLOSION", x, 1.5f, z, 8, 1.2f);
                         FluffyShapes.confetti(f, x, 2.5f, z, 1.8f, 16);
-                        f.notice(dents + " / " + crashes + " crashes", 0x7CFF6B);
+                        f.tally(dents + " / " + crashes + " crashes", 0x7CFF6B);
                     } else {
                         f.sound("block.note_block.didgeridoo", carX, 1, carZ, 3f, 0.6f);
                     }

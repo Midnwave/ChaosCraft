@@ -123,7 +123,7 @@ class RocketCountdown extends ToyJob {
             launch++;
             if (launch < launches) {
                 shuffle();
-                f.notice("Lift off! Ready the next one", 0x80FF80);
+                f.tally("Lift off! Ready the next one", 0x80FF80);
             }
         }
     }
@@ -197,7 +197,7 @@ class RocketCountdown extends ToyJob {
         for (int i = shown; i < VENTS; i++) f.bone(grates[i]).hide();
         if (t == wrongAt) {
             f.sound("block.note_block.didgeridoo", 0, 2, 0, 3f, 0.6f);
-            f.notice("Wrong one! Start again from " + count, 0xFF6060);
+            f.tally("Wrong one! Start again from " + count, 0xFF6060);
             for (float[] p : at) f.particle("LARGE_SMOKE", p[0], 2.4f, p[1], 6, 0.4f);
         }
         for (int i = 0; i < count; i++) {

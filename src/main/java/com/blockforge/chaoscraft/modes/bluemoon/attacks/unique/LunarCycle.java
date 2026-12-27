@@ -131,7 +131,7 @@ final class LunarCycle extends MoonJob {
             punished = true;
             blame = null;
             f.sound("block.beacon.deactivate", 0, 3, 0, 4f, 0.6f);
-            f.notice("The month starts over!", BLOOD);
+            f.tally("The month starts over!", BLOOD);
         }
         if (t >= nextRock) {
             float[] at = UniqueKit.ahead(stage.target, 6, 10.5f);

@@ -113,7 +113,7 @@ final class ShadowCasting extends MoonJob {
         rings.clear();
         nextRing = t + 28;
         replan();
-        if (at < count) f.notice(at + " of " + count + " runes dark", GOLD);
+        if (at < count) f.tally(at + " of " + count + " runes dark", GOLD);
     }
 
     @Override
@@ -180,7 +180,7 @@ final class ShadowCasting extends MoonJob {
         }
         if (succeeded() && t == succeededAt() + 1) {
             UniqueKit.relieve(stage);
-            f.notice("The sickness leaves with your shadow", GOLD);
+            f.tally("The sickness leaves with your shadow", GOLD);
         }
         if (t % 4 == 0) UniqueKit.motes(f, stage.random, 11, 5);
         if (t == 2) f.sound("entity.elder_guardian.curse", 0, 8, 0, 3f, 1.6f);

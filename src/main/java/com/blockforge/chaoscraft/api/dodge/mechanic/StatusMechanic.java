@@ -139,7 +139,7 @@ public abstract class StatusMechanic {
             return;
         }
         apply(player, state.stacks);
-        say(player, Component.text(name + " " + state.stacks + "/" + max(), colour));
+        player.sendActionBar(Component.text(name + " " + state.stacks + "/" + max(), colour));
         gained(player, state.stacks);
         if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, this::run, STEP, STEP);
     }
@@ -152,10 +152,10 @@ public abstract class StatusMechanic {
         state.changedAt = tick;
         if (state.stacks <= 0) {
             forget(player.getUniqueId());
-            say(player, Component.text(name + " cleared", NamedTextColor.GREEN));
+            player.sendActionBar(Component.text(name + " cleared", NamedTextColor.GREEN));
         } else {
             apply(player, state.stacks);
-            say(player, Component.text(name + " " + state.stacks + "/" + max(), NamedTextColor.GREEN));
+            player.sendActionBar(Component.text(name + " " + state.stacks + "/" + max(), NamedTextColor.GREEN));
         }
     }
 
@@ -205,13 +205,7 @@ public abstract class StatusMechanic {
                 share * director.settings().damageMultiplier(), death);
     }
 
-    /** The action bar, which stays empty unless the mode is coaching. */
-    private void say(Player player, Component words) {
-        if (director.coaching()) player.sendActionBar(words);
-    }
-
     protected final void announce(Player player, String words) {
-        if (!director.coaching()) return;
         player.showTitle(Title.title(Component.empty(), Component.text(words, colour),
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
     }
@@ -237,7 +231,7 @@ public abstract class StatusMechanic {
         Location spot = who.getLocation().add(Math.sin(angle) * distance, 0, Math.cos(angle) * distance);
         shrine = director.special(CleanseShrine.ID, null, spot);
         if (shrine != null) {
-            say(who, Component.text(shrineLook.name() + " appeared nearby", colour));
+            who.sendActionBar(Component.text(shrineLook.name() + " appeared nearby", colour));
         }
     }
 

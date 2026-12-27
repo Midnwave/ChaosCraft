@@ -177,7 +177,7 @@ class StormDrill extends ToyJob {
             f.sound("item.trident.thunder", was[0], 4, was[1], 3f, 1.4f);
             f.lightning(was[0], 5, was[1]);
             f.particle("ELECTRIC_SPARK", was[0], 5, was[1], 80, 1.5f);
-            f.notice(succeeded() ? "The storm has passed!" : "Earthed! The shelter has moved", 0x80FF80);
+            f.tally(succeeded() ? "The storm has passed!" : "Earthed! The shelter has moved", 0x80FF80);
         }
     }
 

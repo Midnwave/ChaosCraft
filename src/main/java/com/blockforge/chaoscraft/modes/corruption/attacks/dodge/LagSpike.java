@@ -131,7 +131,7 @@ public class LagSpike extends Planned {
         }
         if (frozen && (t == 0 || catchUp[i - 1] == 0)) {
             f.sound("block.sculk_sensor.clicking", 0, 2, HUB, 3f, 0.5f);
-            f.notice("LAG...", Glitch.MAGENTA);
+            f.tally("LAG...", Glitch.MAGENTA);
         }
         if (frozen && t % 6 == 0) f.sound("block.note_block.hat", 0, 2, HUB, 2f, 1.8f);
         if (!frozen && t % 10 == 0) f.sound("block.beacon.ambient", 0, 1, HUB, 2f, 1.9f);

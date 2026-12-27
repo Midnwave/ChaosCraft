@@ -108,7 +108,7 @@ final class MoonfallCount extends MoonJob {
                     replan();
                     f.sound("block.bell.resonate", 0, 8, 0, 6f, 1.3f);
                     burst(f, x, 2.4f, z, 1.6f);
-                    f.notice("Shoved back: " + pushed + " of " + need, GOLD);
+                    f.tally("Shoved back: " + pushed + " of " + need, GOLD);
                 }
             }
         }

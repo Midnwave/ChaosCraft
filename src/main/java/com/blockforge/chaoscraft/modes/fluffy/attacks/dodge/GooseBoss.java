@@ -224,7 +224,7 @@ public class GooseBoss extends FluffyBoss {
                 }
             }
             case GUST -> {
-                if (into == 2) f.notice("Wing gust and falling eggs!", 0xFFEE88);
+                if (into == 2) f.tally("Wing gust and falling eggs!", 0xFFEE88);
                 if (into >= ticks(20) && into <= ticks(92) && into % 10 == 0) {
                     for (Actor actor : stage.actors) {
                         float dx = actor.pos.x - x, dz = actor.pos.z - z, far = Math.max(0.5f, (float) Math.hypot(dx, dz));
@@ -250,7 +250,7 @@ public class GooseBoss extends FluffyBoss {
                 float far = act.spots[0];
                 if (into == 2) {
                     f.sound("entity.goat.screaming.ambient", x, 3, z, 3f, 0.8f);
-                    f.notice("It's going to CHARGE", 0xFF4444);
+                    f.tally("It's going to CHARGE", 0xFF4444);
                 }
                 if (into < ticks(36) && into % 5 == 0) {
                     f.warn(new Hit.Lane(x, z, x + sin(act.yaw) * far, z + cos(act.yaw) * far, 3.2f, 0, 3.5f), 0xFF4444);

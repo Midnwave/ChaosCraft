@@ -121,7 +121,7 @@ final class MawOfNight extends ZoneScript {
             z[now] = stage.target.pos.z;
             aimed[now] = true;
             replan();
-            f.notice("Something opens beneath you", Lunar.BLOOD);
+            f.tally("Something opens beneath you", Lunar.BLOOD);
             f.sound("entity.warden.emerge", x[now], 0, z[now], 3f, 0.6f);
         }
         float cx = x[now], cz = z[now];

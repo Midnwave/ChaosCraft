@@ -134,7 +134,7 @@ class WalkTheStage extends LessonJob {
         if (t == posedAt && posedAt > 0) {
             f.sound("item.spyglass.use", 0, 2, 8, 3f, 0.7f);
             f.particle("FLASH", MARKS[mark - 1][0], 2, MARKS[mark - 1][1], 1, 0);
-            if (!succeeded()) f.notice("Click! Next cross", GOOD);
+            if (!succeeded()) f.tally("Click! Next cross", GOOD);
         }
         Actor p = stage.target;
         if (succeeded()) {
@@ -144,7 +144,7 @@ class WalkTheStage extends LessonJob {
             f.bone(diploma).at(0.9f, 1.7f - down, 11.3f);
         }
         if (passed(t)) {
-            f.notice("Your diploma. Well done!", GOOD);
+            f.tally("Your diploma. Well done!", GOOD);
             f.sound("ui.toast.challenge_complete", p.pos.x, 2, p.pos.z, 2f, 1.2f);
             f.particle("FIREWORK", 0, 4, 9, 50, 2f);
             starAll(f);

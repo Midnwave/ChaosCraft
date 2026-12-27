@@ -108,7 +108,7 @@ final class NebulaPinwheel extends ZoneScript {
         if (t == 2) f.sound("block.portal.trigger", 0, 1, CENTRE, 1.2f, 1.4f);
         if (t == stage.warn()) f.sound("block.respawn_anchor.charge", 0, 1, CENTRE, 3f, 0.6f);
         if (t == flip) {
-            f.notice("The galaxy turns back", Lunar.VIOLET);
+            f.tally("The galaxy turns back", Lunar.VIOLET);
             f.sound("block.bell.resonate", 0, 2, CENTRE, 3f, 0.7f);
         }
         if (t == flip + 18) f.sound("block.respawn_anchor.charge", 0, 1, CENTRE, 3f, 1.2f);

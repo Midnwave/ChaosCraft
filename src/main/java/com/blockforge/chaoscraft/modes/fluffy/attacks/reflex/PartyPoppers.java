@@ -95,7 +95,7 @@ final class PartyPoppers extends Reflex {
         int colour = big[k] ? 0xC040FF : 0xFFC400;
         if (d == 0) {
             f.sound("block.note_block.flute", s[0], 2, s[1], 4f, big[k] ? 0.7f : 1.5f);
-            f.notice(big[k] ? "BIG popper!" : "Popper!", colour);
+            f.tally(big[k] ? "BIG popper!" : "Popper!", colour);
         }
         if (since < 0) {
             if (t % 3 == 0) {

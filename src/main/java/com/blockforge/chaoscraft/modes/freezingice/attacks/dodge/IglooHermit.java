@@ -282,7 +282,7 @@ public class IglooHermit extends FiBoss {
         if (scoldAt >= 0) {
             chill(f, 10, scold.x, scold.z, 0.3f);
             f.sound("block.snow.break", scold.x, 1, scold.z, 3f, 0.4f);
-            f.notice("Empty! Look for the smoke", 0xFF8070);
+            f.tally("Empty! Look for the smoke", 0xFF8070);
             drop(act, t, scold.x, scold.z, 2.0f);
             scoldAt = -1;
         }

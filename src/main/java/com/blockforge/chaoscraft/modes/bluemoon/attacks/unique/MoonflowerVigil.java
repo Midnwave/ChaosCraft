@@ -113,7 +113,7 @@ final class MoonflowerVigil extends MoonJob {
         stage.release(stage.target);
         filled = 0;
         at++;
-        if (at < count) f.notice(at + " of " + count + " flowers open", GOLD);
+        if (at < count) f.tally(at + " of " + count + " flowers open", GOLD);
     }
 
     @Override

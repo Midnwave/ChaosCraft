@@ -191,7 +191,7 @@ public class Maelstrom extends DoomZones {
         }
         for (int at : reversals) {
             if (t == at - 24) {
-                f.notice("It swings back!", 0xFFAA33);
+                f.tally("It swings back!", 0xFFAA33);
                 sound(f, "block.beacon.deactivate", 0, CZ, 4f, 0.6f);
             }
             if (t == at + 6) sound(f, "block.piston.extend", 0, CZ, 4f, 0.5f);

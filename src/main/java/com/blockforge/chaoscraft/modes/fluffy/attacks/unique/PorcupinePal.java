@@ -126,7 +126,7 @@ final class PorcupinePal extends FluffyJob {
         f.sound("entity.armadillo.scute_drop", px, 1, pz, 3f, 0.6f);
         f.sound("block.slime_block.place", px, 0, pz, 3f, 0.7f);
         f.particle("POOF", px, 0.6f, pz, 30, 1.2f);
-        f.notice("Stuck! " + sunk + " / " + sinks, 0x7CFF6B);
+        f.tally("Stuck! " + sunk + " / " + sinks, 0x7CFF6B);
         if (sunk >= sinks) {
             Hics.cure(stage);
             return;

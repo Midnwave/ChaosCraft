@@ -224,7 +224,7 @@ public class PillowFight extends ZoneScript {
             }
             if (t == it.from) {
                 String call = it.kind == LOB ? "Lob!" : it.kind == SPIN ? "Spinner: DUCK!" : "Roller: JUMP!";
-                f.notice(call, it.kind == LOB ? 0xFF6688 : it.kind == SPIN ? 0x66CCFF : 0x88FF44);
+                f.tally(call, it.kind == LOB ? 0xFF6688 : it.kind == SPIN ? 0x66CCFF : 0x88FF44);
                 f.sound("block.note_block.bell", 0, 4, sz, 3f, it.kind == LOB ? 0.8f : it.kind == SPIN ? 1.6f : 1.1f);
             }
             if (t == it.go) f.sound("entity.player.attack.sweep", 0, 4, sz, 3f, 0.6f);

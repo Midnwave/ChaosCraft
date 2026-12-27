@@ -149,7 +149,7 @@ final class MoonJuggle extends MoonJob {
             if (since == 1) {
                 UniqueKit.relieve(stage);
                 chime(f, 0, 3, 0, 4f, 1.6f);
-                f.notice("The moon takes its sickness back", GOLD);
+                f.tally("The moon takes its sickness back", GOLD);
             }
             float[] at = place(succeededAt());
             f.bone(ball).at(at[0], at[1] + since * 0.6f, at[2]).rotY(t * 0.3).scale(Math.max(0.05f, 1 - since / 30f));
@@ -170,7 +170,7 @@ final class MoonJuggle extends MoonJob {
             if (t == struck + 1) {
                 f.sound("block.bell.resonate", at[0], at[1], at[2], 3f, 1.5f);
                 f.particle("FIREWORK", at[0], at[1], at[2], 20, 0.3f);
-                f.notice(touched + " of " + need, GOLD);
+                f.tally(touched + " of " + need, GOLD);
             }
         } else {
             f.bone(ball).at(0, 8, 6).scale(rise);

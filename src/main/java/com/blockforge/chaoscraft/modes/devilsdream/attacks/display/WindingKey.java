@@ -201,7 +201,7 @@ final class WindingKey extends NightTask {
             if (t == flip - 16) {
                 f.sound("block.lever.click", 0, 3, CZ, 3, 0.5f);
                 f.sound("block.note_block.bass", 0, 3, CZ, 3, 0.6f);
-                f.notice("It skips! The ribbons turn back", 0xFFD84A);
+                f.tally("It skips! The ribbons turn back", 0xFFD84A);
             }
         }
         if (succeeded() && t == succeededAt()) {

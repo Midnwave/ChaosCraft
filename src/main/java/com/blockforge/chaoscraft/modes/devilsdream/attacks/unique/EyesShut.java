@@ -166,7 +166,7 @@ final class EyesShut extends Vigil {
             int since = t - stage.warn() - 30;
             if (since >= -20 && (since + 20) % 110 == 0) {
                 f.sound("entity.witch.celebrate", at[0], y, at[1], 3f, 0.6f);
-                f.notice("It is opening its eyes", 0xFF3030);
+                f.tally("It is opening its eyes", 0xFF3030);
             }
             if (open && t % 4 == 0) f.dust(0xFF2020, at[0], y + 0.4f, at[1], 8, 0.6f, 1.6f);
             for (Hit hit : threats.at(t)) {

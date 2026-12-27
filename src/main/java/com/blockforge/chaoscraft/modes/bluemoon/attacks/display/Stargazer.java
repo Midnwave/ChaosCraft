@@ -132,7 +132,7 @@ final class Stargazer extends MoonJob {
                 burst(f, m[0], 1.4f, m[1], 3f);
                 f.sound("block.bell.resonate", m[0], 2, m[1], 3f, 1.6f);
                 f.particle("END_ROD", 0, 3, SCOPE - 2, 30, 0.8f);
-                f.notice(done + " of " + need + " reflected", GOLD);
+                f.tally(done + " of " + need + " reflected", GOLD);
             }
         }
         if (fireAt >= 0 && t == fireAt + 4) lock = t + ticks(18, 10);

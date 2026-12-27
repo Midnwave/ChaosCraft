@@ -253,7 +253,7 @@ public class CandyFactory extends ZoneScript {
         if (t == 4) f.notice("Mind the crates and the press", 0xFFAA44);
         if (t == turnAt() - 24) {
             f.sound("block.bell.use", 0, 3, 0, 3f, 1.2f);
-            f.notice("Belts reversing!", 0xFF5555);
+            f.tally("Belts reversing!", 0xFF5555);
         }
         f.bone(fence).at(0, -1.4f * (1 - smooth(t / 10f)), 0);
     }

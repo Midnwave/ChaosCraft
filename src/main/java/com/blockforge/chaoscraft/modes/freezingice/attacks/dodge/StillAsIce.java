@@ -119,7 +119,7 @@ public class StillAsIce extends ZoneScript {
         if (into == away[i]) {
             f.sound("block.deepslate.break", 0, 4, 9, 3f, 0.5f);
             f.sound("entity.iron_golem.damage", 0, 4, 9, 2f, 0.5f);
-            f.notice("It is turning...", 0xFFD060);
+            f.tally("It is turning...", 0xFFD060);
         }
         if (into == away[i] + TURN - 6) f.notice("FREEZE", 0xFF5050);
         if (into == away[i] + TURN) f.sound("block.bell.resonate", 0, 4, 9, 3f, 1.4f);

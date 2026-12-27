@@ -121,7 +121,7 @@ public class OrbitalShade extends DodgeScript {
         if (since >= 0 && into == 0) f.sound("entity.warden.sonic_charge", 0, 2, HUB, 3f, 0.7f);
         if (since >= 0 && into == shine) {
             f.sound("block.beacon.deactivate", 0, 2, HUB, 3f, 1.6f);
-            f.notice("THE CORE STUTTERS", Glitch.CYAN);
+            f.tally("THE CORE STUTTERS", Glitch.CYAN);
         }
         if (since < 0 && t % 4 == 0) f.warn(new Hit.Circle(0, HUB, 12, 0, 1), Glitch.RED);
         if (shining && into > 2 && t % pulse == 0) {

@@ -267,7 +267,7 @@ final class Sleepwalker extends NightBoss {
         f.sound("block.wood.break", pos.x, 1, pos.z, 4, 0.5f);
         f.sound("item.mace.smash_ground", pos.x, 0, pos.z, 3, 0.6f);
         f.particle("POOF", places[bed][0], 0.6f, places[bed][1], 40, 1.4f);
-        f.notice(trips < count() ? "Down it goes!" : "That woke it!", 0x80C0FF);
+        f.tally(trips < count() ? "Down it goes!" : "That woke it!", 0x80C0FF);
     }
 
     @Override

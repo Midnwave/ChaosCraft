@@ -148,7 +148,7 @@ public class LyingDoors extends Reflex {
             if (t % 5 == 0) f.sound("block.chain.step", 0, 0.3f, z, 2f, 0.6f);
             if (t % 3 == 0) f.particle("DUST_PLUME", 0, 0.1f, z, 8, 2.5f);
         }
-        if (t == stage.warn() / 2) f.notice("Two gates, and one of them is lying", 0xFFB030);
+        if (t == stage.warn() / 2) f.tally("Two gates, and one of them is lying", 0xFFB030);
     }
 
     @Override

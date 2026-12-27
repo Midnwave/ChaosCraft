@@ -163,7 +163,7 @@ class PinataParty extends ToyJob {
             f.sound("entity.armor_stand.hit", p[0], 1.3f, p[1], 3f, 0.9f);
             f.sound("block.note_block.xylophone", p[0], 1.3f, p[1], 3f, 0.8f + hits * 0.08f);
             Toy.confetti(f, p[0], 1.5f, p[1], 6);
-            f.notice(hits >= needed ? "It bursts!" : "Whacks left: " + (needed - hits), 0x80FF80);
+            f.tally(hits >= needed ? "It bursts!" : "Whacks left: " + (needed - hits), 0x80FF80);
         }
         if (t == 2) f.sound("block.note_block.flute", 0, 3, MAST_Z, 3f, 1.2f);
         if (t >= stage.warn() && t % 12 == 0 && t < deadline()) {

@@ -164,14 +164,14 @@ final class ReadyOrNot extends DodgeScript {
         if (round(t) < rounds) {
             if (left > 0 && left % (count / 4) == 0) {
                 f.sound("block.note_block.bass", x, 5, z, 4f, 0.6f);
-                f.notice(left > count / 2 ? "Three..." : left > count / 4 ? "Two..." : "One...", 0xFFD84A);
+                f.tally(left > count / 2 ? "Three..." : left > count / 4 ? "Two..." : "One...", 0xFFD84A);
             }
             if (left == 10) f.sound("entity.panda.pre_sneeze", x, 5, z, 4f, 0.6f);
             if (looking) {
                 f.hit(new Hit.Gaze(eye(r), 0, 0, YARD + 1));
                 if (left == 0) {
                     f.sound("entity.warden.sonic_boom", x, 5, z, 2f, 1.6f);
-                    f.notice("Peekaboo!", 0xFF4F9A);
+                    f.tally("Peekaboo!", 0xFF4F9A);
                     for (int i = 0; i < 2; i++) f.particle("FLASH", x * 0.85f, 5, z * 0.85f, 1, 0);
                     // Knock over the stack the seeker saw being used
                     int used = -1;

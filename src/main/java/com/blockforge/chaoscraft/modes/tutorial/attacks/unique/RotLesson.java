@@ -82,7 +82,7 @@ class RotLesson extends LessonJob {
         if (gone > killed) {
             killed = gone;
             f.sound("entity.zombie_villager.cure", 0, 1, 0, 1.6f, 1.6f);
-            if (killed < 3) f.notice("That patch is dead, " + (3 - killed) + " to go", GOOD);
+            if (killed < 3) f.tally("That patch is dead, " + (3 - killed) + " to go", GOOD);
         }
     }
 
@@ -132,7 +132,7 @@ class RotLesson extends LessonJob {
         }
         spores.show(t, f, "rotten_flesh");
         if (passed(t)) {
-            f.notice("Rot cured! In Corruption, a Purging Light helps too", GOOD);
+            f.tally("Rot cured! In Corruption, a Purging Light helps too", GOOD);
             f.particle("END_ROD", 0, 2, 0, 60, 2f);
             starAll(f);
         }

@@ -99,7 +99,7 @@ public class FirestormGale extends DoomFree {
         for (int i = 0; i < winds.length; i++) {
             if (t >= start(i) - 30 && t < start(i) + gale()) coming = i;
             if (t == start(i) - 30) {
-                f.notice("The wind turns!", 0xFFAA33);
+                f.tally("The wind turns!", 0xFFAA33);
                 f.sound("item.elytra.flying", 0, 4, 0, 3f, 0.6f);
             }
             if (t == start(i)) f.sound("entity.breeze.wind_burst", 0, 2, 0, 4f, 0.5f);

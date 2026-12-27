@@ -87,7 +87,7 @@ final class LearnsYourStep extends Omen {
                 Habit habit = habits.get(actor.id);
                 if (habit != null && habit.moved && !habit.repeated) {
                     fear().soothe(actor);
-                    f.notice("It never learned you", 0x80FF80);
+                    f.tally("It never learned you", 0x80FF80);
                 }
             }
         }
@@ -109,7 +109,7 @@ final class LearnsYourStep extends Omen {
             float dirZ = (z - habit.z) / gone;
             if (habit.moved && dirX * habit.dirX + dirZ * habit.dirZ > 0.5f) {
                 habit.repeated = true;
-                f.notice("It knew you'd go that way", 0xFF3030);
+                f.tally("It knew you'd go that way", 0xFF3030);
             }
             habit.dirX = dirX;
             habit.dirZ = dirZ;

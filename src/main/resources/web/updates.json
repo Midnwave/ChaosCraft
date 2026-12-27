@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Coaching off only hides the how-to-survive tips",
+      "changes": [
+        "With Coaching off you still see attack names, hits, dodges, statuses, scores and end-of-round results. Only the tips on how to survive are hidden."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Freezing Ice campfires you can see and reach",
       "changes": [
         "Campfires were being placed one block underground, so only a floating lantern showed. They now stand on top of the ground.",

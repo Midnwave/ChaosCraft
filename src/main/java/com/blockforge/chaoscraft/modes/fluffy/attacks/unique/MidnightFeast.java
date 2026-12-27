@@ -88,7 +88,7 @@ final class MidnightFeast extends FluffyJob {
                 f.sound("entity.generic.eat", x, 1, z, 2f, 1.3f);
             }
             f.particle("HAPPY_VILLAGER", x, 1, z, 10, 0.5f);
-            f.notice(Math.min(got, need) + " / " + need, 0x7CFF6B);
+            f.tally(Math.min(got, need) + " / " + need, 0x7CFF6B);
         }
     }
 

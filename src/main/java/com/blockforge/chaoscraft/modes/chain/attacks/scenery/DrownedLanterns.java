@@ -128,7 +128,7 @@ public class DrownedLanterns extends JailTask {
             boolean right = round > 0 && roundFrom == struckAt;
             f.sound(right ? "block.amethyst_block.chime" : "entity.vex.hurt", 0, 2, 0, 3f, right ? 0.8f : 0.6f);
         }
-        if (roundFrom == t - 1 && t > stage.warn() + 2) f.notice("It has moved to another lantern!", 0x7FE8FF);
+        if (roundFrom == t - 1 && t > stage.warn() + 2) f.tally("It has moved to another lantern!", 0x7FE8FF);
         if (t % 6 == 0) {
             for (int i = 0; i < 12; i++) {
                 double a = Math.PI * 2 * i / 12 + t * 0.01;

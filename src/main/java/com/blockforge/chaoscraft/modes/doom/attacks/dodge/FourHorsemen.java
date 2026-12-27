@@ -202,11 +202,11 @@ public class FourHorsemen extends DoomZones {
         replan();
         if (k < 4) {
             headings[k] = (float) (stage.random.nextDouble() * Kit.TAU);
-            f.notice(NAMES[k] + " rides!", COLOURS[k]);
+            f.tally(NAMES[k] + " rides!", COLOURS[k]);
             sound(f, "entity.skeleton_horse.ambient", stage.target.pos.x, stage.target.pos.z, 3f, 0.6f);
             sound(f, "item.goat_horn.sound_" + (4 + k), stage.target.pos.x, stage.target.pos.z, 2f, 0.7f);
         } else {
-            f.notice("All four charge!", 0xFFFFFF);
+            f.tally("All four charge!", 0xFFFFFF);
             sound(f, "entity.wither.spawn", stage.target.pos.x, stage.target.pos.z, 1.5f, 1.4f);
             sound(f, "entity.horse.angry", stage.target.pos.x, stage.target.pos.z, 3f, 0.5f);
         }

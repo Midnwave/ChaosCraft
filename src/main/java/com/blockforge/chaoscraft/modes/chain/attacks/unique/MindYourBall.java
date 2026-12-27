@@ -143,7 +143,7 @@ public class MindYourBall extends DodgeScript {
                     if (!punished) {
                         punished = true;
                         f.affect("shackles", 1, me.pos.x, me.pos.z, 0.5f);
-                        f.notice("Your ball is crushed!", 0xFF6040);
+                        f.tally("Your ball is crushed!", 0xFF6040);
                     }
                 }
             }

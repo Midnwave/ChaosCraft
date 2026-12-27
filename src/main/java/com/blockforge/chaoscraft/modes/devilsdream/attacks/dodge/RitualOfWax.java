@@ -153,7 +153,7 @@ final class RitualOfWax extends DreamScript {
         for (int i = 0; i < chants; i++) {
             if (t == chantAt(i) - 24) {
                 f.sound("entity.evoker.prepare_wololo", 0, 2, 0, 3, 0.5f);
-                if (i == chants - 1) f.notice("THE LAST CHANT: two candles or fewer", 0xFF4020);
+                if (i == chants - 1) f.tally("THE LAST CHANT: two candles or fewer", 0xFF4020);
             }
             if (t == chantAt(i) - 12) f.sound("block.note_block.bass", 0, 2, 0, 3, 0.5f);
             if (t == chantAt(i)) {

@@ -141,7 +141,7 @@ final class StarfallLure extends MoonJob {
             if (--left[i] <= 0) {
                 gone++;
                 f.sound("entity.elder_guardian.curse", spots[i][0], 1, spots[i][1], 4f, 1.8f);
-                if (gone < count) f.notice(gone + " of " + count + " hearts broken", GOLD);
+                if (gone < count) f.tally(gone + " of " + count + " hearts broken", GOLD);
             }
             break;
         }

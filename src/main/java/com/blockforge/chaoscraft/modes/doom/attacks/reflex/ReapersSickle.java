@@ -121,7 +121,7 @@ class ReapersSickle extends Dart {
                 turned[i] = true;
                 replan();
                 f.sound("item.trident.return", end[i][0], 2, end[i][1], 3f, 0.6f);
-                f.notice("It comes back high!", 0x66DDFF);
+                f.tally("It comes back high!", 0x66DDFF);
             }
             if (thrown[i] && t >= throwAt(i) && t <= turn(i)) {
                 float[] p = out(i, t);

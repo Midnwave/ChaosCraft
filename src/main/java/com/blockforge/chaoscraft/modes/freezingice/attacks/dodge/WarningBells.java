@@ -116,7 +116,7 @@ public class WarningBells extends DodgeScript {
             calmed = true;
             f.sound("block.beacon.deactivate", 0, 5, 0, 4f, 1.4f);
             f.sound("block.bell.resonate", 0, 3, 0, 4f, 1.4f);
-            f.notice("The storm breaks up!", 0x66FF99);
+            f.tally("The storm breaks up!", 0x66FF99);
         }
         if (storm >= 0) {
             int left = stormAt(storm) - t;

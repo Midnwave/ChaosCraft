@@ -212,7 +212,7 @@ public class ForkDaemon extends Strain {
             stage.release(right);
             found++;
             right = null;
-            f.notice("Caught it! " + found + " / " + wanted(), 0x60FF80);
+            f.tally("Caught it! " + found + " / " + wanted(), 0x60FF80);
             f.sound("entity.vex.hurt", x(real), 2, z(real), 3f, 0.7f);
             f.particle("FLASH", x(real), 1.4f, z(real), 1, 0);
             if (found >= wanted()) return;

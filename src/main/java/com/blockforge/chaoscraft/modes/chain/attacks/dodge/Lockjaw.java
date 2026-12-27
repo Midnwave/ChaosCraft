@@ -230,7 +230,7 @@ public class Lockjaw extends Fiend {
                 count++;
                 f.sound("entity.experience_orb.pickup", at.x, 1, at.z, 3f, 0.6f + count * 0.2f);
                 f.particle("WAX_ON", at.x, 1, at.z, 20, 0.6f);
-                if (count < keys.length) f.notice((keys.length - count) + " keys left", 0xFFD040);
+                if (count < keys.length) f.tally((keys.length - count) + " keys left", 0xFFD040);
                 break;
             }
         }

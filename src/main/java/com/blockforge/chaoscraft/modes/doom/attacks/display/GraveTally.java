@@ -130,7 +130,7 @@ public class GraveTally extends DoomJob {
         }
         if (t == 0) f.sound("block.bell.use", 0, 2, 0, 3f, 0.5f);
         if (t == mended + 1) {
-            f.notice("Wrong grave! Shortest first.", 0xFF5555);
+            f.tally("Wrong grave! Shortest first.", 0xFF5555);
             f.sound("entity.wither.ambient", 0, 2, 0, 2f, 0.6f);
         }
         if (!succeeded() && t % 30 == 15) f.sound("block.bell.use", 0, 3, 0, 2f, 0.6f);

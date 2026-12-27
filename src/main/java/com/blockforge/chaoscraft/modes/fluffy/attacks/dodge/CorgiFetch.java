@@ -274,7 +274,7 @@ public class CorgiFetch extends ZoneScript {
             if (t == past.run) f.sound("entity.wolf.pant", past.sx, 1, past.sz, 3f, 0.7f);
             if (t == past.lock) {
                 f.sound("entity.wolf.growl", past.ex, 1, past.ez, 3f, 1.1f);
-                f.notice("It's coming back!", 0xFF8833);
+                f.tally("It's coming back!", 0xFF8833);
             }
             if (t > past.lock && t < past.go && t % 4 == 0) {
                 f.warn(new Hit.Lane(past.ex, past.ez, past.cx, past.cz, 2.3f * size, 0, 2), 0xFF8833);

@@ -121,7 +121,7 @@ public class LastEmbers extends DodgeScript {
             int at = snapAt(snap);
             int left = at - t;
             if (left == 40) {
-                f.notice("Cold snap coming!", 0x9FE8FF);
+                f.tally("Cold snap coming!", 0x9FE8FF);
                 f.sound("entity.breeze.inhale", 0, 3, 0, 4f, 0.5f);
             }
             if (left > 0 && left <= 40 && left % 10 == 0) f.sound("block.note_block.bass", 0, 2, 0, 3f, 0.6f);

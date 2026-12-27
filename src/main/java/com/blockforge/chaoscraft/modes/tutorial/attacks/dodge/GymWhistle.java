@@ -146,7 +146,7 @@ class GymWhistle extends Lesson {
         for (int set = 0; set < sets; set++) {
             if (t == start(set) - 24) f.notice("Get ready to jog!", 0xFFD040);
             if (t == start(set)) f.notice("JOG! Don't stop!", 0x60FF60);
-            if (t == start(set) + jog) f.notice("And rest.", 0x80C0FF);
+            if (t == start(set) + jog) f.tally("And rest.", 0x80C0FF);
             if (t >= start(set) && t < start(set) + jog && (t - start(set)) % 10 == 0) {
                 f.sound("block.note_block.flute", 0, 4, HALL + 2, 3f, t % 20 == 0 ? 2f : 1.8f);
                 f.particle("NOTE", -2.7f, 4.8f, HALL + 2, 2, 0.3f);

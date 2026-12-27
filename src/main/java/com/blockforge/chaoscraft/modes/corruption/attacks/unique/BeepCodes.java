@@ -118,13 +118,13 @@ public class BeepCodes extends DodgeScript {
             }
             if (within == 0) {
                 f.sound("block.note_block.bit", 0, 4, 0, 4f, kind == JUMP ? 1.6f : kind == DUCK ? 1f : 0.55f);
-                f.notice((i + 1) + ": " + (kind == JUMP ? "JUMP" : kind == DUCK ? "DUCK" : "FREEZE"),
+                f.tally((i + 1) + ": " + (kind == JUMP ? "JUMP" : kind == DUCK ? "DUCK" : "FREEZE"),
                         kind == JUMP ? Sys.VIRUS : kind == DUCK ? Sys.DATA : Sys.BAD);
             }
             return;
         }
         if (into == beeps * beat + 4) {
-            f.notice("NOW: from memory!", Sys.GOLD);
+            f.tally("NOW: from memory!", Sys.GOLD);
             f.sound("block.note_block.pling", 0, 4, 0, 4f, 1.9f);
         }
         for (int i = 0; i < beeps; i++) {

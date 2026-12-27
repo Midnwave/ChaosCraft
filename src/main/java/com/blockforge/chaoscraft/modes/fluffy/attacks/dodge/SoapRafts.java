@@ -164,7 +164,7 @@ public class SoapRafts extends ZoneScript {
                 f.sound("entity.generic.splash", raft.x(), 0, raft.z(), 3f, 1.4f);
                 f.particle("SPLASH", raft.x(), 0.5f, raft.z(), 50, 1.6f);
                 f.dust(0xFFFFFF, raft.x(), 1.2f, raft.z(), 20, 1.2f, 1.6f);
-                if (i > 0) f.notice("Fresh soap!", 0x88FFCC);
+                if (i > 0) f.tally("Fresh soap!", 0x88FFCC);
             }
             if (left == 20 && i < rafts.size() - 1) f.sound("block.bubble_column.whirlpool_inside", raft.x(), 0, raft.z(), 3f, 1.6f);
             if (left > 0 && left < 20 && t % 3 == 0) f.particle("BUBBLE_POP", raft.x(), 0.4f, raft.z(), 6, radius * 0.6f);

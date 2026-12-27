@@ -162,7 +162,7 @@ final class Phonograph extends DreamScript {
             if (t == startAt[i]) f.notice("DANCE: never stand still, hop the bass", 0xD070E0);
             if (t == stopAt[i]) {
                 f.sound("block.grindstone.use", 0, 4, HORN_Z, 4, 0.5f);
-                f.notice("The needle is lifting...", 0xFFD24A);
+                f.tally("The needle is lifting...", 0xFFD24A);
             }
             if (t == stopAt[i] + lead()) {
                 f.sound("block.beacon.deactivate", 0, 4, HORN_Z, 4, 0.6f);

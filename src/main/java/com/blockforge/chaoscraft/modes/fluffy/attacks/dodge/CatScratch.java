@@ -132,7 +132,7 @@ public class CatScratch extends ZoneScript {
             if (t == at[i]) {
                 aim(i, t);
                 f.sound("entity.cat.hiss", stage.target.pos.x, 2, stage.target.pos.z, 2.5f, 0.6f);
-                if (cross && i == at.length - 1) f.notice("Double swipe!", 0xFF66AA);
+                if (cross && i == at.length - 1) f.tally("Double swipe!", 0xFF66AA);
             }
         }
         Rake[] live = new Rake[2];

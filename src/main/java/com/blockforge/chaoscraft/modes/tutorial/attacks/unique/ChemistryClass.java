@@ -109,7 +109,7 @@ class ChemistryClass extends LessonJob {
                 f.sound("item.bottle.fill", benches[near][0], 1, benches[near][1], 3f, 1f);
             } else if (near >= 0 && near != touched) {
                 mistakes++;
-                f.notice("Wrong one! The recipe wants " + NAMES[order[step]], BAD);
+                f.tally("Wrong one! The recipe wants " + NAMES[order[step]], BAD);
                 f.sound("entity.splash_potion.break", benches[near][0], 1, benches[near][1], 3f, 0.8f);
             }
             touched = near;
@@ -118,7 +118,7 @@ class ChemistryClass extends LessonJob {
             pouredAt = t;
             f.sound("item.bottle.empty", 0, 1, 0, 3f, 0.8f);
             f.sound("block.brewing_stand.brew", 0, 1, 0, 3f, 1f);
-            if (step < order.length) f.notice("In it goes. Now the " + NAMES[order[step]], GOOD);
+            if (step < order.length) f.tally("In it goes. Now the " + NAMES[order[step]], GOOD);
             holding = -1;
         }
     }
@@ -170,7 +170,7 @@ class ChemistryClass extends LessonJob {
         }
         if (t == pouredAt) f.particle("EXPLOSION", 0, 1.8f, 0, 2, 0.4f);
         if (passed(t)) {
-            f.notice(mistakes == 0 ? "A perfect potion!" : "Potion brewed", GOOD);
+            f.tally(mistakes == 0 ? "A perfect potion!" : "Potion brewed", GOOD);
             f.particle("TOTEM_OF_UNDYING", 0, 2, 0, 50, 1f);
             starAll(f);
         }

@@ -163,7 +163,7 @@ final class WinterChess extends Reflex {
             int from = k == 0 ? stage.warn() : hit[k - 1] + BLOW + 2;
             if (t == from) {
                 f.sound("block.bell.use", 0, 5, half, 4f, colour[k] == 0 ? 1.6f : 0.6f);
-                f.notice(colour[k] == 0 ? "White!" : "Dark!", colour[k] == 0 ? 0xFFFFFF : 0x4466FF);
+                f.tally(colour[k] == 0 ? "White!" : "Dark!", colour[k] == 0 ? 0xFFFFFF : 0x4466FF);
             }
             if (t >= from && t < hit[k] && t % 6 == 0) {
                 for (int i = 0; i < SIDE; i++) {

@@ -120,7 +120,7 @@ public class IronTurnstile extends Reflex {
                 f.sound("block.tripwire.click_on", 0, 2, CZ, 3f, 0.5f);
                 f.sound("block.anvil.place", 0, 2, CZ, 2.5f, 0.6f);
                 f.particle("LAVA", 0, 3.4f, CZ, 12, 0.5f);
-                f.notice("It is turning back!", 0xFFB030);
+                f.tally("It is turning back!", 0xFFB030);
             }
         }
         for (int i = 0; i < drops.length; i++) {

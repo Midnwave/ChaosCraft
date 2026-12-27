@@ -252,10 +252,10 @@ public class AuroraBell extends FiBoss {
         if (lit >= 0 && lit != shown) {
             f.sound("block.note_block.bell", stands[lit][0], 2, stands[lit][1], 4f, 0.6f + 0.2f * lit);
             f.sound("block.note_block.chime", pos.x, 3, pos.z, 4f, 0.6f + 0.2f * lit);
-            f.notice("Lamp " + ((t - showFrom) / LIT + 1) + ": " + NAMES[lit], 0xB0F0FF);
+            f.tally("Lamp " + ((t - showFrom) / LIT + 1) + ": " + NAMES[lit], 0xB0F0FF);
         }
         shown = lit;
-        if (t == songOver()) f.notice("Now punch them in order!", 0x60FF80);
+        if (t == songOver()) f.tally("Now punch them in order!", 0x60FF80);
         if (t >= songOver()) lamps.declare(f);
         if (struckAt >= 0) {
             float x = stands[struckLamp][0], z = stands[struckLamp][1];
@@ -269,7 +269,7 @@ public class AuroraBell extends FiBoss {
                 for (int i = 0; i < out.length; i++) out[i] = false;
                 mistakes++;
                 f.sound("block.note_block.bass", x, 2, z, 4f, 0.5f);
-                f.notice("Wrong lamp! Start again", 0xFF8070);
+                f.tally("Wrong lamp! Start again", 0xFF8070);
                 if (striker != null) chill(f, 10, striker.pos.x, striker.pos.z, 0.3f);
             }
             struckAt = -1;

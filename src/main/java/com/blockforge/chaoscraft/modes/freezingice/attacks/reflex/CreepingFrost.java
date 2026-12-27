@@ -98,7 +98,7 @@ final class CreepingFrost extends Reflex {
             else y = lerp(DOWN, UP, smooth((u - down) / 8f));
             if (u == -14) {
                 f.sound("block.wood.break", 0, 4, 0, 4f, 0.5f);
-                f.notice("The boughs are coming down!", 0xAADDFF);
+                f.tally("The boughs are coming down!", 0xAADDFF);
             }
             if (u == 0) {
                 f.sound("entity.player.attack.sweep", 0, 2, 0, 3f, 0.5f);

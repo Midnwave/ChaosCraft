@@ -84,7 +84,7 @@ final class BorrowedFace extends Vigil {
             liar = stage.random.nextInt(copies);
             anchor();
             f.sound("entity.witch.ambient", 0, 3, 0, 3f, 0.6f);
-            f.notice("That one was you", 0xFF3030);
+            f.tally("That one was you", 0xFF3030);
         }
         fooled.clear();
         if (round >= rounds || !anchored) return;

@@ -116,7 +116,7 @@ final class IceTurnstile extends Reflex {
             if (t == at - 6) {
                 f.sound("block.bell.resonate", 0, 3, 0, 4f, 0.6f);
                 f.sound("block.iron_trapdoor.close", 0, 2, 0, 4f, 0.5f);
-                f.notice("It is turning back!", 0xFFCC44);
+                f.tally("It is turning back!", 0xFFCC44);
             }
         }
         if (t == stage.warn() - 20) f.notice("Walk with it!", 0x99DDFF);

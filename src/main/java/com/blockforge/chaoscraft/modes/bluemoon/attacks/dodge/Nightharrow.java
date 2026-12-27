@@ -218,7 +218,7 @@ final class Nightharrow extends LunarBoss {
                         chosen = true;
                         replan();
                         f.sound("entity.warden.sonic_charge", prey.x, 1, prey.z, 5f, 0.8f);
-                        f.notice("It is coming down!", Lunar.BLOOD);
+                        f.tally("It is coming down!", Lunar.BLOOD);
                     }
                 }
                 if (t < lands) {

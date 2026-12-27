@@ -102,7 +102,7 @@ class GroupProject extends LessonJob {
             }
             if (benches[i].full()) {
                 finished[i] = true;
-                f.notice(DONE[i], GOOD);
+                f.tally(DONE[i], GOOD);
                 f.sound("block.anvil.use", 0, 2, 0, 1.5f, 1.6f);
             }
         }
@@ -155,7 +155,7 @@ class GroupProject extends LessonJob {
         }
         planks.show(t, f, "oak_planks");
         if (passed(t)) {
-            f.notice("Top marks for the whole group", GOOD);
+            f.tally("Top marks for the whole group", GOOD);
             f.particle("FIREWORK", 0, 4, 0, 50, 1.5f);
             starAll(f);
         }

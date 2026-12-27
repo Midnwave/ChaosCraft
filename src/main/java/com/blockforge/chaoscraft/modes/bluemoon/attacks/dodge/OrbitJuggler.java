@@ -153,7 +153,7 @@ final class OrbitJuggler extends MoonFiend {
             nextThrow = t + 6;
             f.sound("block.amethyst_block.break", pos.x, 4, pos.z, 3f, 0.7f);
             f.particle("END_ROD", pos.x, 4, pos.z, 20, 0.8f);
-            if (sent < returns) f.notice((returns - sent) + " more!", 0xFFD84A);
+            if (sent < returns) f.tally((returns - sent) + " more!", 0xFFD84A);
         }
     }
 

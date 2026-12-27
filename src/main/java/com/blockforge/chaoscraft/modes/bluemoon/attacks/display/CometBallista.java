@@ -123,7 +123,7 @@ final class CometBallista extends MoonJob {
                 sent++;
                 burst(f, shot.fx, NOCK, shot.fz, 3f);
                 f.sound("block.anvil.land", shot.fx, 2, shot.fz, 2f, 1.4f);
-                if (sent < need) f.notice(sent + " of " + need + " sent back", GOLD);
+                if (sent < need) f.tally(sent + " of " + need + " sent back", GOLD);
             }
         } else if (t >= shot.land) {
             shot.over = true;

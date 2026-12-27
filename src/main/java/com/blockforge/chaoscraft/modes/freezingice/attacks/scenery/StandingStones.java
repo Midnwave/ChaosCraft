@@ -123,7 +123,7 @@ public class StandingStones extends FrostJob {
             if (++wrong == 14 && done > 0) {
                 done = 0;
                 f.sound("block.beacon.deactivate", 0, 3, 0, 4f, 0.6f);
-                f.notice("Wrong stone! Start again", 0xFF6655);
+                f.tally("Wrong stone! Start again", 0xFF6655);
             }
         } else {
             wrong = 0;

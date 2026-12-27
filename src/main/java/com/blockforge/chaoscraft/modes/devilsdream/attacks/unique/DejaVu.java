@@ -111,7 +111,7 @@ final class DejaVu extends Omen {
         while (booked < blows.size() && t >= blows.get(booked).at() - lead()) book(blows.get(booked++));
         if (t == end - 4) {
             fear().sootheAll();
-            f.notice("You remembered", 0x80FF80);
+            f.tally("You remembered", 0x80FF80);
         }
         scene(t, f);
     }
@@ -133,9 +133,9 @@ final class DejaVu extends Omen {
             if (t == blow.at() - lead()) {
                 f.sound("block.wooden_door.open", 0, 2, 0, 3f, 0.5f + blow.shape() * 0.1f);
                 if (blow.marked()) {
-                    f.notice(NAMES[blow.shape()], 0xFF8040);
+                    f.tally(NAMES[blow.shape()], 0xFF8040);
                 } else if (!said) {
-                    f.notice("Déjà vu...", 0xB070FF);
+                    f.tally("Déjà vu...", 0xB070FF);
                     said = true;
                 }
             }

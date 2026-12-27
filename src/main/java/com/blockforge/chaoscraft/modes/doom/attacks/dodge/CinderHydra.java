@@ -190,7 +190,7 @@ final class CinderHydra extends DoomFiend {
         if (wrong) {
             wrong = false;
             sound(f, "block.note_block.didgeridoo", x, z, 3f, 0.5f);
-            f.notice("Wrong head! Listen again", 0xFF4040);
+            f.tally("Wrong head! Listen again", 0xFF4040);
             brand(f, who.pos.x, who.pos.z, 3);
             again(t + seconds(0.6f));
         }
@@ -207,7 +207,7 @@ final class CinderHydra extends DoomFiend {
                 }
             } else if (showing >= order.length && t >= stepStart) {
                 answering = true;
-                f.notice("Now punch them in order", 0x60FF80);
+                f.tally("Now punch them in order", 0x60FF80);
             }
         }
         if (answering) {
