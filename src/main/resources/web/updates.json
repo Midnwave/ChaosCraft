@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Freezing Ice: 8 new bosses",
+      "changes": [
+        "Eight new Freezing Ice bosses with their own animated models: Old Hearthback, the Pale Lantern Moth, the Igloo Hermit, the Sleet Mantis, the Cinderthroat Toad, Longshanks, Rimequill and the Aurora Bell.",
+        "Each has a job that leaves it reeling; fail it and the whole yard freezes."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Tutorial: 8 new bosses",
       "changes": [
         "Eight new Tutorial bosses with their own animated models, such as the pencil porcupine, the tuba hippo, the abacus caterpillar, the paint chameleon, the referee giraffe and the globe snail.",

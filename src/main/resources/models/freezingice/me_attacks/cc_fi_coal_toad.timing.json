@@ -1,0 +1,135 @@
+{
+ "model": "cc_fi_coal_toad",
+ "animations": {
+  "idle": {
+   "length": 3.2,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 0.8,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.5,
+     "name": "roar",
+     "x": 0,
+     "y": 1.6,
+     "z": 1.4
+    }
+   ]
+  },
+  "tongue": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.1,
+     "name": "snap",
+     "x": 0,
+     "y": 1.0,
+     "z": 4.0
+    },
+    {
+     "at": 1.9,
+     "name": "snap",
+     "x": 1.6,
+     "y": 1.0,
+     "z": 3.6
+    }
+   ]
+  },
+  "leap": {
+   "length": 3.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.5,
+     "name": "thud",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   ]
+  },
+  "croak": {
+   "length": 3.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.1,
+     "name": "roar",
+     "x": 0,
+     "y": 1.2,
+     "z": 1.0
+    },
+    {
+     "at": 2.1,
+     "name": "roar",
+     "x": 0,
+     "y": 1.2,
+     "z": 1.0
+    },
+    {
+     "at": 3.1,
+     "name": "roar",
+     "x": 0,
+     "y": 1.2,
+     "z": 1.0
+    }
+   ]
+  },
+  "spit": {
+   "length": 1.0,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "roar",
+     "x": 0,
+     "y": 1.6,
+     "z": 1.0
+    }
+   ]
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.4,
+     "name": "thud",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   ]
+  }
+ }
+}
