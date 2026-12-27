@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Chain: 30 dodge attacks",
+      "changes": [
+        "Thirty new Chain dodge attacks, including the Hungry Leg Iron, the Clapping Pillory, Warder Crossbows, the Sleeping Warder, the Blind Mastiff, the Breaking Bridge, the Runaway Winch and the Gaoler's Coin.",
+        "They ask you to step aside, jump, sneak, freeze, look away or take cover."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Freezing Ice: 30 unique attacks",
       "changes": [
         "Thirty new Freezing Ice attacks built around frostbite and keeping warm: build an igloo, go ice fishing, thaw frozen travellers, curl a stone into a hearth, shelter against the emperor penguin and more.",
