@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Tutorial: 30 dodge attacks",
+      "changes": [
+        "30 quick attacks built on one sharp move at a time, including Skipping Rope, Polly's Swoop, Steamroller Sprint and Copycat Dummy"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Doom: 30 dodge attacks",
       "changes": [
         "30 quick attacks built on one sharp move at a time, including The Headsman's Axe, Hell Scorpion, Hell's Metronome and A Duel with Death",
