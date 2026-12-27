@@ -9,7 +9,8 @@ import com.blockforge.chaoscraft.api.rig.*;
 public class GeyserWall extends DoomScript {
     private static final float HALF = 9;
     private static final float FAR = 16;
-    private static final float THROW = 0.7f;
+    /** Peaks under 3 blocks, so landing never costs health. */
+    private static final float THROW = 0.65f;
 
     private Bone wall;
     private final Bone[] vents = new Bone[3];
