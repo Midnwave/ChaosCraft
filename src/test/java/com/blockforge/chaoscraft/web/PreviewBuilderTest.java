@@ -11,9 +11,18 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,6 +52,8 @@ class PreviewBuilderTest {
             for (JsonElement frame : film.getAsJsonArray("frames")) {
                 if (frame.getAsJsonObject().getAsJsonArray("b").size() != bones) return spec.id() + ": bones differ";
             }
+            String odd = uncoloured(film);
+            if (odd != null) return spec.id() + ": the panel has no colour for " + odd;
             int size = film.toString().length();
             if (size >= 1_500_000) return spec.id() + ": too much to send to a browser (" + size / 1000 + " KB)";
         }
@@ -51,6 +62,38 @@ class PreviewBuilderTest {
             return spec.id() + ": ignoring it should show a hit";
         }
         return null;
+    }
+
+    private static final Set<String> COLOURED = colouredBlocks();
+
+    private static Set<String> colouredBlocks() {
+        try (InputStream in = PreviewBuilderTest.class.getResourceAsStream("/web/preview.js")) {
+            String js = new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
+            int from = js.indexOf("const COLOURS = {");
+            Matcher entry = Pattern.compile("([a-z0-9_]+): 0x").matcher(js.substring(from, js.indexOf("};", from)));
+            Set<String> names = new HashSet<>();
+            while (entry.find()) names.add(entry.group(1));
+            return names;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** A block in this film that the panel would show in a made-up colour, or null. */
+    private static String uncoloured(JsonObject film) {
+        List<String> used = new ArrayList<>();
+        for (JsonElement bone : film.getAsJsonArray("bones")) {
+            for (JsonElement part : bone.getAsJsonArray()) used.add(part.getAsJsonObject().get("b").getAsString());
+        }
+        for (JsonElement frame : film.getAsJsonArray("frames")) {
+            JsonElement floor = frame.getAsJsonObject().get("g");
+            if (floor == null) continue;
+            for (JsonElement one : floor.getAsJsonArray()) used.add(one.getAsJsonArray().get(2).getAsString());
+        }
+        // Model cubes carry their own colour; a block's state is not part of its name
+        return used.stream().filter(id -> !id.startsWith("#") && !id.startsWith("*"))
+                .map(id -> id.split("\\[")[0]).filter(name -> !COLOURED.contains(name))
+                .findFirst().orElse(null);
     }
 
     /** A wrong animation name would only show in game, as a boss that never moves. */

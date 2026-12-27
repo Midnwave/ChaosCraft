@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Panel: attack previews show the right block colours",
+      "changes": [
+        "Attack previews knew the colours of only 43 kinds of block, so most attacks outside Chain showed in made-up colours. Every block the attacks use now has its own colour.",
+        "Glass shows as see-through, and glowstone, lanterns, froglights and fire glow."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Doom: only its own lava is cleared, and it rises in squares",
       "changes": [
         "When a Doom round ends, only the lava the mode placed is removed. Lava that was already in or around the arena stays, and so does fire.",
