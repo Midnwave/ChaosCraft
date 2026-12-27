@@ -1,0 +1,101 @@
+{
+ "model": "cc_chain_leviathan",
+ "animations": {
+  "spawn": {
+   "length": 2.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.1,
+     "name": "rumble",
+     "x": 0,
+     "y": 0,
+     "z": -6.0
+    },
+    {
+     "at": 1.6,
+     "name": "ripple_stop",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   ]
+  },
+  "idle": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "breach": {
+   "length": 4.2,
+   "loop": false,
+   "hits": [
+    {
+     "type": "circle",
+     "from": 1.2,
+     "to": 2.52,
+     "x": 0,
+     "z": 0.0,
+     "r": 1.8,
+     "yMin": 0.0,
+     "yMax": 3.5
+    },
+    {
+     "type": "circle",
+     "from": 2.78,
+     "to": 3.73,
+     "x": 0,
+     "z": 8.5,
+     "r": 2.0,
+     "yMin": 0.0,
+     "yMax": 3.0
+    }
+   ],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "breach",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "at": 2.28,
+     "name": "roar",
+     "x": 0,
+     "y": 5.0,
+     "z": 4.5
+    },
+    {
+     "at": 2.78,
+     "name": "land",
+     "x": 0,
+     "y": 0,
+     "z": 8.5
+    }
+   ]
+  },
+  "death": {
+   "length": 2.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.5,
+     "name": "roar",
+     "x": 0,
+     "y": 3.0,
+     "z": 0
+    },
+    {
+     "at": 1.15,
+     "name": "shatter",
+     "x": 0,
+     "y": 2.0,
+     "z": 0
+    }
+   ]
+  }
+ }
+}

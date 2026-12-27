@@ -1,19 +1,26 @@
 # Control the ChaosCraft server through the Pterodactyl client API (UltraServers).
 # Settings live outside the repo in %USERPROFILE%\.chaoscraft\ultraservers.env
+# Backups and temporary downloads go to D:\CC\claude-files when there is a D: drive
 #
 #   server.ps1 status | start | stop | restart | kill | servers
 #   server.ps1 cmd "say hello"
 #   server.ps1 log [lines]
 #   server.ps1 ls /plugins
 #   server.ps1 get /server.properties C:\some\folder\server.properties
-#   server.ps1 put C:\path\ChaosCraft.jar /plugins     (backs up the old file first)
+#   server.ps1 put C:\path\ChaosCraft.jar /plugins     (backs up the old file first; add -New for a name
+#                                                       that is not on the server yet)
 #   server.ps1 rm /plugins/old.jar
+#   server.ps1 backup /plugins/ChaosCraft             (zips a folder on the server and downloads it)
+#   server.ps1 ports                                  (the addresses and ports the server has)
+#   server.ps1 port-add                               (asks the host for one more port)
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'rm')]
+    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'rm', 'backup',
+        'ports', 'port-add')]
     [string]$Action = 'status',
     [Parameter(Position = 1)][string]$Arg1,
-    [Parameter(Position = 2)][string]$Arg2
+    [Parameter(Position = 2)][string]$Arg2,
+    [switch]$New
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +29,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 $homeDir = Join-Path $env:USERPROFILE '.chaoscraft'
 $configFile = Join-Path $homeDir 'ultraservers.env'
+$filesDir = if (Test-Path 'D:\') { 'D:\CC\claude-files' } else { $homeDir }
 if (-not (Test-Path $configFile)) { throw "Missing $configFile" }
 $config = @{}
 foreach ($line in Get-Content $configFile) {
@@ -64,6 +72,46 @@ function Save-RemoteFile($Remote, $Local) {
     Invoke-WebRequest -Uri $link.attributes.url -OutFile $Local -UseBasicParsing -UserAgent 'server-script'
 }
 
+# Runs a panel request, waiting out the panel's rate limit
+function Invoke-Patiently([scriptblock]$Request) {
+    for ($try = 1; ; $try++) {
+        try { return & $Request }
+        catch {
+            $status = 0
+            if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+            if ($status -ne 429 -or $try -ge 6) { throw }
+            Start-Sleep -Seconds 15
+        }
+    }
+}
+
+# Downloads a whole folder, one file at a time
+function Save-RemoteFolder($Remote, $Local, $Counts) {
+    $query = [Uri]::EscapeDataString($Remote)
+    $entries = @((Invoke-Patiently { Invoke-Panel GET "$server/files/list?directory=$query" }).data.attributes)
+    if ($entries.Count -ge 250) { "WARNING: $Remote has 250+ entries and the panel lists no more than that" }
+    New-Item -ItemType Directory -Force $Local | Out-Null
+    foreach ($entry in $entries) {
+        $name = $entry.name
+        if ($name -eq '.' -or $name -eq '..' -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
+            $Counts.skipped++
+        } elseif (-not $entry.is_file) {
+            Save-RemoteFolder "$Remote/$name" (Join-Path $Local $name) $Counts
+        } elseif ($entry.size -eq 0) {
+            [IO.File]::WriteAllBytes((Join-Path $Local $name), [byte[]]@())
+            $Counts.files++
+        } else {
+            try {
+                Invoke-Patiently { Save-RemoteFile "$Remote/$name" (Join-Path $Local $name) }
+                $Counts.files++
+            } catch {
+                "WARNING: could not download $Remote/$name : $($_.Exception.Message)"
+                $Counts.skipped++
+            }
+        }
+    }
+}
+
 switch ($Action) {
     'status' {
         $r = (Invoke-Panel GET "$server/resources").attributes
@@ -91,7 +139,8 @@ switch ($Action) {
     'log' {
         $count = 80
         if ($Arg1) { $count = [int]$Arg1 }
-        $temp = [IO.Path]::GetTempFileName()
+        New-Item -ItemType Directory -Force (Join-Path $filesDir 'tmp') | Out-Null
+        $temp = Join-Path $filesDir 'tmp\latest.log'
         try {
             Save-RemoteFile '/logs/latest.log' $temp
             Get-Content $temp -Tail $count -Encoding UTF8
@@ -111,8 +160,8 @@ switch ($Action) {
         $listing = @((Invoke-Panel GET "$server/files/list?directory=$([Uri]::EscapeDataString($dir))").data.attributes)
         $listed = [bool]($listing | Where-Object { $_.is_file -and $_.name -ceq $name })
         # The panel lists at most 250 entries, so in a big folder "not listed" proves nothing
-        if ($listed -or $listing.Count -ge 250) {
-            $backupDir = Join-Path $homeDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $dir.Replace('/', '\'))
+        if ($listed -or ($listing.Count -ge 250 -and -not $New)) {
+            $backupDir = Join-Path $filesDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $dir.Replace('/', '\'))
             New-Item -ItemType Directory -Force $backupDir | Out-Null
             try {
                 Save-RemoteFile ($dir.TrimEnd('/') + "/$name") (Join-Path $backupDir $name)
@@ -128,6 +177,22 @@ switch ($Action) {
         curl.exe -sS --fail -A server-script -F "files=@$local" "$url&directory=$([Uri]::EscapeDataString($dir))"
         if ($LASTEXITCODE -ne 0) { throw "Upload failed (curl exit $LASTEXITCODE)" }
         "Uploaded $name to $dir"
+    }
+    'backup' {
+        if (-not $Arg1) { throw 'backup needs a remote folder' }
+        $path = ConvertTo-RemotePath $Arg1
+        if ($path -eq '/') { throw 'Back up one folder at a time, not the whole server' }
+        $backupDir = Join-Path $filesDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $path.Replace('/', '\'))
+        $counts = @{ files = 0; skipped = 0 }
+        Save-RemoteFolder $path $backupDir $counts
+        "Saved $($counts.files) files from $path to $backupDir ($($counts.skipped) skipped)"
+    }
+    'ports' {
+        # Every field, since hosts add their own (such as whether the port is filtered)
+        (Invoke-Panel GET "$server/network/allocations").data.attributes | Format-List *
+    }
+    'port-add' {
+        (Invoke-Panel POST "$server/network/allocations").attributes | Select-Object ip, ip_alias, port, is_default
     }
     'rm' {
         if (-not $Arg1) { throw 'rm needs a remote path' }

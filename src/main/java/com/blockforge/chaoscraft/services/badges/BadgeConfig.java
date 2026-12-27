@@ -17,6 +17,9 @@ import java.util.logging.Level;
 public class BadgeConfig {
 
     private static final int CURRENT_CONFIG_VERSION = 1;
+    /** Names Minecraft has renamed since older configs were written. */
+    private static final Map<String, String> RENAMED = Map.of(
+            "CHAIN", "IRON_CHAIN", "GRASS", "SHORT_GRASS", "GRASS_PATH", "DIRT_PATH", "SCUTE", "TURTLE_SCUTE");
 
     private final ChaosCraftPlugin plugin;
     private final File configFile;
@@ -63,10 +66,9 @@ public class BadgeConfig {
                 String materialName = sec.getString("icon-material", "PAPER");
                 int customModelData = sec.getInt("custom-model-data", 0);
 
-                Material material;
-                try {
-                    material = Material.valueOf(materialName.toUpperCase());
-                } catch (IllegalArgumentException e) {
+                String upper = materialName.toUpperCase();
+                Material material = Material.getMaterial(RENAMED.getOrDefault(upper, upper));
+                if (material == null) {
                     material = Material.PAPER;
                     plugin.getLogger().warning("[Badges] Invalid material '" + materialName + "' for badge " + id + ", defaulting to PAPER.");
                 }

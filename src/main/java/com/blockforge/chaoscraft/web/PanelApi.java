@@ -1,0 +1,580 @@
+package com.blockforge.chaoscraft.web;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackConfig;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.difficulty.*;
+import com.blockforge.chaoscraft.api.dodge.RigAttack;
+import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.chain.ChainMode;
+import com.google.gson.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/** Everything the panel's pages can ask for or change. */
+final class PanelApi {
+    static final String COOKIE = "cc_panel";
+
+    private final ChaosCraftPlugin plugin;
+    private final PanelAuth auth;
+    private final int sessionSeconds;
+    private final JsonObject modeInfo;
+
+    PanelApi(ChaosCraftPlugin plugin, PanelAuth auth, int sessionSeconds) {
+        this.plugin = plugin;
+        this.auth = auth;
+        this.sessionSeconds = sessionSeconds;
+        this.modeInfo = readModeInfo();
+    }
+
+    void handle(WebServer.Request request) throws Exception {
+        String path = request.path().substring("/api/".length());
+        boolean post = request.method().equals("POST");
+        if (!post && !request.method().equals("GET")) throw new WebServer.Refused(405, "Not allowed");
+
+        // Only the panel's own pages may change anything: other sites cannot set this header
+        if (post && (!"1".equals(request.header("X-CC-Panel")) || !sameOrigin(request))) {
+            throw new WebServer.Refused(403, "Refused");
+        }
+
+        if (path.equals("login") && post) {
+            login(request);
+            return;
+        }
+        PanelAuth.Session session = auth.session(request.cookie(COOKIE));
+        if (session == null) throw new WebServer.Refused(401, "Sign in with /cc panel in game");
+
+        if (!post) {
+            switch (path) {
+                case "state" -> request.json(onMain(() -> state(session)));
+                case "mode" -> {
+                    String mode = request.query("id");
+                    request.json(onMain(() -> difficulty(mode(mode))));
+                }
+                case "attacks" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> attacks(mode(mode))));
+                }
+                case "settings" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> settings(mode(mode))));
+                }
+                case "preview" -> preview(request);
+                case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
+                default -> throw new WebServer.Refused(404, "Not found");
+            }
+            return;
+        }
+
+        if (path.equals("logout")) {
+            auth.end(session.id());
+            request.header("Set-Cookie", COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
+            request.json(new JsonObject());
+            return;
+        }
+
+        JsonObject body = request.body();
+        switch (path) {
+            case "preset" -> request.json(onMain(() -> applyPreset(session, body)));
+            case "knob" -> request.json(onMain(() -> setKnob(session, body)));
+            case "preset-save" -> request.json(onMain(() -> savePreset(session, body)));
+            case "preset-delete" -> request.json(onMain(() -> deletePreset(session, body)));
+            case "setting" -> request.json(onMain(() -> setSetting(session, body)));
+            case "attack" -> request.json(onMain(() -> setAttack(session, body)));
+            case "try" -> request.json(onMain(() -> tryAttack(session, body)));
+            case "pack-add" -> request.json(onMain(() -> addPack(session, body)));
+            case "pack-change" -> request.json(onMain(() -> changePack(session, body)));
+            case "pack-options" -> request.json(onMain(() -> packOptions(session, body)));
+            case "pack-send" -> request.json(onMain(() -> sendPacks(session)));
+            default -> throw new WebServer.Refused(404, "Not found");
+        }
+    }
+
+    // ---- Signing in ----
+
+    private void login(WebServer.Request request) throws IOException {
+        PanelAuth.Session session = auth.redeem(string(request.body(), "token"));
+        if (session == null) {
+            throw new WebServer.Refused(401, "That link has been used or has expired. Run /cc panel again.");
+        }
+        request.header("Set-Cookie", COOKIE + "=" + session.id() + "; Path=/; Max-Age=" + sessionSeconds
+                + "; HttpOnly; SameSite=Strict");
+        JsonObject result = new JsonObject();
+        result.addProperty("who", session.who());
+        plugin.getLogger().info("[Panel] " + session.who() + " signed in");
+        request.json(result);
+    }
+
+    private static boolean sameOrigin(WebServer.Request request) {
+        String origin = request.header("Origin");
+        if (origin == null) return true;
+        try {
+            String authority = URI.create(origin).getRawAuthority();
+            return authority != null && authority.equalsIgnoreCase(request.header("Host"));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    // ---- Reading ----
+
+    private JsonObject state(PanelAuth.Session session) {
+        JsonObject result = new JsonObject();
+        result.addProperty("who", session.who());
+        result.addProperty("version", plugin.getDescription().getVersion());
+        JsonArray players = new JsonArray();
+        Bukkit.getOnlinePlayers().forEach(p -> players.add(p.getName()));
+        result.add("players", players);
+
+        DifficultyService service = plugin.getDifficultyService();
+        JsonArray modes = new JsonArray();
+        for (AbstractMode mode : plugin.getModeManager().getAllModes()) {
+            JsonObject m = new JsonObject();
+            String id = mode.getName();
+            m.addProperty("id", id);
+            JsonObject info = modeInfo.has(id) ? modeInfo.getAsJsonObject(id) : new JsonObject();
+            m.addProperty("title", info.has("title") ? info.get("title").getAsString() : pretty(id));
+            m.addProperty("summary", info.has("summary") ? info.get("summary").getAsString() : "");
+            m.add("survive", info.has("survive") ? info.get("survive") : new JsonArray());
+            m.addProperty("color", info.has("color") ? info.get("color").getAsString() : "#e8873a");
+            m.addProperty("icon", info.has("icon") ? info.get("icon").getAsString() : "");
+            m.addProperty("active", mode.isActive());
+            m.addProperty("preset", service.active(id));
+            Preset preset = service.preset(service.active(id));
+            m.addProperty("presetName", preset == null ? "Custom" : preset.name());
+            AttackRegistry registry = mode.getAttackRegistry();
+            m.addProperty("attacks", registry == null ? 0 : registry.size());
+            m.addProperty("newAttacks", registry == null ? 0
+                    : registry.getAll().stream().filter(a -> a instanceof RigAttack).count());
+            modes.add(m);
+        }
+        result.add("modes", modes);
+        return result;
+    }
+
+    private JsonObject difficulty(AbstractMode mode) {
+        String id = mode.getName();
+        DifficultyService service = plugin.getDifficultyService();
+        Set<AttackType> types = EnumSet.noneOf(AttackType.class);
+        AttackRegistry registry = mode.getAttackRegistry();
+        if (registry != null) registry.getAll().forEach(a -> types.add(a.getType()));
+
+        JsonObject result = new JsonObject();
+        result.addProperty("id", id);
+        result.addProperty("preset", service.active(id));
+
+        Profile now = Difficulty.of(id);
+        JsonArray knobs = new JsonArray();
+        for (Knob knob : Knob.values()) {
+            JsonObject k = new JsonObject();
+            k.addProperty("key", knob.key());
+            k.addProperty("label", knob.label());
+            k.addProperty("help", knob.help());
+            k.addProperty("min", knob.min());
+            k.addProperty("max", knob.max());
+            k.addProperty("neutral", knob.neutral());
+            k.addProperty("kind", knob.kind().name().toLowerCase(Locale.ROOT));
+            k.addProperty("group", knob.scope() == Knob.Scope.ALL ? "all" : "dodge");
+            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof ChainMode;
+            applies &= switch (knob) {
+                case MIX_DISPLAY -> types.contains(AttackType.BLOCK_DISPLAY);
+                case MIX_ENVIRONMENT -> types.contains(AttackType.ENVIRONMENTAL);
+                case MIX_MODELS -> types.contains(AttackType.MODEL_ENGINE);
+                default -> true;
+            };
+            k.addProperty("applies", applies);
+            k.addProperty("value", now.get(knob));
+            knobs.add(k);
+        }
+        result.add("knobs", knobs);
+
+        JsonArray presets = new JsonArray();
+        for (Preset preset : service.presets()) {
+            JsonObject p = new JsonObject();
+            p.addProperty("id", preset.id());
+            p.addProperty("name", preset.name());
+            p.addProperty("description", preset.description());
+            p.addProperty("builtIn", preset.builtIn());
+            JsonObject values = new JsonObject();
+            for (Knob knob : Knob.values()) values.addProperty(knob.key(), preset.profile().get(knob));
+            p.add("values", values);
+            presets.add(p);
+        }
+        result.add("presets", presets);
+        return result;
+    }
+
+    private JsonObject attacks(AbstractMode mode) {
+        JsonArray list = new JsonArray();
+        AttackRegistry registry = mode.getAttackRegistry();
+        if (registry != null) {
+            for (AbstractAttack attack : registry.getAll()) {
+                AttackConfig config = attack.getConfig();
+                JsonObject a = new JsonObject();
+                a.addProperty("id", attack.getId());
+                a.addProperty("type", config.getType().name());
+                a.addProperty("enabled", config.isEnabled());
+                if (attack instanceof RigAttack rig) {
+                    DodgeSpec spec = rig.spec();
+                    a.addProperty("name", spec.name());
+                    a.addProperty("dodge", true);
+                    a.addProperty("howTo", spec.howTo());
+                    a.addProperty("tier", spec.tier());
+                    a.addProperty("harmless", spec.harmless());
+                    JsonArray moves = new JsonArray();
+                    spec.moves().stream().sorted().forEach(m -> moves.add(m.name()));
+                    a.add("moves", moves);
+                } else {
+                    a.addProperty("name", pretty(attack.getId()));
+                    a.addProperty("howTo", config.getDesignType());
+                }
+                JsonArray fields = new JsonArray();
+                for (Field field : fields(config)) fields.add(field.json());
+                a.add("fields", fields);
+                list.add(a);
+            }
+        }
+        JsonObject result = new JsonObject();
+        result.add("attacks", list);
+        return result;
+    }
+
+    private JsonObject settings(AbstractMode mode) throws IOException {
+        JsonArray list = new JsonArray();
+        for (ModeFiles.Setting setting : ModeFiles.settings(settingsFile(mode))) {
+            JsonObject s = new JsonObject();
+            s.addProperty("path", setting.path());
+            s.addProperty("type", setting.type());
+            s.addProperty("editable", setting.editable());
+            s.addProperty("help", setting.help());
+            switch (setting.value()) {
+                case Boolean b -> s.addProperty("value", b);
+                case Number n -> s.addProperty("value", n);
+                default -> s.addProperty("value", String.valueOf(setting.value()));
+            }
+            list.add(s);
+        }
+        JsonObject result = new JsonObject();
+        result.add("settings", list);
+        return result;
+    }
+
+    // ---- Changing ----
+
+    private JsonObject applyPreset(PanelAuth.Session session, JsonObject body) {
+        AbstractMode mode = mode(string(body, "mode"));
+        if (!plugin.getDifficultyService().apply(mode.getName(), string(body, "id"))) {
+            throw new WebServer.Refused(404, "There is no preset called that");
+        }
+        log(session, "put " + mode.getName() + " on " + string(body, "id"));
+        return difficulty(mode);
+    }
+
+    private JsonObject setKnob(PanelAuth.Session session, JsonObject body) {
+        AbstractMode mode = mode(string(body, "mode"));
+        Knob knob = Knob.byKey(string(body, "key"));
+        if (knob == null) throw new WebServer.Refused(404, "There is no setting called that");
+        double value = number(body, "value");
+        plugin.getDifficultyService().set(mode.getName(), knob, value);
+        log(session, "set " + mode.getName() + " " + knob.key() + " to " + knob.clamp(value));
+        return difficulty(mode);
+    }
+
+    private JsonObject savePreset(PanelAuth.Session session, JsonObject body) {
+        AbstractMode mode = mode(string(body, "mode"));
+        String name = string(body, "name");
+        String description = body.has("description") ? string(body, "description") : "";
+        if (description.length() > 200) throw new WebServer.Refused(400, "That description is too long");
+        String id = plugin.getDifficultyService().saveAs(mode.getName(), name, description);
+        if (id == null) {
+            throw new WebServer.Refused(400, "Pick a name with letters that is not a ready-made preset");
+        }
+        log(session, "saved the preset " + id);
+        return difficulty(mode);
+    }
+
+    private JsonObject deletePreset(PanelAuth.Session session, JsonObject body) {
+        AbstractMode mode = mode(string(body, "mode"));
+        if (!plugin.getDifficultyService().delete(string(body, "id"))) {
+            throw new WebServer.Refused(400, "Only your own presets can be deleted");
+        }
+        log(session, "deleted the preset " + string(body, "id"));
+        return difficulty(mode);
+    }
+
+    private JsonObject setSetting(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        String path = string(body, "path");
+        JsonElement raw = body.get("value");
+        if (raw == null || !raw.isJsonPrimitive()) throw new WebServer.Refused(400, "No value");
+        JsonPrimitive primitive = raw.getAsJsonPrimitive();
+        Object value = primitive.isBoolean() ? (Object) primitive.getAsBoolean()
+                : primitive.isNumber() ? (Object) primitive.getAsDouble() : primitive.getAsString();
+
+        String problem = ModeFiles.set(settingsFile(mode), path, value);
+        if (problem != null) throw new WebServer.Refused(400, problem);
+        // Both owners of the file, so neither later writes back what it read before
+        plugin.reloadModeSettings(mode);
+        log(session, "set " + mode.getName() + " " + path + " to " + value);
+        return settings(mode);
+    }
+
+    private JsonObject setAttack(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        String id = string(body, "id");
+        String type = string(body, "type");
+        String name = string(body, "field");
+        AttackRegistry registry = mode.getAttackRegistry();
+        AbstractAttack attack = registry == null ? null : registry.getAll().stream()
+                .filter(a -> a.getId().equals(id) && a.getType().name().equals(type))
+                .findFirst().orElse(null);
+        if (attack == null) throw new WebServer.Refused(404, "There is no attack called that");
+        JsonElement raw = body.get("value");
+        if (raw == null || !raw.isJsonPrimitive()) throw new WebServer.Refused(400, "No value");
+
+        Object value;
+        if (name.equals("enabled")) {
+            if (!raw.getAsJsonPrimitive().isBoolean()) throw new WebServer.Refused(400, "That needs on or off");
+            value = raw.getAsBoolean();
+        } else {
+            Field field = fields(attack.getConfig()).stream().filter(f -> f.name().equals(name)).findFirst()
+                    .orElseThrow(() -> new WebServer.Refused(404, "This attack has no setting called that"));
+            double wanted = number(body, "value");
+            if (wanted < field.min() || wanted > field.max()) {
+                throw new WebServer.Refused(400, "Keep it between " + plain(field.min()) + " and " + plain(field.max()));
+            }
+            if (field.whole() && wanted != Math.rint(wanted)) {
+                throw new WebServer.Refused(400, "That needs a whole number");
+            }
+            value = wanted == Math.rint(wanted) && Math.abs(wanted) < 1e9 ? (Object) (int) wanted : (Object) wanted;
+        }
+
+        ModeFiles.setAttack(attack.getConfig().getConfigFile(plugin), id, name, value);
+        registry.reloadConfigs();
+        log(session, "set " + mode.getName() + " attack " + id + " " + name + " to " + value);
+        return new JsonObject();
+    }
+
+    private JsonObject tryAttack(PanelAuth.Session session, JsonObject body) {
+        ChainMode chain = chain();
+        RigAttack attack = rig(chain, string(body, "id"));
+        Player player = Bukkit.getPlayerExact(string(body, "player"));
+        if (player == null) throw new WebServer.Refused(404, "That player is not online");
+        if (!attack.ready()) {
+            throw new WebServer.Refused(409, "This boss needs ModelEngine with its model loaded on the server");
+        }
+        chain.getAttackScheduler().forceSpawn(attack, player);
+        player.sendMessage(Component.text(attack.spec().name() + ": " + attack.spec().howTo(), NamedTextColor.GREEN));
+        log(session, "threw " + attack.getId() + " at " + player.getName());
+        return new JsonObject();
+    }
+
+    // ---- Resource packs ----
+
+    private JsonObject addPack(PanelAuth.Session session, JsonObject body) throws IOException {
+        String name = string(body, "name");
+        String file = body.has("file") ? string(body, "file") : "";
+        String url = body.has("url") ? string(body, "url") : "";
+        String sha1 = body.has("sha1") ? string(body, "sha1") : "";
+        refuse(plugin.getPackService().add(name, url, sha1, file));
+        log(session, "added the resource pack " + name);
+        return plugin.getPackService().describe();
+    }
+
+    private JsonObject changePack(PanelAuth.Session session, JsonObject body) throws IOException {
+        String name = string(body, "name");
+        String action = string(body, "action");
+        refuse(plugin.getPackService().change(name, action));
+        log(session, "changed the resource pack " + name + " (" + action + ")");
+        return plugin.getPackService().describe();
+    }
+
+    private JsonObject packOptions(PanelAuth.Session session, JsonObject body) throws IOException {
+        refuse(plugin.getPackService().options(flag(body, "enabled"), flag(body, "required"),
+                flag(body, "resendOnChange"), string(body, "prompt")));
+        log(session, "changed how resource packs are sent");
+        return plugin.getPackService().describe();
+    }
+
+    private JsonObject sendPacks(PanelAuth.Session session) {
+        JsonObject result = new JsonObject();
+        result.addProperty("players", plugin.getPackService().sendToAll());
+        log(session, "sent the resource packs again");
+        return result;
+    }
+
+    // ---- Preview ----
+
+    private void preview(WebServer.Request request) throws Exception {
+        String id = request.query("id");
+        boolean dodge = !"0".equals(request.query("dodge"));
+        long seed;
+        try {
+            seed = Long.parseLong(Objects.requireNonNullElse(request.query("seed"), "1"));
+        } catch (NumberFormatException e) {
+            throw new WebServer.Refused(400, "The seed is a number");
+        }
+
+        // The knobs as the game would use them, read on the main thread; the playing is done off it
+        record Setup(DodgeSpec spec, Map<String, Double> options) {}
+        Setup setup = onMain(() -> {
+            ChainMode chain = chain();
+            RigAttack attack = rig(chain, id);
+            Map<String, Double> options = new LinkedHashMap<>();
+            attack.getConfig().getOptions().forEach((name, option) -> options.put(name,
+                    Math.max(option.min(), Math.min(option.max(), chain.getDirector().tune(name, option.value())))));
+            return new Setup(attack.spec(), options);
+        });
+        request.json(PreviewBuilder.build(setup.spec(), setup.options(), seed, dodge));
+    }
+
+    // ---- Helpers ----
+
+    /** A number of one attack that may be changed. */
+    private record Field(String name, String label, double value, double min, double max, boolean whole) {
+        JsonObject json() {
+            JsonObject o = new JsonObject();
+            o.addProperty("name", name);
+            o.addProperty("label", label);
+            o.addProperty("value", value);
+            o.addProperty("min", min);
+            o.addProperty("max", max);
+            o.addProperty("whole", whole);
+            return o;
+        }
+    }
+
+    private static List<Field> fields(AttackConfig c) {
+        List<Field> fields = new ArrayList<>();
+        fields.add(new Field("chance", "How often it is picked", c.getChance(), 0, 100, false));
+        fields.add(new Field("cooldown-ticks", "Cooldown (ticks)", c.getCooldownTicks(), 0, 72000, true));
+        if (!c.isOptionsOnly()) {
+            fields.add(new Field("duration-ticks", "How long it lasts (ticks)", c.getDurationTicks(), 1, 72000, true));
+            fields.add(new Field("damage", "Damage (half hearts)", c.getDamage(), 0, 100000, false));
+            fields.add(new Field("damage-radius", "Damage radius (blocks)", c.getDamageRadius(), 0, 200, false));
+            fields.add(new Field("ticks-between-damage", "Ticks between damage",
+                    c.getTicksBetweenDamage(), 1, 1200, true));
+            fields.add(new Field("impact-damage", "Impact damage", c.getImpactDamage(), 0, 100000, false));
+            fields.add(new Field("impact-radius", "Impact radius", c.getImpactRadius(), 0, 200, false));
+            c.getHitDamageValues().forEach((name, value) ->
+                    fields.add(new Field("hit-damage." + name, pretty(name) + " damage", value, 0, 100000, false)));
+        }
+        c.getOptions().forEach((name, option) -> fields.add(new Field("options." + name, option.label(),
+                option.value(), option.min(), option.max(), false)));
+        return fields;
+    }
+
+    private File settingsFile(AbstractMode mode) {
+        return new File(mode.getModeConfig().getModeFolder(), mode.getName() + ".yml");
+    }
+
+    private AbstractMode mode(String id) {
+        AbstractMode mode = id == null ? null : plugin.getModeManager().getMode(id);
+        if (mode == null) throw new WebServer.Refused(404, "There is no mode called that");
+        return mode;
+    }
+
+    private ChainMode chain() {
+        if (plugin.getModeManager().getMode("chain") instanceof ChainMode chain) return chain;
+        throw new WebServer.Refused(404, "Chain mode is not loaded");
+    }
+
+    private static RigAttack rig(ChainMode chain, String id) {
+        return chain.getAttackRegistry().getAll().stream()
+                .filter(a -> a instanceof RigAttack && a.getId().equals(id))
+                .map(a -> (RigAttack) a)
+                .findFirst()
+                .orElseThrow(() -> new WebServer.Refused(404, "There is no new attack called that"));
+    }
+
+    private void log(PanelAuth.Session session, String what) {
+        plugin.getLogger().info("[Panel] " + session.who() + " " + what);
+    }
+
+    /** Runs something on the server's main thread and waits for it. */
+    private <T> T onMain(Callable<T> task) throws Exception {
+        if (!plugin.isEnabled()) throw new WebServer.Refused(503, "The plugin is stopping");
+        var future = Bukkit.getScheduler().callSyncMethod(plugin, task);
+        try {
+            return future.get(20, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(false);
+            throw new WebServer.Refused(503, "The server is too busy to answer. Try again.");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof Exception cause) throw cause;
+            throw e;
+        }
+    }
+
+    private static String string(JsonObject body, String key) {
+        JsonElement value = body.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()
+                || value.getAsString().length() > 400) {
+            throw new WebServer.Refused(400, "Missing " + key);
+        }
+        return value.getAsString();
+    }
+
+    private static boolean flag(JsonObject body, String key) {
+        JsonElement value = body.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new WebServer.Refused(400, "Missing " + key);
+        }
+        return value.getAsBoolean();
+    }
+
+    private static void refuse(String problem) {
+        if (problem != null) throw new WebServer.Refused(400, problem);
+    }
+
+    private static double number(JsonObject body, String key) {
+        JsonElement value = body.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
+                || !Double.isFinite(value.getAsDouble())) {
+            throw new WebServer.Refused(400, "That needs a number");
+        }
+        return value.getAsDouble();
+    }
+
+    private static String plain(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    static String pretty(String id) {
+        StringBuilder out = new StringBuilder();
+        for (String word : id.split("[_\\-]")) {
+            if (word.isEmpty()) continue;
+            if (!out.isEmpty()) out.append(' ');
+            out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return out.toString();
+    }
+
+    private JsonObject readModeInfo() {
+        try (InputStream in = getClass().getResourceAsStream("/web/modes.json")) {
+            if (in != null) {
+                return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("[Panel] Could not read the mode descriptions: " + e.getMessage());
+        }
+        return new JsonObject();
+    }
+}

@@ -44,7 +44,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final ChaosCraftPlugin plugin;
 
     private static final List<String> ROOT_SUBS = List.of(
-            "help", "modes", "timer", "devs", "reload", "exempt", "debug", "update",
+            "help", "modes", "difficulty", "panel", "packs", "timer", "devs", "reload", "exempt", "debug", "update",
             "function", "entertitlescreen", "exittitlescreen", "item", "itemtag",
             "settings", "codes", "useragreement", "play",
             "kills", "setkills", "addkills", "setskills", "addskills", "setsurvivals", "addsurvivals",
@@ -56,6 +56,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final Map<String, String> SUB_PERMISSIONS = Map.ofEntries(
             Map.entry("help", "chaoscraft.use"),
             Map.entry("modes", "chaoscraft.use"),
+            Map.entry("difficulty", "chaoscraft.admin"),
+            Map.entry("panel", "chaoscraft.admin"),
+            Map.entry("packs", "chaoscraft.admin"),
             Map.entry("timer", "chaoscraft.admin"),
             Map.entry("devs", "chaoscraft.devs"),
             Map.entry("reload", "chaoscraft.admin"),
@@ -113,6 +116,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final AdminCodesCommand adminCodesCmd;
     private final UserAgreementCommand userAgreementCmd;
     private final PlayCommand playCmd;
+    private final DifficultyCommand difficultyCmd;
 
     // Mode-specific command handlers (used for /cc modes <mode> delegation)
     private final com.blockforge.chaoscraft.modes.corruption.CorruptionCommand corruptionHandler;
@@ -138,6 +142,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         this.adminCodesCmd = new AdminCodesCommand(plugin);
         this.userAgreementCmd = new UserAgreementCommand(plugin);
         this.playCmd = new PlayCommand(plugin);
+        this.difficultyCmd = new DifficultyCommand(plugin);
         this.corruptionHandler = new com.blockforge.chaoscraft.modes.corruption.CorruptionCommand(plugin);
         this.devilsDreamHandler = new com.blockforge.chaoscraft.modes.devilsdream.DevilsDreamCommand(plugin);
         this.blueMoonHandler = new com.blockforge.chaoscraft.modes.bluemoon.BlueMoonCommand(plugin);
@@ -167,6 +172,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         return switch (args[0].toLowerCase()) {
             case "help" -> handleHelp(sender);
             case "modes" -> handleModes(sender, command, label, args);
+            case "difficulty" -> difficultyCmd.handle(sender, subArgs);
+            case "panel" -> handlePanel(sender, subArgs);
+            case "packs" -> handlePacks(sender, subArgs);
             case "timer" -> handleTimer(sender, args);
             case "devs" -> handleDevs(sender, args);
             case "debug" -> handleDebug(sender, args);
@@ -252,6 +260,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         helpSection(sender, "Modes", NamedTextColor.LIGHT_PURPLE);
         helpLine(sender, "/cc modes <mode> start", "chaoscraft.mode.trigger", "Start a game mode");
         helpLine(sender, "/cc modes <mode> stop", "chaoscraft.mode.end", "Stop the active game mode");
+        helpLine(sender, "/cc difficulty <mode> <preset>", "chaoscraft.admin", "Difficulty presets");
+        helpLine(sender, "/cc panel", "chaoscraft.admin", "Open the web panel");
+        helpLine(sender, "/cc packs", "chaoscraft.admin", "Resource packs: list, reload, send");
 
         Set<String> modeNames = plugin.getModeManager().getModeNames();
         for (String mode : modeNames) {
@@ -606,6 +617,79 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     }
 
     // ========================
+    // Web panel
+    // ========================
+
+    /** panel [logout] — a one-time sign-in link to the web panel, or sign everyone out. */
+    private boolean handlePanel(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("chaoscraft.admin")) {
+            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+            return true;
+        }
+        var web = plugin.getWebService();
+        if (args.length >= 1 && args[0].equalsIgnoreCase("logout")) {
+            sender.sendMessage(Component.text("Signed " + web.signOutEveryone() + " out of the panel.",
+                    NamedTextColor.GREEN));
+            return true;
+        }
+        String link = web.signInLink(sender.getName());
+        if (link == null) {
+            sender.sendMessage(Component.text(
+                    "The web panel is off. Set a port in plugins/ChaosCraft/web.yml, then /cc reload.",
+                    NamedTextColor.RED));
+            return true;
+        }
+        sender.sendMessage(Component.text("Click to open the ChaosCraft panel", NamedTextColor.GOLD)
+                .decorate(TextDecoration.UNDERLINED)
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(link))
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Component.text(link))));
+        sender.sendMessage(Component.text("The link works once, for 5 minutes. Don't share it.",
+                NamedTextColor.GRAY));
+        // A console cannot click, so it is given the address to copy
+        if (!(sender instanceof Player)) sender.sendMessage(Component.text(link, NamedTextColor.WHITE));
+        return true;
+    }
+
+    // ========================
+    // Resource packs
+    // ========================
+
+    /** packs [list|reload|send [player]] */
+    private boolean handlePacks(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("chaoscraft.admin")) {
+            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+            return true;
+        }
+        var packs = plugin.getPackService();
+        String what = args.length == 0 ? "list" : args[0].toLowerCase();
+        switch (what) {
+            case "reload" -> {
+                packs.load();
+                sender.sendMessage(Component.text("packs.yml reloaded.", NamedTextColor.GREEN));
+            }
+            case "send" -> {
+                if (args.length < 2) {
+                    sender.sendMessage(Component.text("Packs sent to " + packs.sendToAll() + " player(s).",
+                            NamedTextColor.GREEN));
+                    return true;
+                }
+                Player target = org.bukkit.Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    sender.sendMessage(Component.text(args[1] + " is not online.", NamedTextColor.RED));
+                    return true;
+                }
+                sender.sendMessage(Component.text("Sent " + packs.send(target) + " pack(s) to " + target.getName() + ".",
+                        NamedTextColor.GREEN));
+            }
+            case "list" -> packs.summary().forEach(line ->
+                    sender.sendMessage(Component.text(line, NamedTextColor.GRAY)));
+            default -> sender.sendMessage(Component.text("Usage: /cc packs [list|reload|send [player]]",
+                    NamedTextColor.RED));
+        }
+        return true;
+    }
+
+    // ========================
     // Function (startmodetimer, stopmodetimer)
     // ========================
 
@@ -952,6 +1036,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         if ("modes".equals(sub)) {
             return tabCompleteModes(sender, args);
         }
+        if ("difficulty".equals(sub)) {
+            return difficultyCmd.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+        }
 
         // For ported subcommands, delegate tab completion with shifted args
         if (List.of("entertitlescreen", "exittitlescreen", "item", "itemtag",
@@ -980,6 +1067,8 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 case "debug" -> filterStartsWith(DEBUG_SUBS, args[1]);
                 case "update" -> filterStartsWith(UPDATE_SUBS, args[1]);
                 case "exempt" -> filterStartsWith(EXEMPT_SUBS, args[1]);
+                case "panel" -> filterStartsWith(List.of("logout"), args[1]);
+                case "packs" -> filterStartsWith(List.of("list", "reload", "send"), args[1]);
                 case "function" -> filterStartsWith(FUNCTION_SUBS, args[1]);
                 default -> List.of();
             };

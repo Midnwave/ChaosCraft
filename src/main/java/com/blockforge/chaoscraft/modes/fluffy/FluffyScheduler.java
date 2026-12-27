@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.fluffy;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
@@ -81,7 +82,7 @@ public class FluffyScheduler {
         tickHerdPulse();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("fluffy", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -148,7 +149,7 @@ public class FluffyScheduler {
 
         Player target = players.get(new Random().nextInt(players.size()));
 
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("fluffy", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) return;
 
@@ -191,17 +192,10 @@ public class FluffyScheduler {
     }
 
     private AttackType selectWeightedType() {
-        double bdWeight = config.getTypeWeightBlockDisplay();
-        double envWeight = config.getTypeWeightEnvironmental();
-        double meWeight = config.getTypeWeightModelEngine();
-        double total = bdWeight + envWeight + meWeight;
-
-        if (total <= 0) return AttackType.BLOCK_DISPLAY;
-
-        double roll = Math.random() * total;
-        if (roll < bdWeight) return AttackType.BLOCK_DISPLAY;
-        if (roll < bdWeight + envWeight) return AttackType.ENVIRONMENTAL;
-        return AttackType.MODEL_ENGINE;
+        int pick = Difficulty.pickType("fluffy", config.getTypeWeightBlockDisplay(),
+                config.getTypeWeightEnvironmental(), config.getTypeWeightModelEngine(), new Random());
+        return pick == 1 ? AttackType.ENVIRONMENTAL : pick == 2 ? AttackType.MODEL_ENGINE
+                : AttackType.BLOCK_DISPLAY;
     }
 
     // ========================

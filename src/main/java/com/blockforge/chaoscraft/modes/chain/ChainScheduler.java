@@ -1,9 +1,11 @@
 package com.blockforge.chaoscraft.modes.chain;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * Attack scheduler for Chain Mode.
@@ -36,6 +39,8 @@ public class ChainScheduler {
     private int spawnTickCounter = 0;
     private int baseSpawnInterval;
     private boolean active = false;
+    // Sends the dodge attacks; the random spawner below is only for the older ones
+    private ChainDirector director;
 
     public ChainScheduler(ChaosCraftPlugin plugin, AttackRegistry registry, ChainConfig config) {
         this.plugin = plugin;
@@ -51,6 +56,16 @@ public class ChainScheduler {
         playerEventCounts.clear();
         attackCooldowns.clear();
         baseSpawnInterval = config.getBaseSpawnInterval();
+        if (director != null) director.start();
+    }
+
+    public void setDirector(ChainDirector director) {
+        this.director = director;
+    }
+
+    /** Tick an attack spawned elsewhere until it ends. */
+    public void add(AbstractAttack attack) {
+        activeAttacks.add(attack);
     }
 
     public void stop() {
@@ -61,6 +76,7 @@ public class ChainScheduler {
         activeAttacks.clear();
         playerEventCounts.clear();
         attackCooldowns.clear();
+        if (director != null) director.stop();
     }
 
     public void tick() {
@@ -68,11 +84,12 @@ public class ChainScheduler {
 
         tickActiveAttacks();
         tickCooldowns();
+        if (director != null) director.tick();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("chain", baseSpawnInterval)) {
             spawnTickCounter = 0;
-            attemptSpawn();
+            if (config.isIncludeClassic()) attemptSpawn();
         }
     }
 
@@ -81,11 +98,17 @@ public class ChainScheduler {
         while (iter.hasNext()) {
             AbstractAttack attack = iter.next();
             if (!attack.isActive()) {
-                decrementPlayerCount(attack.getTargetPlayer());
+                if (!(attack instanceof RigAttack)) decrementPlayerCount(attack.getTargetPlayer());
                 iter.remove();
                 continue;
             }
-            attack.tick();
+            try {
+                attack.tick();
+            } catch (RuntimeException e) {
+                // One broken attack must not take the whole round down with it
+                plugin.getLogger().log(java.util.logging.Level.SEVERE, "Attack failed: " + attack.getId(), e);
+                attack.cleanup();
+            }
         }
     }
 
@@ -105,7 +128,7 @@ public class ChainScheduler {
 
         Player target = players.get(new Random().nextInt(players.size()));
 
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("chain", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) return;
 
@@ -113,13 +136,14 @@ public class ChainScheduler {
 
         // Weighted random attack type selection
         AttackType selectedType = selectWeightedType();
-        AbstractAttack attack = registry.selectRandom(1, selectedType);
+        Predicate<AbstractAttack> classic = candidate -> !(candidate instanceof RigAttack);
+        AbstractAttack attack = registry.selectRandom(1, selectedType, classic);
 
         // Fallback: if selected type has no attacks, try the others
         if (attack == null) {
             for (AttackType fallback : AttackType.values()) {
                 if (fallback == AttackType.BOSS) continue;
-                attack = registry.selectRandom(1, fallback);
+                attack = registry.selectRandom(1, fallback, classic);
                 if (attack != null) break;
             }
         }
@@ -148,17 +172,10 @@ public class ChainScheduler {
     }
 
     private AttackType selectWeightedType() {
-        double bdWeight = config.getTypeWeightBlockDisplay();
-        double envWeight = config.getTypeWeightEnvironmental();
-        double meWeight = config.getTypeWeightModelEngine();
-        double total = bdWeight + envWeight + meWeight;
-
-        if (total <= 0) return AttackType.BLOCK_DISPLAY;
-
-        double roll = Math.random() * total;
-        if (roll < bdWeight) return AttackType.BLOCK_DISPLAY;
-        if (roll < bdWeight + envWeight) return AttackType.ENVIRONMENTAL;
-        return AttackType.MODEL_ENGINE;
+        int pick = Difficulty.pickType("chain", config.getTypeWeightBlockDisplay(),
+                config.getTypeWeightEnvironmental(), config.getTypeWeightModelEngine(), new Random());
+        return pick == 1 ? AttackType.ENVIRONMENTAL : pick == 2 ? AttackType.MODEL_ENGINE
+                : AttackType.BLOCK_DISPLAY;
     }
 
     // ========================
@@ -172,6 +189,12 @@ public class ChainScheduler {
 
         AbstractAttack instance = attack.newInstance();
         instance.getConfig().copyFrom(attack.getConfig());
+        if (instance instanceof RigAttack rig) {
+            // Anyone standing close joins in, so two-player attacks can be tried
+            rig.aim(player.getWorld().getPlayers().stream()
+                    .filter(p -> p.getLocation().distanceSquared(player.getLocation()) <= 144)
+                    .toList(), Float.NaN);
+        }
         instance.spawn(spawnLoc, player);
         activeAttacks.add(instance);
 

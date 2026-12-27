@@ -27,7 +27,7 @@ public class AttackConfig {
      * On load, if the file version is lower, the file is re-saved with new keys
      * while preserving user-edited values.
      */
-    public static final int CURRENT_CONFIG_VERSION = 5;
+    public static final int CURRENT_CONFIG_VERSION = 6;
 
     private final String attackId;
     private final AttackType type;
@@ -70,6 +70,36 @@ public class AttackConfig {
     // saved under "hit-damage" in the attack's section
     private final Map<String, Double> hitDamage = new LinkedHashMap<>();
 
+    // Named knobs with safe limits, saved under "options" in the attack's section
+    private final Map<String, Option> options = new LinkedHashMap<>();
+
+    // Attacks driven only by their options leave the radius-damage keys out of the file
+    private boolean optionsOnly = false;
+
+    /** One tunable number of an attack. */
+    public static final class Option {
+        private double value;
+        private final double min;
+        private final double max;
+        private final String label;
+
+        private Option(double value, double min, double max, String label) {
+            this.value = value;
+            this.min = min;
+            this.max = max;
+            this.label = label;
+        }
+
+        public double value() { return value; }
+        public double min() { return min; }
+        public double max() { return max; }
+        public String label() { return label; }
+
+        private void set(double wanted) {
+            if (!Double.isNaN(wanted)) value = Math.max(min, Math.min(max, wanted));
+        }
+    }
+
     public AttackConfig(String attackId, AttackType type, int phase, String modePath) {
         this.attackId = attackId;
         this.type = type;
@@ -100,12 +130,22 @@ public class AttackConfig {
         for (Map.Entry<String, Double> hit : hitDamage.entrySet()) {
             hit.setValue(section.getDouble("hit-damage." + hit.getKey(), hit.getValue()));
         }
+        for (Map.Entry<String, Option> option : options.entrySet()) {
+            option.getValue().set(section.getDouble("options." + option.getKey(), option.getValue().value));
+        }
     }
 
     /**
      * Save values to a ConfigurationSection.
      */
     public void saveTo(ConfigurationSection section) {
+        if (optionsOnly) {
+            section.set("enabled", enabled);
+            section.set("chance", chance);
+            section.set("cooldown-ticks", cooldownTicks);
+            options.forEach((name, option) -> section.set("options." + name, tidy(option.value)));
+            return;
+        }
         section.set("damage", damage);
         section.set("damage-radius", damageRadius);
         section.set("ticks-between-damage", ticksBetweenDamage);
@@ -122,6 +162,12 @@ public class AttackConfig {
         section.set("follow-ai-enabled", followAiEnabled);
         section.set("follow-ai-walk-speed", followAiWalkSpeed);
         hitDamage.forEach((name, value) -> section.set("hit-damage." + name, value));
+        options.forEach((name, option) -> section.set("options." + name, tidy(option.value)));
+    }
+
+    /** Whole numbers are written without a trailing ".0". */
+    private static Object tidy(double value) {
+        return value == Math.rint(value) && Math.abs(value) < 1e9 ? (Object) (int) value : (Object) value;
     }
 
     /**
@@ -241,9 +287,9 @@ public class AttackConfig {
      */
     /**
      * Returns the shared config file for this attack's type.
-     * Package-visible so AttackRegistry can batch-load files efficiently.
+     * AttackRegistry batch-loads by it and the web panel edits it.
      */
-    File getConfigFile(ChaosCraftPlugin plugin) {
+    public File getConfigFile(ChaosCraftPlugin plugin) {
         return new File(plugin.getDataFolder(),
                 modePath + "/" + getTypePath() + ".yml");
     }
@@ -267,6 +313,14 @@ public class AttackConfig {
         header.add("Type: " + type.name() + "  |  Phase: " + phase);
         header.add("============================================================");
         config.setComments(id, header);
+        options.forEach((name, option) -> config.setComments(p + "options." + name, List.of(
+                option.label + " (" + tidy(option.min) + " to " + tidy(option.max) + ")")));
+        if (optionsOnly) {
+            config.setComments(p + "enabled", List.of("Set to false and this attack is never picked."));
+            config.setComments(p + "chance", List.of("How often it is picked compared with the others (2.0 = twice as often)."));
+            config.setComments(p + "cooldown-ticks", List.of("Shortest time before this attack comes again. 20 ticks = 1 second."));
+            return;
+        }
         config.setComments(p + "damage", List.of(
                 "Base damage dealt to players within the damage radius each damage tick.",
                 "Measured in half-hearts (2.0 = 1 full heart). 20.0 = 10 hearts (instant kill on default HP)."));
@@ -354,6 +408,59 @@ public class AttackConfig {
         this.followAiEnabled = other.followAiEnabled;
         this.followAiWalkSpeed = other.followAiWalkSpeed;
         this.hitDamage.putAll(other.hitDamage);
+        other.options.forEach((name, option) -> setOption(name, option.value));
+    }
+
+    // ---- Difficulty ----
+
+    private boolean scaled;
+
+    /**
+     * Applies the mode's difficulty to this spawned copy. Attacks read and sometimes rewrite these
+     * numbers while they run, so it is done once, up front. Calling it again does nothing.
+     */
+    public void applyDifficulty(double damageFactor, double radiusFactor) {
+        if (scaled) return;
+        scaled = true;
+        damage *= damageFactor;
+        impactDamage *= damageFactor;
+        hitDamage.replaceAll((name, value) -> value * damageFactor);
+        damageRadius *= radiusFactor;
+        impactRadius *= radiusFactor;
+    }
+
+    // ---- Options ----
+
+    /** Add a knob. Call from the attack's constructor, before the file is loaded. */
+    public void defineOption(String name, double value, double min, double max, String label) {
+        options.put(name, new Option(value, min, max, label));
+    }
+
+    public double getOption(String name) {
+        Option option = options.get(name);
+        if (option == null) throw new IllegalStateException(attackId + " has no option called " + name);
+        return option.value;
+    }
+
+    /** Sets a knob, held inside its limits. Returns false if there is no such knob. */
+    public boolean setOption(String name, double value) {
+        Option option = options.get(name);
+        if (option == null) return false;
+        option.set(value);
+        return true;
+    }
+
+    public Map<String, Option> getOptions() {
+        return java.util.Collections.unmodifiableMap(options);
+    }
+
+    public void setOptionsOnly(boolean optionsOnly) { this.optionsOnly = optionsOnly; }
+
+    public boolean isOptionsOnly() { return optionsOnly; }
+
+    /** The named hits of this attack and what each does. */
+    public Map<String, Double> getHitDamageValues() {
+        return java.util.Collections.unmodifiableMap(hitDamage);
     }
 
     // ---- Getters/Setters ----

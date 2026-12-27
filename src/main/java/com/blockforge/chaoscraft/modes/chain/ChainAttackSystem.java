@@ -93,10 +93,12 @@ public class ChainAttackSystem {
     private long totalFired = 0L;
 
     private BukkitTask task;
+    private final ShackleSystem shackles;
 
-    public ChainAttackSystem(ChaosCraftPlugin plugin, ChainConfig config) {
+    public ChainAttackSystem(ChaosCraftPlugin plugin, ChainConfig config, ShackleSystem shackles) {
         this.plugin = plugin;
         this.config = config;
+        this.shackles = shackles;
     }
 
     // ====================================================================
@@ -302,13 +304,13 @@ public class ChainAttackSystem {
     private void fireChain(LivingEntity mob, Player target, MobSpawnEntry entry, String effectOverride) {
         // Resolve effective parameters (per-mob override > config default).
         String effectName = config.getChainAttackDefaultEffect();
-        double damage = config.getChainAttackDefaultDamage();
+        double damage = config.getChainAttackDamagePercent();
         int duration = config.getChainAttackDefaultEffectDurationTicks();
         if (entry != null) {
             Map<String, Object> ov = entry.getChainAttack();
             Object eff = ov.get("effect");
             if (eff != null) effectName = String.valueOf(eff).toUpperCase(Locale.ROOT);
-            damage = toDouble(ov.get("damage"), damage);
+            damage = toDouble(ov.get("damage-percent"), damage);
             duration = (int) toDouble(ov.get("effect-duration-ticks"), duration);
         }
         // Manual effect override (admin testspawn) trumps everything.
@@ -553,8 +555,15 @@ public class ChainAttackSystem {
         // ── Effect phase ────────────────────────────────────────────
         // Apply one-shot damage on first effect tick
         if (!ac.damageApplied) {
-            try { player.damage(ac.damage, mob); } catch (Throwable ignored) {}
             ac.damageApplied = true;
+            if (!ChainDamage.harmless(config)) {
+                boolean landed = ChainDamage.hurt(plugin, config, player,
+                        ac.damage * config.getDamageMultiplier(), "was dragged to death in chains");
+                if (landed && !player.isDead()) {
+                    shackles.add(player, ChainDamage.shackles(config.getChainAttackShackles(),
+                            java.util.concurrent.ThreadLocalRandom.current()));
+                }
+            }
         }
 
         applyEffect(ac, mob, player);

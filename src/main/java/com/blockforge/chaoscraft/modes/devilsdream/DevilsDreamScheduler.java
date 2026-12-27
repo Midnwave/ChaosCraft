@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -72,7 +73,7 @@ public class DevilsDreamScheduler {
         tickCooldowns();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("devilsdream", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -115,7 +116,7 @@ public class DevilsDreamScheduler {
 
         Player target = players.get(new Random().nextInt(players.size()));
 
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("devilsdream", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) return;
 
@@ -154,8 +155,8 @@ public class DevilsDreamScheduler {
      * Within each type, the adaptation system can boost certain attacks.
      */
     private AbstractAttack selectAdaptedAttack(Player target) {
-        boolean blockDisplay = Math.random() < 0.5;
-        AttackType type = blockDisplay ? AttackType.BLOCK_DISPLAY : AttackType.ENVIRONMENTAL;
+        int pick = Difficulty.pickType("devilsdream", 1, 1, 0, new Random());
+        AttackType type = pick == 1 ? AttackType.ENVIRONMENTAL : AttackType.BLOCK_DISPLAY;
 
         // Devil's Dream uses phase 1 for all attacks
         return registry.selectRandom(1, type);

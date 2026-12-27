@@ -55,6 +55,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
     private ModeManager modeManager;
     private MusicManager musicManager;
     private PerformanceService performanceService;
+    private com.blockforge.chaoscraft.api.combat.ChaosDamage chaosDamage;
+    private com.blockforge.chaoscraft.api.difficulty.DifficultyService difficultyService;
+    private com.blockforge.chaoscraft.web.WebService webService;
+    private com.blockforge.chaoscraft.packs.PackService packService;
 
     // 4.0 ported services
     private NamespacedKey itemTagsKey;
@@ -98,6 +102,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
         modeTimer = new ModeTimer(this);
         modeManager = new ModeManager(this);
         musicManager = new MusicManager(this);
+        chaosDamage = new com.blockforge.chaoscraft.api.combat.ChaosDamage();
+        getServer().getPluginManager().registerEvents(chaosDamage, this);
+        difficultyService = new com.blockforge.chaoscraft.api.difficulty.DifficultyService(getDataFolder(), getLogger());
+        webService = new com.blockforge.chaoscraft.web.WebService(this);
+        packService = new com.blockforge.chaoscraft.packs.PackService(this);
+        getServer().getPluginManager().registerEvents(packService, this);
 
         // Register modes
         CorruptionMode corruptionMode = new CorruptionMode(this);
@@ -339,6 +349,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public void onDisable() {
         // Each step runs on its own, so one failure never skips the rest.
 
+        // First, so no request arrives while things are being torn down
+        if (webService != null) shutdownStep("web panel", () -> webService.stop());
+        if (packService != null) shutdownStep("resource packs", () -> packService.stop());
+
         // Safety: force-revert FreezingIce block-friction override in case
         // the server is stopping mid-mode. Idempotent if not applied.
         shutdownStep("ice friction", () ->
@@ -487,6 +501,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         reloadConfig();
         reloadAllYaml();
+        difficultyService.load();
 
         long t = System.currentTimeMillis();
         modeManager.reloadConfigs();
@@ -508,89 +523,39 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         getLogger().info("[Reload] Services in " + (System.currentTimeMillis() - reloadStart) + "ms");
 
-        // Reload Corruption-specific config + attack configs
-        t = System.currentTimeMillis();
-        var corruption = modeManager.getMode("corruption");
-        if (corruption instanceof CorruptionMode corruptionMode) {
-            corruptionMode.getCorruptionConfig().load();
-            corruptionMode.getAttackRegistry().reloadConfigs();
+        // Each mode's own config and attack configs
+        for (var mode : modeManager.getAllModes()) {
+            t = System.currentTimeMillis();
+            reloadModeFiles(mode);
+            if (mode.getAttackRegistry() != null) mode.getAttackRegistry().reloadConfigs();
+            getLogger().info("[Reload] " + mode.getName() + " in " + (System.currentTimeMillis() - t) + "ms");
         }
-        getLogger().info("[Reload] Corruption in " + (System.currentTimeMillis() - t) + "ms");
 
-        // Reload Devil's Dream
-        t = System.currentTimeMillis();
-        var dd = modeManager.getMode("devilsdream");
-        if (dd instanceof com.blockforge.chaoscraft.modes.devilsdream.DevilsDreamMode ddMode) {
-            ddMode.getDreamConfig().load();
-            ddMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] DevilsDream in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Blue Moon
-        t = System.currentTimeMillis();
-        var bm = modeManager.getMode("bluemoon");
-        if (bm instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode bmMode) {
-            bmMode.getMoonConfig().load();
-            bmMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] BlueMoon in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload FreezingIce
-        t = System.currentTimeMillis();
-        var fi = modeManager.getMode("freezingice");
-        if (fi instanceof com.blockforge.chaoscraft.modes.freezingice.FreezingIceMode fiMode) {
-            fiMode.getIceConfig().load();
-            fiMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] FreezingIce in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Chain
-        t = System.currentTimeMillis();
-        var chain = modeManager.getMode("chain");
-        if (chain instanceof ChainMode chainMode) {
-            chainMode.getChainConfig().load();
-            chainMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Chain in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Doom
-        t = System.currentTimeMillis();
-        var doom = modeManager.getMode("doom");
-        if (doom instanceof com.blockforge.chaoscraft.modes.doom.DoomMode doomMode) {
-            doomMode.getDoomConfig().load();
-            doomMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Doom in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Fluffy
-        t = System.currentTimeMillis();
-        var fluffy = modeManager.getMode("fluffy");
-        if (fluffy instanceof com.blockforge.chaoscraft.modes.fluffy.FluffyMode f) {
-            f.getFluffyConfig().load();
-            f.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Fluffy in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Seer
-        t = System.currentTimeMillis();
-        var seer = modeManager.getMode("seer");
-        if (seer instanceof com.blockforge.chaoscraft.modes.seer.SeerMode seerMode) {
-            seerMode.getSeerConfig().load();
-            seerMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Seer in " + (System.currentTimeMillis() - t) + "ms");
-
-        // Reload Tutorial
-        t = System.currentTimeMillis();
-        var tutorial = modeManager.getMode("tutorial");
-        if (tutorial instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode tutorialMode) {
-            tutorialMode.getTutorialConfig().load();
-            tutorialMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Tutorial in " + (System.currentTimeMillis() - t) + "ms");
+        // The panel last, so it starts with everything else already loaded
+        webService.start();
+        // After the panel: it hosts the pack files
+        packService.load();
 
         long totalMs = System.currentTimeMillis() - reloadStart;
         getLogger().info("ChaosCraft configuration reloaded in " + totalMs + "ms");
+    }
+
+    /** Re-reads one mode's settings file after it was changed. */
+    public void reloadModeSettings(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
+        mode.getModeConfig().load();
+        reloadModeFiles(mode);
+    }
+
+    private void reloadModeFiles(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
+        if (mode instanceof CorruptionMode m) m.getCorruptionConfig().load();
+        else if (mode instanceof DevilsDreamMode m) m.getDreamConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode m) m.getMoonConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.freezingice.FreezingIceMode m) m.getIceConfig().load();
+        else if (mode instanceof ChainMode m) m.getChainConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.doom.DoomMode m) m.getDoomConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.fluffy.FluffyMode m) m.getFluffyConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.seer.SeerMode m) m.getSeerConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
     }
 
     // ---- Data layout ----
@@ -784,6 +749,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public ModeTimer getModeTimer() { return modeTimer; }
     public ModeManager getModeManager() { return modeManager; }
     public MusicManager getMusicManager() { return musicManager; }
+    public com.blockforge.chaoscraft.api.combat.ChaosDamage getChaosDamage() { return chaosDamage; }
+    public com.blockforge.chaoscraft.api.difficulty.DifficultyService getDifficultyService() { return difficultyService; }
+    public com.blockforge.chaoscraft.web.WebService getWebService() { return webService; }
+    public com.blockforge.chaoscraft.packs.PackService getPackService() { return packService; }
     public PerformanceService getPerformanceService() { return performanceService; }
     public TitleScreenService getTitleScreenService() { return titleScreenService; }
     public SettingsService getSettingsService() { return settingsService; }

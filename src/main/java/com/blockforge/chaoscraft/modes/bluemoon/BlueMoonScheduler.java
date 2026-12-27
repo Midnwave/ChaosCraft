@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -61,7 +62,7 @@ public class BlueMoonScheduler {
         tickCooldowns();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("bluemoon", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -96,7 +97,7 @@ public class BlueMoonScheduler {
         for (Player p : world.getPlayers()) {
             if (p.getGameMode() == GameMode.SURVIVAL && !p.isInvulnerable() && !isExempt(p)) {
                 int currentEvents = playerEventCounts.getOrDefault(p.getUniqueId(), 0);
-                if (currentEvents < config.getSpawnMaxEventsPerPlayer()) {
+                if (currentEvents < Difficulty.atOnce("bluemoon", config.getSpawnMaxEventsPerPlayer())) {
                     validPlayers.add(p);
                 }
             }
@@ -106,15 +107,9 @@ public class BlueMoonScheduler {
         Player target = validPlayers.get(new Random().nextInt(validPlayers.size()));
 
         // Pick attack type: 40% BD, 40% ENV, 20% MODEL_ENGINE
-        double roll = Math.random();
-        AttackType type;
-        if (roll < 0.4) {
-            type = AttackType.BLOCK_DISPLAY;
-        } else if (roll < 0.8) {
-            type = AttackType.ENVIRONMENTAL;
-        } else {
-            type = AttackType.MODEL_ENGINE;
-        }
+        int pick = Difficulty.pickType("bluemoon", 0.4, 0.4, 0.2, new Random());
+        AttackType type = pick == 1 ? AttackType.ENVIRONMENTAL : pick == 2 ? AttackType.MODEL_ENGINE
+                : AttackType.BLOCK_DISPLAY;
         AbstractAttack attack = registry.selectRandom(1, type);
 
         // Fallback chain if none available for selected type

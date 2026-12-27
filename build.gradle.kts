@@ -48,6 +48,11 @@ dependencies {
 
     // Vault API
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
+
+    // Tests for the attack engine (plain maths, no server needed)
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testImplementation("org.joml:joml:1.10.8")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks {
@@ -87,5 +92,14 @@ tasks {
     compileJava {
         options.encoding = "UTF-8"
         options.release.set(25)
+    }
+
+    test {
+        useJUnitPlatform()
+        testLogging { events("failed") }
+    }
+
+    compileTestJava {
+        options.encoding = "UTF-8"
     }
 }

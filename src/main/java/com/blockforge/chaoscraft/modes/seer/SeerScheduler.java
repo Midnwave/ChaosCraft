@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -61,7 +62,7 @@ public class SeerScheduler {
         tickCooldowns();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("seer", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -96,7 +97,7 @@ public class SeerScheduler {
         for (Player p : world.getPlayers()) {
             if (p.getGameMode() == GameMode.SURVIVAL && !p.isInvulnerable() && !isExempt(p)) {
                 int currentEvents = playerEventCounts.getOrDefault(p.getUniqueId(), 0);
-                if (currentEvents < config.getSpawnMaxEventsPerPlayer()) {
+                if (currentEvents < Difficulty.atOnce("seer", config.getSpawnMaxEventsPerPlayer())) {
                     validPlayers.add(p);
                 }
             }
@@ -106,7 +107,8 @@ public class SeerScheduler {
         Player target = validPlayers.get(new Random().nextInt(validPlayers.size()));
 
         // Alternate between BLOCK_DISPLAY and ENVIRONMENTAL
-        AttackType type = Math.random() < 0.5 ? AttackType.BLOCK_DISPLAY : AttackType.ENVIRONMENTAL;
+        AttackType type = Difficulty.pickType("seer", 1, 1, 0, new Random()) == 1
+                ? AttackType.ENVIRONMENTAL : AttackType.BLOCK_DISPLAY;
         AbstractAttack attack = registry.selectRandom(1, type);
 
         // Fallback to other type if none available

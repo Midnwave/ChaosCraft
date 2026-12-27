@@ -136,6 +136,11 @@ public class AttackRegistry {
         return selectWeighted(candidates);
     }
 
+    /** Like {@link #selectRandom(int, AttackType)}, but only among attacks that pass the filter. */
+    public AbstractAttack selectRandom(int phase, AttackType type, java.util.function.Predicate<AbstractAttack> filter) {
+        return selectWeighted(getByPhaseAndType(phase, type).stream().filter(filter).toList());
+    }
+
     /**
      * Select a random enabled attack from a phase (any type).
      */

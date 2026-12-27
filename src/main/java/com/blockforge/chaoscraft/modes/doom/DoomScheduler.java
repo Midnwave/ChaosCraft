@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -62,7 +63,7 @@ public class DoomScheduler {
         tickCooldowns();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("doom", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -97,7 +98,7 @@ public class DoomScheduler {
 
         Player target = players.get(new Random().nextInt(players.size()));
 
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("doom", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) return;
 
@@ -143,17 +144,10 @@ public class DoomScheduler {
      * Select an attack type using weighted random based on config weights.
      */
     private AttackType selectWeightedType() {
-        double bdWeight = config.getTypeWeightBlockDisplay();
-        double envWeight = config.getTypeWeightEnvironmental();
-        double meWeight = config.getTypeWeightModelEngine();
-        double total = bdWeight + envWeight + meWeight;
-
-        if (total <= 0) return AttackType.BLOCK_DISPLAY;
-
-        double roll = Math.random() * total;
-        if (roll < bdWeight) return AttackType.BLOCK_DISPLAY;
-        if (roll < bdWeight + envWeight) return AttackType.ENVIRONMENTAL;
-        return AttackType.MODEL_ENGINE;
+        int pick = Difficulty.pickType("doom", config.getTypeWeightBlockDisplay(),
+                config.getTypeWeightEnvironmental(), config.getTypeWeightModelEngine(), new Random());
+        return pick == 1 ? AttackType.ENVIRONMENTAL : pick == 2 ? AttackType.MODEL_ENGINE
+                : AttackType.BLOCK_DISPLAY;
     }
 
     // ========================

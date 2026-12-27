@@ -3,6 +3,10 @@ package com.blockforge.chaoscraft.modes.chain;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.dodge.RigAttack;
+import com.blockforge.chaoscraft.api.dodge.RigSelfTest;
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.chain.attacks.dodge.DodgeCatalog;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -165,7 +169,8 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
             Map.entry("ground-eruption-me", CAT_ME_GROUND),
             Map.entry("aoe-burst-me", CAT_ME_AOE),
             Map.entry("projectile-me", CAT_ME_PROJ),
-            Map.entry("summoning-me", CAT_ME_SUMMON));
+            Map.entry("summoning-me", CAT_ME_SUMMON),
+            Map.entry("dodge", DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList()));
 
     private final ChaosCraftPlugin plugin;
 
@@ -202,8 +207,62 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
             case "designtype" -> handleDesignType(sender, args);
             case "spawncat" -> handleSpawnCat(sender, args);
             case "chainattack" -> handleChainAttack(sender, args);
+            case "try" -> handleTry(sender, args);
+            case "selftest" -> handleSelfTest(sender);
             default -> { sendHelp(sender); yield true; }
         };
+    }
+
+    // ========================
+    // Dodge attacks
+    // ========================
+
+    /** try [id] [player] — throw one dodge attack at yourself or someone else. */
+    private boolean handleTry(CommandSender sender, String[] args) {
+        ChainMode mode = getMode();
+        if (mode == null) {
+            sender.sendMessage(Component.text("Chain mode not registered.", NamedTextColor.RED));
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(Component.text("Dodge attacks (try <id> [player]):", NamedTextColor.AQUA));
+            sendIdList(sender, DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList());
+            return true;
+        }
+        Player player = args.length >= 3 ? Bukkit.getPlayerExact(args[2])
+                : sender instanceof Player self ? self : null;
+        if (player == null) {
+            sender.sendMessage(Component.text("Say which player: try <id> <player>", NamedTextColor.RED));
+            return true;
+        }
+        AbstractAttack attack = findAnyAttack(mode, args[1].toLowerCase());
+        if (!(attack instanceof RigAttack rig)) {
+            sender.sendMessage(Component.text("No dodge attack called " + args[1], NamedTextColor.RED));
+            return true;
+        }
+        if (!rig.ready()) {
+            sender.sendMessage(Component.text(rig.spec().name()
+                    + " needs ModelEngine with its model loaded (then /meg reload models).", NamedTextColor.RED));
+            return true;
+        }
+        mode.getAttackScheduler().forceSpawn(rig, player);
+        sender.sendMessage(Component.text(rig.spec().name() + ": " + rig.spec().howTo(), NamedTextColor.GREEN));
+        return true;
+    }
+
+    private boolean handleSelfTest(CommandSender sender) {
+        ChainMode mode = getMode();
+        if (mode == null || mode.getChainWorld() == null) {
+            sender.sendMessage(Component.text("Chain mode not available.", NamedTextColor.RED));
+            return true;
+        }
+        List<RigAttack> attacks = mode.getAttackRegistry().getAll().stream()
+                .filter(a -> a instanceof RigAttack).map(a -> (RigAttack) a).toList();
+        RigSelfTest.run(plugin, attacks, mode.getChainWorld(), line -> {
+            sender.sendMessage(Component.text(line, NamedTextColor.GRAY));
+            if (sender instanceof Player) plugin.getLogger().info("[Chain] " + line);
+        });
+        return true;
     }
 
     // ========================
@@ -689,6 +748,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
                 + "structural, combat-feedback", NamedTextColor.GRAY));
         sender.sendMessage(Component.text(" ModelEngine: ground-eruption-me, aoe-burst-me, "
                 + "projectile-me, summoning-me", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" Dodge attacks: dodge", NamedTextColor.GRAY));
     }
 
     // ========================
@@ -917,11 +977,14 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
                     "spawninterval", "toggleexempt", "reload",
                     "me", "category", "cat", "stats",
                     "damagepreview", "preview", "designtype", "spawncat",
-                    "chainattack");
+                    "chainattack", "try", "selftest");
         }
         if (args.length == 2) {
             String sub = args[0].toLowerCase();
             ChainMode mode = getMode();
+            if ("try".equals(sub)) {
+                return filterStartsWith(args[1], DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList());
+            }
             if ("test".equals(sub) && mode != null) {
                 List<String> ids = new ArrayList<>();
                 ids.addAll(mode.getAttackRegistry().getIds(1, AttackType.BLOCK_DISPLAY));
@@ -952,6 +1015,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3) {
             String sub = args[0].toLowerCase();
             String sub2 = args[1].toLowerCase();
+            if ("try".equals(sub)) return null; // online player names
             if ("chainattack".equals(sub)) {
                 if ("reset".equals(sub2)) return null; // online player names
                 if ("testspawn".equals(sub2)) {
@@ -991,6 +1055,10 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("=== Chain Commands ===", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("try <id> [player] — Throw a dodge attack at someone",
+                NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("selftest — Run every dodge attack once and report problems",
+                NamedTextColor.AQUA));
         sender.sendMessage(Component.text("status — Mode status", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("debug — Toggle debug mode", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("test [id] — List attacks or spawn one on yourself",

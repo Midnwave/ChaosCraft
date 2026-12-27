@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.tutorial;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -71,7 +72,7 @@ public class TutorialScheduler {
 
         // Spawn check
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("tutorial", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -86,7 +87,7 @@ public class TutorialScheduler {
 
         Player target = players.get(new Random().nextInt(players.size()));
 
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("tutorial", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) return;
 

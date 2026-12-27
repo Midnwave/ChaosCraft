@@ -4,7 +4,10 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.dodge.RigAttack;
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import com.blockforge.chaoscraft.modes.chain.attacks.*;
+import com.blockforge.chaoscraft.modes.chain.attacks.dodge.DodgeCatalog;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -48,6 +51,8 @@ public class ChainMode extends AbstractMode {
     private final ChainConfig chainConfig;
     private final AttackRegistry attackRegistry;
     private final ChainScheduler attackScheduler;
+    private final ShackleSystem shackles;
+    private final ChainDirector director;
 
     private int tickCounter = 0;
     private int ambientSoundNextTick = 0;
@@ -65,6 +70,9 @@ public class ChainMode extends AbstractMode {
         this.chainConfig = new ChainConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
         this.attackScheduler = new ChainScheduler(plugin, attackRegistry, chainConfig);
+        this.shackles = new ShackleSystem(plugin, chainConfig);
+        this.director = new ChainDirector(plugin, this, chainConfig, attackRegistry, attackScheduler, shackles);
+        attackScheduler.setDirector(director);
 
         registerAllAttacks();
     }
@@ -84,6 +92,9 @@ public class ChainMode extends AbstractMode {
         ChainEnvironmental4.registerAll(plugin, attackRegistry);
         ChainEnvironmental5.registerAll(plugin, attackRegistry);
         ChainModelEngine.registerAll(plugin, attackRegistry);
+        for (DodgeSpec spec : DodgeCatalog.ALL) {
+            attackRegistry.register(new RigAttack(plugin, spec, "modes/chain/attacks", director));
+        }
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Chain] Registered " + attackRegistry.size()
                 + " attacks, configs loaded.");
@@ -112,6 +123,7 @@ public class ChainMode extends AbstractMode {
         loadExemptPlayers();
 
         // Determine arena center — first online player, or world spawn
+        // (the dodge attacks' sky orrery hangs over this spot)
         if (!world.getPlayers().isEmpty()) {
             arenaCenter = world.getPlayers().get(0).getLocation().clone();
         } else {
@@ -133,7 +145,7 @@ public class ChainMode extends AbstractMode {
 
         // ── Gimmick: Chain Attack (mobs leash players) ─────────────────
         if (chainConfig.isGimmickEnabled() && chainConfig.isChainAttackEnabled()) {
-            chainAttackSystem = new ChainAttackSystem(plugin, chainConfig);
+            chainAttackSystem = new ChainAttackSystem(plugin, chainConfig, shackles);
             chainAttackSystem.start();
 
             if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -149,10 +161,7 @@ public class ChainMode extends AbstractMode {
             }
         }
 
-        // On-start commands
-        for (String cmd : chainConfig.getOnStartCommands()) {
-            plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
-        }
+        // On-start commands are run by ModeManager, which also handles "wait" and "done"
 
         // Universal mob spawning
         if (plugin.getMobSpawnService() != null) {
@@ -195,6 +204,7 @@ public class ChainMode extends AbstractMode {
         plugin.getLogger().info("[Chain] Mode ending - cleaning up...");
 
         cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("shackles", () -> shackles.clear());
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Stop gimmick subsystems
@@ -233,6 +243,7 @@ public class ChainMode extends AbstractMode {
     @Override
     public void onPlayerDeath(Player player) {
         markDeath(player);
+        shackles.remove(player.getUniqueId());
     }
 
     @Override
@@ -295,4 +306,6 @@ public class ChainMode extends AbstractMode {
     public int getTickCounter() { return tickCounter; }
     public Location getArenaCenter() { return arenaCenter; }
     public ChainAttackSystem getChainAttackSystem() { return chainAttackSystem; }
+    public ChainDirector getDirector() { return director; }
+    public ShackleSystem getShackles() { return shackles; }
 }

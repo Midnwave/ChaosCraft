@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.corruption;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -81,7 +82,7 @@ public class CorruptionAttackScheduler {
         tickCooldowns();
 
         spawnTickCounter++;
-        if (spawnTickCounter >= baseSpawnInterval) {
+        if (spawnTickCounter >= Difficulty.interval("corruption", baseSpawnInterval)) {
             spawnTickCounter = 0;
             attemptSpawn();
         }
@@ -132,7 +133,7 @@ public class CorruptionAttackScheduler {
         Player target = players.get(new Random().nextInt(players.size()));
 
         // Check max events for this player
-        int maxEvents = config.getMaxEventsPerPlayer();
+        int maxEvents = Difficulty.atOnce("corruption", config.getMaxEventsPerPlayer());
         int currentEvents = playerEventCounts.getOrDefault(target.getUniqueId(), 0);
         if (currentEvents >= maxEvents) {
             plugin.debug("[CorruptionScheduler] " + target.getName() + " has max events (" + currentEvents + "/" + maxEvents + ") — skipping.");
@@ -152,15 +153,9 @@ public class CorruptionAttackScheduler {
         }
 
         // Weighted random selection across all 3 attack types: 45% BD, 35% ENV, 20% ME
-        double roll = Math.random();
-        AttackType type;
-        if (roll < 0.45) {
-            type = AttackType.BLOCK_DISPLAY;
-        } else if (roll < 0.80) {
-            type = AttackType.ENVIRONMENTAL;
-        } else {
-            type = AttackType.MODEL_ENGINE;
-        }
+        int pick = Difficulty.pickType("corruption", 0.45, 0.35, 0.20, new Random());
+        AttackType type = pick == 1 ? AttackType.ENVIRONMENTAL : pick == 2 ? AttackType.MODEL_ENGINE
+                : AttackType.BLOCK_DISPLAY;
         AbstractAttack attack = registry.selectRandom(1, type);
         if (attack == null) {
             // Fallback: try each type

@@ -1,0 +1,107 @@
+package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
+
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+
+import java.util.List;
+import java.util.Set;
+
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.ARENA;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.MODEL;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+
+/** Every dodge attack in Chain mode, with its knobs. */
+public final class DodgeCatalog {
+    private DodgeCatalog() {}
+
+    public static final List<DodgeSpec> ALL = List.of(
+            DodgeSpec.of("gallows_wheel", "Gallows Wheel", BLOCK, 2, Set.of(REPOSITION), false,
+                    "A wheel with a piece missing rolls down a lane. Stand on the green mark, or get out of the lane.",
+                    35, 22, GallowsWheel::new,
+                    option("wheel-width", 4, 2, 7, "Width of the wheel"),
+                    option("gap-degrees", 70, 45, 120, "Size of the missing piece")),
+            DodgeSpec.of("iron_eye", "Iron Eye", BLOCK, 2, Set.of(COVER), false,
+                    "An eye opens overhead. Keep a pillar between you and it when it glares.",
+                    35, 18, IronEye::new,
+                    option("active-ticks", 140, 60, 400, "How long it watches"),
+                    option("glare-every-ticks", 32, 16, 80, "Time between glares")),
+            DodgeSpec.of("ring_ripple", "Ring Ripple", BLOCK, 1, Set.of(JUMP, SNEAK), false,
+                    "Rings spread from a falling ball. Jump the orange ones, sneak under the purple ones.",
+                    30, 14, RingRipple::new,
+                    option("rings", 3, 1, 6, "Number of rings")),
+            DodgeSpec.of("delta_vice", "Delta Vice", BLOCK, 2, Set.of(REPOSITION), false,
+                    "Three blades close in a turning triangle. Slip out through a corner.",
+                    30, 20, DeltaVice::new,
+                    option("close-ticks", 130, 60, 300, "Time to close"),
+                    option("corner-gap", 2.2, 1.2, 4, "Opening beside each corner")),
+            DodgeSpec.of("torus_press", "Torus Press", BLOCK, 1, Set.of(REPOSITION), false,
+                    "A giant iron doughnut drops on you. Be in its hole.",
+                    32, 22, TorusPress::new,
+                    option("presses", 2, 1, 5, "Times it drops")),
+            DodgeSpec.of("guillotine_rhythm", "Guillotine Rhythm", BLOCK, 3, Set.of(JUMP, SNEAK), false,
+                    "Blades come down a track. Jump the orange ones, sneak under the purple ones.",
+                    30, 15, GuillotineRhythm::new,
+                    option("blades", 6, 2, 12, "Number of blades")),
+            DodgeSpec.of("giant_key", "Giant Key", BLOCK, 2, Set.of(JUMP), false,
+                    "A giant key turns in the floor. Jump the teeth; a click means it is about to reverse.",
+                    30, 16, GiantKey::new,
+                    option("active-ticks", 160, 80, 400, "How long it turns"),
+                    option("reversals", 2, 0, 5, "Times it reverses")),
+            DodgeSpec.of("tumbling_die", "Tumbling Die", BLOCK, 2, Set.of(REPOSITION), false,
+                    "A hollow die with one open face rolls over you. Stand where the open face lands.",
+                    30, 24, TumblingDie::new),
+            DodgeSpec.of("keyhole_portals", "Keyhole Portals", BLOCK, 1, Set.of(REPOSITION), false,
+                    "A spear flies from one keyhole to another through where you stand. Step off the line.",
+                    22, 16, KeyholePortals::new,
+                    option("shots", 3, 1, 8, "Number of spears")),
+            DodgeSpec.of("rewind_anchor", "Rewind Anchor", BLOCK, 2, Set.of(KEEP_MOVING), false,
+                    "An anchor follows the path you walked two seconds ago. Never cross your own trail.",
+                    40, 18, RewindAnchor::new,
+                    option("delay-ticks", 40, 20, 100, "How far behind it follows"),
+                    option("active-ticks", 130, 60, 400, "How long it hunts")),
+            DodgeSpec.of("lockring", "Lockring", BLOCK, 1, Set.of(REPOSITION), false,
+                    "A ring closes around you with one turning gap. Walk out through it.",
+                    30, 20, Lockring::new,
+                    option("close-ticks", 150, 60, 300, "Time to close"),
+                    option("gap-degrees", 65, 30, 120, "Size of the gap")),
+            DodgeSpec.of("chain_gang", "Chain Gang", BLOCK, 3, Set.of(JUMP, SNEAK, TEAM), false,
+                    "A post swings a low arm and a high arm. One of you jumps while the other sneaks.",
+                    35, 16, ChainGang::new,
+                    option("active-ticks", 150, 60, 400, "How long it swings")),
+            DodgeSpec.of("sky_orrery", "Sky Orrery", ARENA, 1, Set.of(), true,
+                    "Watch the needle: it swings toward the next big threat before it arrives.",
+                    20, 0, SkyOrrery::new,
+                    option("active-ticks", 400, 100, 2000, "How long it stays")),
+            DodgeSpec.of("key_shrine", "Key Shrine", ARENA, 1, Set.of(), true,
+                    "Stand in the shrine to unlock one shackle.",
+                    20, 0, KeyShrine::new,
+                    option("active-ticks", 260, 100, 1200, "How long it stays")),
+            DodgeSpec.of("rust_tide", "Rust Tide", ARENA, 2, Set.of(REPOSITION), false,
+                    "A wave of rust crosses the arena. Get into the sliding gap.",
+                    30, 18, RustTide::new,
+                    option("gap-width", 3.4, 2, 7, "Width of the gap")),
+            DodgeSpec.of("furnace_vents", "Furnace Vents", ARENA, 2, Set.of(REPOSITION), false,
+                    "Green tiles stay cold. Everything else erupts.",
+                    32, 18, FurnaceVents::new,
+                    option("waves", 3, 1, 8, "Number of eruptions"),
+                    option("safe-tiles", 3, 1, 10, "Cold tiles each time")),
+            DodgeSpec.of("ram_gauntlet", "Ram Gauntlet", ARENA, 2, Set.of(REPOSITION), false,
+                    "Battering rams swing across in a row. Stand between two of them.",
+                    30, 16, RamGauntlet::new,
+                    option("rams", 5, 2, 9, "Number of rams"),
+                    option("active-ticks", 140, 60, 600, "How long they swing")),
+            DodgeSpec.of("gaoler", "The Gaoler", MODEL, 2, Set.of(JUMP, SNEAK, REPOSITION), false,
+                    "Jump the orange swing, sneak under the purple one, leave the red circle. Grab the key it drops.",
+                    30, 20, Gaoler::new,
+                    option("attacks", 4, 2, 10, "Number of attacks before it falls"),
+                    option("walk-speed", 0.13, 0.05, 0.2, "Walking speed in blocks a tick (players walk 0.216)")),
+            DodgeSpec.of("chain_leviathan", "Chain Leviathan", MODEL, 3, Set.of(REPOSITION), false,
+                    "Step off the ripple sideways when it stops. It bursts out, then lands where you were heading.",
+                    30, 24, ChainLeviathan::new,
+                    option("breaches", 2, 1, 5, "Times it bursts out")),
+            DodgeSpec.of("portcullis_colossus", "Portcullis Colossus", MODEL, 3, Set.of(JUMP, REPOSITION), false,
+                    "Get out of the red circle under its fist, then jump the orange wave.",
+                    34, 22, PortcullisColossus::new,
+                    option("slams", 3, 1, 6, "Number of slams")));
+}

@@ -73,6 +73,11 @@ public abstract class AbstractMode {
         return modeConfig;
     }
 
+    /** The mode's attacks, or null if it has none. */
+    public com.blockforge.chaoscraft.api.attack.AttackRegistry getAttackRegistry() {
+        return null;
+    }
+
     // ---- Survival tracking ----
 
     public void trackPlayer(Player player) {

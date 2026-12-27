@@ -1,0 +1,133 @@
+package com.blockforge.chaoscraft.web;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Reads and changes single values in a mode's YAML files for the panel. Comments are kept.
+ * Anything that runs commands can be read here but never written.
+ */
+public final class ModeFiles {
+    private ModeFiles() {}
+
+    /** One value in a settings file. */
+    public record Setting(String path, String type, Object value, boolean editable, String help) {}
+
+    private static final int MOST_TEXT = 200;
+    private static final double MOST_NUMBER = 1e9;
+
+    public static List<Setting> settings(File file) throws IOException {
+        YamlConfiguration config = load(file);
+        List<Setting> list = new ArrayList<>();
+        for (String path : config.getKeys(true)) {
+            if (config.isConfigurationSection(path) || path.equals("config-version")) continue;
+            Object value = config.get(path);
+            String type = typeOf(value);
+            if (type == null) continue;
+            Object shown = value;
+            if (value instanceof List<?> items) shown = describe(items);
+            list.add(new Setting(path, type, shown, !type.equals("list") && !runsCommands(path), help(config, path)));
+        }
+        return list;
+    }
+
+    /**
+     * Changes one value that is already in the file.
+     *
+     * @return null when saved, otherwise why it was refused
+     */
+    public static String set(File file, String path, Object wanted) throws IOException {
+        YamlConfiguration config = load(file);
+        if (path == null || !config.contains(path) || config.isConfigurationSection(path)
+                || path.equals("config-version")) {
+            return "There is no setting called " + path;
+        }
+        if (runsCommands(path)) return "Settings that run commands can only be changed in the file";
+
+        Object current = config.get(path);
+        String type = typeOf(current);
+        if (type == null || type.equals("list")) return "That setting can only be changed in the file";
+
+        Object value;
+        switch (type) {
+            case "boolean" -> {
+                if (!(wanted instanceof Boolean)) return "That needs on or off";
+                value = wanted;
+            }
+            case "whole", "number" -> {
+                if (!(wanted instanceof Number number)) return "That needs a number";
+                double d = number.doubleValue();
+                if (!Double.isFinite(d) || Math.abs(d) > MOST_NUMBER) return "That number is out of range";
+                if (d < 0 && ((Number) current).doubleValue() >= 0) return "That cannot be below zero";
+                if (type.equals("whole")) {
+                    if (d != Math.rint(d)) return "That needs a whole number";
+                    value = current instanceof Long ? (Object) (long) d : (Object) (int) d;
+                } else {
+                    value = d;
+                }
+            }
+            default -> {
+                if (!(wanted instanceof String text)) return "That needs text";
+                if (text.length() > MOST_TEXT) return "That is too long";
+                if (text.chars().anyMatch(Character::isISOControl)) return "Line breaks are not allowed";
+                value = text;
+            }
+        }
+        config.set(path, value);
+        config.save(file);
+        return null;
+    }
+
+    /** Changes one value of one attack in a shared attack file. The caller checks the value. */
+    public static void setAttack(File file, String attackId, String field, Object value) throws IOException {
+        YamlConfiguration config = load(file);
+        ConfigurationSection section = config.getConfigurationSection(attackId);
+        if (section == null) section = config.createSection(attackId);
+        section.set(field, value);
+        config.save(file);
+    }
+
+    /** Refuses to go on if the file cannot be read, so a typo in it is never saved over. */
+    private static YamlConfiguration load(File file) throws IOException {
+        YamlConfiguration config = new YamlConfiguration();
+        try {
+            config.load(file);
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            throw new IOException(file.getName() + " has a mistake in it; fix it by hand first", e);
+        }
+        return config;
+    }
+
+    private static boolean runsCommands(String path) {
+        String lower = path.toLowerCase(Locale.ROOT);
+        return lower.contains("command") || lower.contains("script") || lower.contains("actions");
+    }
+
+    private static String typeOf(Object value) {
+        if (value instanceof Boolean) return "boolean";
+        if (value instanceof Integer || value instanceof Long) return "whole";
+        if (value instanceof Number) return "number";
+        if (value instanceof String) return "text";
+        if (value instanceof List<?>) return "list";
+        return null;
+    }
+
+    private static String describe(List<?> items) {
+        if (items.isEmpty()) return "(empty)";
+        if (items.stream().allMatch(item -> item instanceof String || item instanceof Number)) {
+            return items.stream().map(String::valueOf).collect(Collectors.joining("\n"));
+        }
+        return items.size() + " entries";
+    }
+
+    private static String help(YamlConfiguration config, String path) {
+        return config.getComments(path).stream()
+                .filter(line -> line != null && !line.isBlank() && !line.startsWith("=") && !line.startsWith("---"))
+                .collect(Collectors.joining(" "));
+    }
+}

@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.attack;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -80,6 +81,8 @@ public abstract class AbstractAttack {
         this.damageCooldownTicks = 0;
         this.impactTriggered = false;
 
+        String mode = config.getModeName();
+        config.applyDifficulty(Difficulty.flatDamage(mode), Difficulty.radius(mode));
         onSpawn(this.center);
         keepOffDisk();
     }

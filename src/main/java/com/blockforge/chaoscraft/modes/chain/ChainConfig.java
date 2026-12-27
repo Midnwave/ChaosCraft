@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public class ChainConfig {
 
-    private static final int CURRENT_CONFIG_VERSION = 3;
+    private static final int CURRENT_CONFIG_VERSION = 4;
 
     private final ChaosCraftPlugin plugin;
     private final File configFile;
@@ -68,7 +68,16 @@ public class ChainConfig {
         if (!config.contains("scheduler.type-weight-model-engine")) { config.set("scheduler.type-weight-model-engine", 0.0); needsSave = true; }
 
         // ── Mob spawning (shared section) ───────────────────────────────
+        // A brand new file is written by ModeConfig first, so the chain mobs are added here
+        if (!config.contains("mob-spawning")) {
+            addChainMobDefaults(config);
+            needsSave = true;
+        }
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
+
+        // ── Dodge attacks: who gets sent what, how hard it is, what a hit does ──
+        if (addDodgeDefaults()) needsSave = true;
+        if (convertFlatMobDamage()) needsSave = true;
 
         // ── Ambient sounds ──────────────────────────────────────────────
         if (!config.contains("ambient-sounds.enabled")) { config.set("ambient-sounds.enabled", true); needsSave = true; }
@@ -94,9 +103,6 @@ public class ChainConfig {
         }
         if (!config.contains("gimmick.chain-attack.default-effect")) {
             config.set("gimmick.chain-attack.default-effect", "PULL"); needsSave = true;
-        }
-        if (!config.contains("gimmick.chain-attack.default-damage")) {
-            config.set("gimmick.chain-attack.default-damage", 100.0); needsSave = true;
         }
         if (!config.contains("gimmick.chain-attack.default-effect-duration-ticks")) {
             config.set("gimmick.chain-attack.default-effect-duration-ticks", 30); needsSave = true;
@@ -138,6 +144,141 @@ public class ChainConfig {
             config = YamlConfiguration.loadConfiguration(configFile);
         }
     }
+
+    private boolean addDodgeDefaults() {
+        boolean added = false;
+        added |= add("scheduler.include-classic", false,
+                "Also send the older attacks that hurt a circle around themselves.",
+                "Off by default: the dodge attacks below replace them.");
+
+        added |= add("director.enabled", true, "Send dodge attacks at players.");
+        added |= add("director.warmup-ticks", 100, "Quiet time at the start of a round. 20 ticks = 1 second.");
+        added |= add("director.gap-ticks", 50, "Breathing room after a threat ends before the next one.");
+        added |= add("director.threats-per-player", 1.0,
+                "Threats running at once per player. Above 1 they start to overlap.");
+        added |= add("director.ramp", true, "Start gently and build up over the round.");
+        added |= add("director.max-tier", 3, "Hardest attacks allowed: 1 easy, 2 medium, 3 hard.");
+        added |= add("director.lead-targets", true, "Aim ahead of players who are running.");
+        added |= add("director.announce-ticks", 30, "How far ahead the sky orrery points at the next threat.");
+        added |= add("director.arena-events", true, "Big set pieces that cross the arena.");
+        added |= add("director.arena-interval-ticks", 600, "Time between those set pieces.");
+        added |= add("director.bosses", true, "Boss fights with the three ModelEngine models.");
+        added |= add("director.boss-interval-ticks", 1500, "Time between boss fights.");
+        added |= add("director.key-shrines", true, "Shrines that unlock shackles.");
+        added |= add("director.sky-orrery", true, "The orrery that shows where the next threat is.");
+        added |= add("director.max-blocks", 2500, "Most attack blocks shown at once. Lower it if the server lags.");
+
+        added |= add("dodge.warning-multiplier", 1.0, "Longer (above 1) or shorter warnings.");
+        added |= add("dodge.speed-multiplier", 1.0, "Faster (above 1) or slower attacks.");
+        added |= add("dodge.size-multiplier", 1.0, "Bigger or smaller attacks.");
+        added |= add("dodge.damage-multiplier", 1.0, "Scales every hit.");
+        added |= add("dodge.coaching", false, "Tell players how to dodge while it happens.");
+        added |= add("dodge.harmless", false, "No damage at all: for showing attacks off.");
+
+        added |= add("damage.armor-weight", 0.5,
+                "How much armour and protection count: 1 = as normal, 0.5 = half, 0 = not at all.");
+        added |= add("damage.max-percent-per-hit", 35, "No single hit takes more than this share of max health.");
+
+        added |= add("shackles.enabled", true, "Hits clip a ball and chain on you that slows you down.");
+        added |= add("shackles.max", 3, "At this many you are hauled off your feet and they break.");
+        added |= add("shackles.slow-percent", 8, "How much each one slows you.");
+        added |= add("shackles.decay-seconds", 25, "One rusts off after this long without another. 0 = never.");
+        added |= add("shackles.haul-damage-percent", 25, "Damage for being hauled off, % of max health.");
+
+        added |= add("effects.update-ticks", 1, "Ticks between movement updates: 1 is smoothest, 2 is lighter.");
+        added |= add("effects.particle-amount", 1.0, "Share of attack particles shown: 0 to 3.");
+
+        added |= add("gimmick.chain-attack.damage-percent", 15,
+                "Damage when a mob's chain grabs you, % of max health.",
+                "Per mob: chain-attack.damage-percent.");
+        added |= add("gimmick.chain-attack.shackles", 0, "Shackles added by a mob's chain.");
+        return added;
+    }
+
+    /**
+     * Older files gave each chain mob a flat damage number. Turn those into a share of max
+     * health once, keeping the hard hitters harder than the rest.
+     */
+    private boolean convertFlatMobDamage() {
+        boolean changed = false;
+        if (config.contains("gimmick.chain-attack.default-damage")) {
+            config.set("gimmick.chain-attack.default-damage", null);
+            changed = true;
+        }
+        List<Map<?, ?>> mobs = config.getMapList("mob-spawning.mobs");
+        boolean mobsChanged = false;
+        for (Map<?, ?> mob : mobs) {
+            if (!(mob.get("chain-attack") instanceof Map<?, ?> chain)) continue;
+            if (!(chain.get("damage") instanceof Number flat) || chain.containsKey("damage-percent")) continue;
+            @SuppressWarnings("unchecked")
+            Map<String, Object> writable = (Map<String, Object>) chain;
+            writable.remove("damage");
+            writable.put("damage-percent", (int) Math.clamp(Math.round(flat.doubleValue() / 8.0), 8L, 25L));
+            mobsChanged = true;
+        }
+        if (mobsChanged) config.set("mob-spawning.mobs", mobs);
+        return changed || mobsChanged;
+    }
+
+    private boolean add(String path, Object value, String... comments) {
+        if (config.contains(path)) return false;
+        config.set(path, value);
+        config.setComments(path, List.of(comments));
+        return true;
+    }
+
+    /** The chain mob pool, switched on. */
+    private void addChainMobDefaults(FileConfiguration target) {
+        MobSpawnConfig.writeDefaults(target, buildDefaultMobSpawnEntries());
+        target.set("mob-spawning.enabled", true);
+        target.set("mob-spawning.spawn-interval-ticks", 200);
+        target.set("mob-spawning.max-total-mobs", 12);
+        target.set("mob-spawning.max-mobs-per-player", 4);
+        target.set("mob-spawning.mobs", buildDefaultChainMobs());
+    }
+
+    public boolean isIncludeClassic() { return config.getBoolean("scheduler.include-classic", false); }
+
+    public boolean isDirectorEnabled() { return config.getBoolean("director.enabled", true); }
+    public int getWarmupTicks() { return config.getInt("director.warmup-ticks", 100); }
+    public int getGapTicks() { return config.getInt("director.gap-ticks", 50); }
+    public double getThreatsPerPlayer() { return config.getDouble("director.threats-per-player", 1.0); }
+    public boolean isRampEnabled() { return config.getBoolean("director.ramp", true); }
+    public int getMaxTier() { return config.getInt("director.max-tier", 3); }
+    public boolean isLeadTargets() { return config.getBoolean("director.lead-targets", true); }
+    public int getAnnounceTicks() { return config.getInt("director.announce-ticks", 30); }
+    public boolean isArenaEventsEnabled() { return config.getBoolean("director.arena-events", true); }
+    public int getArenaIntervalTicks() { return config.getInt("director.arena-interval-ticks", 600); }
+    public boolean isBossesEnabled() { return config.getBoolean("director.bosses", true); }
+    public int getBossIntervalTicks() { return config.getInt("director.boss-interval-ticks", 1500); }
+    public boolean isKeyShrinesEnabled() { return config.getBoolean("director.key-shrines", true); }
+    public boolean isSkyOrreryEnabled() { return config.getBoolean("director.sky-orrery", true); }
+    public int getMaxBlocks() { return config.getInt("director.max-blocks", 2500); }
+
+    public double getWarningMultiplier() { return config.getDouble("dodge.warning-multiplier", 1.0); }
+    public double getSpeedMultiplier() { return config.getDouble("dodge.speed-multiplier", 1.0); }
+    public double getSizeMultiplier() { return config.getDouble("dodge.size-multiplier", 1.0); }
+    public double getDamageMultiplier() { return config.getDouble("dodge.damage-multiplier", 1.0); }
+    public boolean isCoaching() { return config.getBoolean("dodge.coaching", false); }
+    public boolean isDodgeHarmless() { return config.getBoolean("dodge.harmless", false); }
+
+    public double getArmorWeight() { return config.getDouble("damage.armor-weight", 0.5); }
+    public double getMaxPercentPerHit() { return config.getDouble("damage.max-percent-per-hit", 35); }
+
+    public boolean isShacklesEnabled() { return config.getBoolean("shackles.enabled", true); }
+    public int getShackleMax() { return config.getInt("shackles.max", 3); }
+    public double getShackleSlowPercent() { return config.getDouble("shackles.slow-percent", 8); }
+    public int getShackleDecaySeconds() { return config.getInt("shackles.decay-seconds", 25); }
+    public double getShackleHaulPercent() { return config.getDouble("shackles.haul-damage-percent", 25); }
+
+    public int getUpdateTicks() { return config.getInt("effects.update-ticks", 1); }
+    public double getParticleAmount() { return config.getDouble("effects.particle-amount", 1.0); }
+
+    public double getChainAttackDamagePercent() {
+        return config.getDouble("gimmick.chain-attack.damage-percent", 15);
+    }
+
+    public int getChainAttackShackles() { return config.getInt("gimmick.chain-attack.shackles", 0); }
 
     /** Chain-themed ambient sounds — chains clinking, iron scraping, distant rattling. */
     private List<String> buildDefaultAmbientSounds() {
@@ -186,17 +327,17 @@ public class ChainConfig {
     private List<Map<String, Object>> buildDefaultChainMobs() {
         List<Map<String, Object>> mobs = new ArrayList<>();
         // Industrial
-        mobs.add(chainMob("ChainBrute",          10, 1.0, 1.0, "PULL",        12.0, 120.0, 30));
-        mobs.add(chainMob("IronInquisitor",       8, 1.0, 1.0, "SLAM",        11.0, 160.0, 28));
-        mobs.add(chainMob("AnchorSentinel",       5, 1.0, 1.0, "SWING",       14.0, 130.0, 40));
+        mobs.add(chainMob("ChainBrute",          10, 1.0, 1.0, "PULL",        12.0, 14, 30));
+        mobs.add(chainMob("IronInquisitor",       8, 1.0, 1.0, "SLAM",        11.0, 18, 28));
+        mobs.add(chainMob("AnchorSentinel",       5, 1.0, 1.0, "SWING",       14.0, 15, 40));
         // Cursed
-        mobs.add(chainMob("BoundWarden",          8, 1.0, 1.0, "LAUNCH",      12.0, 140.0, 24));
-        mobs.add(chainMob("ShackleWraith",        8, 1.0, 1.0, "ANCHOR",      11.0, 100.0, 35));
-        mobs.add(chainMob("CursedExecutioner",    6, 1.0, 1.0, "DAMAGE_ONLY", 10.0, 220.0, 18));
+        mobs.add(chainMob("BoundWarden",          8, 1.0, 1.0, "LAUNCH",      12.0, 15, 24));
+        mobs.add(chainMob("ShackleWraith",        8, 1.0, 1.0, "ANCHOR",      11.0, 12, 35));
+        mobs.add(chainMob("CursedExecutioner",    6, 1.0, 1.0, "DAMAGE_ONLY", 10.0, 22, 18));
         // Spectral
-        mobs.add(chainMob("SpectralConvict",      9, 1.0, 1.0, "SWING",       12.0, 110.0, 32));
-        mobs.add(chainMob("GhostSentenceBearer",  8, 1.0, 1.0, "PULL",        13.0, 130.0, 28));
-        mobs.add(chainMob("IronMaidenPhantom",    6, 1.0, 1.0, "SLAM",        11.0, 170.0, 26));
+        mobs.add(chainMob("SpectralConvict",      9, 1.0, 1.0, "SWING",       12.0, 14, 32));
+        mobs.add(chainMob("GhostSentenceBearer",  8, 1.0, 1.0, "PULL",        13.0, 15, 28));
+        mobs.add(chainMob("IronMaidenPhantom",    6, 1.0, 1.0, "SLAM",        11.0, 18, 26));
         return mobs;
     }
 
@@ -208,7 +349,7 @@ public class ChainConfig {
      * @param dmgMult         damage multiplier vs. base
      * @param effect          chain effect (PULL/SWING/SLAM/LAUNCH/ANCHOR/DAMAGE_ONLY)
      * @param reach           chain reach radius in blocks
-     * @param damage          chain attach damage
+     * @param damage          chain attach damage, % of max health
      * @param durationTicks   effect phase duration in ticks
      */
     private Map<String, Object> chainMob(String id, int weight, double hpMult, double dmgMult,
@@ -225,7 +366,7 @@ public class ChainConfig {
         chain.put("enabled", true);
         chain.put("reach-radius", reach);
         chain.put("effect", effect);
-        chain.put("damage", damage);
+        chain.put("damage-percent", damage);
         chain.put("effect-duration-ticks", durationTicks);
         m.put("chain-attack", chain);
         return m;
@@ -320,11 +461,6 @@ public class ChainConfig {
     /** Default effect type. One of PULL / SWING / SLAM / LAUNCH / ANCHOR / DAMAGE_ONLY. */
     public String getChainAttackDefaultEffect() {
         return config.getString("gimmick.chain-attack.default-effect", "PULL");
-    }
-
-    /** Default damage applied on chain attach (uses vanilla damage pipeline). */
-    public double getChainAttackDefaultDamage() {
-        return config.getDouble("gimmick.chain-attack.default-damage", 100.0);
     }
 
     /** Default duration (ticks) of the effect phase (pull / swing / etc.). */
@@ -486,7 +622,7 @@ public class ChainConfig {
                 "    enabled              — per-mob chain toggle",
                 "    reach-radius         — overrides gimmick.chain-attack.default-reach-radius",
                 "    effect               — overrides gimmick.chain-attack.default-effect",
-                "    damage               — overrides gimmick.chain-attack.default-damage",
+                "    damage-percent       — overrides gimmick.chain-attack.damage-percent",
                 "    effect-duration-ticks— overrides gimmick.chain-attack.default-effect-duration-ticks",
                 "Default pool: 9 chain-themed mobs across 3 sub-vibes",
                 "(industrial / cursed / spectral). Each has a distinct effect so",
@@ -558,11 +694,6 @@ public class ChainConfig {
                 "  LAUNCH        — throw player away from mob",
                 "  ANCHOR        — pin player in place",
                 "  DAMAGE_ONLY   — instant damage, no movement effect"));
-
-        defaults.set("gimmick.chain-attack.default-damage", 100.0);
-        defaults.setComments("gimmick.chain-attack.default-damage", List.of(
-                "Default damage applied on chain attach (uses vanilla damage pipeline,",
-                "respects armor and resistance effects)."));
 
         defaults.set("gimmick.chain-attack.default-effect-duration-ticks", 30);
         defaults.setComments("gimmick.chain-attack.default-effect-duration-ticks", List.of(

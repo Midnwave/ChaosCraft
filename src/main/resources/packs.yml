@@ -1,0 +1,26 @@
+# Resource packs ChaosCraft sends to players when they join. Order matters: later packs sit on top.
+# Change these here, then /cc packs reload, or use the Resource packs page of the web panel.
+#
+# Each pack has a short name and ONE of:
+#   url + sha1   a pack hosted somewhere else
+#   file         a zip on this server, given from the plugins folder. ChaosCraft hosts it on the
+#                web panel's port (web.yml), works out its SHA-1 and re-sends it when it changes.
+#
+# Example:
+#   packs:
+#   - name: hud
+#     url: https://example.com/hud.zip
+#     sha1: 0123456789abcdef0123456789abcdef01234567
+#   - name: models
+#     file: ModelEngine/resource pack.zip
+
+# false = ChaosCraft sends nothing
+enabled: false
+# true = players must accept the packs to stay on the server
+required: true
+prompt: ChaosCraft requires these resource packs to play.
+# Send the packs again to everyone online when a server file changes (for example after /meg reload)
+resend-on-change: true
+# How long after joining the packs are sent (20 = 1 second)
+delay-ticks: 20
+packs: []

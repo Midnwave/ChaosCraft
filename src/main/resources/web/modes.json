@@ -1,0 +1,96 @@
+{
+  "chain": {
+    "title": "Chain",
+    "icon": "chain",
+    "color": "#e8873a",
+    "summary": "Huge chain contraptions are aimed at players and build up over the round. Every one can be beaten: read the warning, then move. Each hit can clip a ball and chain to you that slows you, and the third hauls you off your feet.",
+    "survive": [
+      "Jump what glows orange, sneak under purple",
+      "Stand on green safe marks",
+      "Visit a key shrine to unlock a shackle",
+      "A shackle also rusts off after a while without new hits"
+    ]
+  },
+  "corruption": {
+    "title": "Corrupted Corruption",
+    "icon": "rot",
+    "color": "#a463f2",
+    "summary": "Corrupted attacks keep spawning around random players while blocks float, mobs glitch and the ground slowly changes. The terrain is put back afterwards.",
+    "survive": [
+      "Move away from attacks",
+      "Keep clear of floating blocks: they hurt and darken your sight"
+    ]
+  },
+  "devilsdream": {
+    "title": "Devil's Dream",
+    "icon": "eye",
+    "color": "#e0404f",
+    "summary": "Nightmare structures and effects appear around random players. With MythicMobs it can also send creatures picked from how a player is behaving.",
+    "survive": [
+      "Dodge the attacks",
+      "Fight off the nightmare creatures"
+    ]
+  },
+  "bluemoon": {
+    "title": "Blue Moon",
+    "icon": "moon",
+    "color": "#4d8dff",
+    "summary": "Night is forced while moon and frost attacks spawn. A floating moon boss arrives and fires lasers; killing it adds rewards for survivors, and the round carries on.",
+    "survive": [
+      "Dodge attacks and stay out of the laser lines",
+      "Hit the boss when it is not glowing; glowing means it cannot be hurt"
+    ]
+  },
+  "freezingice": {
+    "title": "Freezing Ice",
+    "icon": "snow",
+    "color": "#63d8f0",
+    "summary": "Ice attacks spawn while frostbite builds up on each player, shown as the powder snow overlay. Bonfires appear and move around, and blocks stay slippery for the whole round.",
+    "survive": [
+      "Warm up beside a bonfire, or while on fire",
+      "At full frostbite you take steady damage that ignores armour",
+      "Bonfires do not protect against attacks"
+    ]
+  },
+  "doom": {
+    "title": "Doom",
+    "icon": "flame",
+    "color": "#ff5a2c",
+    "summary": "Lava rises layer by layer inside a set arena while attacks rain down, and leaving the arena pushes you back. Both arena corners have to be set first.",
+    "survive": [
+      "Get or build above the lava",
+      "Dodge the attacks"
+    ]
+  },
+  "fluffy": {
+    "title": "Fluffy",
+    "icon": "paw",
+    "color": "#ff8fc7",
+    "summary": "Cute attacks spawn while animals rain from the sky and wake up when they land. Most of the big set pieces are harmless; the butterfly swarm is not.",
+    "survive": [
+      "Dodge attacks and hostile animals",
+      "Stand in a picnic spot to heal"
+    ]
+  },
+  "seer": {
+    "title": "The Seer",
+    "icon": "seer",
+    "color": "#3fd6a6",
+    "summary": "A giant floating eye tracks players with a constant beam while other attacks spawn. Breaking all ten orbs destroys it.",
+    "survive": [
+      "Mine the crying obsidian orbs: each one halves your health and draws the eye",
+      "Stay out of the beam"
+    ]
+  },
+  "tutorial": {
+    "title": "Tutorial",
+    "icon": "book",
+    "color": "#8bd450",
+    "summary": "One of twenty step-by-step paths walks players through breaking, crafting, mining and getting about, while attacks and a few mobs keep them on their toes.",
+    "survive": [
+      "Follow the current step on the action bar and in chat",
+      "Dodge attacks and handle the mobs",
+      "Finishing every step can earn a bonus"
+    ]
+  }
+}

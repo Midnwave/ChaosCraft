@@ -1,0 +1,1195 @@
+/* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
+'use strict';
+(() => {
+  const TABS = ['overview', 'difficulty', 'attacks', 'settings'];
+  const MOVES = {
+    JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
+    KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7']
+  };
+  const TYPES = {
+    BLOCK_DISPLAY: 'Block display', ENVIRONMENTAL: 'Environmental', MODEL_ENGINE: 'ModelEngine', BOSS: 'Boss'
+  };
+  const HEAT = ['#5fd38d', '#7fd87a', '#a9db67', '#d3d957', '#f0cb4c', '#f7b043', '#fa923c', '#fb723a', '#fa5340', '#f4364c'];
+  // The one page that does not belong to a mode
+  const PACKS_PAGE = {
+    id: 'packs', title: 'Resource packs', color: '#4fc4b4',
+    summary: 'The textures, sounds and models players download when they join. ChaosCraft sends them in order, and hosts the ones that are files on your server.'
+  };
+
+  const ICONS = {
+    chain: 'M10 14a4 4 0 0 1 0-5.6l2.4-2.4a4 4 0 0 1 5.6 5.6l-1.4 1.4M14 10a4 4 0 0 1 0 5.6L11.6 18A4 4 0 0 1 6 12.4L7.4 11',
+    rot: 'M12 3l7 5-2.6 11H7.6L5 8zM12 3v9l-4.4 7M12 12l7-4',
+    eye: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z',
+    moon: 'M20 14.6A8.6 8.6 0 1 1 9.4 4a7 7 0 0 0 10.6 10.6z',
+    snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2',
+    flame: 'M12 3c.8 4 6 5.4 6 11a6 6 0 0 1-12 0c0-2.8 1.6-4 2-6.2 2 1 2.8 2.8 2.8 4.6 1.4-1.8 2-5.4 1.2-9.4z',
+    paw: 'M12 12c2.8 0 5 3 5 5.2 0 2.8-3 1.8-5 1.8s-5 1-5-1.8C7 15 9.2 12 12 12zM6 9.5v1M10 5.5v1M14 5.5v1M18 9.5v1',
+    seer: 'M3 13s3.2-5.5 9-5.5S21 13 21 13s-3.2 5.5-9 5.5S3 13 3 13zM12 10.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM12 2v2.5M5 4.5l1.6 2M19 4.5l-1.6 2',
+    book: 'M5 19.5V5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5 1.5 1.5 0 0 0 6.5 22H19',
+    chev: 'M9 5l7 7-7 7',
+    pack: 'M4 7.5L12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.2l8 4.6',
+    play: 'M7 5l12 7-12 7z',
+    pause: 'M8 5v14M16 5v14',
+    restart: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 3.5V8H9',
+    dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1'
+  };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+
+  function h(tag, props, ...kids) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key === 'class') node.className = value;
+      else if (key === 'text') node.textContent = value;
+      else if (key === 'style') node.style.cssText = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else if (key === 'checked' || key === 'disabled') node[key] = value;
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    node.append(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false));
+    return node;
+  }
+
+  function icon(name, cls) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', name === 'play' ? 'currentColor' : 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    if (cls) svg.setAttribute('class', cls);
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name] || ICONS.chain);
+    svg.append(path);
+    return svg;
+  }
+
+  const pretty = text => text.replace(/[._-]+/g, ' ').replace(/^\w/, c => c.toUpperCase());
+  const tidy = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
+
+  // ---------- Talking to the server ----------
+
+  async function api(path, body) {
+    let response;
+    try {
+      response = await fetch('/api/' + path, body === undefined ? undefined : {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CC-Panel': '1' },
+        body: JSON.stringify(body)
+      });
+    } catch {
+      throw new Error('Cannot reach the server');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && path !== 'login') showSignIn(data.error);
+    if (!response.ok) throw new Error(data.error || 'The server did not answer');
+    return data;
+  }
+
+  function toast(message, bad) {
+    const node = h('div', { class: 'toast' + (bad ? ' error' : ''), text: message });
+    const box = $('#toasts');
+    box.append(node);
+    while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => {
+      node.classList.add('leaving');
+      setTimeout(() => node.remove(), 260);
+    }, 3400);
+  }
+
+  const fail = error => toast(error.message, true);
+
+  // ---------- State ----------
+
+  let info = null;
+  const at = { mode: null, tab: 'overview' };
+  let drawing = 0;
+  let showcase = null;
+  let poller = null;
+
+  const mode = () => info.modes.find(m => m.id === at.mode);
+
+  // ---------- Starting up and signing in ----------
+
+  function showSignIn(message) {
+    $('#boot').hidden = true;
+    $('#app').hidden = true;
+    closeModal(true);
+    stopShowcase();
+    clearInterval(poller);
+    $('#signin').hidden = false;
+    if (message) $('#signin-message').textContent = message;
+  }
+
+  async function boot() {
+    backdrop();
+    const token = location.hash.startsWith('#t=') ? location.hash.slice(3) : null;
+    if (token) {
+      // Out of the address bar and history before anything else
+      history.replaceState(null, '', location.pathname);
+      try {
+        await api('login', { token });
+      } catch (error) {
+        showSignIn(error.message);
+        $('.signin-card').classList.add('shake');
+        return;
+      }
+    }
+    try {
+      info = await api('state');
+    } catch (error) {
+      showSignIn(error.message);
+      return;
+    }
+    $('#boot').hidden = true;
+    $('#signin').hidden = true;
+    $('#app').hidden = false;
+    $('#who').textContent = info.who;
+    buildRail();
+    route();
+    poller = setInterval(refreshState, 15000);
+  }
+
+  async function refreshState() {
+    if (document.hidden) return;
+    try {
+      info = await api('state');
+      for (const m of info.modes) {
+        const link = $(`.mode-link[data-mode="${m.id}"] small`);
+        if (link) railStatus(link, m);
+      }
+      drawChips();
+    } catch { /* the next try may work */ }
+  }
+
+  // ---------- Navigation ----------
+
+  function buildRail() {
+    const nav = $('#modes');
+    nav.querySelectorAll('.mode-link').forEach(n => n.remove());
+    info.modes.forEach((m, i) => {
+      const small = h('small');
+      railStatus(small, m);
+      const link = h('a', { class: 'mode-link', href: `#/${m.id}/overview`, 'data-mode': m.id, style: `--i:${i};--tint:${m.color}` },
+        icon(m.icon), h('span', { class: 'label' }, h('strong', { text: m.title }), small));
+      link.addEventListener('click', event => {
+        // Keeps the tab you were on
+        event.preventDefault();
+        location.hash = `#/${m.id}/${at.tab}`;
+      });
+      nav.append(link);
+    });
+    nav.append(h('a', { class: 'mode-link apart', href: '#/packs', 'data-mode': 'packs', style: `--i:${info.modes.length};--tint:${PACKS_PAGE.color}` },
+      icon('pack'), h('span', { class: 'label' }, h('strong', { text: PACKS_PAGE.title }), h('small', { text: 'What players download' }))));
+  }
+
+  function railStatus(node, m) {
+    node.replaceChildren(m.active ? h('span', { class: 'live', text: 'Live' }) : m.presetName);
+  }
+
+  function route() {
+    if (!info) return;
+    const [, wantedMode, wantedTab] = location.hash.split('/');
+    const before = at.mode + '/' + at.tab;
+    const fallback = info.modes.find(m => m.active) || info.modes.find(m => m.id === 'chain') || info.modes[0];
+    at.mode = wantedMode === 'packs' || info.modes.some(m => m.id === wantedMode) ? wantedMode : fallback.id;
+    at.tab = TABS.includes(wantedTab) ? wantedTab : 'overview';
+    if (before !== at.mode + '/' + at.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+    render(before.split('/')[0] !== at.mode);
+  }
+
+  function render(newMode) {
+    const m = at.mode === 'packs' ? PACKS_PAGE : mode();
+    $('.tabs').hidden = m === PACKS_PAGE;
+    document.documentElement.style.setProperty('--accent', m.color);
+    document.title = `${m.title} · ChaosCraft`;
+
+    for (const link of document.querySelectorAll('.mode-link')) {
+      const current = link.dataset.mode === at.mode;
+      link.classList.toggle('current', current);
+      if (current) {
+        const marker = $('#modes .marker');
+        marker.style.height = link.offsetHeight + 'px';
+        marker.style.transform = `translateY(${link.offsetTop}px)`;
+      }
+    }
+
+    if (newMode) {
+      $('#hero').replaceChildren(h('div', { class: 'hero-text' },
+        h('h1', { text: m.title }), h('p', { text: m.summary }), h('div', { class: 'chips' })));
+      drawChips();
+    }
+
+    for (const tab of document.querySelectorAll('.tabs button')) {
+      tab.setAttribute('aria-selected', String(tab.dataset.tab === at.tab));
+    }
+    moveInk();
+    drawView();
+  }
+
+  function moveInk() {
+    const tab = $(`.tabs button[data-tab="${at.tab}"]`);
+    const ink = $('.tabs .ink');
+    if (!tab) return;
+    ink.style.width = tab.offsetWidth + 'px';
+    ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+  }
+
+  function drawChips() {
+    const box = $('#hero .chips');
+    const m = mode();
+    if (!box || !m) return; // the packs page has none
+    box.replaceChildren(
+      m.active ? h('span', { class: 'chip accent' }, h('span', { class: 'live', text: 'Running now' })) : h('span', { class: 'chip' }, 'Not running'),
+      h('span', { class: 'chip accent' }, 'Difficulty ', h('b', { text: m.presetName })),
+      h('span', { class: 'chip' }, h('b', { text: String(m.attacks) }), ' attacks'),
+      h('span', { class: 'chip' }, h('b', { text: String(info.players.length) }), info.players.length === 1 ? ' player online' : ' players online'));
+  }
+
+  async function drawView() {
+    const ticket = ++drawing;
+    stopShowcase();
+    const view = $('#view');
+    view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
+    try {
+      const builder = at.mode === 'packs' ? packs : { overview, difficulty, attacks, settings }[at.tab];
+      const content = await builder();
+      if (ticket !== drawing) return;
+      // Restart the entrance animation
+      view.style.animation = 'none';
+      void view.offsetWidth;
+      view.style.animation = '';
+      view.replaceChildren(content);
+      content.mounted?.();
+    } catch (error) {
+      if (ticket !== drawing) return;
+      view.replaceChildren(h('div', { class: 'panel empty', text: error.message }));
+    }
+  }
+
+  // ---------- Overview ----------
+
+  function countUp(node, to) {
+    const start = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - start) / 700);
+      node.textContent = String(Math.round(to * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  async function overview() {
+    const m = mode();
+    const data = m.newAttacks ? await api('attacks?mode=' + m.id) : null;
+
+    const tile = (label, value) => {
+      const strong = h('strong', { text: typeof value === 'number' ? '0' : value });
+      if (typeof value === 'number') countUp(strong, value);
+      else strong.style.fontSize = '22px';
+      return h('div', { class: 'panel tile' }, strong, h('small', { text: label }));
+    };
+
+    let stage;
+    let mount = null;
+    if (data) {
+      const list = data.attacks.filter(a => a.dodge);
+      const screen = h('div', { class: 'screen3d' });
+      const name = h('strong');
+      const how = h('small');
+      let index = Math.floor(Math.random() * list.length);
+      let waiting = false;
+      let own = null;
+      stage = h('div', { class: 'panel showcase' }, screen, h('footer', null,
+        h('div', null, name, how),
+        h('button', { class: 'btn small', onclick: () => show(index + 1) }, 'Next'),
+        h('button', { class: 'btn primary small', onclick: () => preview(list[index]) }, 'Open')));
+
+      async function show(next) {
+        // The page may have moved on while this was waiting
+        if (own !== showcase) return;
+        index = (next + list.length) % list.length;
+        waiting = true;
+        const chosen = index;
+        name.textContent = list[chosen].name;
+        how.textContent = list[chosen].howTo;
+        try {
+          const seed = Math.floor(Math.random() * 1000);
+          const recorded = await api(`preview?id=${encodeURIComponent(list[chosen].id)}&seed=${seed}&dodge=1`);
+          if (own === showcase && chosen === index) own.load(recorded);
+        } catch (error) { fail(error); }
+        if (chosen === index) waiting = false;
+      }
+
+      mount = () => {
+        own = showcase = CCPreview.create(screen, {
+          autoRotate: true,
+          reframe: true,
+          onTick: s => {
+            if (!s.playing && !waiting && !modalOpen()) {
+              waiting = true;
+              setTimeout(() => show(index + 1), 900);
+            }
+          }
+        });
+        show(index);
+      };
+    } else {
+      stage = h('div', { class: 'panel emblem' }, icon(m.icon));
+    }
+
+    const page = h('div', { class: 'overview' },
+      h('div', null, stage),
+      h('div', null,
+        h('div', { class: 'tiles stagger' },
+          tile('attacks', m.attacks),
+          m.newAttacks ? tile('new dodge attacks', m.newAttacks) : null,
+          tile('difficulty', m.presetName)),
+        h('div', { class: 'section-title' }, h('h2', { text: 'How to survive' })),
+        h('ul', { class: 'survive stagger' }, m.survive.map((line, i) => h('li', { style: `--i:${i}`, text: line })))));
+    page.mounted = mount;
+    return page;
+  }
+
+  function stopShowcase() {
+    showcase?.destroy();
+    showcase = null;
+  }
+
+  // ---------- Difficulty ----------
+
+  /** A rough 1 to 10 reading of how hard a set of knobs is. */
+  function heat(v) {
+    if (v.harmless) return 0;
+    const lg = x => Math.log2(Math.max(0.2, x));
+    const score = 1.6 * lg(v.damage) + lg(v.pace) + 0.7 * lg(v['at-once']) + lg(v.speed)
+      - 1.4 * lg(v.warning) + 0.5 * lg(v.radius) + (v['max-tier'] - 3) * 0.4;
+    return Math.max(1, Math.min(10, Math.round(5 + score * 1.25)));
+  }
+
+  function heatBar(values) {
+    const level = heat(values);
+    return h('div', { class: 'heat', title: level ? `Difficulty ${level} of 10` : 'No damage' },
+      HEAT.map((colour, i) => h('i', { class: i < level ? 'on' : null, style: `--c:${colour};--n:${i}` })));
+  }
+
+  function knobText(knob, value) {
+    return knob.kind === 'multiplier' ? '×' + tidy(Math.round(value * 100) / 100) : tidy(value);
+  }
+
+  async function difficulty() {
+    const id = at.mode;
+    let data = await api('mode?id=' + id);
+    const root = h('div');
+    const knobViews = new Map();
+    const presetViews = new Map();
+
+    function adopt(next) {
+      data = next;
+      const m = info.modes.find(x => x.id === id);
+      const preset = data.presets.find(p => p.id === data.preset);
+      m.preset = data.preset;
+      m.presetName = preset ? preset.name : 'Custom';
+      const link = $(`.mode-link[data-mode="${id}"] small`);
+      if (link) railStatus(link, m);
+      drawChips();
+    }
+
+    function refresh(next) {
+      const rebuilt = JSON.stringify(next.presets) !== JSON.stringify(data.presets);
+      adopt(next);
+      if (rebuilt) { build(false); return; }
+      for (const [key, show] of knobViews) show(data.knobs.find(k => k.key === key));
+      for (const [presetId, node] of presetViews) node.classList.toggle('selected', presetId === data.preset);
+    }
+
+    const send = async (path, body) => {
+      try {
+        refresh(await api(path, body));
+        return true;
+      } catch (error) {
+        fail(error);
+        refresh(data);
+        return false;
+      }
+    };
+
+    function presetCard(preset, i) {
+      const card = h('div', {
+        class: 'preset' + (preset.id === data.preset ? ' selected' : ''), role: 'button', tabindex: '0', style: `--i:${i}`
+      },
+        h('h3', null, preset.name,
+          preset.builtIn ? (preset.values.harmless ? h('span', { class: 'tag', text: 'Safe' }) : null)
+            : h('span', null, h('span', { class: 'tag', text: 'Yours' }), ' ',
+              h('button', { class: 'remove', title: 'Delete this preset', onclick: e => { e.stopPropagation(); remove(preset); } }, '✕'))),
+        h('p', { text: preset.description || 'Saved from the panel.' }),
+        heatBar(preset.values));
+      const choose = async () => {
+        if (await send('preset', { mode: id, id: preset.id })) {
+          const node = presetViews.get(preset.id);
+          node.classList.remove('burst');
+          void node.offsetWidth;
+          node.classList.add('burst');
+          toast(`${mode().title} is now on ${preset.name}`);
+        }
+      };
+      card.addEventListener('click', choose);
+      card.addEventListener('keydown', e => {
+        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); }
+      });
+      presetViews.set(preset.id, card);
+      return card;
+    }
+
+    function knobCard(knob, i) {
+      const output = h('output');
+      const set = value => send('knob', { mode: id, key: knob.key, value });
+      const reset = h('button', { class: 'reset', title: 'Back to normal', onclick: () => set(knob.neutral) }, '↺');
+      let control;
+      let show;
+
+      if (knob.kind === 'switch') {
+        const box = h('input', { type: 'checkbox', disabled: !knob.applies, 'aria-label': knob.label });
+        box.addEventListener('change', () => set(box.checked ? 1 : 0));
+        control = h('label', { class: 'switch' }, box, h('i'));
+        show = k => { box.checked = k.value >= 0.5; output.textContent = k.value >= 0.5 ? 'On' : 'Off'; };
+      } else if (knob.kind === 'whole') {
+        const names = knob.key === 'max-tier' ? ['Easy', 'Medium', 'All'] : null;
+        const buttons = [];
+        for (let v = knob.min; v <= knob.max; v++) {
+          buttons.push(h('button', { disabled: !knob.applies, onclick: () => set(v) }, names ? names[v - knob.min] : String(v)));
+        }
+        control = h('div', { class: 'segments' }, buttons);
+        show = k => {
+          buttons.forEach((b, n) => b.classList.toggle('on', knob.min + n === k.value));
+          output.textContent = names ? names[k.value - knob.min] : tidy(k.value);
+        };
+      } else {
+        const range = h('input', {
+          type: 'range', min: knob.min, max: knob.max, step: 0.05, disabled: !knob.applies, 'aria-label': knob.label
+        });
+        const fill = () => range.style.setProperty('--fill', (range.value - knob.min) / (knob.max - knob.min) * 100 + '%');
+        range.addEventListener('input', () => {
+          fill();
+          output.textContent = knobText(knob, Number(range.value));
+          output.classList.add('bump');
+        });
+        range.addEventListener('change', () => { output.classList.remove('bump'); set(Number(range.value)); });
+        control = range;
+        show = k => { range.value = k.value; fill(); output.textContent = knobText(knob, k.value); };
+      }
+
+      const card = h('div', { class: 'panel knob' + (knob.applies ? '' : ' off'), style: `--i:${i}` },
+        h('header', null, h('strong', { text: knob.label }), output, reset),
+        h('p', { text: knob.help }),
+        control);
+      const update = k => {
+        show(k);
+        card.classList.toggle('changed', Math.abs(k.value - k.neutral) > 0.001);
+      };
+      knobViews.set(knob.key, update);
+      update(knob);
+      return card;
+    }
+
+    function savePrompt() {
+      const name = h('input', { type: 'text', maxlength: 40, placeholder: 'Friday night', style: 'width:100%' });
+      const about = h('input', { type: 'text', maxlength: 200, placeholder: 'What it feels like (optional)', style: 'width:100%' });
+      const save = async () => {
+        if (!name.value.trim()) { name.classList.add('failed'); name.focus(); return; }
+        if (await send('preset-save', { mode: id, name: name.value, description: about.value })) {
+          closeModal();
+          toast('Saved your preset');
+        }
+      };
+      const form = h('form', { onsubmit: e => { e.preventDefault(); save(); } },
+        h('h2', { text: 'Save these settings' }),
+        h('p', { style: 'color:var(--muted);margin:8px 0 14px', text: 'Keeps every knob as it is now, so you can put any mode on it.' }),
+        h('div', { style: 'display:grid;gap:10px' }, name, about,
+          h('button', { class: 'btn primary', type: 'submit' }, 'Save preset')));
+      openModal(form, { narrow: true });
+      name.focus();
+    }
+
+    function remove(preset) {
+      openModal(h('div', null,
+        h('h2', { text: `Delete ${preset.name}?` }),
+        h('p', { style: 'color:var(--muted);margin:10px 0 18px', text: 'Modes on it keep their settings and show as Custom.' }),
+        h('div', { style: 'display:flex;gap:10px;justify-content:flex-end' },
+          h('button', { class: 'btn', onclick: () => closeModal() }, 'Keep it'),
+          h('button', { class: 'btn primary', onclick: async () => {
+            closeModal();
+            if (await send('preset-delete', { mode: id, id: preset.id })) toast('Preset deleted');
+          } }, 'Delete'))), { narrow: true });
+    }
+
+    function build(animate) {
+      knobViews.clear();
+      presetViews.clear();
+      const stagger = animate ? ' stagger' : '';
+      const group = key => data.knobs.filter(k => k.group === key);
+      const newStyle = group('dodge').some(k => k.applies);
+      root.replaceChildren(
+        h('div', { class: 'section-title' }, h('h2', { text: 'Presets' }),
+          h('p', { text: 'One click. They sit on top of the mode\'s own files and never overwrite them.' }),
+          h('div', { class: 'right' }, h('button', { class: 'btn small', onclick: savePrompt }, 'Save current as preset'))),
+        h('div', { class: 'presets' + stagger }, data.presets.map(presetCard)),
+        h('div', { class: 'section-title' }, h('h2', { text: 'Fine tune' }), h('p', { text: 'Changes apply at once.' })),
+        h('div', { class: 'knobs' + stagger }, group('all').map(knobCard)),
+        h('div', { class: 'section-title' }, h('h2', { text: 'Dodge attacks' }),
+          h('p', { text: newStyle ? 'For the new skill-based attacks.' : 'These only work on the new dodge attacks, which this mode does not have yet.' })),
+        h('div', { class: 'knobs' + stagger }, group('dodge').map(knobCard)));
+    }
+
+    adopt(data);
+    build(true);
+    return root;
+  }
+
+  // ---------- Attacks ----------
+
+  function switchFor(checked, onChange, label) {
+    const box = h('input', { type: 'checkbox', checked, 'aria-label': label });
+    box.addEventListener('change', () => onChange(box));
+    const wrap = h('label', { class: 'switch' }, box, h('i'));
+    wrap.addEventListener('click', e => e.stopPropagation());
+    return wrap;
+  }
+
+  function fieldInputs(modeId, attack) {
+    return attack.fields.map(field => {
+      const input = h('input', {
+        type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: tidy(field.value),
+        title: `${tidy(field.min)} to ${tidy(field.max)}`
+      });
+      input.addEventListener('change', async () => {
+        input.classList.remove('saved', 'failed');
+        void input.offsetWidth;
+        try {
+          const value = Number(input.value);
+          if (input.value === '') throw new Error('That needs a number');
+          await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: field.name, value });
+          field.value = value;
+          input.classList.add('saved');
+        } catch (error) {
+          input.value = tidy(field.value);
+          input.classList.add('failed');
+          fail(error);
+        }
+      });
+      return h('div', { class: 'field' },
+        h('label', { text: field.label }), input);
+    });
+  }
+
+  function enableSwitch(modeId, attack, node) {
+    return switchFor(attack.enabled, async box => {
+      try {
+        await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: 'enabled', value: box.checked });
+        attack.enabled = box.checked;
+        node().classList.toggle('disabled', !box.checked);
+        toast(`${attack.name} ${box.checked ? 'on' : 'off'}`);
+      } catch (error) {
+        box.checked = !box.checked;
+        fail(error);
+      }
+    }, `Use ${attack.name}`);
+  }
+
+  async function attacks() {
+    const id = at.mode;
+    const data = await api('attacks?mode=' + id);
+    const all = data.attacks;
+    const hasDodge = all.some(a => a.dodge);
+    let filter = hasDodge ? 'dodge' : 'all';
+    let term = '';
+    let limit = 60;
+
+    const cards = h('div', { class: 'cards' });
+    const rows = h('div', { class: 'rows' });
+    const more = h('div', { class: 'more' });
+    const count = h('span', { class: 'count' });
+
+    function card(attack, i) {
+      let node;
+      const fields = h('div', { class: 'fields' });
+      const tune = h('button', { class: 'btn small', onclick: () => {
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack));
+        node.classList.toggle('open');
+      } }, 'Tune');
+      node = h('div', { class: 'panel attack' + (attack.enabled ? '' : ' disabled'), style: `--i:${i}` },
+        h('header', null, h('h3', { text: attack.name }), enableSwitch(id, attack, () => node)),
+        h('p', { text: attack.howTo }),
+        h('div', { class: 'moves' },
+          attack.moves.map(move => h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] })),
+          attack.harmless ? h('span', { class: 'move', style: '--c:#f6cf3e', text: 'Helper' }) : null,
+          h('span', { class: 'tier', title: ['Easy', 'Medium', 'Hard'][attack.tier - 1] },
+            [1, 2, 3].map(n => h('i', { class: n <= attack.tier ? 'on' : null })))),
+        h('footer', null,
+          h('button', { class: 'btn primary small', onclick: () => preview(attack) }, icon('play'), 'Preview'),
+          tune),
+        h('div', { class: 'drawer' }, h('div', null, fields)));
+      return node;
+    }
+
+    function row(attack) {
+      let node;
+      const fields = h('div', { class: 'fields' });
+      const header = h('header', { tabindex: '0', role: 'button' },
+        icon('chev', 'chev'), h('strong', { text: attack.name, title: attack.howTo || attack.id }),
+        h('small', { text: TYPES[attack.type] || attack.type }), enableSwitch(id, attack, () => node));
+      const toggle = () => {
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack));
+        node.classList.toggle('open');
+      };
+      header.addEventListener('click', toggle);
+      header.addEventListener('keydown', e => {
+        if (e.target === header && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); }
+      });
+      node = h('div', { class: 'panel row' + (attack.enabled ? '' : ' disabled') }, header,
+        h('div', { class: 'drawer' }, h('div', null, fields)));
+      return node;
+    }
+
+    function list(animate) {
+      const found = all.filter(a => (filter === 'all' || (filter === 'dodge' ? a.dodge : a.type === filter))
+        && (!term || a.name.toLowerCase().includes(term) || a.id.includes(term)));
+      const fresh = found.filter(a => a.dodge);
+      const others = found.filter(a => !a.dodge);
+      cards.className = 'cards' + (animate ? ' stagger' : '');
+      cards.replaceChildren(...fresh.map(card));
+      cards.hidden = !fresh.length;
+      rows.replaceChildren(...others.slice(0, limit).map(row));
+      rows.hidden = !others.length;
+      more.replaceChildren(others.length > limit
+        ? h('button', { class: 'btn', onclick: () => { limit += 120; list(false); } }, `Show more (${others.length - limit} left)`)
+        : '');
+      count.textContent = found.length + (found.length === 1 ? ' attack' : ' attacks');
+      if (!found.length) {
+        rows.hidden = false;
+        rows.replaceChildren(h('div', { class: 'panel empty', text: all.length ? 'Nothing matches that.' : 'This mode has no attacks.' }));
+      }
+    }
+
+    const choices = [['all', 'All']];
+    if (hasDodge) choices.push(['dodge', 'New dodge attacks']);
+    for (const [type, label] of Object.entries(TYPES)) {
+      if (all.some(a => a.type === type)) choices.push([type, label]);
+    }
+    const filters = h('div', { class: 'filters' }, choices.map(([key, label]) =>
+      h('button', { class: key === filter ? 'on' : null, onclick: e => {
+        filter = key;
+        limit = 60;
+        for (const b of filters.children) b.classList.toggle('on', b === e.currentTarget);
+        list(true);
+      } }, label)));
+
+    const search = h('input', { type: 'search', placeholder: 'Search attacks', 'aria-label': 'Search attacks' });
+    let wait;
+    search.addEventListener('input', () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => { term = search.value.trim().toLowerCase(); limit = 60; list(false); }, 120);
+    });
+
+    cards.addEventListener('pointermove', e => {
+      const over = e.target.closest('.attack');
+      if (!over) return;
+      const box = over.getBoundingClientRect();
+      over.style.setProperty('--mx', e.clientX - box.left + 'px');
+      over.style.setProperty('--my', e.clientY - box.top + 'px');
+    });
+
+    list(true);
+    return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), cards, rows, more);
+  }
+
+  // ---------- Settings ----------
+
+  async function settings() {
+    const id = at.mode;
+    let data = await api('settings?mode=' + id);
+    const groups = h('div', { class: 'stagger' });
+    let term = '';
+    const open = new Set();
+
+    function control(setting) {
+      if (!setting.editable) {
+        return h('div', { class: 'control', style: 'flex-direction:column;align-items:stretch;width:100%' },
+          h('pre', { text: String(setting.value) }),
+          h('span', { class: 'locked', text: 'Change this one in the file' }));
+      }
+      const save = async (input, value) => {
+        input.classList.remove('saved', 'failed');
+        void input.offsetWidth;
+        try {
+          await api('setting', { mode: id, path: setting.path, value });
+          setting.value = value;
+          input.classList.add('saved');
+          toast(`Saved ${pretty(setting.path.split('.').pop())}`);
+        } catch (error) {
+          if (input.type === 'checkbox') input.checked = setting.value;
+          else input.value = setting.value;
+          input.classList.add('failed');
+          fail(error);
+        }
+      };
+      if (setting.type === 'boolean') {
+        return h('div', { class: 'control' }, switchFor(setting.value, box => save(box, box.checked), setting.path));
+      }
+      const numeric = setting.type !== 'text';
+      const input = h('input', {
+        type: numeric ? 'number' : 'text', step: setting.type === 'whole' ? 1 : 'any', value: setting.value,
+        maxlength: numeric ? null : 200, 'aria-label': setting.path
+      });
+      input.addEventListener('change', () => {
+        if (numeric && input.value === '') { input.value = setting.value; return; }
+        save(input, numeric ? Number(input.value) : input.value);
+      });
+      return h('div', { class: 'control' }, input);
+    }
+
+    function list() {
+      const byGroup = new Map();
+      for (const setting of data.settings) {
+        if (term && !(setting.path + ' ' + setting.help).toLowerCase().includes(term)) continue;
+        const dot = setting.path.indexOf('.');
+        const group = dot < 0 ? 'general' : setting.path.slice(0, dot);
+        if (!byGroup.has(group)) byGroup.set(group, []);
+        byGroup.get(group).push(setting);
+      }
+      const names = [...byGroup.keys()].sort((a, b) => (b === 'general') - (a === 'general'));
+      groups.replaceChildren(...names.map((name, i) => {
+        const inside = h('div');
+        const fill = () => {
+          if (inside.childElementCount) return;
+          inside.append(...byGroup.get(name).map(s => {
+            const dot = s.path.indexOf('.');
+            return h('div', { class: 'setting' },
+              h('div', null, h('strong', { text: pretty(dot < 0 ? s.path : s.path.slice(dot + 1)) }),
+                s.help ? h('p', { text: s.help, title: 'Click to read all of it', onclick: e => e.currentTarget.classList.toggle('all') }) : null),
+              control(s));
+          }));
+        };
+        const node = h('div', { class: 'panel group', style: `--i:${i}` });
+        const header = h('header', { tabindex: '0', role: 'button' },
+          icon('chev', 'chev'), h('h3', { text: pretty(name) }), h('small', { text: String(byGroup.get(name).length) }));
+        const toggle = () => {
+          fill();
+          // One frame closed, so that opening animates
+          requestAnimationFrame(() => {
+            if (node.classList.toggle('open')) open.add(name);
+            else open.delete(name);
+          });
+        };
+        header.addEventListener('click', toggle);
+        header.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+        node.append(header, h('div', { class: 'drawer' }, h('div', null, inside)));
+        if (term || open.has(name) || (name === 'general' && !open.size)) {
+          fill();
+          node.classList.add('open');
+        }
+        return node;
+      }));
+      if (!names.length) groups.replaceChildren(h('div', { class: 'panel empty', text: 'Nothing matches that.' }));
+    }
+
+    const search = h('input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings' });
+    let wait;
+    search.addEventListener('input', () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => {
+        term = search.value.trim().toLowerCase();
+        groups.className = '';
+        list();
+      }, 150);
+    });
+    list();
+    return h('div', null,
+      h('div', { class: 'toolbar' }, search, h('span', { class: 'count', text: 'Settings that run commands stay in the files.' })),
+      groups);
+  }
+
+  // ---------- Resource packs ----------
+
+  const size = bytes => bytes < 0 ? '' : bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1048576).toFixed(1)} MB`;
+
+  async function packs() {
+    let data = await api('packs');
+    const page = h('div', { class: 'packs stagger' });
+
+    /** Sends a change; the answer is the new state of everything. */
+    async function change(path, body, done) {
+      try {
+        data = await api(path, body);
+        if (done) toast(done);
+      } catch (error) {
+        fail(error);
+      }
+      draw();
+    }
+
+    function sending() {
+      const prompt = h('input', { type: 'text', value: data.prompt, maxlength: 200, 'aria-label': 'Message players see' });
+      const save = patch => change('pack-options', Object.assign({
+        enabled: data.enabled, required: data.required, resendOnChange: data.resendOnChange, prompt: data.prompt
+      }, patch), 'Saved');
+      prompt.addEventListener('change', () => save({ prompt: prompt.value }));
+      const line = (title, help, key) => h('div', { class: 'setting' },
+        h('div', null, h('strong', { text: title }), h('p', { class: 'all', text: help })),
+        h('div', { class: 'control' }, switchFor(data[key], box => save({ [key]: box.checked }), title)));
+
+      const address = data.hosting;
+      const warning = !address ? 'The web panel has no port, so server files cannot be hosted.'
+        : /\/\/(localhost|127\.|0\.0\.0\.0)/.test(address)
+          ? 'Players cannot reach this address. Set "address" in web.yml to your server\'s address.' : null;
+
+      return h('div', { class: 'panel', style: '--i:0' },
+        line('Send packs when players join', 'Off means ChaosCraft sends nothing.', 'enabled'),
+        line('Players must accept', 'Saying no disconnects them.', 'required'),
+        line('Send again when a file changes', 'For example after /meg reload. Everyone online gets the new version.', 'resendOnChange'),
+        h('div', { class: 'setting' },
+          h('div', null, h('strong', { text: 'Message players see' }), h('p', { class: 'all', text: 'Shown when the game asks them to accept.' })),
+          h('div', { class: 'control' }, prompt)),
+        h('footer', { class: 'pack-foot' },
+          warning ? h('span', { class: 'problem', text: warning })
+            : h('span', { class: 'locked', text: `Server files are hosted at ${address}` }),
+          h('button', { class: 'btn primary small', disabled: !data.enabled, onclick: async () => {
+            try {
+              const result = await api('pack-send', {});
+              toast(`Sent to ${result.players} player${result.players === 1 ? '' : 's'}`);
+            } catch (error) { fail(error); }
+          } }, 'Send to everyone now')));
+    }
+
+    function card(pack, i) {
+      let sure = false;
+      const remove = h('button', { class: 'btn small ghost', onclick: () => {
+        // A second press, so one stray click never drops a pack
+        if (!sure) {
+          sure = true;
+          remove.textContent = 'Really remove?';
+          remove.classList.add('danger');
+          setTimeout(() => { sure = false; remove.textContent = 'Remove'; remove.classList.remove('danger'); }, 3000);
+          return;
+        }
+        change('pack-change', { name: pack.name, action: 'remove' }, `Removed ${pack.name}`);
+      } }, 'Remove');
+      const move = (action, label, off) => h('button', { class: 'btn small', disabled: off, title: label,
+        onclick: () => change('pack-change', { name: pack.name, action }) }, action === 'up' ? '↑' : '↓');
+
+      return h('div', { class: 'panel pack' + (pack.enabled ? '' : ' disabled'), style: `--i:${i + 1}` },
+        h('span', { class: 'order', title: 'Later packs sit on top of earlier ones', text: String(i + 1) }),
+        h('div', { class: 'about' },
+          h('header', null, h('h3', { text: pack.name }),
+            h('span', { class: 'move', style: `--c:${pack.kind === 'file' ? '#6ad48a' : '#4d8dff'}`,
+              text: pack.kind === 'file' ? 'Server file' : 'Link' }),
+            pack.size >= 0 ? h('small', { text: size(pack.size) }) : null),
+          h('p', { class: 'source', text: pack.source, title: pack.source }),
+          pack.sha1 ? h('p', { class: 'sha', text: 'SHA-1 ' + pack.sha1 }) : null,
+          pack.problem ? h('p', { class: 'problem', text: pack.problem }) : null),
+        h('div', { class: 'actions' },
+          switchFor(pack.enabled, box => change('pack-change', { name: pack.name, action: box.checked ? 'on' : 'off' }), `Send ${pack.name}`),
+          move('up', 'Move down the stack', i === 0),
+          move('down', 'Move up the stack', i === data.packs.length - 1),
+          remove));
+    }
+
+    let kind = 'file';
+    function adder() {
+      const used = new Set(data.packs.filter(p => p.kind === 'file').map(p => p.source));
+      const free = data.found.filter(f => !used.has(f));
+      const name = h('input', { type: 'text', placeholder: 'Short name, like hud', maxlength: 40, 'aria-label': 'Name' });
+      const url = h('input', { type: 'text', placeholder: 'https://…/pack.zip', maxlength: 400, 'aria-label': 'Link' });
+      const sha1 = h('input', { type: 'text', placeholder: 'SHA-1 of that file (40 characters)', maxlength: 40, 'aria-label': 'SHA-1' });
+      const file = h('select', { 'aria-label': 'File' }, free.length
+        ? free.map(f => h('option', { value: f }, f))
+        : [h('option', { value: '' }, 'No other packs found in the plugins folder')]);
+      const suggest = () => {
+        if (kind === 'file' && file.value) {
+          name.value = file.value.split('/').pop().replace(/\.zip$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
+        }
+      };
+      file.addEventListener('change', suggest);
+      const fields = h('div', { class: 'add-fields' });
+      const show = () => {
+        fields.replaceChildren(...(kind === 'file' ? [file, name] : [name, url, sha1]));
+        suggest();
+      };
+      const choose = h('div', { class: 'segments' }, [['file', 'A file on the server'], ['url', 'A link']].map(([key, label]) =>
+        h('button', { class: key === kind ? 'on' : null, onclick: e => {
+          kind = key;
+          for (const b of choose.children) b.classList.toggle('on', b === e.currentTarget);
+          name.value = '';
+          show();
+        } }, label)));
+      show();
+      const add = h('button', { class: 'btn primary', onclick: () => {
+        const body = kind === 'file' ? { name: name.value.trim(), file: file.value }
+          : { name: name.value.trim(), url: url.value.trim(), sha1: sha1.value.trim() };
+        change('pack-add', body, `Added ${body.name}`);
+      } }, 'Add pack');
+      return h('div', { class: 'panel add', style: `--i:${data.packs.length + 2}` },
+        h('h3', { text: 'Add a pack' }), choose, fields, add);
+    }
+
+    function who() {
+      if (!data.players.length) return null;
+      const want = data.packs.filter(p => p.enabled && p.sha1).length;
+      return h('div', { class: 'panel add', style: `--i:${data.packs.length + 3}` },
+        h('h3', { text: 'Players online' }),
+        h('div', { class: 'moves' }, data.players.map(p => h('span', {
+          class: 'chip' + (p.failed ? ' bad' : ''),
+          text: p.failed ? `${p.name}: ${p.failed} failed` : `${p.name}: ${p.loaded} of ${want} loaded`
+        }))));
+    }
+
+    function draw() {
+      page.replaceChildren(...[sending(), ...data.packs.map(card),
+        data.packs.length ? null : h('div', { class: 'panel empty', text: 'No packs yet. Add one below.' }),
+        adder(), who()].filter(Boolean));
+      // Only the first drawing animates in
+      setTimeout(() => page.classList.remove('stagger'), 900);
+    }
+
+    draw();
+    return page;
+  }
+
+  // ---------- Windows over the page ----------
+
+  let closing = null;
+  let onClose = null;
+
+  const modalOpen = () => !$('#modal').hidden;
+
+  function openModal(content, options = {}) {
+    closeModal(true);
+    const box = $('#modal');
+    const shade = h('div', { class: 'shade', onclick: () => closeModal() });
+    const frame = h('div', { class: 'box' + (options.narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true' },
+      options.narrow ? null : h('button', { class: 'close', title: 'Close', onclick: () => closeModal() }, '✕'),
+      content);
+    box.replaceChildren(shade, frame);
+    box.hidden = false;
+    onClose = options.onClose || null;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(now) {
+    const box = $('#modal');
+    if (box.hidden) return;
+    clearTimeout(closing);
+    onClose?.();
+    onClose = null;
+    document.body.style.overflow = '';
+    const finish = () => {
+      box.hidden = true;
+      box.classList.remove('closing');
+      box.replaceChildren();
+    };
+    if (now) { finish(); return; }
+    box.classList.add('closing');
+    closing = setTimeout(finish, 220);
+  }
+
+  // ---------- The preview window ----------
+
+  async function preview(attack) {
+    showcase?.pause();
+    let players = info.players;
+    try { players = (await api('state')).players; } catch { /* the older list will do */ }
+
+    const screen = h('div', { class: 'screen3d' });
+    const playButton = h('button', { class: 'btn primary icon', title: 'Play or pause' });
+    const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: 0, 'aria-label': 'Time' });
+    const warnZone = h('div', { class: 'warnzone' });
+    const marks = h('div');
+    const clock = h('span', { class: 'clock' });
+    let view = null;
+    let seed = 1;
+    let dodge = true;
+    let scrubbing = false;
+    let shownPlaying = null;
+
+    const setPlayIcon = playing => {
+      if (playing === shownPlaying) return;
+      shownPlaying = playing;
+      playButton.replaceChildren(icon(playing ? 'pause' : 'play'));
+    };
+
+    async function load() {
+      try {
+        const data = await api(`preview?id=${encodeURIComponent(attack.id)}&seed=${seed}&dodge=${dodge ? 1 : 0}`);
+        if (!view) return;
+        view.load(data);
+        range.max = data.ticks - 1;
+        warnZone.style.width = Math.min(100, data.warn / data.ticks * 100) + '%';
+        marks.replaceChildren(...data.hitTicks.map(t => h('div', { class: 'hitmark', style: `left:${t / (data.ticks - 1) * 100}%` })));
+        if (dodge && data.hitTicks.length) toast('The stand-in got caught on this layout', true);
+      } catch (error) { fail(error); }
+    }
+
+    function choice(labels, selected, pick) {
+      const group = h('div', { class: 'segments' });
+      group.append(...labels.map(([label, value]) => h('button', {
+        class: value === selected ? 'on' : null,
+        onclick: e => {
+          for (const b of group.children) b.classList.toggle('on', b === e.currentTarget);
+          pick(value);
+        }
+      }, label)));
+      return group;
+    }
+
+    playButton.addEventListener('click', () => (view.playing ? view.pause() : view.play()));
+    range.addEventListener('pointerdown', () => { scrubbing = true; view.pause(); });
+    range.addEventListener('pointerup', () => { scrubbing = false; });
+    range.addEventListener('input', () => { view.pause(); view.seek(Number(range.value)); });
+
+    const select = h('select', { 'aria-label': 'Player' }, players.map(name =>
+      h('option', { value: name, selected: name === info.who }, name)));
+    const throwIt = h('button', { class: 'btn primary', disabled: !players.length, onclick: async () => {
+      try {
+        await api('try', { mode: at.mode, id: attack.id, player: select.value });
+        toast(`${attack.name} is heading for ${select.value}`);
+      } catch (error) { fail(error); }
+    } }, players.length ? 'Throw it' : 'Nobody is online');
+
+    const content = h('div', { class: 'viewer' },
+      screen,
+      h('div', { class: 'side' },
+        h('h2', { text: attack.name }),
+        h('p', { text: attack.howTo }),
+        h('div', { class: 'moves' }, attack.moves.map(move =>
+          h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] }))),
+        h('div', { class: 'block' }, h('small', { text: 'Stand-in player' }),
+          choice([['Dodges it', true], ['Stands still', false]], true, value => { dodge = value; load(); })),
+        h('div', { class: 'block' }, h('small', { text: 'Playback speed' }),
+          choice([['¼×', 0.25], ['½×', 0.5], ['1×', 1], ['2×', 2]], 1, value => { view.speed = value; view.play(); })),
+        h('button', { class: 'btn', onclick: () => { seed++; load(); } }, icon('dice'), 'Another layout'),
+        h('div', { class: 'block' }, h('small', { text: 'Try it on me' }), select, throwIt),
+        h('p', { class: 'locked', text: 'Drag to turn, scroll to zoom. Red marks on the timeline are hits.' })),
+      h('div', { class: 'transport' },
+        playButton,
+        h('button', { class: 'btn icon', title: 'From the start', onclick: () => view.restart() }, icon('restart')),
+        h('div', { class: 'timeline' }, warnZone, range, marks),
+        clock));
+
+    openModal(content, {
+      onClose: () => {
+        view?.destroy();
+        view = null;
+        showcase?.play();
+      }
+    });
+    setPlayIcon(true);
+    // One turn of the page so the screen has a size; it may be closed again by then
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (!screen.isConnected) return;
+    view = CCPreview.create(screen, {
+      loop: true,
+      onTick: s => {
+        setPlayIcon(s.playing);
+        if (!scrubbing) range.value = Math.floor(s.tick);
+        range.style.setProperty('--fill', s.tick / Math.max(1, s.ticks - 1) * 100 + '%');
+        clock.textContent = `${(s.tick / 20).toFixed(1)}s / ${(s.ticks / 20).toFixed(1)}s`;
+      }
+    });
+    load();
+  }
+
+  // ---------- Drifting embers behind everything ----------
+
+  function backdrop() {
+    const canvas = $('#backdrop');
+    const ctx = canvas.getContext('2d');
+    if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let width, height, colour = '#e8873a', frame = 0;
+    const size = () => { width = canvas.width = innerWidth; height = canvas.height = innerHeight; };
+    size();
+    addEventListener('resize', size);
+    const spark = anywhere => ({
+      x: Math.random() * width, y: anywhere ? Math.random() * height : height + 10,
+      r: 0.6 + Math.random() * 1.8, rise: 0.12 + Math.random() * 0.45, sway: Math.random() * 6.28
+    });
+    const sparks = Array.from({ length: Math.min(70, Math.round(width / 22)) }, () => spark(true));
+    const links = Array.from({ length: 7 }, () => ({
+      x: Math.random() * width, y: Math.random() * height, turn: Math.random() * 3.14,
+      spin: (Math.random() - 0.5) * 0.004, fall: 0.08 + Math.random() * 0.12, scale: 0.7 + Math.random() * 1.3
+    }));
+
+    (function draw() {
+      requestAnimationFrame(draw);
+      // Nothing to do while a window covers it: the 3D view gets the whole frame
+      if (document.hidden || modalOpen()) return;
+      if (frame++ % 30 === 0) colour = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || colour;
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.055;
+      for (const link of links) {
+        link.y += link.fall;
+        link.turn += link.spin;
+        if (link.y > height + 60) { link.y = -60; link.x = Math.random() * width; }
+        ctx.save();
+        ctx.translate(link.x, link.y);
+        ctx.rotate(link.turn);
+        ctx.scale(link.scale, link.scale);
+        for (const offset of [-12, 12]) {
+          ctx.beginPath();
+          ctx.roundRect(offset - 17, -9, 34, 18, 9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.fillStyle = colour;
+      sparks.forEach((s, i) => {
+        s.y -= s.rise;
+        s.sway += 0.012;
+        s.x += Math.sin(s.sway) * 0.25;
+        if (s.y < -10) sparks[i] = spark(false);
+        ctx.globalAlpha = (0.2 + 0.22 * Math.sin(s.sway * 3)) * Math.min(1, s.y / (height * 0.6));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, 6.283);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    })();
+  }
+
+  // ---------- Page-wide ----------
+
+  for (const tab of document.querySelectorAll('.tabs button')) {
+    tab.addEventListener('click', () => { location.hash = `#/${at.mode}/${tab.dataset.tab}`; });
+  }
+  addEventListener('hashchange', () => {
+    // A fresh sign-in link pasted into an open panel
+    if (location.hash.startsWith('#t=')) location.reload();
+    else route();
+  });
+  addEventListener('resize', () => { if (info) { moveInk(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  addEventListener('pointerdown', e => {
+    const button = e.target.closest?.('.btn');
+    if (!button || button.disabled) return;
+    const box = button.getBoundingClientRect();
+    const size = Math.max(box.width, box.height);
+    const ripple = h('span', { class: 'ripple',
+      style: `width:${size}px;height:${size}px;left:${e.clientX - box.left - size / 2}px;top:${e.clientY - box.top - size / 2}px` });
+    button.append(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+  $('#signout').addEventListener('click', async () => {
+    try { await api('logout', {}); } catch { /* signed out either way */ }
+    showSignIn('You are signed out. Run /cc panel for a new link.');
+  });
+
+  boot();
+})();
