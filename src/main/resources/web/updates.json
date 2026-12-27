@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "30 more Chain attacks",
+      "changes": [
+        "15 new block display attacks and 15 new environmental ones, including the mirror prisoner, the orbit cage and lantern light.",
+        "Chain now has 35 block display and 24 environmental dodge attacks."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Devil's Dream attacks",
       "changes": [
         "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
