@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Attack checks no longer lag the computer",
+      "changes": [
+        "Developer tools: attack checks and model previews now run one at a time or at low priority, so the computer stays usable while attacks are being built."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Blue Moon: 30 unique attacks",
       "changes": [
         "Thirty new Blue Moon attacks about light, shadow and floating: moon juggling, shadow casting, filling moonwells, the first howl, sleepwalkers, phase stones, the moon heart and more.",

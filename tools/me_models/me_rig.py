@@ -22,8 +22,18 @@ sys.path.insert(0, HERE)
 
 from me_bbmodel import Builder, make_uuid, png_from_pixels, make_keyframe  # noqa: E402
 
+if os.name == "nt":  # drawing previews is heavy: run below normal priority so the computer stays usable
+    import ctypes
+    _kernel = ctypes.windll.kernel32
+    _kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    _kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    _kernel.SetPriorityClass(_kernel.GetCurrentProcess(), 0x4000)
+
 REPO = os.path.dirname(os.path.dirname(HERE))
-MODEL_DIR = os.path.join(REPO, "src", "main", "resources", "models", "chain", "me_attacks")
+# Which folder under resources/models the model is written to. A generator for another mode
+# sets ME_OUT (for example "doom") before it imports the kit.
+MODEL_DIR = os.path.join(REPO, "src", "main", "resources", "models",
+                         *os.environ.get("ME_OUT", "chain/me_attacks").split("/"))
 PREVIEW_DIR = os.path.join("D:\\", "CC", "claude-files", "previews")
 
 FACES = ("north", "south", "east", "west", "up", "down")

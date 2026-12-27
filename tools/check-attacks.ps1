@@ -29,6 +29,14 @@ $joml = Get-ChildItem (Join-Path $gradle 'caches\modules-2\files-2.1\org.joml\jo
     Where-Object { $_.Name -notmatch 'sources|javadoc' } | Select-Object -First 1
 if (-not $joml) { throw 'JOML is not in the Gradle cache yet: run a Gradle build once' }
 
+# Stay out of the way of whoever is using the computer: low priority (javac and java inherit it),
+# two cores each, and only one of these jobs at a time however many are asked for.
+(Get-Process -Id $PID).PriorityClass = 'BelowNormal'
+$lock = New-Object System.Threading.Mutex($false, 'Local\ChaosCraftJava')
+try { $null = $lock.WaitOne() } catch [System.Threading.AbandonedMutexException] { }
+$code = 1
+try {
+
 $scratch = if (Test-Path 'D:\') { 'D:\CC\claude-files\tmp\check' } else { Join-Path $env:TEMP 'cc-check' }
 $out = Join-Path $scratch $Mode
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
@@ -41,7 +49,7 @@ $sources += Get-ChildItem (Join-Path $base "modes\$Mode\attacks") -Filter *.java
 $list = Join-Path $out 'sources.txt'
 [IO.File]::WriteAllLines($list, [string[]]($sources | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' }))
 
-& (Join-Path $java 'bin\javac.exe') -encoding utf8 -d (Join-Path $out 'classes') -cp $joml.FullName "@$list"
+& (Join-Path $java 'bin\javac.exe') '-J-XX:ActiveProcessorCount=2' -encoding utf8 -d (Join-Path $out 'classes') -cp $joml.FullName "@$list"
 if ($LASTEXITCODE -ne 0) { throw 'Compiling failed' }
 
 $catalog = @{
@@ -49,11 +57,14 @@ $catalog = @{
     devilsdream = 'DevilsDreamCatalog'; doom = 'DoomCatalog'; fluffy = 'FluffyCatalog'
     freezingice = 'FreezingIceCatalog'; tutorial = 'TutorialCatalog'
 }[$Mode]
-$arguments = @('-cp', ((Join-Path $out 'classes') + ';' + $joml.FullName), "-Dcc.lists=$(Join-Path $root 'tools\lists')")
+$arguments = @('-XX:ActiveProcessorCount=2', '-cp', ((Join-Path $out 'classes') + ';' + $joml.FullName), "-Dcc.lists=$(Join-Path $root 'tools\lists')")
 if ($Quick) { $arguments += '-Dcc.quick=true' }
 $tool = if ($Extremes) { 'Extremes' } else { 'Checks' }
 $arguments += "com.blockforge.chaoscraft.api.rig.$tool", "com.blockforge.chaoscraft.modes.$Mode.attacks.dodge.$catalog"
 # -Only a,b arrives as one string when the script is run with -File
 if ($Only) { $arguments += $Only -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
 & (Join-Path $java 'bin\java.exe') @arguments
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+
+} finally { $lock.ReleaseMutex() }
+exit $code
