@@ -396,14 +396,7 @@ IronMaidenPhantom:
   Health: 60
   Damage: 25
   Faction: chain
-  AIGoalSelectors:
-  - clear
-  - 0 float
-  - 1 meleeattack
-  - 2 lookatplayers
-  AITargetSelectors:
-  - clear
-  - 0 players
+  # No AI lists: a phantom only knows its own swooping, and cannot take walking goals
   Skills:
   - sound{s=entity.phantom.ambient;v=1.0;p=0.7} @self ~onSpawn
   - sound{s=block.amethyst_block.chime;v=0.8;p=0.9} @self ~onSpawn
@@ -435,14 +428,3 @@ IronMaidenPhantom:
   - chain:vibe:spectral
   Drops:
   - PHANTOM_MEMBRANE 0-2
-
-# ============================================================
-# META SKILLS (referenced by mobs above)
-# ============================================================
-
-ExecutionerShriek:
-  Skills:
-  - sound{s=entity.wither.spawn;v=0.8;p=1.5} @self
-  - sound{s=block.beacon.deactivate;v=1.0;p=0.5} @self
-  - effect:particles{particle=soul_fire_flame;amount=40;hS=0.8;vS=0.8;speed=0.1} @self
-  - effect:particles{particle=dust;color=#30D8B0;size=1.6;amount=30;hS=0.8;vS=0.8;speed=0.05} @self

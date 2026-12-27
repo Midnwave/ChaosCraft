@@ -93,7 +93,7 @@ public final class ModeFiles {
     }
 
     /** Refuses to go on if the file cannot be read, so a typo in it is never saved over. */
-    private static YamlConfiguration load(File file) throws IOException {
+    static YamlConfiguration load(File file) throws IOException {
         YamlConfiguration config = new YamlConfiguration();
         try {
             config.load(file);

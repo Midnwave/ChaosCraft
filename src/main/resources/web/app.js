@@ -1,7 +1,7 @@
 /* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
 'use strict';
 (() => {
-  const TABS = ['overview', 'difficulty', 'attacks', 'settings'];
+  const TABS = ['overview', 'difficulty', 'attacks', 'mobs', 'settings'];
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7']
@@ -256,7 +256,7 @@
     const view = $('#view');
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
-      const builder = at.mode === 'packs' ? packs : { overview, difficulty, attacks, settings }[at.tab];
+      const builder = at.mode === 'packs' ? packs : { overview, difficulty, attacks, mobs, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -735,6 +735,405 @@
     return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), cards, rows, more);
   }
 
+  // ---------- Mobs ----------
+
+  const MOB_KINDS = { mythicmobs: 'MythicMobs', vanilla: 'Vanilla', custom: 'Yours' };
+  const EFFECTS = {
+    PULL: 'Pull in', SWING: 'Swing around', SLAM: 'Slam down', LAUNCH: 'Throw up', ANCHOR: 'Hold in place',
+    DAMAGE_ONLY: 'Damage only'
+  };
+
+  /** A labelled number that saves itself when changed. `save` resolves to whether it worked. */
+  function numberField(label, value, min, max, save, step = 'any') {
+    let kept = value;
+    const input = h('input', { type: 'number', min, max, step, value: tidy(value), title: `${tidy(min)} to ${tidy(max)}` });
+    input.addEventListener('change', async () => {
+      input.classList.remove('saved', 'failed');
+      void input.offsetWidth;
+      if (input.value === '') { input.value = tidy(kept); return; }
+      const wanted = Number(input.value);
+      if (await save(wanted)) { kept = wanted; input.classList.add('saved'); }
+      else { input.value = tidy(kept); input.classList.add('failed'); }
+    });
+    const node = h('div', { class: 'field' }, h('label', { text: label }), input);
+    return { node, set: v => { kept = v; if (document.activeElement !== input) input.value = tidy(v); } };
+  }
+
+  function options(select, list, chosen) {
+    select.replaceChildren(...list.map(([value, text]) => h('option', { value, selected: value === chosen }, text)));
+    return select;
+  }
+
+  async function mobs() {
+    const id = at.mode;
+    let data = await api('mobs?mode=' + id);
+    if (!data.supported) return h('div', { class: 'panel empty', text: 'This mode does not spawn mobs.' });
+
+    const root = h('div');
+    const open = new Set();
+    let views = [];
+    let catalog = null;
+    const loadCatalog = async () => (catalog = catalog || await api('mob-catalog'));
+    const reload = async () => { data = await api('mobs?mode=' + id); draw(false); };
+
+    /** Sends a change to the list; the answer is the list as it now is. */
+    async function send(path, body, rebuild) {
+      try {
+        data = await api(path, Object.assign({ mode: id }, body));
+        if (rebuild) draw(false);
+        else views.forEach((view, i) => data.entries[i] && view(data.entries[i]));
+        return true;
+      } catch (error) {
+        fail(error);
+        return false;
+      }
+    }
+
+    const shareOf = entry => {
+      const total = data.entries.filter(e => e.values.enabled && e.found).reduce((n, e) => n + e.values.weight, 0);
+      return entry.values.enabled && entry.found && total ? Math.round(entry.values.weight / total * 100) : 0;
+    };
+
+    function spawningCard() {
+      const s = data.spawning;
+      const set = (key, value) => send('mob-spawning', { key, value }, false);
+      const where = options(h('select', { 'aria-label': 'Where they appear' }), [
+        ['surface', 'On the ground'], ['player', 'At the player\'s height'], ['random', 'Around the player\'s height (for flyers)']
+      ], s['spawn-y-mode']);
+      where.addEventListener('change', async () => {
+        if (await set('spawn-y-mode', where.value)) where.classList.add('saved');
+      });
+      const toggle = (title, help, key) => h('div', { class: 'setting' },
+        h('div', null, h('strong', { text: title }), h('p', { class: 'all', text: help })),
+        h('div', { class: 'control' }, switchFor(s[key], async box => {
+          if (!await set(key, box.checked)) box.checked = !box.checked;
+        }, title)));
+      return h('div', { class: 'panel spawning' },
+        toggle('Spawn mobs in this mode', 'Off means this mode sends no mobs at all.', 'enabled'),
+        h('div', { class: 'fields' },
+          numberField('A spawn every (seconds)', s['spawn-interval-ticks'] / 20, 1, 3600,
+            v => set('spawn-interval-ticks', Math.round(v * 20))).node,
+          numberField('Most alive at once', s['max-total-mobs'], 0, 300, v => set('max-total-mobs', v), 1).node,
+          numberField('Most near one player', s['max-mobs-per-player'], 0, 100, v => set('max-mobs-per-player', v), 1).node,
+          numberField('How far from the player (blocks)', s['spawn-distance'], 4, 100, v => set('spawn-distance', v)).node,
+          h('div', { class: 'field' }, h('label', { text: 'Where they appear' }), where)),
+        toggle('Remove them when the round ends', 'Off leaves the survivors in the world.', 'cleanup-on-end'));
+    }
+
+    function chainFields(entry, change) {
+      const chain = entry.chain;
+      const box = switchFor(chain.enabled, async b => {
+        if (!await change('chain.enabled', b.checked)) b.checked = !b.checked;
+      }, 'Chain grab');
+      const effect = options(h('select', { 'aria-label': 'What the chain does' }), Object.entries(EFFECTS), chain.effect);
+      effect.addEventListener('change', async () => {
+        if (await change('chain.effect', effect.value)) effect.classList.add('saved');
+      });
+      const reach = numberField('Reach (blocks)', chain['reach-radius'], 4, 30, v => change('chain.reach-radius', v));
+      const amount = numberField('Damage (half hearts)', chain.damage, 0, 10000, v => change('chain.damage', v));
+      const percent = numberField('Damage (% of health)', chain['damage-percent'], 0, 100, v => change('chain.damage-percent', v));
+      const time = numberField('How long it holds (ticks)', chain['effect-duration-ticks'], 10, 100,
+        v => change('chain.effect-duration-ticks', v), 1);
+
+      let mode = chain['damage-mode'];
+      const buttons = [['amount', 'Set amount'], ['percent', '% of health']].map(([value, text]) =>
+        h('button', { onclick: async () => { if (await change('chain.damage-mode', value)) { mode = value; show(); } } }, text));
+      const show = () => {
+        buttons[0].classList.toggle('on', mode !== 'percent');
+        buttons[1].classList.toggle('on', mode === 'percent');
+        amount.node.hidden = mode === 'percent';
+        percent.node.hidden = mode !== 'percent';
+      };
+      show();
+
+      return [
+        h('div', { class: 'subhead' }, h('strong', { text: 'Chain grab' }), box),
+        h('div', { class: 'fields' },
+          h('div', { class: 'field' }, h('label', { text: 'What it does' }), effect),
+          h('div', { class: 'field' }, h('label', { text: 'Damage is' }), h('div', { class: 'segments' }, buttons)),
+          amount.node, percent.node, reach.node, time.node)
+      ];
+    }
+
+    function mobCard(entry, i) {
+      const key = entry.type + ':' + entry.id;
+      let node;
+      const change = (field, value) => send('mob-change', { index: i, id: entry.id, field, value }, false);
+      const share = h('span', { class: 'chip' });
+      const summary = h('p');
+      const boxes = {};
+      const field = (name, label, min, max, step) => {
+        boxes[name] = numberField(label, entry.values[name], min, max, v => change(name, v), step);
+        return boxes[name].node;
+      };
+      const update = now => {
+        entry = now;
+        for (const [name, box] of Object.entries(boxes)) box.set(now.values[name]);
+        const v = now.values;
+        share.textContent = v.enabled ? `${shareOf(now)}% of spawns` : 'Off';
+        const own = now.type === 'custom';
+        summary.textContent = [
+          v.health > 0 ? `${tidy(v.health)} health` : own ? `${tidy(now.ownHealth || 0)} health` : 'Its own health',
+          v.damage > 0 ? `hits for ${tidy(v.damage)}` : own ? `hits for ${tidy(now.ownDamage || 0)}` : 'its own damage',
+          v['max-alive'] > 0 ? `${v['max-alive']} alive at most` : null,
+          v['cooldown-seconds'] > 0 ? `${v['cooldown-seconds']} s between` : null,
+          v['start-after-seconds'] > 0 ? `from ${v['start-after-seconds']} s` : null
+        ].filter(Boolean).join(' · ');
+        node.classList.toggle('disabled', !v.enabled);
+      };
+
+      const player = options(h('select', { 'aria-label': 'Player' }), data.players.map(p => [p, p]),
+        data.players.includes(info.who) ? info.who : data.players[0]);
+      const spawnOne = h('button', { class: 'btn small', disabled: !data.players.length || !entry.found, onclick: async () => {
+        try {
+          await api('mob-try', { mode: id, id: entry.id, type: entry.type, player: player.value });
+          toast(`${entry.name} is next to ${player.value}`);
+        } catch (error) { fail(error); }
+      } }, data.players.length ? 'Spawn one' : 'Nobody is online');
+
+      let sure = false;
+      const remove = h('button', { class: 'btn small ghost', onclick: async () => {
+        // A second press, so one stray click never drops a mob
+        if (!sure) {
+          sure = true;
+          remove.textContent = 'Really remove?';
+          remove.classList.add('danger');
+          setTimeout(() => { sure = false; remove.textContent = 'Remove'; remove.classList.remove('danger'); }, 3000);
+          return;
+        }
+        if (await send('mob-remove', { index: i, id: entry.id }, true)) toast(`Removed ${entry.name}`);
+      } }, 'Remove');
+
+      const fields = h('div');
+      const build = () => {
+        if (fields.childElementCount) return;
+        fields.append(
+          h('div', { class: 'fields' },
+            field('weight', 'How often it is picked', 1, 1000, 1),
+            field('health', 'Health (0 = its own)', 0, 100000),
+            field('damage', 'Melee damage (0 = its own)', 0, 10000),
+            field('max-alive', 'Most alive (0 = no limit)', 0, 200, 1),
+            field('cooldown-seconds', 'Wait between spawns (s)', 0, 3600, 1),
+            field('start-after-seconds', 'Not before (s into round)', 0, 3600, 1),
+            field('min-count', 'Fewest per spawn', 1, 20, 1),
+            field('max-count', 'Most per spawn', 1, 20, 1),
+            field('health-multiplier', 'Health × (if health is 0)', 0.1, 100),
+            field('damage-multiplier', 'Damage × (if damage is 0)', 0.1, 100)),
+          ...(entry.chain ? chainFields(entry, change) : []));
+      };
+      const tune = h('button', { class: 'btn small primary', onclick: () => {
+        build();
+        if (node.classList.toggle('open')) open.add(key);
+        else open.delete(key);
+      } }, 'Tune');
+
+      node = h('div', { class: 'panel mob', style: `--i:${i}` },
+        h('header', null,
+          h('h3', { text: entry.name, title: entry.id }),
+          h('span', { class: 'move', style: `--c:${entry.type === 'custom' ? '#6ad48a' : entry.type === 'vanilla' ? '#4d8dff' : '#ff9430'}`,
+            text: MOB_KINDS[entry.type] }),
+          switchFor(entry.values.enabled, async box => {
+            if (!await change('enabled', box.checked)) box.checked = !box.checked;
+          }, `Spawn ${entry.name}`)),
+        entry.found ? null : h('p', { class: 'problem', text: 'The server has no mob by this name any more.' }),
+        summary,
+        h('footer', null, share, tune, spawnOne, player, remove),
+        h('div', { class: 'drawer' }, h('div', null, fields)));
+      player.hidden = data.players.length < 2;
+      update(entry);
+      if (open.has(key)) { build(); node.classList.add('open'); }
+      views[i] = update;
+      return node;
+    }
+
+    function ownCard(mob) {
+      const used = data.entries.some(e => e.type === 'custom' && e.id === mob.id);
+      const abilities = mob.abilities || [];
+      return h('div', { class: 'panel mob' },
+        h('header', null, h('h3', { text: mob.name.replace(/&[0-9a-fk-or]/gi, '') }),
+          h('span', { class: 'move', style: '--c:#6ad48a', text: pretty(mob.creature.toLowerCase()) })),
+        h('p', { text: `${tidy(mob.health)} health · hits for ${tidy(mob.damage)}${mob.model ? ' · model ' + mob.model : ''}` }),
+        h('div', { class: 'moves' }, abilities.map(a => h('span', { class: 'move', style: '--c:#b06bff', text: pretty(a) }))),
+        h('footer', null,
+          h('button', { class: 'btn small primary', disabled: used, onclick: async () => {
+            if (await send('mob-add', { id: mob.id, type: 'custom' }, true)) toast('Added to this mode');
+          } }, used ? 'In this mode' : 'Add to this mode'),
+          h('button', { class: 'btn small', onclick: () => editor(mob) }, 'Edit'),
+          h('button', { class: 'btn small ghost', onclick: () => removeOwn(mob) }, 'Delete')));
+    }
+
+    function removeOwn(mob) {
+      openModal(h('div', null,
+        h('h2', { text: `Delete ${mob.name.replace(/&[0-9a-fk-or]/gi, '')}?` }),
+        h('p', { style: 'color:var(--muted);margin:10px 0 18px', text: 'It is taken out of every mode that uses it.' }),
+        h('div', { style: 'display:flex;gap:10px;justify-content:flex-end' },
+          h('button', { class: 'btn', onclick: () => closeModal() }, 'Keep it'),
+          h('button', { class: 'btn primary', onclick: async () => {
+            closeModal();
+            try {
+              await api('mob-delete', { id: mob.id });
+              catalog = null;
+              await reload();
+              toast('Mob deleted');
+            } catch (error) { fail(error); }
+          } }, 'Delete'))), { narrow: true });
+    }
+
+    async function picker() {
+      let list;
+      try { list = await loadCatalog(); } catch (error) { fail(error); return; }
+      const sources = {
+        mythicmobs: list.mythic.map(m => ({ id: m.id, name: m.name || m.id,
+          note: [m.id, m.creature.toLowerCase(), m.health ? tidy(m.health) + ' health' : ''].filter(Boolean).join(' · ') })),
+        vanilla: list.vanilla.map(v => ({ id: v, name: pretty(v.toLowerCase()), note: v })),
+        custom: data.custom.map(m => ({ id: m.id, name: m.name.replace(/&[0-9a-fk-or]/gi, ''), note: m.creature.toLowerCase() }))
+      };
+      let kind = sources.mythicmobs.length ? 'mythicmobs' : 'vanilla';
+      const found = h('div', { class: 'pick-list' });
+      const search = h('input', { type: 'search', placeholder: 'Search by name', 'aria-label': 'Search mobs' });
+
+      const show = () => {
+        const term = search.value.trim().toLowerCase();
+        const matches = sources[kind].filter(m => !term || (m.name + ' ' + m.note).toLowerCase().includes(term));
+        found.replaceChildren(...matches.slice(0, 80).map(m => {
+          const used = data.entries.some(e => e.type === kind && e.id === m.id);
+          const add = h('button', { class: 'btn small', disabled: used, onclick: async () => {
+            if (await send('mob-add', { id: m.id, type: kind }, true)) {
+              add.textContent = 'Added';
+              add.disabled = true;
+              toast(`Added ${m.name}`);
+            }
+          } }, used ? 'Added' : 'Add');
+          return h('div', { class: 'pick' }, h('div', null, h('strong', { text: m.name }), h('small', { text: m.note })), add);
+        }));
+        if (matches.length > 80) found.append(h('p', { class: 'locked', text: `${matches.length - 80} more. Search to narrow it down.` }));
+        if (!matches.length) found.append(h('p', { class: 'locked', text: kind === 'custom' ? 'You have not made any yet.' : 'Nothing matches that.' }));
+      };
+      const tabs = h('div', { class: 'segments' }, Object.keys(sources).map(name =>
+        h('button', { class: name === kind ? 'on' : null, onclick: e => {
+          kind = name;
+          for (const b of tabs.children) b.classList.toggle('on', b === e.currentTarget);
+          show();
+        } }, `${MOB_KINDS[name]} (${sources[name].length})`)));
+      search.addEventListener('input', show);
+      show();
+      openModal(h('div', { class: 'sheet' }, h('h2', { text: 'Add a mob' }), tabs, search, found), { medium: true });
+      search.focus();
+    }
+
+    async function editor(mob) {
+      let list;
+      try { list = await loadCatalog(); } catch (error) { fail(error); return; }
+      const now = mob || {
+        name: '', creature: 'ZOMBIE', health: 200, damage: 12, speed: 1, size: 1, 'knockback-resistance': 0,
+        glowing: false, equipment: {}, model: '', abilities: [], 'ability-damage': 24,
+        'chain-attack': { enabled: true, effect: 'PULL', 'reach-radius': 12, damage: 15, 'effect-duration-ticks': 30 }
+      };
+      const chain = now['chain-attack'];
+      const named = v => [v, pretty(v.toLowerCase())];
+      const box = (label, input) => h('div', { class: 'field' }, h('label', { text: label }), input);
+      const num = (value, min, max) => h('input', { type: 'number', value: tidy(value), min, max, step: 'any' });
+      const check = (value, label) => {
+        const input = h('input', { type: 'checkbox', checked: value, 'aria-label': label });
+        return { input, node: h('label', { class: 'switch' }, input, h('i')) };
+      };
+
+      const name = h('input', { type: 'text', value: now.name, maxlength: 48, placeholder: '&cIron Jailer' });
+      const creature = options(h('select'), list.creatures.map(named), now.creature);
+      const health = num(now.health, 1, 100000);
+      const damage = num(now.damage, 0, 10000);
+      const speed = num(now.speed, 0.2, 3);
+      const size = num(now.size, 0.3, 4);
+      const knockback = num(now['knockback-resistance'], 0, 1);
+      const glowing = check(now.glowing, 'Glowing');
+      const models = [...new Set(['', ...list.models, now.model])];
+      const model = options(h('select'), models.map(m => [m, m || 'None: the creature\'s own look']), now.model);
+      const gear = {};
+      const slots = { hand: 'Main hand', 'off-hand': 'Off hand', head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet' };
+      for (const slot of Object.keys(slots)) {
+        const worn = now.equipment[slot] || '';
+        const items = [...new Set(['', ...list.items[slot], worn])];
+        gear[slot] = options(h('select'), items.map(v => [v, v ? pretty(v.toLowerCase()) : 'Nothing']), worn);
+      }
+      const picked = list.abilities.map(a => {
+        const input = h('input', { type: 'checkbox', checked: now.abilities.includes(a.id) });
+        return { id: a.id, input, node: h('label', { class: 'ability' }, input,
+          h('span', null, h('strong', { text: a.label }), h('small', { text: a.help }))) };
+      });
+      const abilityDamage = num(now['ability-damage'], 0, 10000);
+      const grab = check(chain.enabled, 'Chain grab');
+      const effect = options(h('select'), Object.entries(EFFECTS), chain.effect);
+      const reach = num(chain['reach-radius'], 4, 30);
+      const grabDamage = num(chain.damage, 0, 10000);
+      const grabTime = num(chain['effect-duration-ticks'], 10, 100);
+
+      const value = () => ({
+        name: name.value, creature: creature.value, health: Number(health.value), damage: Number(damage.value),
+        speed: Number(speed.value), size: Number(size.value), 'knockback-resistance': Number(knockback.value),
+        glowing: glowing.input.checked, model: model.value,
+        equipment: Object.fromEntries(Object.entries(gear).filter(([, s]) => s.value).map(([slot, s]) => [slot, s.value])),
+        abilities: picked.filter(a => a.input.checked).map(a => a.id), 'ability-damage': Number(abilityDamage.value),
+        'chain-attack': {
+          enabled: grab.input.checked, effect: effect.value, 'reach-radius': Number(reach.value),
+          damage: Number(grabDamage.value), 'effect-duration-ticks': Math.round(Number(grabTime.value))
+        }
+      });
+
+      const save = async add => {
+        if (!name.value.trim()) { name.classList.add('failed'); name.focus(); return; }
+        try {
+          const saved = await api('mob-save', { id: mob ? mob.id : '', mob: value() });
+          catalog = null;
+          closeModal();
+          if (add) await send('mob-add', { id: saved.id, type: 'custom' }, true);
+          else await reload();
+          toast(mob ? 'Saved. Mobs already out keep their old numbers.' : 'Your mob is ready');
+        } catch (error) { fail(error); }
+      };
+
+      openModal(h('form', { class: 'sheet', onsubmit: e => { e.preventDefault(); save(false); } },
+        h('h2', { text: mob ? 'Change your mob' : 'Make a new mob' }),
+        h('div', { class: 'fields' },
+          box('Name (colour codes like &c work)', name), box('Creature', creature),
+          box('Health', health), box('Melee damage (half hearts)', damage),
+          box('Speed ×', speed), box('Size ×', size),
+          box('Knockback resistance (0 to 1)', knockback), box('Glowing outline', glowing.node),
+          box('ModelEngine model', model)),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Gear' })),
+        h('div', { class: 'fields' }, Object.entries(slots).map(([slot, label]) => box(label, gear[slot]))),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Abilities' })),
+        h('div', { class: 'abilities' }, picked.map(a => a.node)),
+        h('div', { class: 'fields' }, box('Ability damage (half hearts)', abilityDamage)),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Chain grab (Chain mode)' }), grab.node),
+        h('div', { class: 'fields' }, box('What it does', effect), box('Reach (blocks)', reach),
+          box('Damage (half hearts)', grabDamage), box('How long it holds (ticks)', grabTime)),
+        h('div', { class: 'actions' },
+          mob ? null : h('button', { class: 'btn', type: 'button', onclick: () => save(true) }, 'Save and add to this mode'),
+          h('button', { class: 'btn primary', type: 'submit' }, 'Save mob'))), { medium: true });
+      name.focus();
+    }
+
+    function draw(animate) {
+      views = [];
+      const stagger = animate ? ' stagger' : '';
+      root.replaceChildren(
+        spawningCard(),
+        h('div', { class: 'section-title' }, h('h2', { text: 'Mobs in this mode' }),
+          h('p', { text: data.active ? `${data.alive} alive right now. Changes apply to this round.` : 'Changes apply from the next round.' }),
+          h('div', { class: 'right' }, h('button', { class: 'btn small primary', onclick: picker }, 'Add a mob'))),
+        data.entries.length ? h('div', { class: 'mobs' + stagger }, data.entries.map(mobCard))
+          : h('div', { class: 'panel empty', text: 'No mobs yet. Add one.' }),
+        h('div', { class: 'section-title' }, h('h2', { text: 'Your own mobs' }),
+          h('p', { text: 'Shared by every mode.' }),
+          h('div', { class: 'right' }, h('button', { class: 'btn small', onclick: () => editor(null) }, 'Make a new mob'))),
+        data.custom.length ? h('div', { class: 'mobs' + stagger }, data.custom.map(ownCard))
+          : h('div', { class: 'panel empty', text: 'Pick a creature, give it health, gear, a model and abilities.' }));
+    }
+
+    draw(true);
+    return root;
+  }
+
   // ---------- Settings ----------
 
   async function settings() {
@@ -1001,7 +1400,8 @@
     closeModal(true);
     const box = $('#modal');
     const shade = h('div', { class: 'shade', onclick: () => closeModal() });
-    const frame = h('div', { class: 'box' + (options.narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true' },
+    const size = options.narrow ? ' narrow' : options.medium ? ' medium' : '';
+    const frame = h('div', { class: 'box' + size, role: 'dialog', 'aria-modal': 'true' },
       options.narrow ? null : h('button', { class: 'close', title: 'Close', onclick: () => closeModal() }, '✕'),
       content);
     box.replaceChildren(shade, frame);

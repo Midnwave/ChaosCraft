@@ -523,10 +523,13 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         getLogger().info("[Reload] Services in " + (System.currentTimeMillis() - reloadStart) + "ms");
 
+        if (mobSpawnService != null) mobSpawnService.mobs().load();
+
         // Each mode's own config and attack configs
         for (var mode : modeManager.getAllModes()) {
             t = System.currentTimeMillis();
             reloadModeFiles(mode);
+            refreshMobSpawning(mode);
             if (mode.getAttackRegistry() != null) mode.getAttackRegistry().reloadConfigs();
             getLogger().info("[Reload] " + mode.getName() + " in " + (System.currentTimeMillis() - t) + "ms");
         }
@@ -544,6 +547,15 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public void reloadModeSettings(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
         mode.getModeConfig().load();
         reloadModeFiles(mode);
+        refreshMobSpawning(mode);
+    }
+
+    /** Gives a running round the mob list and limits now in the mode's file. */
+    private void refreshMobSpawning(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
+        if (mobSpawnService == null || mobSpawnService.getSession(mode.getName()) == null) return;
+        java.io.File file = new java.io.File(mode.getModeConfig().getModeFolder(), mode.getName() + ".yml");
+        mobSpawnService.update(mode.getName(), new com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig(
+                org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file)));
     }
 
     private void reloadModeFiles(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {

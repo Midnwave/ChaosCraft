@@ -258,10 +258,16 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
         }
         List<RigAttack> attacks = mode.getAttackRegistry().getAll().stream()
                 .filter(a -> a instanceof RigAttack).map(a -> (RigAttack) a).toList();
-        RigSelfTest.run(plugin, attacks, mode.getChainWorld(), line -> {
+        java.util.function.Consumer<String> report = line -> {
             sender.sendMessage(Component.text(line, NamedTextColor.GRAY));
             if (sender instanceof Player) plugin.getLogger().info("[Chain] " + line);
-        });
+        };
+        RigSelfTest.run(plugin, attacks, mode.getChainWorld(), report);
+        // Away from the attacks' chunk, so each can let go of its own
+        var mobsAt = mode.getChainWorld().getSpawnLocation().clone().add(64, 0, 0);
+        mobsAt.setY(mode.getChainWorld().getMaxHeight() - 30);
+        plugin.getMobSpawnService().selfTest(mode.getName(), mode.getChainConfig().getMobSpawnConfig().getMobs(),
+                mobsAt, report);
         return true;
     }
 
@@ -1057,7 +1063,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("=== Chain Commands ===", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("try <id> [player] — Throw a dodge attack at someone",
                 NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("selftest — Run every dodge attack once and report problems",
+        sender.sendMessage(Component.text("selftest — Try every dodge attack and mob once and report problems",
                 NamedTextColor.AQUA));
         sender.sendMessage(Component.text("status — Mode status", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("debug — Toggle debug mode", NamedTextColor.AQUA));

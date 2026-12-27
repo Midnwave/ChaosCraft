@@ -418,6 +418,48 @@ input[type="range"]:disabled { cursor: default; }
 
 .more { display: flex; justify-content: center; margin-top: 14px; }
 
+/* ---------- Mobs ---------- */
+
+.spawning { padding: 0; }
+.spawning > .setting:first-child { border-top: 0; }
+.spawning .fields { padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+.field select { width: 100%; }
+
+.mobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: start; }
+.mob { display: flex; flex-direction: column; gap: 9px; padding: 16px; transition: border-color 0.3s, opacity 0.3s; }
+.mob:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.mob.disabled { opacity: 0.6; }
+.mob.open { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.mob > header { display: flex; align-items: center; gap: 10px; }
+.mob > header h3 { flex: 1; font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mob > p { color: var(--muted); font-size: 13px; }
+.mob > footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mob > footer .chip { margin-right: auto; }
+.mob > footer select { padding: 4px 8px; font-size: 12.5px; max-width: 140px; }
+.mob .drawer .fields { padding: 4px 0 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.subhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0 4px; border-top: 1px solid var(--line); margin-top: 6px; }
+
+/* A window with a list or a form in it */
+#modal .box.medium { width: min(720px, 100%); }
+.sheet { display: flex; flex-direction: column; gap: 12px; padding: 24px; }
+.sheet h2 { padding-right: 40px; }
+.sheet .segments { align-self: flex-start; flex-wrap: wrap; }
+.sheet .fields { padding: 0; }
+.sheet .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-top: 8px; }
+.pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow-y: auto; }
+.pick { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.pick > div { flex: 1; min-width: 0; }
+.pick strong { display: block; font-weight: 600; }
+.pick small { color: var(--faint); font-size: 11.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abilities { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.ability { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.ability:hover { border-color: var(--line-strong); }
+.ability:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.ability input { margin-top: 3px; accent-color: var(--accent); }
+.ability strong { display: block; font-weight: 600; }
+.ability small { display: block; color: var(--faint); font-size: 12px; }
+
 /* ---------- Settings ---------- */
 
 .group { padding: 0; margin-bottom: 10px; }
@@ -588,7 +630,7 @@ input[type="range"]:disabled { cursor: default; }
   .transport .clock { margin-left: auto; }
   .transport .timeline { order: 1; flex-basis: 100%; }
   main { padding-top: 18px; }
-  .knobs, .cards { grid-template-columns: minmax(0, 1fr); }
+  .knobs, .cards, .mobs, .abilities { grid-template-columns: minmax(0, 1fr); }
   .setting { grid-template-columns: minmax(0, 1fr); }
   .setting .control { justify-self: start; }
   .setting .control input[type="text"] { width: 100%; }

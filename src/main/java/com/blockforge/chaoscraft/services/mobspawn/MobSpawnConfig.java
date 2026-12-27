@@ -104,10 +104,25 @@ public class MobSpawnConfig {
                 // Unknown keys are ignored. Empty/missing -> empty map (use defaults).
                 Map<String, Object> chainAttack = parseSubMap(map.get("chain-attack"));
 
+                Object enabled = map.get("enabled");
+                MobSpawnEntry.Rules rules = new MobSpawnEntry.Rules(
+                        !(enabled instanceof Boolean on) || on,
+                        number(map.get("health")),
+                        number(map.get("damage")),
+                        (int) number(map.get("max-alive")),
+                        (int) number(map.get("cooldown-seconds")),
+                        (int) number(map.get("start-after-seconds")));
+
                 mobs.add(new MobSpawnEntry(id, type, weight, minCount, maxCount, healthMult, damageMult,
-                        chainAttack));
+                        chainAttack, rules));
             }
         }
+    }
+
+    /** A number that is not negative; anything else counts as not set. */
+    private static double number(Object value) {
+        return value instanceof Number n && n.doubleValue() > 0 && Double.isFinite(n.doubleValue())
+                ? n.doubleValue() : 0;
     }
 
     /**
@@ -277,13 +292,21 @@ public class MobSpawnConfig {
         defaults.setComments(ROOT + ".mobs", List.of(
                 "List of mobs that can spawn during this mode.",
                 "Each entry defines:",
-                "  id              — MythicMobs internal mob ID (e.g. \"NightmareHound\") or vanilla EntityType (e.g. \"ZOMBIE\")",
-                "  type            — \"mythicmobs\" or \"vanilla\"",
+                "  id              — MythicMobs internal mob ID (e.g. \"NightmareHound\"), vanilla EntityType",
+                "                    (e.g. \"ZOMBIE\") or the id of your own mob from mobs.yml",
+                "  type            — \"mythicmobs\", \"vanilla\" or \"custom\"",
                 "  weight          — spawn weight (higher = more likely to be chosen). Probability = weight / totalWeight",
                 "  min-count       — minimum mobs spawned per wave (always >= 1)",
                 "  max-count       — maximum mobs spawned per wave (always >= min-count)",
-                "  health-multiplier — multiplied against the mob's base max health (1.0 = normal, 2.0 = double)",
-                "  damage-multiplier — multiplied against the mob's base attack damage (1.0 = normal)",
+                "  health          — exact max health in half hearts. 0 = the mob's own",
+                "  damage          — exact melee damage in half hearts, armour softens it. 0 = the mob's own",
+                "  health-multiplier — used when health is 0: times the mob's base max health (2.0 = double)",
+                "  damage-multiplier — used when damage is 0: times the mob's base attack damage",
+                "  max-alive       — most of this mob alive at once. 0 = no limit",
+                "  cooldown-seconds — wait before this mob can be picked again",
+                "  start-after-seconds — not before this far into the round",
+                "  enabled         — false leaves it in the list without spawning it",
+                "Easiest to change on the web panel: /cc panel, then the Mobs tab.",
                 "",
                 "Example: a ZOMBIE with weight 10 and a SKELETON with weight 5 means zombies are 2x more likely.",
                 "You can mix MythicMobs and vanilla mobs freely in the same list."));

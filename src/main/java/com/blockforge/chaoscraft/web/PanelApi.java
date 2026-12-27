@@ -36,12 +36,14 @@ final class PanelApi {
     private final PanelAuth auth;
     private final int sessionSeconds;
     private final JsonObject modeInfo;
+    private final MobsApi mobs;
 
     PanelApi(ChaosCraftPlugin plugin, PanelAuth auth, int sessionSeconds) {
         this.plugin = plugin;
         this.auth = auth;
         this.sessionSeconds = sessionSeconds;
         this.modeInfo = readModeInfo();
+        this.mobs = new MobsApi(plugin);
     }
 
     void handle(WebServer.Request request) throws Exception {
@@ -77,6 +79,11 @@ final class PanelApi {
                     request.json(onMain(() -> settings(mode(mode))));
                 }
                 case "preview" -> preview(request);
+                case "mobs" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> mobs.mobs(mode(mode))));
+                }
+                case "mob-catalog" -> request.json(onMain(mobs::catalog));
                 case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
                 default -> throw new WebServer.Refused(404, "Not found");
             }
@@ -99,6 +106,13 @@ final class PanelApi {
             case "setting" -> request.json(onMain(() -> setSetting(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
             case "try" -> request.json(onMain(() -> tryAttack(session, body)));
+            case "mob-spawning" -> request.json(onMain(() -> changeMobs(session, body, mobs::spawning, "changed the mob limits")));
+            case "mob-add" -> request.json(onMain(() -> changeMobs(session, body, mobs::add, "added a mob")));
+            case "mob-change" -> request.json(onMain(() -> changeMobs(session, body, mobs::change, "changed a mob")));
+            case "mob-remove" -> request.json(onMain(() -> changeMobs(session, body, mobs::remove, "removed a mob")));
+            case "mob-save" -> request.json(onMain(() -> saveMob(session, body)));
+            case "mob-delete" -> request.json(onMain(() -> deleteMob(session, body)));
+            case "mob-try" -> request.json(onMain(() -> tryMob(session, body)));
             case "pack-add" -> request.json(onMain(() -> addPack(session, body)));
             case "pack-change" -> request.json(onMain(() -> changePack(session, body)));
             case "pack-options" -> request.json(onMain(() -> packOptions(session, body)));
@@ -396,6 +410,44 @@ final class PanelApi {
         return new JsonObject();
     }
 
+    // ---- Mobs ----
+
+    /** A change to one mode's mob list; the answer is the list as it now is. */
+    private interface MobChange {
+        String apply(AbstractMode mode, JsonObject body) throws IOException;
+    }
+
+    private JsonObject changeMobs(PanelAuth.Session session, JsonObject body, MobChange change, String what)
+            throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        refuse(change.apply(mode, body));
+        log(session, what + " in " + mode.getName() + ": " + body);
+        return mobs.mobs(mode);
+    }
+
+    private JsonObject saveMob(PanelAuth.Session session, JsonObject body) {
+        String id = mobs.save(body);
+        log(session, "saved the mob " + id);
+        JsonObject result = new JsonObject();
+        result.addProperty("id", id);
+        return result;
+    }
+
+    private JsonObject deleteMob(PanelAuth.Session session, JsonObject body) throws IOException {
+        int modes = mobs.delete(body);
+        log(session, "deleted the mob " + string(body, "id"));
+        JsonObject result = new JsonObject();
+        result.addProperty("modes", modes);
+        return result;
+    }
+
+    private JsonObject tryMob(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        mobs.tryOut(mode, body);
+        log(session, "spawned " + string(body, "id") + " at " + string(body, "player"));
+        return new JsonObject();
+    }
+
     // ---- Resource packs ----
 
     private JsonObject addPack(PanelAuth.Session session, JsonObject body) throws IOException {
@@ -548,7 +600,7 @@ final class PanelApi {
         }
     }
 
-    private static String string(JsonObject body, String key) {
+    static String string(JsonObject body, String key) {
         JsonElement value = body.get(key);
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()
                 || value.getAsString().length() > 400) {
@@ -569,7 +621,7 @@ final class PanelApi {
         if (problem != null) throw new WebServer.Refused(400, problem);
     }
 
-    private static double number(JsonObject body, String key) {
+    static double number(JsonObject body, String key) {
         JsonElement value = body.get(key);
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
                 || !Double.isFinite(value.getAsDouble())) {

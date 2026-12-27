@@ -1,0 +1,12 @@
+# Skills used by chain_mobs.yml. This file goes in plugins/MythicMobs/Skills/,
+# not in Mobs/: MythicMobs reads anything in Mobs/ as a mob.
+# ============================================================
+# META SKILLS (referenced by mobs above)
+# ============================================================
+
+ExecutionerShriek:
+  Skills:
+  - sound{s=entity.wither.spawn;v=0.8;p=1.5} @self
+  - sound{s=block.beacon.deactivate;v=1.0;p=0.5} @self
+  - effect:particles{particle=soul_fire_flame;amount=40;hS=0.8;vS=0.8;speed=0.1} @self
+  - effect:particles{particle=dust;color=#30D8B0;size=1.6;amount=30;hS=0.8;vS=0.8;speed=0.05} @self

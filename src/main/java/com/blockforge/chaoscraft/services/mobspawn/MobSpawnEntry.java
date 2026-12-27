@@ -3,31 +3,40 @@ package com.blockforge.chaoscraft.services.mobspawn;
 import org.bukkit.entity.EntityType;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Represents a single mob type that can be spawned during a mode.
- * Supports both MythicMobs (by string ID) and vanilla mobs (by EntityType).
+ * Represents a single mob type that can be spawned during a mode: a MythicMobs mob, a vanilla mob, or
+ * one of the plugin's own mobs made on the panel (see {@code mobs.yml}).
  *
  * <p>Configuration example in YAML:
  * <pre>
  *   mobs:
  *     - id: "NightmareHound"      # MythicMobs internal mob ID
- *       type: mythicmobs           # "mythicmobs" or "vanilla"
+ *       type: mythicmobs           # "mythicmobs", "vanilla" or "custom"
  *       weight: 10                 # Spawn weight (higher = more likely)
  *       min-count: 1              # Minimum mobs per spawn wave
  *       max-count: 3              # Maximum mobs per spawn wave
- *       health-multiplier: 1.0    # Multiplied against the mob's base health
- *       damage-multiplier: 1.0    # Multiplied against the mob's base damage
- *
- *     - id: "ZOMBIE"              # Vanilla EntityType name
- *       type: vanilla
- *       weight: 8
- *       min-count: 2
- *       max-count: 5
+ *       health: 1500              # Exact max health. 0 or absent = the mob's own
+ *       damage: 20                # Exact melee damage. 0 or absent = the mob's own
+ *       health-multiplier: 1.0    # Used when health is not set
+ *       damage-multiplier: 1.0    # Used when damage is not set
+ *       max-alive: 3              # Most of this mob alive at once. 0 = no limit
+ *       cooldown-seconds: 30      # Wait before this mob can be picked again
+ *       start-after-seconds: 60   # Not before this far into the round
+ *       enabled: true
  * </pre>
  */
 public class MobSpawnEntry {
+
+    /**
+     * Limits and exact numbers on top of the plain entry. A zero means "the mob's own" or "no limit".
+     */
+    public record Rules(boolean enabled, double health, double damage, int maxAlive, int cooldownSeconds,
+                        int startAfterSeconds) {
+        public static final Rules NONE = new Rules(true, 0, 0, 0, 0, 0);
+    }
 
     private final String id;
     private final MobType type;
@@ -36,6 +45,7 @@ public class MobSpawnEntry {
     private final int maxCount;
     private final double healthMultiplier;
     private final double damageMultiplier;
+    private final Rules rules;
 
     /**
      * Optional per-mob override map for the Chain mode chain-attack gimmick.
@@ -53,25 +63,25 @@ public class MobSpawnEntry {
      */
     private final Map<String, Object> chainAttack;
 
-    /**
-     * Whether this entry references a MythicMobs mob or a vanilla Minecraft mob.
-     */
+    /** What kind of mob this entry refers to. */
     public enum MobType {
         /** A MythicMobs mob — spawned via MythicMobs API using the internal mob ID. */
         MYTHICMOBS,
         /** A vanilla Minecraft mob — spawned via World.spawnEntity() using EntityType. */
-        VANILLA
+        VANILLA,
+        /** A mob defined in the plugin's own mobs.yml, usually from the web panel. */
+        CUSTOM
     }
 
     public MobSpawnEntry(String id, MobType type, int weight, int minCount, int maxCount,
                          double healthMultiplier, double damageMultiplier) {
         this(id, type, weight, minCount, maxCount, healthMultiplier, damageMultiplier,
-                Collections.emptyMap());
+                Collections.emptyMap(), Rules.NONE);
     }
 
     public MobSpawnEntry(String id, MobType type, int weight, int minCount, int maxCount,
                          double healthMultiplier, double damageMultiplier,
-                         Map<String, Object> chainAttack) {
+                         Map<String, Object> chainAttack, Rules rules) {
         this.id = id;
         this.type = type;
         this.weight = Math.max(1, weight);
@@ -82,21 +92,33 @@ public class MobSpawnEntry {
         this.chainAttack = chainAttack != null
                 ? Collections.unmodifiableMap(chainAttack)
                 : Collections.emptyMap();
+        this.rules = rules != null ? rules : Rules.NONE;
+    }
+
+    /** This entry with the given chain-attack settings underneath its own. */
+    public MobSpawnEntry withChainDefaults(Map<String, Object> defaults) {
+        Map<String, Object> merged = new LinkedHashMap<>(defaults);
+        merged.putAll(chainAttack);
+        return new MobSpawnEntry(id, type, weight, minCount, maxCount, healthMultiplier, damageMultiplier,
+                merged, rules);
     }
 
     /**
      * The mob identifier.
      * For MythicMobs: the internal mob ID (e.g. "NightmareHound").
      * For vanilla: the EntityType name (e.g. "ZOMBIE", "SKELETON").
+     * For custom: the id in mobs.yml.
      */
     public String getId() { return id; }
 
-    /** Whether this is a MythicMobs mob or vanilla mob. */
     public MobType getType() { return type; }
+
+    /** Tells two entries for different mobs apart. */
+    public String key() { return type.name() + ":" + id; }
 
     /**
      * Spawn weight — higher values make this mob more likely to be chosen.
-     * The probability of this mob being selected = weight / totalWeight.
+     * The probability of this mob being selected = weight / total weight of the mobs allowed right now.
      */
     public int getWeight() { return weight; }
 
@@ -106,19 +128,13 @@ public class MobSpawnEntry {
     /** Maximum number of this mob type to spawn per wave. Always >= minCount. */
     public int getMaxCount() { return maxCount; }
 
-    /**
-     * Health multiplier applied to this mob after spawning.
-     * 1.0 = normal health, 2.0 = double health, etc.
-     * For MythicMobs this modifies the entity's max health attribute after spawn.
-     */
+    /** Health multiplier, used when no exact health is set. */
     public double getHealthMultiplier() { return healthMultiplier; }
 
-    /**
-     * Damage multiplier applied to this mob after spawning.
-     * 1.0 = normal damage, 2.0 = double damage.
-     * For MythicMobs this modifies the entity's attack damage attribute after spawn.
-     */
+    /** Damage multiplier, used when no exact damage is set. */
     public double getDamageMultiplier() { return damageMultiplier; }
+
+    public Rules rules() { return rules; }
 
     /**
      * Optional per-mob override map for mode-specific gimmicks (currently the

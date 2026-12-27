@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public class ChainConfig {
 
-    private static final int CURRENT_CONFIG_VERSION = 4;
+    private static final int CURRENT_CONFIG_VERSION = 5;
 
     private final ChaosCraftPlugin plugin;
     private final File configFile;
@@ -47,6 +47,7 @@ public class ChainConfig {
         config = YamlConfiguration.loadConfiguration(configFile);
 
         boolean needsSave = false;
+        int found = config.getInt("config-version", 0);
 
         // ── Top-level ───────────────────────────────────────────────────
         if (!config.contains("config-version")) { config.set("config-version", CURRENT_CONFIG_VERSION); needsSave = true; }
@@ -74,6 +75,8 @@ public class ChainConfig {
             needsSave = true;
         }
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
+        // Version 5 gave the chain mobs exact health; only once, so that removing it sticks
+        if (found > 0 && found < 5 && addChainMobHealth()) needsSave = true;
 
         // ── Dodge attacks: who gets sent what, how hard it is, what a hit does ──
         if (addDodgeDefaults()) needsSave = true;
@@ -204,6 +207,37 @@ public class ChainConfig {
                 "Per mob: chain-attack.damage-percent.");
         added |= add("gimmick.chain-attack.shackles", 0, "Shackles added by a mob's chain.");
         return added;
+    }
+
+    /** Default health of the chain mobs, and how many of the heaviest may be out at once (0 = any). */
+    private static final Map<String, int[]> CHAIN_MOB_TOUGHNESS = Map.of(
+            "ChainBrute",          new int[] {2200, 2},
+            "IronInquisitor",      new int[] {1300, 0},
+            "AnchorSentinel",      new int[] {3000, 1},
+            "BoundWarden",         new int[] {1400, 0},
+            "ShackleWraith",       new int[] {1000, 0},
+            "CursedExecutioner",   new int[] {1800, 2},
+            "SpectralConvict",     new int[] {900, 0},
+            "GhostSentenceBearer", new int[] {1100, 0},
+            "IronMaidenPhantom",   new int[] {1100, 0});
+
+    private boolean addChainMobHealth() {
+        List<Map<String, Object>> mobs = new ArrayList<>();
+        boolean changed = false;
+        for (Map<?, ?> raw : config.getMapList("mob-spawning.mobs")) {
+            Map<String, Object> mob = new LinkedHashMap<>();
+            raw.forEach((key, value) -> mob.put(String.valueOf(key), value));
+            int[] tough = CHAIN_MOB_TOUGHNESS.get(String.valueOf(mob.get("id")));
+            if (tough != null && "mythicmobs".equalsIgnoreCase(String.valueOf(mob.get("type")))
+                    && !mob.containsKey("health")) {
+                mob.put("health", tough[0]);
+                if (tough[1] > 0) mob.putIfAbsent("max-alive", tough[1]);
+                changed = true;
+            }
+            mobs.add(mob);
+        }
+        if (changed) config.set("mob-spawning.mobs", mobs);
+        return changed;
     }
 
     /** An older key that nothing reads any more. */
@@ -366,6 +400,11 @@ public class ChainConfig {
         m.put("max-count", 1);
         m.put("health-multiplier", hpMult);
         m.put("damage-multiplier", dmgMult);
+        int[] tough = CHAIN_MOB_TOUGHNESS.get(id);
+        if (tough != null) {
+            m.put("health", tough[0]);
+            if (tough[1] > 0) m.put("max-alive", tough[1]);
+        }
         Map<String, Object> chain = new LinkedHashMap<>();
         chain.put("enabled", true);
         chain.put("reach-radius", reach);
@@ -621,8 +660,8 @@ public class ChainConfig {
         defaults.set("mob-spawning.mobs", buildDefaultChainMobs());
         defaults.setComments("mob-spawning.mobs", List.of(
                 "Chain mode mob pool. Each entry has the standard mob-spawning fields",
-                "(id, type, weight, min-count, max-count, health-multiplier,",
-                "damage-multiplier) PLUS a chain-attack override block:",
+                "(id, type, weight, min-count, max-count, health, damage, max-alive,",
+                "cooldown-seconds, start-after-seconds) PLUS a chain-attack override block:",
                 "  chain-attack:",
                 "    enabled              — per-mob chain toggle",
                 "    reach-radius         — overrides gimmick.chain-attack.default-reach-radius",
