@@ -1,12 +1,12 @@
 package com.blockforge.chaoscraft.modes.fluffy.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AbstractAttack;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackConfig;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
-import com.blockforge.chaoscraft.modes.calamity.attacks.ModelEngineAttack;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackConfig;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.attack.ModelEngineAttack;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;

@@ -1,7 +1,7 @@
 package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
+import com.blockforge.chaoscraft.api.attack.*;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;

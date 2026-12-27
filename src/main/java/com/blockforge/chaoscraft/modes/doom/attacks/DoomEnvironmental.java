@@ -1,10 +1,10 @@
 package com.blockforge.chaoscraft.modes.doom.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.ItemDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.ItemDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -286,10 +286,12 @@ public final class DoomEnvironmental {
     //    drifting yellow dust and ramped damage.
     // ================================================================
     public static class SulfurCloud extends EnvironmentalAttack {
+        private double rampStart = -1; // the configured damage, before ramping
         private final List<ItemDisplayHandle> cores = new ArrayList<>();
 
         public SulfurCloud(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("sulfur_cloud", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("added-over-time", 4.0);
             config.setDamage(1.0);
             config.setDamageRadius(6.0);
             config.setTicksBetweenDamage(20);
@@ -315,7 +317,8 @@ public final class DoomEnvironmental {
             World w = getCenter().getWorld();
 
             double progress = Math.min(1.0, (double) tick / config.getDurationTicks());
-            config.setDamage(1.0 + progress * 4.0);
+            if (rampStart < 0) rampStart = config.getDamage();
+            config.setDamage(rampStart + progress * config.getHitDamage("added-over-time"));
 
             if (tick % 5 == 0) {
                 for (int i = 0; i < cores.size(); i++) {

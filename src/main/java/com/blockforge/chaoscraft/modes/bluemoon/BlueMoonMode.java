@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.bluemoon.attacks.blockdisplay.*;
 import com.blockforge.chaoscraft.modes.bluemoon.attacks.environmental.*;
 import com.blockforge.chaoscraft.modes.bluemoon.attacks.boss.BlueMoonBossAttacks;
@@ -201,43 +201,47 @@ public class BlueMoonMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[BlueMoon] Mode ending — cleaning up...");
+        plugin.getLogger().info("[BlueMoon] Mode ending - cleaning up...");
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Cleanup boss + gimmicks
-        bossManager.cleanup();
-        gimmickManager.cleanup();
+        cleanupStep("boss", () -> bossManager.cleanup());
+        cleanupStep("gimmicks", () -> gimmickManager.cleanup());
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("bluemoon");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("bluemoon");
+            }
+        });
 
         // Restore world time
-        if (moonConfig.isForceNight()) {
+        cleanupStep("world time", () -> {
+            if (!moonConfig.isForceNight()) return;
             World world = getBlueMoonWorld();
-            if (world != null) {
-                if (savedTime >= 0) {
-                    world.setTime(savedTime);
-                }
-                world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
-                plugin.getLogger().info("[BlueMoon] Restored world time.");
+            if (world == null) return;
+            if (savedTime >= 0) {
+                world.setTime(savedTime);
             }
-        }
+            world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
+            plugin.getLogger().info("[BlueMoon] Restored world time.");
+        });
 
         // Safety net: remove any orphaned block displays in the world
         World cleanupWorld = getBlueMoonWorld();
-        if (cleanupWorld != null) {
-            com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.cleanupAllDisplaysInWorld(cleanupWorld);
-        }
+        cleanupStep("displays", () -> {
+            if (cleanupWorld != null) {
+                com.blockforge.chaoscraft.api.display.DisplayBuilder.cleanupAllDisplaysInWorld(cleanupWorld);
+            }
+        });
 
         // Restore sky effect if active
-        skyEffect.forceRestore(cleanupWorld);
+        cleanupStep("sky", () -> skyEffect.forceRestore(cleanupWorld));
 
         tickCounter = 0;
-        plugin.getLogger().info("[BlueMoon] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[BlueMoon] Mode ended.");
     }
 
     @Override

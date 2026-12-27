@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.freezingice;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.freezingice.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -189,46 +189,44 @@ public class FreezingIceMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[FreezingIce] Mode ending — cleaning up...");
+        plugin.getLogger().info("[FreezingIce] Mode ending - cleaning up...");
 
-        // Revert global friction override first — must happen even if other
+        // Revert global friction override first - must happen even if other
         // subsystems are missing / null, so blocks never leak modifications.
-        try { FreezingIceFrictionOverride.revert(plugin); } catch (Throwable ignored) {}
+        cleanupStep("ice friction", () -> FreezingIceFrictionOverride.revert(plugin));
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Stop gimmick subsystems
-        if (frostbiteTracker != null) {
-            try { frostbiteTracker.stop(); } catch (Throwable ignored) {}
+        cleanupStep("frostbite", () -> {
+            if (frostbiteTracker != null) frostbiteTracker.stop();
             frostbiteTracker = null;
-        }
-        if (bonfireNetwork != null) {
-            try { bonfireNetwork.stop(); } catch (Throwable ignored) {}
+        });
+        cleanupStep("bonfires", () -> {
+            if (bonfireNetwork != null) bonfireNetwork.stop();
             bonfireNetwork = null;
-        }
-        if (placeholders != null) {
-            try { placeholders.unregister(); } catch (Throwable ignored) {}
+        });
+        cleanupStep("placeholders", () -> {
+            if (placeholders != null) placeholders.unregister();
             placeholders = null;
-        }
-
-        if (endTaskId != -1) {
-            try { Bukkit.getScheduler().cancelTask(endTaskId); } catch (Throwable ignored) {}
+        });
+        cleanupStep("end task", () -> {
+            if (endTaskId != -1) Bukkit.getScheduler().cancelTask(endTaskId);
             endTaskId = -1;
-        }
-
-        // On-end commands
-        for (String cmd : iceConfig.getOnEndCommands()) {
-            plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
-        }
+        });
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("freezingice");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("freezingice");
+            }
+        });
+
+        // NOTE: runEndCommands() and giveRewards() are called by ModeManager - do NOT call here
 
         tickCounter = 0;
-        plugin.getLogger().info("[FreezingIce] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[FreezingIce] Mode ended.");
     }
 
     @Override

@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.seer.attacks.environmental;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.util.Vector;
@@ -256,10 +256,12 @@ public final class MindEffects {
     // 5. MENTAL OVERLOAD — Rapid particle bursts + escalating damage
     // ================================================================
     public static class MentalOverload extends EnvironmentalAttack {
+        private double rampStart = -1; // the configured damage, before ramping
         private static final Random RNG = new Random();
 
         public MentalOverload(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("mental_overload", AttackType.ENVIRONMENTAL, 1, "modes/seer/attacks"));
+            config.setHitDamage("added-over-time", 6.0);
             config.setDamage(4.0);
             config.setDamageRadius(5.0);
             config.setDurationTicks(100);
@@ -279,7 +281,8 @@ public final class MindEffects {
         protected void onTick(int ticksAlive) {
             Location center = getCenter();
             if (center == null || center.getWorld() == null) return;
-            config.setDamage(4.0 + (ticksAlive / 100.0) * 6.0);
+            if (rampStart < 0) rampStart = config.getDamage();
+            config.setDamage(rampStart + (ticksAlive / 100.0) * config.getHitDamage("added-over-time"));
             int particleCount = 3 + ticksAlive / 10;
             if (ticksAlive % 3 == 0) {
                 for (int i = 0; i < particleCount; i++) {
@@ -401,6 +404,7 @@ public final class MindEffects {
 
         public MindWipe(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("mind_wipe", AttackType.ENVIRONMENTAL, 1, "modes/seer/attacks"));
+            config.setHitDamage("hit", 8.0);
             config.setDamage(3.0);
             config.setDamageRadius(6.0);
             config.setDurationTicks(80);
@@ -426,7 +430,7 @@ public final class MindEffects {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 36) {
-                        player.damage(8.0);
+                        player.damage(config.getHitDamage("hit"));
                         player.setNoDamageTicks(0);
                         DisplayBuilder.dustParticles(player.getLocation().clone().add(0, 1, 0), 10, 1.0, 240, 230, 255, 2.0f);
                     }
@@ -451,6 +455,9 @@ public final class MindEffects {
 
         public ParanoiaZone(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("paranoia_zone", AttackType.ENVIRONMENTAL, 1, "modes/seer/attacks"));
+            config.setHitDamage("start", 2.0);
+            config.setHitDamage("added-every-3s", 4.0);
+            config.setHitDamage("max", 10.0);
             config.setDamage(2.0);
             config.setDamageRadius(7.0);
             config.setDurationTicks(200);
@@ -478,8 +485,8 @@ public final class MindEffects {
                     if (player.getLocation().distanceSquared(center) <= 49) {
                         int ticks = ticksInZone.getOrDefault(player.getUniqueId(), 0) + 15;
                         ticksInZone.put(player.getUniqueId(), ticks);
-                        double dmg = 2.0 + (ticks / 60.0) * 4.0;
-                        player.damage(Math.min(10.0, dmg));
+                        double dmg = config.getHitDamage("start") + (ticks / 60.0) * config.getHitDamage("added-every-3s");
+                        player.damage(Math.min(config.getHitDamage("max"), dmg));
                         player.setNoDamageTicks(0);
                     } else {
                         ticksInZone.remove(player.getUniqueId());

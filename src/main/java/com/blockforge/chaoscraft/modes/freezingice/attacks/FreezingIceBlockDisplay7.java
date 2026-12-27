@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.freezingice.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.util.Transformation;
@@ -365,6 +365,7 @@ public final class FreezingIceBlockDisplay7 {
 
         public TimeFrozenObjects(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("time_frozen_objects", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 240.0);
             config.setDamage(1560.0);
             config.setDamageRadius(13.5);
             config.setTicksBetweenDamage(4);
@@ -505,7 +506,7 @@ public final class FreezingIceBlockDisplay7 {
 
         private void applyUnfreezeImpact(Location c) {
             double radius = 9.0;
-            double damage = 240.0;
+            double damage = config.getHitDamage("hit");
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
@@ -542,6 +543,7 @@ public final class FreezingIceBlockDisplay7 {
 
         public FrozenGhostEcho(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("frozen_ghost_echo", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 160.0);
             config.setDamage(1320.0);
             config.setDamageRadius(11.25);
             config.setTicksBetweenDamage(4);
@@ -713,7 +715,7 @@ public final class FreezingIceBlockDisplay7 {
 
         private void applySlash(Location c) {
             double radius = 6.0;
-            double damage = 160.0;
+            double damage = config.getHitDamage("hit");
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
@@ -746,6 +748,7 @@ public final class FreezingIceBlockDisplay7 {
 
         public IceMirageMountain(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("ice_mirage_mountain", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 260.0);
             config.setDamage(1200.0);
             config.setDamageRadius(16.5);
             config.setTicksBetweenDamage(4);
@@ -905,7 +908,7 @@ public final class FreezingIceBlockDisplay7 {
 
         private void applyRushImpact(Location c) {
             double radius = 14.0;
-            double damage = 260.0;
+            double damage = config.getHitDamage("hit");
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
@@ -1262,6 +1265,7 @@ public final class FreezingIceBlockDisplay7 {
 
         public ClimbingIceVine(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("climbing_ice_vine", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 140.0);
             config.setDamage(1320.0);
             config.setDamageRadius(9.75);
             config.setTicksBetweenDamage(4);
@@ -1396,7 +1400,7 @@ public final class FreezingIceBlockDisplay7 {
 
         private void applyStrikeImpact(Location impactLoc) {
             double radius = 5.0;
-            double damage = 140.0;
+            double damage = config.getHitDamage("hit");
             for (org.bukkit.entity.Player p : impactLoc.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), impactLoc, radius)) {
@@ -1589,6 +1593,7 @@ public final class FreezingIceBlockDisplay7 {
 
         public StalkingFrostShadow(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("stalking_frost_shadow", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 160.0);
             config.setDamage(1440.0);
             config.setDamageRadius(9.0);
             config.setTicksBetweenDamage(4);
@@ -1735,7 +1740,7 @@ public final class FreezingIceBlockDisplay7 {
 
         private void applyShatterBurst(Location c) {
             double radius = 9.0;
-            double damage = 160.0;
+            double damage = config.getHitDamage("hit");
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {

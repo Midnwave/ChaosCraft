@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.devilsdream.attacks.*;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -156,25 +156,29 @@ public class DevilsDreamMode extends AbstractMode implements Listener {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[DevilsDream] Mode ending — waking up...");
+        plugin.getLogger().info("[DevilsDream] Mode ending - waking up...");
 
-        attackScheduler.stop();
-        mobSpawner.cleanup();
-        adaptationTracker.resetAll();
-        plugin.getMusicManager().stopAll();
-        plugin.getModeTimer().stop();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("dream mobs", () -> mobSpawner.cleanup());
+        cleanupStep("adaptation", () -> adaptationTracker.resetAll());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
+        cleanupStep("timer", () -> plugin.getModeTimer().stop());
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("devilsdream");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("devilsdream");
+            }
+        });
 
         // Unregister event listeners
-        BlockBreakEvent.getHandlerList().unregister(this);
-        BlockPlaceEvent.getHandlerList().unregister(this);
-        EntityDamageByEntityEvent.getHandlerList().unregister(this);
+        cleanupStep("listeners", () -> {
+            BlockBreakEvent.getHandlerList().unregister(this);
+            BlockPlaceEvent.getHandlerList().unregister(this);
+            EntityDamageByEntityEvent.getHandlerList().unregister(this);
+        });
 
-        // NOTE: runEndCommands() and giveRewards() are called by ModeManager — do NOT call here
+        // NOTE: runEndCommands() and giveRewards() are called by ModeManager - do NOT call here
 
         tickCounter = 0;
         plugin.getLogger().info("[DevilsDream] Mode ended. The nightmare is over.");

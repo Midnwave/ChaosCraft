@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.bluemoon.attacks.blockdisplay;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;

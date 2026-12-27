@@ -1,9 +1,11 @@
 package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,6 +32,8 @@ public class SeerOrbManager implements Listener {
     private SeerBossManager bossManager;
     // Floating block displays around each orb (4 per orb)
     private final java.util.List<Entity> orbDisplayEntities = new java.util.ArrayList<>();
+    // The ground as it was before the pyramids were built, put back on cleanup
+    private final java.util.Map<Location, BlockState> originalBlocks = new java.util.LinkedHashMap<>();
 
     public SeerOrbManager(ChaosCraftPlugin plugin, SeerConfig config) {
         this.plugin = plugin;
@@ -71,20 +75,20 @@ public class SeerOrbManager implements Listener {
             // Layer 1 (bottom) — 3x3 obsidian
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    base.getRelative(dx, -3, dz).setType(Material.OBSIDIAN);
+                    build(base.getRelative(dx, -3, dz), Material.OBSIDIAN);
                 }
             }
             // Layer 2 (middle) — cross pattern (5 blocks)
-            base.getRelative(0, -2, 0).setType(Material.OBSIDIAN);
-            base.getRelative(1, -2, 0).setType(Material.OBSIDIAN);
-            base.getRelative(-1, -2, 0).setType(Material.OBSIDIAN);
-            base.getRelative(0, -2, 1).setType(Material.OBSIDIAN);
-            base.getRelative(0, -2, -1).setType(Material.OBSIDIAN);
+            build(base.getRelative(0, -2, 0), Material.OBSIDIAN);
+            build(base.getRelative(1, -2, 0), Material.OBSIDIAN);
+            build(base.getRelative(-1, -2, 0), Material.OBSIDIAN);
+            build(base.getRelative(0, -2, 1), Material.OBSIDIAN);
+            build(base.getRelative(0, -2, -1), Material.OBSIDIAN);
             // Layer 3 (top pillar) — single obsidian
-            base.getRelative(0, -1, 0).setType(Material.OBSIDIAN);
+            build(base.getRelative(0, -1, 0), Material.OBSIDIAN);
 
             // Place the crying obsidian orb on top of pyramid
-            base.setType(orbMaterial);
+            build(base, orbMaterial);
 
             // Spawn 4 floating block displays around the orb
             DisplayBuilder builder = new DisplayBuilder(plugin);
@@ -104,6 +108,16 @@ public class SeerOrbManager implements Listener {
 
             plugin.debug("[Seer] Placed orb " + (i + 1) + " at " + formatLoc(loc));
         }
+    }
+
+    /** Place an arena block, remembering what was there first. */
+    private void build(Block block, Material material) {
+        originalBlocks.putIfAbsent(block.getLocation(), block.getState());
+        // Empty chests etc. first, so their contents don't drop and then come back twice
+        if (block.getState(false) instanceof Container container) {
+            container.getInventory().clear();
+        }
+        block.setType(material, false);
     }
 
     // ========================================================================
@@ -359,30 +373,14 @@ public class SeerOrbManager implements Listener {
     // ========================================================================
 
     /**
-     * Full cleanup — restore orb blocks to AIR, unregister listener.
+     * Full cleanup — put the ground back, remove the displays, unregister listener.
      */
     public void cleanup() {
-        for (int i = 0; i < orbLocations.length; i++) {
-            if (orbLocations[i] != null) {
-                // Remove orb block + obsidian pyramid
-                Block base = orbLocations[i].getBlock();
-                base.setType(Material.AIR);
-                base.getRelative(0, -1, 0).setType(Material.AIR);
-                // Layer 2 cross
-                base.getRelative(0, -2, 0).setType(Material.AIR);
-                base.getRelative(1, -2, 0).setType(Material.AIR);
-                base.getRelative(-1, -2, 0).setType(Material.AIR);
-                base.getRelative(0, -2, 1).setType(Material.AIR);
-                base.getRelative(0, -2, -1).setType(Material.AIR);
-                // Layer 1 3x3
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        base.getRelative(dx, -3, dz).setType(Material.AIR);
-                    }
-                }
-            }
-            orbLocations[i] = null;
+        for (BlockState original : originalBlocks.values()) {
+            original.update(true, false);
         }
+        originalBlocks.clear();
+        java.util.Arrays.fill(orbLocations, null);
         // Remove floating block displays
         for (Entity e : orbDisplayEntities) {
             if (e != null && e.isValid()) e.remove();

@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.freezingice.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
@@ -96,6 +96,7 @@ public final class FreezingIceBlockDisplay8 {
 
         public EverwinterWorldTree(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("everwinter_world_tree", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 120.0);
             config.setDamage(1440.0);
             config.setDamageRadius(16.5);
             config.setTicksBetweenDamage(4);
@@ -334,7 +335,7 @@ public final class FreezingIceBlockDisplay8 {
                 // Damage at landing
                 Location landing = c.clone().add(
                         dropLoc.getX() - c.getX(), 0.0, dropLoc.getZ() - c.getZ());
-                applyAreaDamage(landing, 4.0, 120.0);
+                applyAreaDamage(landing, 4.0, config.getHitDamage("hit"));
                 DisplayBuilder.playSound(landing, Sound.BLOCK_GLASS_BREAK, 1.3f, 0.6f);
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, landing, 40, 1.5, 0.3, 1.5, 0.15);
                 DisplayBuilder.dustParticles(landing, 30, 2.5, 180, 220, 255, 1.6f);
@@ -431,6 +432,7 @@ public final class FreezingIceBlockDisplay8 {
 
         public ColdHeartedSun(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("cold_hearted_sun", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 200.0);
             config.setDamage(1320.0);
             config.setDamageRadius(15.0);
             config.setTicksBetweenDamage(4);
@@ -652,7 +654,7 @@ public final class FreezingIceBlockDisplay8 {
                 DisplayBuilder.particleLine(rayStart, target, Particle.SCULK_SOUL, 30, null);
                 DisplayBuilder.particleLine(rayStart, target, Particle.END_ROD, 20, null);
                 // Damage on landing
-                applyAreaDamage(target, 6.0, 200.0);
+                applyAreaDamage(target, 6.0, config.getHitDamage("hit"));
                 DisplayBuilder.playSound(c, Sound.ITEM_TRIDENT_RIPTIDE_3, 1.5f, 0.6f);
                 target.getWorld().spawnParticle(Particle.SCULK_SOUL, target, 80, 2.5, 0.5, 2.5, 0.15);
                 target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target, 60, 2.5, 0.5, 2.5, 0.1);
@@ -774,6 +776,8 @@ public final class FreezingIceBlockDisplay8 {
 
         public FrozenLeviathanBreach(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("frozen_leviathan_breach", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("breach", 180.0);
+            config.setHitDamage("center", 260.0);
             config.setDamageOnImpactOnly(true);
             config.setImpactDamage(2160.0);
             config.setImpactRadius(13.5);
@@ -950,7 +954,7 @@ public final class FreezingIceBlockDisplay8 {
                 if (tick == 24 && !breachDamageDone) {
                     breachDamageDone = true;
                     Location breachLoc = c.clone().add(0, 6, 0);
-                    applyAreaDamage(breachLoc, 9.0, 180.0);
+                    applyAreaDamage(breachLoc, 9.0, config.getHitDamage("breach"));
                     DisplayBuilder.playSound(c, Sound.ITEM_TRIDENT_RIPTIDE_3, 2.0f, 0.5f);
                     c.getWorld().spawnParticle(Particle.SNOWFLAKE, breachLoc, 120, 4, 2, 4, 0.3);
                     DisplayBuilder.dustParticles(breachLoc, 80, 5.0, 160, 200, 230, 1.8f);
@@ -1032,7 +1036,7 @@ public final class FreezingIceBlockDisplay8 {
 
                 if (tick == 145 && !crashDamageDone) {
                     crashDamageDone = true;
-                    applyAreaDamage(c.clone(), 12.0, 260.0);
+                    applyAreaDamage(c.clone(), 12.0, config.getHitDamage("center"));
                     DisplayBuilder.playSound(c, Sound.BLOCK_GLASS_BREAK, 2.0f, 0.4f);
                     DisplayBuilder.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.8f, 0.4f);
                     c.getWorld().spawnParticle(Particle.SNOWFLAKE, c.clone(), 200, 7, 1, 7, 0.4);
@@ -1475,6 +1479,7 @@ public final class FreezingIceBlockDisplay8 {
 
         public EnderGlacierVoidPortal(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("ender_glacier_void_portal", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 100.0);
             config.setDamage(1680.0);
             config.setDamageRadius(17.25);
             config.setTicksBetweenDamage(4);
@@ -1786,7 +1791,7 @@ public final class FreezingIceBlockDisplay8 {
                     Location end = c.clone().add(0, 0.5, 0);
                     DisplayBuilder.particleLine(start, end, Particle.REVERSE_PORTAL, 6, null);
                 }
-                applyAreaDamage(c.clone(), 11.5, 100.0);
+                applyAreaDamage(c.clone(), 11.5, config.getHitDamage("hit"));
                 DisplayBuilder.playSound(c, Sound.BLOCK_GLASS_BREAK, 1.6f, 0.5f);
                 DisplayBuilder.playSound(c, Sound.ENTITY_WITHER_SPAWN, 1.2f, 0.4f);
                 c.getWorld().spawnParticle(Particle.SCULK_SOUL, c.clone().add(0, 0.5, 0), 80, 3, 0.5, 3, 0.15);

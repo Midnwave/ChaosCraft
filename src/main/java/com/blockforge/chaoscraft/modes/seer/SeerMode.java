@@ -2,8 +2,16 @@ package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.DarkVisions;
+import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.EyeStructures;
+import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.PsychicAssaults;
+import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.VoidFormations;
+import com.blockforge.chaoscraft.modes.seer.attacks.environmental.DarkPulses;
+import com.blockforge.chaoscraft.modes.seer.attacks.environmental.MindEffects;
+import com.blockforge.chaoscraft.modes.seer.attacks.environmental.PsychicStorms;
+import com.blockforge.chaoscraft.modes.seer.attacks.environmental.VoidHazards;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -45,17 +53,17 @@ public class SeerMode extends AbstractMode {
     }
 
     private void registerAllAttacks() {
-        // TODO: Block Display attacks (8 categories)
-        // SeerBlockDisplayCategory1.registerAll(plugin, attackRegistry);
-        // SeerBlockDisplayCategory2.registerAll(plugin, attackRegistry);
-        // SeerBlockDisplayCategory3.registerAll(plugin, attackRegistry);
-        // SeerBlockDisplayCategory4.registerAll(plugin, attackRegistry);
+        // Block display attacks
+        DarkVisions.registerAll(plugin, attackRegistry);
+        EyeStructures.registerAll(plugin, attackRegistry);
+        PsychicAssaults.registerAll(plugin, attackRegistry);
+        VoidFormations.registerAll(plugin, attackRegistry);
 
-        // TODO: Environmental attacks (8 categories)
-        // SeerEnvironmentalCategory1.registerAll(plugin, attackRegistry);
-        // SeerEnvironmentalCategory2.registerAll(plugin, attackRegistry);
-        // SeerEnvironmentalCategory3.registerAll(plugin, attackRegistry);
-        // SeerEnvironmentalCategory4.registerAll(plugin, attackRegistry);
+        // Environmental attacks
+        DarkPulses.registerAll(plugin, attackRegistry);
+        MindEffects.registerAll(plugin, attackRegistry);
+        PsychicStorms.registerAll(plugin, attackRegistry);
+        VoidHazards.registerAll(plugin, attackRegistry);
 
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Seer] Registered " + attackRegistry.size() + " attacks, configs loaded.");
@@ -142,17 +150,17 @@ public class SeerMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[Seer] Mode ending — cleaning up...");
+        plugin.getLogger().info("[Seer] Mode ending - cleaning up...");
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Cleanup boss + orbs
-        bossManager.cleanup();
-        orbManager.cleanup();
+        cleanupStep("boss", () -> bossManager.cleanup());
+        cleanupStep("orbs", () -> orbManager.cleanup());
 
         tickCounter = 0;
-        plugin.getLogger().info("[Seer] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[Seer] Mode ended.");
     }
 
     @Override

@@ -368,33 +368,29 @@ public class DoomLavaRise {
 
         final int[] cursor = { sweepMinX, sweepMinZ, startY };
 
-        Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+        // Sweeps up to "budget" blocks and returns true once the whole box is done
+        java.util.function.IntPredicate sweep = budget -> {
             World w = arena.getArenaWorld();
-            if (w == null) {
-                task.cancel();
-                return;
-            }
+            if (w == null) return true;
+            ServerLevel nmsLevel = ((CraftWorld) w).getHandle();
 
-            int processed = 0;
-            while (processed < cleanupBatch) {
+            for (int processed = 0; processed < budget; processed++) {
                 int x = cursor[0];
                 int z = cursor[1];
                 int y = cursor[2];
 
                 if (y > endY) {
-                    task.cancel();
                     plugin.getLogger().info("[Doom] Lava cleanup complete.");
-                    return;
+                    return true;
                 }
 
-                ServerLevel nmsLevel = ((CraftWorld) w).getHandle();
                 BlockPos pos = new BlockPos(x, y, z);
                 BlockState existing = nmsLevel.getBlockState(pos);
                 if (existing.is(Blocks.LAVA) || existing.is(Blocks.FIRE)) {
                     nmsLevel.setBlock(pos, NMS_AIR, FAST_PLACE_FLAGS);
                 }
 
-                // Advance cursor: x → z → y
+                // Advance cursor: x, then z, then y
                 cursor[0]++;
                 if (cursor[0] > sweepMaxX) {
                     cursor[0] = sweepMinX;
@@ -404,7 +400,22 @@ public class DoomLavaRise {
                         cursor[2]++;
                     }
                 }
-                processed++;
+            }
+            return false;
+        };
+
+        Runnable finishNow = () -> sweep.test(Integer.MAX_VALUE);
+        if (!plugin.isEnabled()) {
+            finishNow.run();
+            return;
+        }
+
+        var pending = plugin.getModeManager().getPendingCleanups();
+        pending.add(finishNow);
+        Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+            if (sweep.test(cleanupBatch)) {
+                task.cancel();
+                pending.remove(finishNow);
             }
         }, 0L, 1L);
     }

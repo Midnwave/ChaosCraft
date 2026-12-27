@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.chain;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.chain.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -192,38 +192,36 @@ public class ChainMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[Chain] Mode ending — cleaning up...");
+        plugin.getLogger().info("[Chain] Mode ending - cleaning up...");
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Stop gimmick subsystems
-        if (chainAttackSystem != null) {
-            try { chainAttackSystem.stop(); } catch (Throwable ignored) {}
+        cleanupStep("chain system", () -> {
+            if (chainAttackSystem != null) chainAttackSystem.stop();
             chainAttackSystem = null;
-        }
-        if (placeholders != null) {
-            try { placeholders.unregister(); } catch (Throwable ignored) {}
+        });
+        cleanupStep("placeholders", () -> {
+            if (placeholders != null) placeholders.unregister();
             placeholders = null;
-        }
-
-        if (endTaskId != -1) {
-            try { Bukkit.getScheduler().cancelTask(endTaskId); } catch (Throwable ignored) {}
+        });
+        cleanupStep("end task", () -> {
+            if (endTaskId != -1) Bukkit.getScheduler().cancelTask(endTaskId);
             endTaskId = -1;
-        }
-
-        // On-end commands
-        for (String cmd : chainConfig.getOnEndCommands()) {
-            plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
-        }
+        });
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("chain");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("chain");
+            }
+        });
+
+        // NOTE: runEndCommands() and giveRewards() are called by ModeManager - do NOT call here
 
         tickCounter = 0;
-        plugin.getLogger().info("[Chain] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[Chain] Mode ended.");
     }
 
     @Override

@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.bluemoon.attacks.environmental;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -569,6 +569,7 @@ public final class FrostStorms {
 
         public RimeCoating(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("rime_coating", AttackType.ENVIRONMENTAL, 1, "modes/bluemoon/attacks"));
+            config.setHitDamage("hit", 1.0);
             config.setDamage(2.0);
             config.setDamageRadius(10.0);
             config.setDurationTicks(80);
@@ -627,7 +628,7 @@ public final class FrostStorms {
 
                 // Damage every 20 ticks
                 if (ticksAlive % 20 == 0) {
-                    p.damage(1.0);
+                    p.damage(config.getHitDamage("hit"));
                 }
             }
         }

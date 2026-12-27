@@ -133,6 +133,16 @@ public abstract class AbstractMode {
 
     // ---- Utility ----
 
+    /** Run one part of onEnd() so that a failure in it never skips the others. */
+    protected void cleanupStep(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                    "[" + name + "] cleanup step failed: " + what, t);
+        }
+    }
+
     /** Execute configured on-start commands. */
     protected void runStartCommands() {
         for (String cmd : modeConfig.getOnStartCommands()) {

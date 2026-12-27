@@ -23,6 +23,7 @@ public class BlockRestorer {
     private final LinkedHashMap<Location, BlockData> originalBlocks = new LinkedHashMap<>();
 
     private BukkitRunnable restoreTask;
+    private final Runnable finishNow = this::restoreImmediate;
 
     public BlockRestorer(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
@@ -70,6 +71,13 @@ public class BlockRestorer {
         // Cancel any existing restore task
         cancelRestoreTask();
 
+        // Nothing can be scheduled while the server is stopping
+        if (!plugin.isEnabled()) {
+            restoreImmediate();
+            return;
+        }
+        plugin.getModeManager().getPendingCleanups().add(finishNow);
+
         // Build a reversed list for restoration order
         List<Map.Entry<Location, BlockData>> entries = new ArrayList<>(originalBlocks.entrySet());
         Collections.reverse(entries);
@@ -101,6 +109,7 @@ public class BlockRestorer {
                         loc.getWorld().playSound(particleLoc, Sound.BLOCK_STONE_PLACE, 0.15f, 1.2f);
                     }
 
+                    originalBlocks.remove(loc);
                     index++;
                     restored++;
                 }
@@ -108,6 +117,7 @@ public class BlockRestorer {
                 // Check if all blocks are restored
                 if (index >= entries.size()) {
                     originalBlocks.clear();
+                    plugin.getModeManager().getPendingCleanups().remove(finishNow);
                     cancel();
                     restoreTask = null;
 
@@ -149,6 +159,7 @@ public class BlockRestorer {
         }
 
         originalBlocks.clear();
+        plugin.getModeManager().getPendingCleanups().remove(finishNow);
         plugin.getLogger().info("[Corruption] Immediate restoration complete — " + count + " blocks restored.");
     }
 
@@ -163,6 +174,7 @@ public class BlockRestorer {
     public void clear() {
         cancelRestoreTask();
         originalBlocks.clear();
+        plugin.getModeManager().getPendingCleanups().remove(finishNow);
     }
 
     /**

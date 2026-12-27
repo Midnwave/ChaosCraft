@@ -1,10 +1,10 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AbstractAttack;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import com.blockforge.chaoscraft.nms.ai.BlueMoonFlightGoal;
 import com.blockforge.chaoscraft.nms.ai.LaserHeadTrackGoal;
 import net.minecraft.world.entity.Mob;

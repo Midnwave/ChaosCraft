@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.bluemoon.attacks.environmental;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -946,6 +946,9 @@ public final class LunarQuakes {
 
         public GroundPound(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("ground_pound", AttackType.ENVIRONMENTAL, 1, "modes/bluemoon/attacks"));
+            config.setHitDamage("pound-1", 6.0);
+            config.setHitDamage("pound-2", 8.0);
+            config.setHitDamage("pound-3", 10.0);
             config.setDamageOnImpactOnly(true);
             config.setImpactDamage(6.0);
             config.setImpactRadius(4.0);
@@ -971,17 +974,17 @@ public final class LunarQuakes {
             // Pound 1 at tick 10 (6 dmg, 4 radius)
             if (poundsLanded == 0 && ticksAlive >= 10) {
                 poundsLanded = 1;
-                doPound(center, w, 6.0, 4.0, 8, 1.5);
+                doPound(center, w, config.getHitDamage("pound-1"), 4.0, 8, 1.5);
             }
             // Pound 2 at tick 30 (8 dmg, 6 radius)
             if (poundsLanded == 1 && ticksAlive >= 30) {
                 poundsLanded = 2;
-                doPound(center, w, 8.0, 6.0, 15, 2.0);
+                doPound(center, w, config.getHitDamage("pound-2"), 6.0, 15, 2.0);
             }
             // Pound 3 at tick 50 (10 dmg, 8 radius)
             if (poundsLanded == 2 && ticksAlive >= 50) {
                 poundsLanded = 3;
-                doPound(center, w, 10.0, 8.0, 25, 2.5);
+                doPound(center, w, config.getHitDamage("pound-3"), 8.0, 25, 2.5);
             }
 
             // Warning before each pound

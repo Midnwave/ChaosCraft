@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.corruption;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.corruption.attacks.*;
 import com.blockforge.chaoscraft.modes.corruption.engine.CorruptionEngine;
 import com.blockforge.chaoscraft.modes.corruption.environmental.AmbientEffects;
@@ -221,45 +221,47 @@ public class CorruptionMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[Corruption] Mode ending — cleaning up corruption...");
+        plugin.getLogger().info("[Corruption] Mode ending - cleaning up corruption...");
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
-        plugin.getModeTimer().stop();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
+        cleanupStep("timer", () -> plugin.getModeTimer().stop());
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("corruption");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("corruption");
+            }
+        });
 
         // Stop corruption engine + begin block restoration
-        if (corruptionEngine != null) {
-            corruptionEngine.stop();
+        cleanupStep("terrain", () -> {
+            if (corruptionEngine != null) corruptionEngine.stop();
             corruptionEngine = null;
-        }
+        });
 
         // Stop ambient effects
-        if (ambientEffects != null) {
-            ambientEffects.stop();
+        cleanupStep("ambient effects", () -> {
+            if (ambientEffects != null) ambientEffects.stop();
             ambientEffects = null;
-        }
+        });
 
         // Stop mob glitch handler
-        if (mobGlitchHandler != null) {
-            mobGlitchHandler.stop();
+        cleanupStep("mob glitches", () -> {
+            if (mobGlitchHandler != null) mobGlitchHandler.stop();
             mobGlitchHandler = null;
-        }
+        });
 
         // Stop world corruptor
-        if (worldCorruptor != null) {
-            worldCorruptor.stop();
+        cleanupStep("world corruptor", () -> {
+            if (worldCorruptor != null) worldCorruptor.stop();
             worldCorruptor = null;
-        }
+        });
 
-        // NOTE: runEndCommands() and giveRewards() are called by ModeManager — do NOT call here
+        // NOTE: runEndCommands() and giveRewards() are called by ModeManager - do NOT call here
 
         tickCounter = 0;
-        plugin.getLogger().info("[Corruption] Mode ended. All corruption systems cleaned up.");
+        plugin.getLogger().info("[Corruption] Mode ended.");
     }
 
     @Override

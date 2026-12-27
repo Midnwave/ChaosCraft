@@ -5,6 +5,9 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -39,8 +42,51 @@ public class ModeRestrictionListener implements Listener {
     // Saved locations for spectating players (restored when mode ends)
     private final Map<UUID, Location> savedLocations = new HashMap<>();
 
+    // Saved on the player, so anyone who was offline when a mode ended (or when
+    // the server stopped) is put back to normal the next time they join.
+    private final NamespacedKey spectatorKey;
+    private final NamespacedKey knockbackKey;
+    private final NamespacedKey slowedKey;
+
     public ModeRestrictionListener(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
+        this.spectatorKey = new NamespacedKey(plugin, "mode_spectator");
+        this.knockbackKey = new NamespacedKey(plugin, "mode_knockback");
+        this.slowedKey = new NamespacedKey(plugin, "mode_slowed");
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        var data = player.getPersistentDataContainer();
+
+        // Still in the set means the same mode is running and they stay a spectator
+        if (data.has(spectatorKey) && !spectatingPlayers.contains(player.getUniqueId())) {
+            data.remove(spectatorKey);
+            player.setGameMode(GameMode.SURVIVAL);
+            player.teleport(player.getWorld().getSpawnLocation());
+        }
+        if (data.has(knockbackKey)) restoreKnockback(player);
+        unslow(player);
+    }
+
+    /** Slow a player for a mode mechanic; undone by unslow, mode end or next join. */
+    public void slow(Player player, float walkSpeed) {
+        player.getPersistentDataContainer().set(slowedKey, PersistentDataType.BYTE, (byte) 1);
+        player.setWalkSpeed(walkSpeed);
+    }
+
+    public void unslow(Player player) {
+        var data = player.getPersistentDataContainer();
+        if (!data.has(slowedKey)) return;
+        data.remove(slowedKey);
+        player.setWalkSpeed(0.2f);
+    }
+
+    private void restoreKnockback(Player player) {
+        player.getPersistentDataContainer().remove(knockbackKey);
+        var kbAttr = player.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) kbAttr.setBaseValue(0.0);
     }
 
     // ========================
@@ -153,7 +199,9 @@ public class ModeRestrictionListener implements Listener {
         if (!mode.getModeConfig().isRespawnAllowed() && spectatingPlayers.contains(player.getUniqueId())) {
             // Put in spectator mode after respawn (1 tick delay to avoid conflicts)
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (player.isOnline()) {
+                // The mode may have ended during this one-tick wait
+                if (player.isOnline() && spectatingPlayers.contains(player.getUniqueId())) {
+                    player.getPersistentDataContainer().set(spectatorKey, PersistentDataType.BYTE, (byte) 1);
                     player.setGameMode(GameMode.SPECTATOR);
                     player.sendMessage(
                             Component.text("You died! Spectating until the mode ends.", NamedTextColor.GRAY));
@@ -203,6 +251,7 @@ public class ModeRestrictionListener implements Listener {
         // Set knockback resistance to 100% — velocity * 0.0 = no velocity change
         var kbAttr = player.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
         if (kbAttr != null && kbAttr.getBaseValue() < 1.0) {
+            player.getPersistentDataContainer().set(knockbackKey, PersistentDataType.BYTE, (byte) 1);
             kbAttr.setBaseValue(1.0);
         }
 
@@ -242,12 +291,14 @@ public class ModeRestrictionListener implements Listener {
     // ========================
 
     /**
-     * Called when a mode ends — restore all spectating players to survival mode.
+     * Called when a mode ends — put every player back to normal. Players who
+     * are offline keep their markers and are restored when they next join.
      */
-    public void restoreSpectators() {
+    public void restorePlayers() {
         for (UUID uuid : spectatingPlayers) {
             Player player = plugin.getServer().getPlayer(uuid);
             if (player != null && player.isOnline()) {
+                player.getPersistentDataContainer().remove(spectatorKey);
                 player.setGameMode(GameMode.SURVIVAL);
 
                 // Teleport to saved location or world spawn
@@ -263,8 +314,8 @@ public class ModeRestrictionListener implements Listener {
         // Restore vanilla defaults for all online players
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             player.setMaximumNoDamageTicks(20);
-            var kbAttr = player.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
-            if (kbAttr != null) kbAttr.setBaseValue(0.0);
+            restoreKnockback(player);
+            unslow(player);
         }
     }
 

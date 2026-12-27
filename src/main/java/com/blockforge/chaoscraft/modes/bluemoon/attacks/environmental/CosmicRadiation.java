@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.bluemoon.attacks.environmental;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -806,11 +806,13 @@ public final class CosmicRadiation {
     // 10. PARTICLE ACCELERATOR — Spinning ring speeds up, damage increases
     // ================================================================
     public static class ParticleAccelerator extends EnvironmentalAttack {
+        private double rampStart = -1; // the configured damage, before ramping
         private double rotationAngle = 0;
         private double currentDamage = 4.0;
 
         public ParticleAccelerator(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("particle_accelerator", AttackType.ENVIRONMENTAL, 1, "modes/bluemoon/attacks"));
+            config.setHitDamage("added-over-time", 6.0);
             config.setDamage(4.0);
             config.setDamageRadius(6.0);
             config.setDurationTicks(120);
@@ -823,7 +825,7 @@ public final class CosmicRadiation {
             World w = center.getWorld();
             if (w == null) return;
             rotationAngle = 0;
-            currentDamage = 4.0;
+            currentDamage = config.getDamage();
             DisplayBuilder.particleRing(center.clone().add(0, 0.3, 0), 6.0, Particle.DUST,
                     16, new Particle.DustOptions(Color.fromRGB(100, 255, 255), 1.0f));
             DisplayBuilder.playSound(center, Sound.BLOCK_BEACON_AMBIENT, 0.8f, 0.5f);
@@ -840,7 +842,8 @@ public final class CosmicRadiation {
             rotationAngle += 0.1 * speedMultiplier;
 
             // Damage scales from 4 to 10
-            currentDamage = 4.0 + (ticksAlive / 120.0) * 6.0;
+            if (rampStart < 0) rampStart = config.getDamage();
+            currentDamage = rampStart + (ticksAlive / 120.0) * config.getHitDamage("added-over-time");
             config.setDamage(currentDamage);
 
             // Draw spinning ring

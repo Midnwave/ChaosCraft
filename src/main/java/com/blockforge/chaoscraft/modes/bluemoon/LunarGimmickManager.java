@@ -1,7 +1,7 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -1093,21 +1093,19 @@ public class LunarGimmickManager {
 
                 if (still == 40) {
                     // Slow the player
-                    p.setWalkSpeed(0.15f);
+                    plugin.getModeRestrictionListener().slow(p, 0.15f);
                     DisplayBuilder.dustParticles(p.getLocation().add(0, 0.5, 0),
                             10, 1.0, 200, 200, 220, 1.0f);
                 }
                 if (still >= 60) {
                     // Restore after 20 ticks of slow
-                    p.setWalkSpeed(0.2f); // Default walk speed
+                    plugin.getModeRestrictionListener().unslow(p);
                     moonDustStillTicks.put(uuid, 0);
                 }
             } else {
                 moonDustStillTicks.put(uuid, 0);
                 // Restore speed if they moved
-                if (p.getWalkSpeed() < 0.2f) {
-                    p.setWalkSpeed(0.2f);
-                }
+                plugin.getModeRestrictionListener().unslow(p);
             }
 
             moonDustLastLoc.put(uuid, currentLoc.clone());

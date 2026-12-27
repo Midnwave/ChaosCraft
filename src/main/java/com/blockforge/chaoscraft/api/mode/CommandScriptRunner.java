@@ -24,6 +24,7 @@ public class CommandScriptRunner {
     private final Player triggerPlayer; // Player who started the mode (for PAPI context)
     private int index = 0;
     private boolean doneTriggered = false;
+    private boolean cancelled = false;
     private final boolean hasPapi;
 
     public CommandScriptRunner(Plugin plugin, List<String> commands, Runnable onDone, Player triggerPlayer) {
@@ -45,8 +46,14 @@ public class CommandScriptRunner {
         processNext();
     }
 
+    /** Stop the script, including anything queued behind a "wait". */
+    public void cancel() {
+        cancelled = true;
+    }
+
     private void processNext() {
-        while (index < commands.size()) {
+        if (cancelled) return;
+        while (index < commands.size() && !cancelled) {
             String cmd = commands.get(index).trim();
             index++;
 
@@ -93,7 +100,7 @@ public class CommandScriptRunner {
         }
 
         // Reached end of command list — if "done" was never called, trigger it now
-        if (!doneTriggered) {
+        if (!doneTriggered && !cancelled) {
             onDone.run();
         }
     }

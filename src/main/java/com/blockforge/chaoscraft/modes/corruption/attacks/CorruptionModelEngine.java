@@ -1,8 +1,8 @@
 package com.blockforge.chaoscraft.modes.corruption.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -191,6 +191,8 @@ public final class CorruptionModelEngine {
 
         public VoidRiftSlash(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("void_rift_slash", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("slash", 10.0);
+            config.setHitDamage("center", 6.0);
             config.setDamage(50.0);           // 5 hearts/sec via rift line
             config.setDamageRadius(9.0);
             config.setDurationTicks(400);
@@ -234,7 +236,7 @@ public final class CorruptionModelEngine {
                     // Within 1.5 blocks perpendicular and 5 blocks along the rift
                     if (perpDist <= 1.5 && alongDist <= 5.0
                             && Math.abs(pl.getY() - center.getY()) < 3.0) {
-                        p.damage(10.0); // 5 hearts
+                        p.damage(config.getHitDamage("slash")); // 5 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -242,7 +244,7 @@ public final class CorruptionModelEngine {
 
             // Inner glow pulse: 3 hearts burst every 40 ticks within 4 blocks
             if (tick % 40 == 0) {
-                damageNearby(this, center, 4.0, 6.0);
+                damageNearby(this, center, 4.0, config.getHitDamage("center"));
                 brightCorruptionDust(center, 30, 3.0);
                 w.spawnParticle(Particle.WITCH, center, 20, 3.0, 1.0, 3.0, 0.02);
                 playAnimation("pulse", 0.0, false);
@@ -279,6 +281,8 @@ public final class CorruptionModelEngine {
 
         public RealityShatter(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("reality_shatter", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("shard", 6.0);
+            config.setHitDamage("center", 8.0);
             config.setDamage(40.0);            // 4 hearts/sec center drain
             config.setDamageRadius(3.0);      // Center zone
             config.setDurationTicks(480);
@@ -318,7 +322,7 @@ public final class CorruptionModelEngine {
                     // In the shard shell (within 1.5 blocks of current shard radius)
                     if (dist >= shardRadius - 1.5 && dist <= shardRadius + 1.5
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(6.0); // 3 hearts
+                        p.damage(config.getHitDamage("shard")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -326,7 +330,7 @@ public final class CorruptionModelEngine {
 
             // Center void drain: 4 hearts/sec
             if (tick % 20 == 0) {
-                damageNearby(this, center, 2.0, 8.0);
+                damageNearby(this, center, 2.0, config.getHitDamage("center"));
             }
 
             // Shard ring particles
@@ -371,6 +375,7 @@ public final class CorruptionModelEngine {
 
         public DimensionCollapsePillar(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("dimension_collapse_pillar", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 12.0);
             config.setDamage(60.0);           // 6 hearts per phase-out hit
             config.setDamageRadius(5.2);
             config.setDurationTicks(520);
@@ -428,7 +433,7 @@ public final class CorruptionModelEngine {
                                         Math.pow(p.getLocation().getX() - center.getX(), 2) +
                                         Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                                 if (horizDist <= 3.5) {
-                                    p.damage(12.0); // 6 hearts
+                                    p.damage(config.getHitDamage("hit")); // 6 hearts
                                     p.setNoDamageTicks(0);
                                 }
                             }
@@ -481,6 +486,7 @@ public final class CorruptionModelEngine {
 
         public FracturedSpaceCrown(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fractured_space_crown", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 4.0);
             config.setDamage(20.0);            // 2 hearts per shard
             config.setDamageRadius(7.5);
             config.setDurationTicks(440);
@@ -538,7 +544,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(shardLoc) <= 1.8 * 1.8) {
-                            p.damage(4.0); // 2 hearts per shard
+                            p.damage(config.getHitDamage("hit")); // 2 hearts per shard
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -587,6 +593,9 @@ public final class CorruptionModelEngine {
 
         public EntropySpiral(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("entropy_spiral", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("blade-late", 12.0);
+            config.setHitDamage("blade", 8.0);
+            config.setHitDamage("tip", 6.0);
             config.setDamage(40.0);            // 4 hearts base blade sweep
             config.setDamageRadius(9.0);
             config.setDurationTicks(520);
@@ -618,7 +627,7 @@ public final class CorruptionModelEngine {
             currentAngle += rotationSpeed;
 
             // Damage increases after 100 ticks: 4 hearts -> 6 hearts
-            double bladeDamage = tick >= 100 ? 12.0 : 8.0;
+            double bladeDamage = tick >= 100 ? config.getHitDamage("blade-late") : config.getHitDamage("blade");
 
             // Blade sweep damage
             if (tick % 5 == 0) {
@@ -653,7 +662,7 @@ public final class CorruptionModelEngine {
                             Math.cos(tipAngle) * BLADE_LENGTH,
                             0.5,
                             Math.sin(tipAngle) * BLADE_LENGTH);
-                    damageNearby(this, tipLoc, 2.5, 6.0); // 3 hearts
+                    damageNearby(this, tipLoc, 2.5, config.getHitDamage("tip")); // 3 hearts
                     brightCorruptionDust(tipLoc, 10, 1.5);
                     w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 8, 1.0, 0.5, 1.0, 0.03, 1.0f);
                     DisplayBuilder.playSound(tipLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.5f, 1.2f);
@@ -700,6 +709,8 @@ public final class CorruptionModelEngine {
 
         public CreepingCorruptionHands(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("creeping_corruption_hands", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hand", 6.0);
+            config.setHitDamage("palm", 10.0);
             config.setDamage(30.0);            // 3 hearts/sec near palm
             config.setDamageRadius(3.0);
             config.setDurationTicks(480);
@@ -741,7 +752,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(palmLoc) <= 2.0 * 2.0) {
-                            p.damage(6.0); // 3 hearts
+                            p.damage(config.getHitDamage("hand")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -749,7 +760,7 @@ public final class CorruptionModelEngine {
 
                 // Fingers curling burst: 5 hearts every 70 ticks
                 if (tick % 70 == 0 && tick > 0) {
-                    damageNearby(this, palmLoc, 3.0, 10.0);
+                    damageNearby(this, palmLoc, 3.0, config.getHitDamage("palm"));
                     corruptionDust(palmLoc, 15, 2.0);
                     w.spawnParticle(Particle.WITCH, palmLoc, 10, 1.5, 0.5, 1.5, 0.02);
                     playAnimation("curl_" + h, 0.0, false);
@@ -791,6 +802,9 @@ public final class CorruptionModelEngine {
 
         public CorruptionBloom(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_bloom", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("center", 4.0);
+            config.setHitDamage("center-2", 10.0);
+            config.setHitDamage("center-3", 16.0);
             config.setDamage(20.0);            // 2 hearts/sec pollen
             config.setDamageRadius(9.0);
             config.setDurationTicks(560);
@@ -819,12 +833,12 @@ public final class CorruptionModelEngine {
 
             // Pollen cloud: 2 hearts/sec in 6-block radius
             if (tick % 20 == 0) {
-                damageNearby(this, center, 6.0, 4.0);
+                damageNearby(this, center, 6.0, config.getHitDamage("center"));
             }
 
             // Center orb pulse: 5 hearts every 50 ticks
             if (tick % 50 == 0 && tick > 0) {
-                damageNearby(this, center, 3.0, 10.0);
+                damageNearby(this, center, 3.0, config.getHitDamage("center-2"));
                 brightCorruptionDust(center, 25, 2.0);
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 15, 1.5, 1.0, 1.5, 0.04, 1.0f);
                 playAnimation("pulse", 0.0, false);
@@ -835,7 +849,7 @@ public final class CorruptionModelEngine {
             int closeTick = (int) (config.getDurationTicks() * 0.8);
             if (tick == closeTick && !petalsClosed) {
                 petalsClosed = true;
-                damageNearby(this, center, 4.0, 16.0); // 8 hearts
+                damageNearby(this, center, 4.0, config.getHitDamage("center-3")); // 8 hearts
                 shadowDust(center, 40, 3.0);
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 2.0, 1.5, 2.0, 0.05, 1.0f);
                 shriekSound(center, 1.0f, 0.5f);
@@ -876,6 +890,8 @@ public final class CorruptionModelEngine {
 
         public PlagueTendrilBurst(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("plague_tendril_burst", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("contact", 6.0);
+            config.setHitDamage("poison-tick", 2.0);
             config.setDamage(30.0);            // 3 hearts contact
             config.setDamageRadius(10.5);
             config.setDurationTicks(440);
@@ -922,10 +938,10 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(segLoc) <= 1.5 * 1.5) {
-                                p.damage(6.0); // 3 hearts contact
+                                p.damage(config.getHitDamage("contact")); // 3 hearts contact
                                 p.setNoDamageTicks(0);
                                 // Schedule DOT: 1 heart every 20 ticks for 40 ticks
-                                scheduleDOT(p, 2.0, 20, 2);
+                                scheduleDOT(p, config.getHitDamage("poison-tick"), 20, 2);
                             }
                         }
                     }
@@ -980,6 +996,9 @@ public final class CorruptionModelEngine {
 
         public CorruptionWeb(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_web", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("inner-ring", 6.0);
+            config.setHitDamage("ring", 4.0);
+            config.setHitDamage("node-burst", 8.0);
             config.setDamage(20.0);            // 2 hearts ring contact
             config.setDamageRadius(12.0);
             config.setDurationTicks(520);
@@ -1014,7 +1033,7 @@ public final class CorruptionModelEngine {
 
                 // Inner ring (ring 0): 3 hearts/sec continuous
                 if (dist <= RING_RADII[0] + 0.8 && tick % 20 == 0) {
-                    p.damage(6.0); // 3 hearts
+                    p.damage(config.getHitDamage("inner-ring")); // 3 hearts
                     p.setNoDamageTicks(0);
                 }
 
@@ -1023,7 +1042,7 @@ public final class CorruptionModelEngine {
                     for (int r = 0; r < RING_COUNT; r++) {
                         double ringDist = Math.abs(dist - RING_RADII[r]);
                         if (ringDist <= 0.8 && Math.abs(p.getLocation().getY() - center.getY()) < 2.5) {
-                            p.damage(4.0); // 2 hearts
+                            p.damage(config.getHitDamage("ring")); // 2 hearts
                             p.setNoDamageTicks(0);
                             break; // Only one ring hit per tick
                         }
@@ -1039,7 +1058,7 @@ public final class CorruptionModelEngine {
                             double nz = center.getZ() + Math.sin(nodeAngle) * RING_RADII[r];
                             Location nodeLoc = new Location(w, nx, center.getY() + 0.5, nz);
                             if (p.getLocation().distanceSquared(nodeLoc) <= 2.0 * 2.0) {
-                                p.damage(8.0); // 4 hearts burst
+                                p.damage(config.getHitDamage("node-burst")); // 4 hearts burst
                                 p.setNoDamageTicks(0);
                                 brightCorruptionDust(nodeLoc, 10, 1.0);
                                 w.spawnParticle(Particle.DRAGON_BREATH, nodeLoc, 8, 0.5, 0.5, 0.5, 0.03, 1.0f);
@@ -1095,6 +1114,7 @@ public final class CorruptionModelEngine {
 
         public SpreadingNecrosis(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("spreading_necrosis", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("per-patch", 4.0);
             config.setDamage(20.0);            // 2 hearts/sec per patch
             config.setDamageRadius(12.0);
             config.setDurationTicks(600);
@@ -1144,7 +1164,7 @@ public final class CorruptionModelEngine {
                         double dz = p.getLocation().getZ() - patchCenter.getZ();
                         double dist2d = Math.sqrt(dx * dx + dz * dz);
                         if (dist2d <= patchRadius && Math.abs(p.getLocation().getY() - center.getY()) < 2.5) {
-                            totalDamage += 4.0; // 2 hearts per overlapping patch
+                            totalDamage += config.getHitDamage("per-patch"); // 2 hearts per overlapping patch
                         }
                     }
                     if (totalDamage > 0) {
@@ -1191,6 +1211,8 @@ public final class CorruptionModelEngine {
 
         public SoulDrainBeam(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("soul_drain_beam", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("base", 6.0);
+            config.setHitDamage("added-per-disc", 2.0);
             config.setDamage(30.0);            // 3 hearts/sec drain
             config.setDamageRadius(4.5);
             config.setDurationTicks(480);
@@ -1235,12 +1257,12 @@ public final class CorruptionModelEngine {
                             Math.pow(p.getLocation().getX() - center.getX(), 2) +
                             Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                     if (hDist <= 3.0) {
-                        double damage = 6.0; // 3 hearts base
+                        double damage = config.getHitDamage("base"); // 3 hearts base
                         // Extra 1 heart per disc passing through player's Y
                         for (int i = 0; i < DISC_COUNT; i++) {
                             double discWorldY = center.getY() + discY[i];
                             if (Math.abs(p.getLocation().getY() - discWorldY) < 1.5) {
-                                damage += 2.0; // +1 heart per disc
+                                damage += config.getHitDamage("added-per-disc"); // +1 heart per disc
                             }
                         }
                         p.damage(damage);
@@ -1305,6 +1327,8 @@ public final class CorruptionModelEngine {
 
         public DarkPulseRing(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("dark_pulse_ring", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("ring-edge", 10.0);
+            config.setHitDamage("inside-ring", 6.0);
             config.setDamage(50.0);           // 5 hearts ring edge
             config.setDamageRadius(18.0);
             config.setDurationTicks(600);
@@ -1352,14 +1376,14 @@ public final class CorruptionModelEngine {
                 // Ring edge (within 1.5 blocks of current ring radius)
                 if (Math.abs(dist - pulseRadius) <= 1.5
                         && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                    p.damage(10.0); // 5 hearts
+                    p.damage(config.getHitDamage("ring-edge")); // 5 hearts
                     p.setNoDamageTicks(0);
                 }
 
                 // Inner ring damage: 3 hearts for anyone inside the expanding ring
                 if (dist < pulseRadius - 1.5 && dist > 0.5 && pulseAge % 20 == 0
                         && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                    p.damage(6.0); // 3 hearts
+                    p.damage(config.getHitDamage("inside-ring")); // 3 hearts
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1402,6 +1426,9 @@ public final class CorruptionModelEngine {
 
         public VoidOrbCluster(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("void_orb_cluster", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("center", 4.0);
+            config.setHitDamage("hit", 6.0);
+            config.setHitDamage("center-2", 20.0);
             config.setDamage(20.0);            // 2 hearts/sec pull
             config.setDamageRadius(3.8);
             config.setDurationTicks(520);
@@ -1432,7 +1459,7 @@ public final class CorruptionModelEngine {
 
             // Central orb: pull players inward + 2 hearts/sec
             if (tick % 20 == 0) {
-                damageNearby(this, center, 2.5, 4.0);
+                damageNearby(this, center, 2.5, config.getHitDamage("center"));
             }
 
             // Pull players toward center
@@ -1459,7 +1486,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(satLoc) <= 2.0 * 2.0) {
-                            p.damage(6.0); // 3 hearts
+                            p.damage(config.getHitDamage("hit")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1469,7 +1496,7 @@ public final class CorruptionModelEngine {
             // All orbs alignment check: every 80 ticks, 10 hearts burst
             if (tick % 80 == 0 && tick > 0 && tick - lastAlignTick >= 80) {
                 lastAlignTick = tick;
-                damageNearby(this, center, 6.0, 20.0); // 10 hearts
+                damageNearby(this, center, 6.0, config.getHitDamage("center-2")); // 10 hearts
                 brightCorruptionDust(center, 40, 5.0);
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 30, 4.0, 2.0, 4.0, 0.05, 1.0f);
                 shriekSound(center, 1.0f, 0.5f);
@@ -1518,6 +1545,7 @@ public final class CorruptionModelEngine {
 
         public NecroticShockwave(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("necrotic_shockwave", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 8.0);
             config.setDamage(40.0);            // 4 hearts per ring
             config.setDamageRadius(22.5);
             config.setDurationTicks(360);
@@ -1577,7 +1605,7 @@ public final class CorruptionModelEngine {
                     if (ringRadii[i] >= MAX_RING_RADIUS) continue;
                     if (Math.abs(dist - ringRadii[i]) <= 1.5
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(8.0); // 4 hearts
+                        p.damage(config.getHitDamage("hit")); // 4 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1619,6 +1647,9 @@ public final class CorruptionModelEngine {
 
         public CorruptionGeyser(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_geyser_me", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("center", 12.0);
+            config.setHitDamage("hit", 6.0);
+            config.setHitDamage("cap", 4.0);
             config.setDamage(60.0);           // 6 hearts base eruption
             config.setDamageRadius(4.5);
             config.setDurationTicks(400);
@@ -1655,7 +1686,7 @@ public final class CorruptionModelEngine {
             if (tick == 20 && !erupted) {
                 erupted = true;
                 // Base eruption: 6 hearts in 3 blocks
-                damageNearby(this, center, 3.0, 12.0);
+                damageNearby(this, center, 3.0, config.getHitDamage("center"));
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 3.0, 1.5, 0.06, 1.0f);
                 shadowDust(center, 30, 2.0);
                 depleteSound(center, 1.4f, 0.3f);
@@ -1677,7 +1708,7 @@ public final class CorruptionModelEngine {
                             Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                     if (hDist <= 2.0 && p.getLocation().getY() >= center.getY()
                             && p.getLocation().getY() <= center.getY() + columnHeight) {
-                        p.damage(6.0); // 3 hearts
+                        p.damage(config.getHitDamage("hit")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1686,7 +1717,7 @@ public final class CorruptionModelEngine {
             // Cap spray: 2 hearts in 5-block radius from top
             if (erupted && columnHeight >= MAX_COLUMN_HEIGHT && tick % 20 == 0) {
                 Location capLoc = center.clone().add(0, columnHeight, 0);
-                damageNearby(this, capLoc, 5.0, 4.0);
+                damageNearby(this, capLoc, 5.0, config.getHitDamage("cap"));
                 w.spawnParticle(Particle.DRAGON_BREATH, capLoc, 20, 4.0, 1.0, 4.0, 0.04, 1.0f);
             }
 
@@ -1732,6 +1763,8 @@ public final class CorruptionModelEngine {
 
         public TheStare(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("the_stare", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("gaze", 12.0);
+            config.setHitDamage("beam", 4.0);
             config.setDamage(60.0);           // 6 hearts blink
             config.setDamageRadius(15.0);
             config.setDurationTicks(600);
@@ -1773,7 +1806,7 @@ public final class CorruptionModelEngine {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(center) <= 10.0 * 10.0) {
-                        double damage = 12.0; // 6 hearts base
+                        double damage = config.getHitDamage("gaze"); // 6 hearts base
 
                         // Check if player is facing the eye (within 30 degrees)
                         Vector toEye = center.toVector().subtract(p.getLocation().toVector()).normalize();
@@ -1801,7 +1834,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(beamPoint) <= 2.0 * 2.0) {
-                            p.damage(4.0); // 2 hearts
+                            p.damage(config.getHitDamage("beam")); // 2 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1846,6 +1879,7 @@ public final class CorruptionModelEngine {
 
         public MemoryFracture(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("memory_fracture", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 4.0);
             config.setDamage(20.0);            // 2 hearts per copy zone
             config.setDamageRadius(15.0);
             config.setDurationTicks(560);
@@ -1901,7 +1935,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(copyLoc) <= 2.0 * 2.0) {
-                            p.damage(4.0); // 2 hearts
+                            p.damage(config.getHitDamage("hit")); // 2 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1938,6 +1972,9 @@ public final class CorruptionModelEngine {
 
         public HollowScream(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("hollow_scream", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("cone", 8.0);
+            config.setHitDamage("teeth", 6.0);
+            config.setHitDamage("cavity", 10.0);
             config.setDamage(40.0);            // 4 hearts scream
             config.setDamageRadius(12.0);
             config.setDurationTicks(500);
@@ -1979,7 +2016,7 @@ public final class CorruptionModelEngine {
                     double playerAngle = Math.atan2(dz, dx);
                     double angleDiff = Math.abs(normalizeAngle(playerAngle - mouthAngle));
                     if (angleDiff <= coneHalfAngle) {
-                        p.damage(8.0); // 4 hearts
+                        p.damage(config.getHitDamage("cone")); // 4 hearts
                         p.setNoDamageTicks(0);
                         // Knockback away from mouth
                         Vector kb = p.getLocation().toVector().subtract(center.toVector()).normalize();
@@ -2009,7 +2046,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(toothLoc) <= 1.5 * 1.5) {
-                            p.damage(6.0); // 3 hearts
+                            p.damage(config.getHitDamage("teeth")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2023,7 +2060,7 @@ public final class CorruptionModelEngine {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(cavityCenter) <= 2.0 * 2.0) {
-                        p.damage(10.0); // 5 hearts
+                        p.damage(config.getHitDamage("cavity")); // 5 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2064,6 +2101,8 @@ public final class CorruptionModelEngine {
 
         public ParanoiaSpiral(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("paranoia_spiral", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 6.0);
+            config.setHitDamage("center", 12.0);
             config.setDamage(30.0);            // 3 hearts slab contact
             config.setDamageRadius(12.0);
             config.setDurationTicks(520);
@@ -2119,7 +2158,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(slabLoc) <= 1.5 * 1.5) {
-                            p.damage(6.0); // 3 hearts
+                            p.damage(config.getHitDamage("hit")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2128,7 +2167,7 @@ public final class CorruptionModelEngine {
 
             // Center gravity pull + 6 hearts damage
             if (tick % 20 == 0) {
-                damageNearby(this, center, 2.5, 12.0); // 6 hearts
+                damageNearby(this, center, 2.5, config.getHitDamage("center")); // 6 hearts
             }
             // Gravity pull toward center
             if (tick % 5 == 0) {
@@ -2180,6 +2219,9 @@ public final class CorruptionModelEngine {
 
         public FalseMirror(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("false_mirror", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("center", 4.0);
+            config.setHitDamage("reflection", 6.0);
+            config.setHitDamage("center-2", 14.0);
             config.setDamage(20.0);            // 2 hearts/sec idle ripple
             config.setDamageRadius(4.5);
             config.setDurationTicks(480);
@@ -2209,7 +2251,7 @@ public final class CorruptionModelEngine {
 
             // Idle ripple: 2 hearts/sec within 3 blocks
             if (tick % 20 == 0) {
-                damageNearby(this, center, 3.0, 4.0);
+                damageNearby(this, center, 3.0, config.getHitDamage("center"));
             }
 
             // Reflection damage: players within 5 blocks facing the mirror surface
@@ -2229,7 +2271,7 @@ public final class CorruptionModelEngine {
                         Vector toLook = center.toVector().subtract(p.getLocation().toVector()).normalize();
                         Vector playerDir = p.getLocation().getDirection().normalize();
                         if (toLook.dot(playerDir) > 0.5) {
-                            p.damage(6.0); // 3 hearts reflected corruption
+                            p.damage(config.getHitDamage("reflection")); // 3 hearts reflected corruption
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2261,7 +2303,7 @@ public final class CorruptionModelEngine {
         protected void onModelCleanup() {
             // Frame collapse shrapnel on dissipate: 7 hearts in 6 blocks
             if (center != null && center.getWorld() != null) {
-                damageNearby(this, center, 6.0, 14.0);
+                damageNearby(this, center, 6.0, config.getHitDamage("center-2"));
                 center.getWorld().spawnParticle(Particle.DRAGON_BREATH, center, 50, 4.0, 2.0, 4.0, 0.05, 1.0f);
                 shadowDust(center, 30, 4.0);
                 depleteSound(center, 1.2f, 0.3f);
@@ -2291,6 +2333,8 @@ public final class CorruptionModelEngine {
 
         public BoneSpikeEruption(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("bone_spike_eruption", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("spike", 10.0);
+            config.setHitDamage("hit", 4.0);
             config.setDamage(50.0);           // 5 hearts eruption
             config.setDamageRadius(9.0);
             config.setDurationTicks(480);
@@ -2329,7 +2373,7 @@ public final class CorruptionModelEngine {
                 // Spike eruption: 5 hearts impact at spawn time
                 if (tick == spikeSpawnTick[i]) {
                     Location spikeLoc = center.clone().add(spikeX[i], 0, spikeZ[i]);
-                    damageNearby(this, spikeLoc, 2.5, 10.0);
+                    damageNearby(this, spikeLoc, 2.5, config.getHitDamage("spike"));
                     corruptionDust(spikeLoc, 15, 1.5);
                     w.spawnParticle(Particle.DRAGON_BREATH, spikeLoc, 10, 0.5, 1.5, 0.5, 0.03, 1.0f);
                     DisplayBuilder.playSound(spikeLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.7f, 0.6f);
@@ -2345,7 +2389,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(tipLoc) <= 1.5 * 1.5) {
-                            p.damage(4.0); // 2 hearts per spike tip
+                            p.damage(config.getHitDamage("hit")); // 2 hearts per spike tip
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2383,6 +2427,8 @@ public final class CorruptionModelEngine {
 
         public CorruptionCrystalCage(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_crystal_cage", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("bars", 4.0);
+            config.setHitDamage("cage-pulse", 6.0);
             config.setDamage(20.0);            // 2 hearts bar contact
             config.setDamageRadius(3.8);
             config.setDurationTicks(400);
@@ -2434,9 +2480,9 @@ public final class CorruptionModelEngine {
                         Math.pow(trappedPlayer.getLocation().getZ() - center.getZ(), 2));
                 // Near cage bars (edge of cage radius)
                 if (Math.abs(dist - CAGE_RADIUS) <= 0.8) {
-                    trappedPlayer.damage(4.0); // 2 hearts
+                    trappedPlayer.damage(config.getHitDamage("bars")); // 2 hearts
                     trappedPlayer.setNoDamageTicks(0);
-                    cageDamageDealt += 4.0;
+                    cageDamageDealt += config.getHitDamage("bars");
                 }
             }
 
@@ -2444,9 +2490,9 @@ public final class CorruptionModelEngine {
             if (tick % 30 == 0 && trappedPlayer != null && trappedPlayer.isOnline()
                     && trappedPlayer.getGameMode() == GameMode.SURVIVAL) {
                 if (trappedPlayer.getLocation().distanceSquared(center) <= (CAGE_RADIUS + 1.0) * (CAGE_RADIUS + 1.0)) {
-                    trappedPlayer.damage(6.0); // 3 hearts
+                    trappedPlayer.damage(config.getHitDamage("cage-pulse")); // 3 hearts
                     trappedPlayer.setNoDamageTicks(0);
-                    cageDamageDealt += 6.0;
+                    cageDamageDealt += config.getHitDamage("cage-pulse");
                     brightCorruptionDust(center, 15, 2.0);
                     DisplayBuilder.particleRing(center.clone().add(0, 0.5, 0), CAGE_RADIUS,
                             Particle.WITCH, 16, null);
@@ -2502,6 +2548,8 @@ public final class CorruptionModelEngine {
 
         public NecroticVines(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("necrotic_vines", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 4.0);
+            config.setHitDamage("glow", 8.0);
             config.setDamage(20.0);            // 2 hearts vine contact
             config.setDamageRadius(10.5);
             config.setDurationTicks(520);
@@ -2549,7 +2597,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(segLoc) <= 1.5 * 1.5) {
-                                p.damage(4.0); // 2 hearts
+                                p.damage(config.getHitDamage("hit")); // 2 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -2568,7 +2616,7 @@ public final class CorruptionModelEngine {
                     double angle = Math.random() * Math.PI * 2;
                     double dist = 1.0 + Math.random() * 5.0;
                     Location glowLoc = center.clone().add(Math.cos(angle) * dist, 0.5, Math.sin(angle) * dist);
-                    damageNearby(this, glowLoc, 2.0, 8.0); // 4 hearts
+                    damageNearby(this, glowLoc, 2.0, config.getHitDamage("glow")); // 4 hearts
                     brightCorruptionDust(glowLoc, 12, 1.5);
                     w.spawnParticle(Particle.WITCH, glowLoc, 8, 1.0, 0.5, 1.0, 0.02);
                 }
@@ -2602,6 +2650,8 @@ public final class CorruptionModelEngine {
 
         public FleshWarp(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("flesh_warp", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("part", 6.0);
+            config.setHitDamage("rib", 4.0);
             config.setDamage(30.0);            // 3 hearts part contact
             config.setDamageRadius(7.5);
             config.setDurationTicks(520);
@@ -2654,7 +2704,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(partLoc) <= 1.8 * 1.8) {
-                            p.damage(6.0 * dangerMultiplier); // 3 hearts * danger
+                            p.damage(config.getHitDamage("part") * dangerMultiplier); // 3 hearts * danger
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2670,7 +2720,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(ribLoc) <= 1.5 * 1.5) {
-                            p.damage(4.0 * dangerMultiplier); // 2 hearts * danger
+                            p.damage(config.getHitDamage("rib") * dangerMultiplier); // 2 hearts * danger
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2710,6 +2760,9 @@ public final class CorruptionModelEngine {
 
         public CorruptedRoots(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corrupted_roots", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("tip", 8.0);
+            config.setHitDamage("hit", 2.0);
+            config.setHitDamage("cluster", 6.0);
             config.setDamage(10.0);            // 1 heart/sec root contact
             config.setDamageRadius(12.0);
             config.setDurationTicks(600);
@@ -2751,7 +2804,7 @@ public final class CorruptionModelEngine {
                     double tipX = center.getX() + Math.cos(rootAngles[r]) * rootLengths[r];
                     double tipZ = center.getZ() + Math.sin(rootAngles[r]) * rootLengths[r];
                     Location tipLoc = new Location(w, tipX, center.getY() + 0.1, tipZ);
-                    damageNearby(this, tipLoc, 2.0, 8.0); // 4 hearts
+                    damageNearby(this, tipLoc, 2.0, config.getHitDamage("tip")); // 4 hearts
                     corruptionDust(tipLoc, 8, 1.0);
                     w.spawnParticle(Particle.DRAGON_BREATH, tipLoc, 5, 0.5, 0.3, 0.5, 0.02, 1.0f);
                     DisplayBuilder.playSound(tipLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.3f, 0.8f);
@@ -2776,7 +2829,7 @@ public final class CorruptionModelEngine {
                         if (touchingRoot) break;
                     }
                     if (touchingRoot) {
-                        p.damage(2.0); // 1 heart
+                        p.damage(config.getHitDamage("hit")); // 1 heart
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2789,7 +2842,7 @@ public final class CorruptionModelEngine {
                 Location clusterLoc = center.clone().add(
                         Math.cos(rootAngles[clusterRoot]) * clusterDist, 0.3,
                         Math.sin(rootAngles[clusterRoot]) * clusterDist);
-                damageNearby(this, clusterLoc, 2.5, 6.0); // 3 hearts
+                damageNearby(this, clusterLoc, 2.5, config.getHitDamage("cluster")); // 3 hearts
                 brightCorruptionDust(clusterLoc, 12, 1.5);
                 w.spawnParticle(Particle.WITCH, clusterLoc, 8, 1.0, 0.5, 1.0, 0.02);
                 playAnimation("cluster", 0.0, false);
@@ -2833,6 +2886,9 @@ public final class CorruptionModelEngine {
 
         public CorruptionPillarArray(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_pillar_array", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("beam-supercharged", 12.0);
+            config.setHitDamage("beam", 8.0);
+            config.setHitDamage("triangle", 6.0);
             config.setDamage(40.0);            // 4 hearts beam crossing
             config.setDamageRadius(12.0);
             config.setDurationTicks(560);
@@ -2867,7 +2923,7 @@ public final class CorruptionModelEngine {
 
             // Supercharge pulse: every 80 ticks, beams go from 4 hearts to 6 hearts for 20 ticks
             supercharged = (tick % 80 >= 60);
-            double beamDamage = supercharged ? 12.0 : 8.0;
+            double beamDamage = supercharged ? config.getHitDamage("beam-supercharged") : config.getHitDamage("beam");
 
             if (tick % 80 == 60) {
                 brightCorruptionDust(center, 20, 4.0);
@@ -2898,7 +2954,7 @@ public final class CorruptionModelEngine {
                     if (isExempt(p)) continue;
                     if (isInsideTriangle(p.getLocation(), pillarLocs[0], pillarLocs[1], pillarLocs[2])
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(6.0); // 3 hearts
+                        p.damage(config.getHitDamage("triangle")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2973,6 +3029,8 @@ public final class CorruptionModelEngine {
 
         public BlackSun(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("black_sun", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("hit", 6.0);
+            config.setHitDamage("center", 10.0);
             config.setDamage(30.0);            // 3 hearts ray contact
             config.setDamageRadius(12.0);
             config.setDurationTicks(600);
@@ -3025,7 +3083,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(rayPoint) <= 1.5 * 1.5) {
-                                p.damage(6.0); // 3 hearts
+                                p.damage(config.getHitDamage("hit")); // 3 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -3035,7 +3093,7 @@ public final class CorruptionModelEngine {
 
             // Core pulse: 5 hearts in 4-block radius every 60 ticks
             if (tick % 60 == 0 && tick > 0) {
-                damageNearby(this, center, 4.0, 10.0);
+                damageNearby(this, center, 4.0, config.getHitDamage("center"));
                 brightCorruptionDust(center, 30, 3.0);
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 20, 2.0, 1.0, 2.0, 0.05, 1.0f);
                 depleteSound(center, 0.8f, 0.5f);
@@ -3082,6 +3140,9 @@ public final class CorruptionModelEngine {
 
         public EntropyField(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("entropy_field", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("platform", 4.0);
+            config.setHitDamage("platform-max", 8.0);
+            config.setHitDamage("bolt", 6.0);
             config.setDamage(20.0);            // 2 hearts/sec base
             config.setDamageRadius(9.0);
             config.setDurationTicks(560);
@@ -3110,8 +3171,8 @@ public final class CorruptionModelEngine {
 
             // Platform damage: 2 hearts/sec growing to 4 hearts/sec
             double growthFactor = 1.0 + (tick / (double) config.getDurationTicks());
-            double platformDamage = 4.0 * growthFactor; // 2-4 hearts
-            if (platformDamage > 8.0) platformDamage = 8.0;
+            double platformDamage = config.getHitDamage("platform") * growthFactor; // 2-4 hearts
+            if (platformDamage > config.getHitDamage("platform-max")) platformDamage = config.getHitDamage("platform-max");
 
             if (tick % 20 == 0) {
                 for (Player p : w.getPlayers()) {
@@ -3140,7 +3201,7 @@ public final class CorruptionModelEngine {
                         // Fire bolt toward target
                         if (target.getLocation().distanceSquared(cornerLoc) <= 10.0 * 10.0) {
                             if (!isExempt(target)) {
-                                target.damage(6.0); // 3 hearts
+                                target.damage(config.getHitDamage("bolt")); // 3 hearts
                                 target.setNoDamageTicks(0);
                             }
                             // Bolt trail particles
@@ -3200,6 +3261,10 @@ public final class CorruptionModelEngine {
 
         public VoidGate(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("void_gate", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("portal", 16.0);
+            config.setHitDamage("after-teleport", 10.0);
+            config.setHitDamage("left-pillar", 4.0);
+            config.setHitDamage("right-pillar", 4.0);
             config.setDamage(80.0);           // 8 hearts portal contact
             config.setDamageRadius(7.5);
             config.setDurationTicks(520);
@@ -3249,7 +3314,7 @@ public final class CorruptionModelEngine {
                         && p.getLocation().getY() <= center.getY() + 4.0;
 
                 if (inPortalPlane && tick % 20 == 0) {
-                    p.damage(16.0); // 8 hearts
+                    p.damage(config.getHitDamage("portal")); // 8 hearts
                     p.setNoDamageTicks(0);
                     // Teleport to random spot within 10 blocks
                     double tpAngle = Math.random() * Math.PI * 2;
@@ -3258,7 +3323,7 @@ public final class CorruptionModelEngine {
                             Math.cos(tpAngle) * tpDist, 0, Math.sin(tpAngle) * tpDist);
                     tpLoc.setY(w.getHighestBlockYAt(tpLoc) + 1);
                     p.teleport(tpLoc);
-                    p.damage(10.0); // +5 hearts after teleport
+                    p.damage(config.getHitDamage("after-teleport")); // +5 hearts after teleport
                     p.setNoDamageTicks(0);
                     screamSound(tpLoc, 0.8f, 0.5f);
                     brightCorruptionDust(tpLoc, 15, 2.0);
@@ -3273,8 +3338,8 @@ public final class CorruptionModelEngine {
 
             // Arch pillar radiation: 2 hearts/sec in 3 blocks
             if (tick % 20 == 0) {
-                damageNearby(this, leftPillar, 3.0, 4.0);
-                damageNearby(this, rightPillar, 3.0, 4.0);
+                damageNearby(this, leftPillar, 3.0, config.getHitDamage("left-pillar"));
+                damageNearby(this, rightPillar, 3.0, config.getHitDamage("right-pillar"));
             }
 
             // Portal surface particles
@@ -3325,6 +3390,9 @@ public final class CorruptionModelEngine {
 
         public CorruptionNova(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("corruption_nova_me", AttackType.MODEL_ENGINE, 1, "modes/corruption/attacks"));
+            config.setHitDamage("shard", 8.0);
+            config.setHitDamage("center", 20.0);
+            config.setHitDamage("ring", 6.0);
             config.setDamage(40.0);            // 4 hearts per shard
             config.setDamageRadius(15.0);
             config.setDurationTicks(360);
@@ -3377,7 +3445,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(shardLoc) <= 2.0 * 2.0) {
-                                p.damage(8.0); // 4 hearts
+                                p.damage(config.getHitDamage("shard")); // 4 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -3388,7 +3456,7 @@ public final class CorruptionModelEngine {
             // Phase 2 (tick 70): Core implosion = 10 hearts in 3 blocks
             if (tick == 70 && !imploded) {
                 imploded = true;
-                damageNearby(this, center, 3.0, 20.0); // 10 hearts
+                damageNearby(this, center, 3.0, config.getHitDamage("center")); // 10 hearts
                 w.spawnParticle(Particle.DRAGON_BREATH, center, 60, 1.5, 1.5, 1.5, 0.08, 1.0f);
                 shadowDust(center, 40, 2.0);
                 voidDust(center, 30, 1.5);
@@ -3411,7 +3479,7 @@ public final class CorruptionModelEngine {
                                 Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                         if (Math.abs(dist - ring1Radius) <= 1.2 || Math.abs(dist - ring2Radius) <= 1.2) {
                             if (Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                                p.damage(6.0); // 3 hearts
+                                p.damage(config.getHitDamage("ring")); // 3 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }

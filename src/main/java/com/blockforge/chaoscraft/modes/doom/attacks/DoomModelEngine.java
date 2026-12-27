@@ -1,8 +1,8 @@
 package com.blockforge.chaoscraft.modes.doom.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 

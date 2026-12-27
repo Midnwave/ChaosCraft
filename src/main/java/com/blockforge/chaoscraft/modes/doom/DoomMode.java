@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.doom.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -159,21 +159,23 @@ public class DoomMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[Doom] Mode ending — cleaning up...");
+        plugin.getLogger().info("[Doom] Mode ending - cleaning up...");
 
-        attackScheduler.stop();
-        lavaRise.stop();
-        lavaRise.cleanup();
-        damageHandler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("lava rise", () -> lavaRise.stop());
+        cleanupStep("lava cleanup", () -> lavaRise.cleanup());
+        cleanupStep("damage handler", () -> damageHandler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("doom");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("doom");
+            }
+        });
 
         tickCounter = 0;
-        plugin.getLogger().info("[Doom] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[Doom] Mode ended.");
     }
 
     @Override

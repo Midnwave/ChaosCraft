@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.seer.attacks.environmental;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.util.Vector;
@@ -145,6 +145,8 @@ public final class VoidHazards {
     public static class VoidDrain extends EnvironmentalAttack {
         public VoidDrain(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("void_drain", AttackType.ENVIRONMENTAL, 1, "modes/seer/attacks"));
+            config.setHitDamage("edge", 3.0);
+            config.setHitDamage("center", 10.0);
             config.setDamage(3.0);
             config.setDamageRadius(7.0);
             config.setDurationTicks(150);
@@ -172,7 +174,7 @@ public final class VoidHazards {
                     double distSq = player.getLocation().distanceSquared(center);
                     if (distSq <= 49) {
                         double proximity = 1.0 - (Math.sqrt(distSq) / 7.0);
-                        double damage = 3.0 + proximity * 7.0;
+                        double damage = config.getHitDamage("edge") + proximity * (config.getHitDamage("center") - config.getHitDamage("edge"));
                         player.damage(damage);
                         player.setNoDamageTicks(0);
                         DisplayBuilder.dustParticles(player.getLocation().clone().add(0, 1, 0),
@@ -315,6 +317,8 @@ public final class VoidHazards {
 
         public EntropyFieldEnv(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("entropy_field_env", AttackType.ENVIRONMENTAL, 1, "modes/seer/attacks"));
+            config.setHitDamage("start", 2.0);
+            config.setHitDamage("added-every-8s", 8.0);
             config.setDamage(2.0);
             config.setDamageRadius(6.0);
             config.setDurationTicks(160);
@@ -336,7 +340,7 @@ public final class VoidHazards {
             Location center = getCenter();
             if (center == null || center.getWorld() == null) return;
             World w = center.getWorld();
-            double escalation = 2.0 + (ticksAlive / 160.0) * 8.0;
+            double escalation = config.getHitDamage("start") + (ticksAlive / 160.0) * config.getHitDamage("added-every-8s");
             if (ticksAlive % 15 == 0) {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;

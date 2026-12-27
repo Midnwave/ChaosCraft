@@ -1,8 +1,8 @@
 package com.blockforge.chaoscraft.modes.corruption.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -466,6 +466,9 @@ public final class CorruptionEnvironmental {
     public static class StackOverflow extends EnvironmentalAttack {
         public StackOverflow(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("stack_overflow", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("burst-1", 6.0);
+            config.setHitDamage("burst-2", 8.0);
+            config.setHitDamage("burst-3", 10.0);
             config.setDamage(30.0);
             config.setDamageRadius(9.0);
             config.setDurationTicks(120);
@@ -489,7 +492,7 @@ public final class CorruptionEnvironmental {
                         getCenter().getZ(), 2 + burstIndex, 1, 1, 1, 0);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f + burstIndex * 0.2f, 1.5f - burstIndex * 0.3f);
                 // Manual extra damage for escalating bursts
-                double dmg = burstIndex == 0 ? 6.0 : burstIndex == 1 ? 8.0 : 10.0;
+                double dmg = burstIndex == 0 ? config.getHitDamage("burst-1") : burstIndex == 1 ? config.getHitDamage("burst-2") : config.getHitDamage("burst-3");
                 for (Player p : getNearbyTargets(getCenter(), radius)) {
                     p.damage(dmg);
                     p.setNoDamageTicks(0);
@@ -589,6 +592,7 @@ public final class CorruptionEnvironmental {
     public static class VoidCollapse extends EnvironmentalAttack {
         public VoidCollapse(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("void_collapse", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 10.0);
             config.setDamage(50.0);
             config.setDamageRadius(9.0);
             config.setDurationTicks(100);
@@ -621,7 +625,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), config.getDamageRadius(), 1.0, 50, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(10.0);
+                    p.damage(config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                     Vector fling = p.getLocation().toVector().subtract(getCenter().toVector()).normalize().multiply(1.0).setY(0.6);
                     p.setVelocity(fling);
@@ -864,6 +868,7 @@ public final class CorruptionEnvironmental {
     public static class TrojanBurst extends EnvironmentalAttack {
         public TrojanBurst(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("trojan_burst", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 14.0);
             config.setDamage(70.0);
             config.setDamageRadius(12.0);
             config.setDurationTicks(100);
@@ -891,7 +896,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), config.getDamageRadius(), 2.0, 40, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.7f);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(14.0);
+                    p.damage(config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                     Vector kb = p.getLocation().toVector().subtract(getCenter().toVector()).normalize().multiply(0.8).setY(0.4);
                     p.setVelocity(kb);
@@ -1308,6 +1313,7 @@ public final class CorruptionEnvironmental {
     public static class LagSpike extends EnvironmentalAttack {
         public LagSpike(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("lag_spike", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 6.0);
             config.setDamage(30.0);
             config.setDamageRadius(15.0);
             config.setDurationTicks(60);
@@ -1334,7 +1340,7 @@ public final class CorruptionEnvironmental {
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.5f);
                 spawnRing(w, getCenter(), config.getDamageRadius(), 1.0, 40, DUST_GREEN);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(6.0);
+                    p.damage(config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1561,6 +1567,7 @@ public final class CorruptionEnvironmental {
     public static class KernelPanic extends EnvironmentalAttack {
         public KernelPanic(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("kernel_panic", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 8.0);
             config.setDamage(40.0);
             config.setDamageRadius(18.0);
             config.setDurationTicks(60);
@@ -1586,7 +1593,7 @@ public final class CorruptionEnvironmental {
                     boolean inRing = dist >= radius - ringWidth && dist <= radius + ringWidth;
                     boolean onGround = p.isOnGround();
                     if (inRing && onGround) {
-                        p.damage(8.0);
+                        p.damage(config.getHitDamage("hit"));
                         p.setNoDamageTicks(0);
                         p.setVelocity(p.getVelocity().add(new Vector(0, 0.4, 0)));
                     }
@@ -1603,6 +1610,7 @@ public final class CorruptionEnvironmental {
     public static class SystemRestore extends EnvironmentalAttack {
         public SystemRestore(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("system_restore", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 7.0);
             config.setDamage(35.0);
             config.setDamageRadius(12.0);
             config.setDurationTicks(100);
@@ -1636,7 +1644,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), 3, 1.0, 30, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.0f);
                 for (Player p : getNearbyTargets(getCenter(), 4.0)) {
-                    p.damage(7.0);
+                    p.damage(config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                 }
             }

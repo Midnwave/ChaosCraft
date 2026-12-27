@@ -108,12 +108,21 @@ switch ($Action) {
         $local = (Resolve-Path -LiteralPath $Arg1).ProviderPath
         $name = Split-Path $local -Leaf
         $dir = ConvertTo-RemotePath $Arg2
-        $listing = (Invoke-Panel GET "$server/files/list?directory=$([Uri]::EscapeDataString($dir))").data.attributes
-        if ($listing | Where-Object { $_.is_file -and $_.name -ceq $name }) {
+        $listing = @((Invoke-Panel GET "$server/files/list?directory=$([Uri]::EscapeDataString($dir))").data.attributes)
+        $listed = [bool]($listing | Where-Object { $_.is_file -and $_.name -ceq $name })
+        # The panel lists at most 250 entries, so in a big folder "not listed" proves nothing
+        if ($listed -or $listing.Count -ge 250) {
             $backupDir = Join-Path $homeDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $dir.Replace('/', '\'))
             New-Item -ItemType Directory -Force $backupDir | Out-Null
-            Save-RemoteFile ($dir.TrimEnd('/') + "/$name") (Join-Path $backupDir $name)
-            "Backed up old $name to $backupDir"
+            try {
+                Save-RemoteFile ($dir.TrimEnd('/') + "/$name") (Join-Path $backupDir $name)
+                "Backed up old $name to $backupDir"
+            } catch {
+                $status = 0
+                if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+                # Only a definite "no such file" may be skipped
+                if ($listed -or $status -ne 404) { throw "Could not back up the old $name, so nothing was uploaded. $_" }
+            }
         }
         $url = (Invoke-Panel GET "$server/files/upload").attributes.url
         curl.exe -sS --fail -A server-script -F "files=@$local" "$url&directory=$([Uri]::EscapeDataString($dir))"

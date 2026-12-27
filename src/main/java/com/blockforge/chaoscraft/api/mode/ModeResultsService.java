@@ -332,7 +332,6 @@ public class ModeResultsService {
             case "bluemoon" -> "Blue Moon";
             case "devilsdream" -> "Devil's Dream";
             case "freezingice" -> "Freezing Ice";
-            case "chaoticdetermination" -> "Chaotic Determination";
             case "corruptedcorruption" -> "Corrupted Corruption";
             default -> name.substring(0, 1).toUpperCase() + name.substring(1);
         };

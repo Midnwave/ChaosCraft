@@ -38,8 +38,6 @@ public class ModePointsConfig {
     private int damageZoneSurviveTicks = 60; // 3 seconds
     // Overwhelm threshold (simultaneous attacks)
     private int overwhelmThreshold = 3;
-    // Fragment/shard drop chance (0.0 - 1.0)
-    private double fragmentDropChance = 0.3;
     // Debug mode
     private boolean debug = false;
 
@@ -90,7 +88,6 @@ public class ModePointsConfig {
         corruptionBreakMilestone = yaml.getInt("settings.corruption-break-milestone", 25);
         damageZoneSurviveTicks = yaml.getInt("settings.damage-zone-survive-ticks", 60);
         overwhelmThreshold = yaml.getInt("settings.overwhelm-threshold", 3);
-        fragmentDropChance = yaml.getDouble("settings.fragment-drop-chance", 0.3);
         debug = yaml.getBoolean("debug", false);
 
         // Config version check
@@ -187,10 +184,6 @@ public class ModePointsConfig {
         defaults.setComments("settings.overwhelm-threshold", List.of(
                 "All modes: Number of simultaneous active attacks targeting a player to count as 'overwhelmed'.",
                 "If a player survives with this many attacks at once, they earn overwhelm survival bonus points."));
-        defaults.set("settings.fragment-drop-chance", 0.3);
-        defaults.setComments("settings.fragment-drop-chance", List.of(
-                "Calamity Mode: Probability (0.0–1.0) that a shard/fragment item drops when a gem is collected.",
-                "0.3 = 30% chance per gem pickup. 1.0 = guaranteed. 0.0 = disabled."));
 
         // ── Debug ──────────────────────────────────────────────────────────────
         defaults.set("debug", false);
@@ -225,7 +218,6 @@ public class ModePointsConfig {
     public int getCorruptionBreakMilestone() { return corruptionBreakMilestone; }
     public int getDamageZoneSurviveTicks() { return damageZoneSurviveTicks; }
     public int getOverwhelmThreshold() { return overwhelmThreshold; }
-    public double getFragmentDropChance() { return fragmentDropChance; }
     public boolean isDebug() { return debug; }
 
     public void setDebug(boolean debug) {

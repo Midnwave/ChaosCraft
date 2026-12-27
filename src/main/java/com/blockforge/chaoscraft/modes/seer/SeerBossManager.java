@@ -1,7 +1,7 @@
 package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import com.blockforge.chaoscraft.nms.ai.SeerFlightGoal;
 import net.minecraft.world.entity.Mob;
 import org.bukkit.*;

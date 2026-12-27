@@ -363,6 +363,7 @@ public class ChainAttackSystem {
         for (int i = 0; i < links; i++) {
             BlockDisplay bd = world.spawn(ac.startPos.clone(), BlockDisplay.class, d -> {
                 d.setBlock(Material.IRON_CHAIN.createBlockData());
+                d.setPersistent(false);
                 tagDisplay(d);
                 d.setGlowing(true);
                 d.setGlowColorOverride(CHAIN_GLOW);
@@ -378,6 +379,7 @@ public class ChainAttackSystem {
         // Hook cap (IRON_BARS) at the player end.
         BlockDisplay cap = world.spawn(ac.endPos.clone(), BlockDisplay.class, d -> {
             d.setBlock(Material.IRON_BARS.createBlockData());
+            d.setPersistent(false);
             tagDisplay(d);
             d.setGlowing(true);
             d.setGlowColorOverride(HOOK_GLOW);

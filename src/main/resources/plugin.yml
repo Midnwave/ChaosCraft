@@ -36,12 +36,6 @@ commands:
     usage: /endmode
     permission: chaoscraft.mode.end
 
-  # ===== Calamity Mode =====
-  calamity:
-    description: Calamity mode test and admin commands
-    usage: /calamity <subcommand> — use /calamity for full help
-    permission: chaoscraft.admin
-
   # ===== Performance =====
   ccperformance:
     description: MythicMobs performance limiter management
@@ -128,8 +122,7 @@ permissions:
       chaoscraft.mode.trigger: true
       chaoscraft.mode.end: true
       # NOTE: chaoscraft.mode.exempt is NOT included here — admins should take damage
-      # during testing. Use /calamity toggleexempt to manually exempt specific players.
-      chaoscraft.calamity.admin: true
+      # during testing. Use /cc exempt add <player> to exempt specific players.
       chaoscraft.devs: true
       chaoscraft.performance.admin: true
       chaoscraft.titlescreen: true
@@ -165,14 +158,9 @@ permissions:
     description: Tutorial mode admin/test commands
     default: op
 
-  # ----- Calamity Mode -----
-  chaoscraft.calamity.admin:
-    description: Calamity mode admin/test commands
-    default: op
-
   # ----- Developer -----
   chaoscraft.devs:
-    description: Developer commands (/cc devs, /cc dog, /cc debug)
+    description: Developer commands (/cc devs, /cc debug)
     default: op
 
   # ----- Performance -----

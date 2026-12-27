@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.util.Vector;
@@ -283,10 +283,12 @@ public final class DarkVisions {
     // 5. FEAR TOTEM — Sculk + crying obsidian totem pole, escalating damage
     // ================================================================
     public static class FearTotem extends BlockDisplayAttack {
+        private double rampStart = -1; // the configured damage, before ramping
         private final List<BlockDisplayHandle> totemBlocks = new ArrayList<>();
 
         public FearTotem(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fear_totem", AttackType.BLOCK_DISPLAY, 1, "modes/seer/attacks"));
+            config.setHitDamage("added-over-time", 6.0);
             config.setDamage(4.0);
             config.setDamageRadius(4.0);
             config.setDurationTicks(350);
@@ -316,7 +318,8 @@ public final class DarkVisions {
             if (c == null || c.getWorld() == null) return;
             // Escalate damage over time: 4 -> 10
             double progress = Math.min(1.0, ticksAlive / (double) config.getDurationTicks());
-            config.setDamage(4.0 + progress * 6.0);
+            if (rampStart < 0) rampStart = config.getDamage();
+            config.setDamage(rampStart + progress * config.getHitDamage("added-over-time"));
             // Pulse glow intensity increases
             if (ticksAlive % 6 == 0) {
                 int intensity = (int) (80 + progress * 120);

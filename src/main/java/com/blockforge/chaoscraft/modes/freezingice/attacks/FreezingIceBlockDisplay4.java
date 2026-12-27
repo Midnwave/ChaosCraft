@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.freezingice.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.util.Transformation;
@@ -900,6 +900,7 @@ public final class FreezingIceBlockDisplay4 {
 
         public PrismaticCube(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("prismatic_cube_kaleidoscope", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("shatter-burst", 1200.0);
             config.setDamage(1320.0);
             config.setDamageRadius(10.5);
             config.setTicksBetweenDamage(4);
@@ -1045,7 +1046,7 @@ public final class FreezingIceBlockDisplay4 {
                 double prevRadius = config.getImpactRadius();
                 double prevDmg = config.getImpactDamage();
                 config.setImpactRadius(prevRadius + 10.0);
-                config.setImpactDamage(1200.0);
+                config.setImpactDamage(config.getHitDamage("shatter-burst"));
                 triggerImpactDamage(burst);
                 config.setImpactRadius(prevRadius);
                 config.setImpactDamage(prevDmg);

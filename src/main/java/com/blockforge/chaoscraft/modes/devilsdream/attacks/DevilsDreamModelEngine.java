@@ -1,8 +1,8 @@
 package com.blockforge.chaoscraft.modes.devilsdream.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -137,6 +137,8 @@ public final class DevilsDreamModelEngine {
     public static class FallenAngelDescent extends ModelEngineAttack {
         public FallenAngelDescent(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fallen_angel_descent", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("center", 16.0);
+            config.setHitDamage("pulse", 6.0);
             config.setModelengineScale("4.0");
             config.setDamage(12.0);
             config.setDamageRadius(6.0);
@@ -151,11 +153,11 @@ public final class DevilsDreamModelEngine {
             thunderTrident(c, 0.8f, 0.6f);
             boneDust(c, 30, 3.0);
             purpleDust(c, 20, 2.5);
-            damageNearby(c, 6.0, 16.0);
+            damageNearby(c, 6.0, config.getHitDamage("center"));
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 6.0, 6.0); purpleDust(c, 8, 4.0); }
+            if (tick % 20 == 0) { damageNearby(c, 6.0, config.getHitDamage("pulse")); purpleDust(c, 8, 4.0); }
             if (tick % 60 == 0) caveAmb(c, 0.7f, 0.5f);
         }
         @Override public AbstractAttack newInstance() { return new FallenAngelDescent(plugin); }
@@ -167,6 +169,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareRootSurge extends ModelEngineAttack {
         public NightmareRootSurge(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_root_surge", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 8.0);
             config.setModelengineScale("4.0");
             config.setDamage(8.0);
             config.setDamageRadius(7.0);
@@ -183,7 +186,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 7.0, 8.0); sicklyDust(c, 6, 5.0); }
+            if (tick % 20 == 0) { damageNearby(c, 7.0, config.getHitDamage("hit")); sicklyDust(c, 6, 5.0); }
             if (tick % 40 == 0) sculkSoul(c, 8, 3.0);
         }
         @Override public AbstractAttack newInstance() { return new NightmareRootSurge(plugin); }
@@ -195,6 +198,7 @@ public final class DevilsDreamModelEngine {
     public static class DevilsSpineArray extends ModelEngineAttack {
         public DevilsSpineArray(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("devils_spine_array", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 6.0);
             config.setModelengineScale("3.0");
             config.setDamage(10.0);
             config.setDamageRadius(12.0);
@@ -211,7 +215,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 25 == 0) { damageNearby(c, 12.0, 6.0); boneDust(c, 8, 6.0); }
+            if (tick % 25 == 0) { damageNearby(c, 12.0, config.getHitDamage("hit")); boneDust(c, 8, 6.0); }
             if (tick % 50 == 0) caveAmb(c, 0.6f, 0.4f);
         }
         @Override public AbstractAttack newInstance() { return new DevilsSpineArray(plugin); }
@@ -224,6 +228,7 @@ public final class DevilsDreamModelEngine {
         private boolean detonated = false;
         public FallenHaloBurst(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fallen_halo_burst", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 14.0);
             config.setModelengineScale("4.0");
             config.setDamage(14.0);
             config.setDamageRadius(6.5);
@@ -241,7 +246,7 @@ public final class DevilsDreamModelEngine {
             Location c = getCenter(); if (c == null) return;
             if (!detonated && tick > 100) {
                 thunderTrident(c, 1.5f, 0.5f);
-                damageNearby(c, 8.0, 14.0);
+                damageNearby(c, 8.0, config.getHitDamage("hit"));
                 boneDust(c.clone().add(0, 8, 0), 60, 6.0);
                 detonated = true;
             }
@@ -256,6 +261,7 @@ public final class DevilsDreamModelEngine {
     public static class DreamCollapseRing extends ModelEngineAttack {
         public DreamCollapseRing(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("dream_collapse_ring", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("4.0");
             config.setDamage(10.0);
             config.setDamageRadius(15.0);
@@ -272,7 +278,7 @@ public final class DevilsDreamModelEngine {
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
             if (tick % 20 == 0) {
-                damageNearby(c, 15.0, 5.0);
+                damageNearby(c, 15.0, config.getHitDamage("hit"));
                 pullPlayersToward(c, 15.0, 0.15);
                 purpleDust(c, 12, 8.0);
             }
@@ -287,6 +293,7 @@ public final class DevilsDreamModelEngine {
     public static class DevilsSermonNova extends ModelEngineAttack {
         public DevilsSermonNova(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("devils_sermon_nova", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 6.0);
             config.setModelengineScale("4.0");
             config.setDamage(12.0);
             config.setDamageRadius(8.0);
@@ -304,7 +311,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 8.0, 6.0); bloodDust(c, 8, 5.0); }
+            if (tick % 20 == 0) { damageNearby(c, 8.0, config.getHitDamage("hit")); bloodDust(c, 8, 5.0); }
             if (tick % 40 == 0) hostileHurt(c, 0.7f, 0.6f);
         }
         @Override public AbstractAttack newInstance() { return new DevilsSermonNova(plugin); }
@@ -316,6 +323,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareStaticField extends ModelEngineAttack {
         public NightmareStaticField(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_static_field", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.0);
             config.setModelengineScale("3.5");
             config.setDamage(6.0);
             config.setDamageRadius(14.0);
@@ -331,7 +339,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 15 == 0) { damageNearby(c, 14.0, 4.0); sculkSoul(c, 10, 7.0); }
+            if (tick % 15 == 0) { damageNearby(c, 14.0, config.getHitDamage("hit")); sculkSoul(c, 10, 7.0); }
             if (tick % 30 == 0) caveAmb(c, 0.5f, 0.3f);
         }
         @Override public AbstractAttack newInstance() { return new NightmareStaticField(plugin); }
@@ -344,6 +352,8 @@ public final class DevilsDreamModelEngine {
         private boolean detonated = false;
         public InfernalCrownBurst(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("infernal_crown_burst", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("center", 14.0);
+            config.setHitDamage("pulse", 5.0);
             config.setModelengineScale("3.0");
             config.setDamage(11.0);
             config.setDamageRadius(5.5);
@@ -362,11 +372,11 @@ public final class DevilsDreamModelEngine {
             Location c = getCenter(); if (c == null) return;
             if (!detonated && tick > 120) {
                 thunderTrident(c, 1.4f, 0.5f);
-                damageNearby(c, 8.0, 14.0);
+                damageNearby(c, 8.0, config.getHitDamage("center"));
                 bloodDust(c, 50, 6.0);
                 detonated = true;
             }
-            if (tick % 20 == 0) damageNearby(c, 5.5, 5.0);
+            if (tick % 20 == 0) damageNearby(c, 5.5, config.getHitDamage("pulse"));
         }
         @Override public AbstractAttack newInstance() { return new InfernalCrownBurst(plugin); }
     }
@@ -377,6 +387,7 @@ public final class DevilsDreamModelEngine {
     public static class FallenFeatherLance extends ModelEngineAttack {
         public FallenFeatherLance(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fallen_feather_lance", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 8.0);
             config.setModelengineScale("4.0");
             config.setDamage(16.0);
             config.setDamageRadius(2.5);
@@ -393,7 +404,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 15 == 0) { damageNearby(c, 2.5, 8.0); boneDust(c, 5, 2.0); }
+            if (tick % 15 == 0) { damageNearby(c, 2.5, config.getHitDamage("hit")); boneDust(c, 5, 2.0); }
         }
         @Override public AbstractAttack newInstance() { return new FallenFeatherLance(plugin); }
     }
@@ -404,6 +415,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareShardVolley extends ModelEngineAttack {
         public NightmareShardVolley(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_shard_volley", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.0);
             config.setModelengineScale("4.0");
             config.setDamage(7.0);
             config.setDamageRadius(2.0);
@@ -419,7 +431,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 10 == 0) { damageNearby(c, 2.0, 4.0); purpleDust(c, 4, 1.5); }
+            if (tick % 10 == 0) { damageNearby(c, 2.0, config.getHitDamage("hit")); purpleDust(c, 4, 1.5); }
         }
         @Override public AbstractAttack newInstance() { return new NightmareShardVolley(plugin); }
     }
@@ -430,6 +442,7 @@ public final class DevilsDreamModelEngine {
     public static class DevilsTongueBeam extends ModelEngineAttack {
         public DevilsTongueBeam(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("devils_tongue_beam", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.5);
             config.setModelengineScale("3.5");
             config.setDamage(9.0);
             config.setDamageRadius(3.0);
@@ -446,7 +459,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 10 == 0) { damageNearby(c, 3.0, 4.5); bloodDust(c, 5, 3.0); }
+            if (tick % 10 == 0) { damageNearby(c, 3.0, config.getHitDamage("hit")); bloodDust(c, 5, 3.0); }
             if (tick % 30 == 0) hostileHurt(c, 0.7f, 0.7f);
         }
         @Override public AbstractAttack newInstance() { return new DevilsTongueBeam(plugin); }
@@ -458,6 +471,7 @@ public final class DevilsDreamModelEngine {
     public static class SilverWingBlade extends ModelEngineAttack {
         public SilverWingBlade(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("silver_wing_blade", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 7.0);
             config.setModelengineScale("4.0");
             config.setDamage(14.0);
             config.setDamageRadius(2.0);
@@ -473,7 +487,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 15 == 0) damageNearby(c, 2.0, 7.0);
+            if (tick % 15 == 0) damageNearby(c, 2.0, config.getHitDamage("hit"));
         }
         @Override public AbstractAttack newInstance() { return new SilverWingBlade(plugin); }
     }
@@ -484,6 +498,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareEyeProjectile extends ModelEngineAttack {
         public NightmareEyeProjectile(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_eye_projectile", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("5.0");
             config.setDamage(10.0);
             config.setDamageRadius(3.0);
@@ -499,7 +514,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 3.0, 5.0); sculkSoul(c, 5, 2.0); }
+            if (tick % 20 == 0) { damageNearby(c, 3.0, config.getHitDamage("hit")); sculkSoul(c, 5, 2.0); }
             if (tick % 30 == 0) caveAmb(c, 0.6f, 0.8f);
         }
         @Override public AbstractAttack newInstance() { return new NightmareEyeProjectile(plugin); }
@@ -511,6 +526,7 @@ public final class DevilsDreamModelEngine {
     public static class BloodComet extends ModelEngineAttack {
         public BloodComet(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("blood_comet", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 6.0);
             config.setModelengineScale("4.0");
             config.setDamage(12.0);
             config.setDamageRadius(3.5);
@@ -526,7 +542,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 15 == 0) { damageNearby(c, 3.5, 6.0); bloodDust(c, 8, 2.5); }
+            if (tick % 15 == 0) { damageNearby(c, 3.5, config.getHitDamage("hit")); bloodDust(c, 8, 2.5); }
         }
         @Override public AbstractAttack newInstance() { return new BloodComet(plugin); }
     }
@@ -537,6 +553,7 @@ public final class DevilsDreamModelEngine {
     public static class FallenAngelWingsSummon extends ModelEngineAttack {
         public FallenAngelWingsSummon(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fallen_angel_wings_summon", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.5);
             config.setModelengineScale("3.0");
             config.setDamage(8.0);
             config.setDamageRadius(12.0);
@@ -554,7 +571,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 25 == 0) { damageNearby(c, 12.0, 4.5); boneDust(c, 8, 6.0); }
+            if (tick % 25 == 0) { damageNearby(c, 12.0, config.getHitDamage("hit")); boneDust(c, 8, 6.0); }
             if (tick % 60 == 0) chime(c, 0.5f, 0.5f);
         }
         @Override public AbstractAttack newInstance() { return new FallenAngelWingsSummon(plugin); }
@@ -566,6 +583,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareCathedral extends ModelEngineAttack {
         public NightmareCathedral(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_cathedral", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 3.5);
             config.setModelengineScale("3.0");
             config.setDamage(6.0);
             config.setDamageRadius(10.0);
@@ -582,7 +600,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 30 == 0) { damageNearby(c, 10.0, 3.5); purpleDust(c, 10, 6.0); }
+            if (tick % 30 == 0) { damageNearby(c, 10.0, config.getHitDamage("hit")); purpleDust(c, 10, 6.0); }
             if (tick % 80 == 0) caveAmb(c, 0.5f, 0.3f);
         }
         @Override public AbstractAttack newInstance() { return new NightmareCathedral(plugin); }
@@ -594,6 +612,7 @@ public final class DevilsDreamModelEngine {
     public static class DevilsHaloArray extends ModelEngineAttack {
         public DevilsHaloArray(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("devils_halo_array", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("4.0");
             config.setDamage(10.0);
             config.setDamageRadius(8.0);
@@ -610,7 +629,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 8.0, 5.0); boneDust(c, 8, 5.0); }
+            if (tick % 20 == 0) { damageNearby(c, 8.0, config.getHitDamage("hit")); boneDust(c, 8, 5.0); }
             if (tick % 50 == 0) chime(c, 0.6f, 0.9f);
         }
         @Override public AbstractAttack newInstance() { return new DevilsHaloArray(plugin); }
@@ -622,6 +641,7 @@ public final class DevilsDreamModelEngine {
     public static class BoneThroneSummon extends ModelEngineAttack {
         public BoneThroneSummon(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("bone_throne_summon", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.5);
             config.setModelengineScale("4.0");
             config.setDamage(8.0);
             config.setDamageRadius(6.0);
@@ -637,7 +657,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 25 == 0) { damageNearby(c, 6.0, 4.5); boneDust(c, 8, 4.0); }
+            if (tick % 25 == 0) { damageNearby(c, 6.0, config.getHitDamage("hit")); boneDust(c, 8, 4.0); }
             if (tick % 80 == 0) caveAmb(c, 0.5f, 0.4f);
         }
         @Override public AbstractAttack newInstance() { return new BoneThroneSummon(plugin); }
@@ -649,6 +669,7 @@ public final class DevilsDreamModelEngine {
     public static class SilverMirrorPortal extends ModelEngineAttack {
         public SilverMirrorPortal(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("silver_mirror_portal", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("3.0");
             config.setDamage(9.0);
             config.setDamageRadius(5.5);
@@ -665,7 +686,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 25 == 0) { damageNearby(c, 5.5, 5.0); purpleDust(c, 8, 4.0); }
+            if (tick % 25 == 0) { damageNearby(c, 5.5, config.getHitDamage("hit")); purpleDust(c, 8, 4.0); }
             if (tick % 60 == 0) portalAmb(c, 0.6f, 0.7f);
         }
         @Override public AbstractAttack newInstance() { return new SilverMirrorPortal(plugin); }
@@ -677,6 +698,7 @@ public final class DevilsDreamModelEngine {
     public static class DevilsConstellation extends ModelEngineAttack {
         public DevilsConstellation(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("devils_constellation", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.5);
             config.setModelengineScale("4.0");
             config.setDamage(11.0);
             config.setDamageRadius(12.0);
@@ -692,7 +714,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 12.0, 5.5); bloodDust(c.clone().add(0, 8, 0), 10, 8.0); }
+            if (tick % 20 == 0) { damageNearby(c, 12.0, config.getHitDamage("hit")); bloodDust(c.clone().add(0, 8, 0), 10, 8.0); }
             if (tick % 50 == 0) chime(c, 0.7f, 0.5f);
         }
         @Override public AbstractAttack newInstance() { return new DevilsConstellation(plugin); }
@@ -704,6 +726,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmareClock extends ModelEngineAttack {
         public NightmareClock(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_clock", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 3.5);
             config.setModelengineScale("4.0");
             config.setDamage(7.0);
             config.setDamageRadius(6.0);
@@ -719,7 +742,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 6.0, 3.5); boneDust(c, 6, 4.0); }
+            if (tick % 20 == 0) { damageNearby(c, 6.0, config.getHitDamage("hit")); boneDust(c, 6, 4.0); }
             if (tick % 40 == 0) chime(c, 0.5f, 0.4f);
         }
         @Override public AbstractAttack newInstance() { return new NightmareClock(plugin); }
@@ -731,6 +754,7 @@ public final class DevilsDreamModelEngine {
     public static class FallenSeraphSkeleton extends ModelEngineAttack {
         public FallenSeraphSkeleton(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("fallen_seraph_skeleton", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("3.0");
             config.setDamage(10.0);
             config.setDamageRadius(8.0);
@@ -748,7 +772,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 8.0, 5.0); boneDust(c, 10, 5.0); }
+            if (tick % 20 == 0) { damageNearby(c, 8.0, config.getHitDamage("hit")); boneDust(c, 10, 5.0); }
             if (tick % 60 == 0) caveAmb(c, 0.5f, 0.3f);
         }
         @Override public AbstractAttack newInstance() { return new FallenSeraphSkeleton(plugin); }
@@ -760,6 +784,7 @@ public final class DevilsDreamModelEngine {
     public static class NightmarePlanetarium extends ModelEngineAttack {
         public NightmarePlanetarium(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("nightmare_planetarium", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 5.0);
             config.setModelengineScale("3.0");
             config.setDamage(10.0);
             config.setDamageRadius(14.0);
@@ -776,7 +801,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 25 == 0) { damageNearby(c, 14.0, 5.0); purpleDust(c, 12, 8.0); }
+            if (tick % 25 == 0) { damageNearby(c, 14.0, config.getHitDamage("hit")); purpleDust(c, 12, 8.0); }
             if (tick % 60 == 0) portalAmb(c, 0.6f, 0.4f);
         }
         @Override public AbstractAttack newInstance() { return new NightmarePlanetarium(plugin); }
@@ -788,6 +813,7 @@ public final class DevilsDreamModelEngine {
     public static class InfernalScriptureArray extends ModelEngineAttack {
         public InfernalScriptureArray(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("infernal_scripture_array", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 4.5);
             config.setModelengineScale("4.0");
             config.setDamage(9.0);
             config.setDamageRadius(9.0);
@@ -804,7 +830,7 @@ public final class DevilsDreamModelEngine {
         }
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
-            if (tick % 20 == 0) { damageNearby(c, 9.0, 4.5); purpleDust(c, 8, 5.0); }
+            if (tick % 20 == 0) { damageNearby(c, 9.0, config.getHitDamage("hit")); purpleDust(c, 8, 5.0); }
             if (tick % 50 == 0) chime(c, 0.6f, 0.6f);
         }
         @Override public AbstractAttack newInstance() { return new InfernalScriptureArray(plugin); }
@@ -816,6 +842,7 @@ public final class DevilsDreamModelEngine {
     public static class TheDreamItself extends ModelEngineAttack {
         public TheDreamItself(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("the_dream_itself", AttackType.MODEL_ENGINE, 1, MODE_PATH));
+            config.setHitDamage("hit", 10.0);
             config.setModelengineScale("2.5");
             config.setDamage(20.0);
             config.setDamageRadius(16.0);
@@ -837,7 +864,7 @@ public final class DevilsDreamModelEngine {
         @Override protected void onTick(int tick) {
             Location c = getCenter(); if (c == null) return;
             if (tick % 20 == 0) {
-                damageNearby(c, 16.0, 10.0);
+                damageNearby(c, 16.0, config.getHitDamage("hit"));
                 pullPlayersToward(c, 16.0, 0.10);
                 bloodDust(c, 12, 10.0);
                 purpleDust(c, 12, 10.0);

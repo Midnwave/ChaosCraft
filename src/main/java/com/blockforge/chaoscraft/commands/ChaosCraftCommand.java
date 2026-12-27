@@ -2,8 +2,6 @@ package com.blockforge.chaoscraft.commands;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.timer.ModeTimer;
-import com.blockforge.chaoscraft.modes.calamity.CalamityMode;
-import com.blockforge.chaoscraft.modes.calamity.boss.DoGManager;
 import com.blockforge.chaoscraft.updater.UpdateChecker;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -28,9 +26,8 @@ import java.util.*;
  *   help         — Full help menu (permission-filtered)
  *   modes        — Unified mode management (/cc modes <mode> <cmd>)
  *   timer        — Mode timer management (set/add/remove/pause/resume)
- *   devs         — Developer tools (setgem, setscitem, gui)
- *   dog          — DoG datapack entity (spawn/kill/status)
- *   debug        — Debug info (calamitas/dog/attacks)
+ *   devs         — Developer tools (gui)
+ *   debug        — Debug info (attacks)
  *   reload       — Reload all configs
  *   update       — Check for and download updates from GitHub
  *   exempt       — Attack exempt list (add/remove/list)
@@ -47,7 +44,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final ChaosCraftPlugin plugin;
 
     private static final List<String> ROOT_SUBS = List.of(
-            "help", "modes", "timer", "devs", "reload", "exempt", "dog", "debug", "update",
+            "help", "modes", "timer", "devs", "reload", "exempt", "debug", "update",
             "function", "entertitlescreen", "exittitlescreen", "item", "itemtag",
             "settings", "codes", "useragreement", "play",
             "kills", "setkills", "addkills", "setskills", "addskills", "setsurvivals", "addsurvivals",
@@ -63,7 +60,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             Map.entry("devs", "chaoscraft.devs"),
             Map.entry("reload", "chaoscraft.admin"),
             Map.entry("exempt", "chaoscraft.admin"),
-            Map.entry("dog", "chaoscraft.devs"),
             Map.entry("debug", "chaoscraft.devs"),
             Map.entry("update", "chaoscraft.admin"),
             Map.entry("entertitlescreen", "chaoscraft.titlescreen"),
@@ -93,10 +89,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     );
 
     private static final List<String> TIMER_SUBS = List.of("set", "add", "remove", "pause", "resume");
-    private static final List<String> DEVS_SUBS = List.of("setgem", "setscitem", "gui");
+    private static final List<String> DEVS_SUBS = List.of("gui");
     private static final List<String> EXEMPT_SUBS = List.of("add", "remove", "list");
-    private static final List<String> DOG_SUBS = List.of("spawn", "kill", "status");
-    private static final List<String> DEBUG_SUBS = List.of("calamitas", "dog", "attacks");
+    private static final List<String> DEBUG_SUBS = List.of("attacks");
     private static final List<String> UPDATE_SUBS = List.of("check", "download");
     private static final List<String> MODE_ACTIONS = List.of("start", "stop");
     private static final List<String> FUNCTION_SUBS = List.of(
@@ -120,7 +115,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final PlayCommand playCmd;
 
     // Mode-specific command handlers (used for /cc modes <mode> delegation)
-    private final CalamityCommand calamityHandler;
     private final com.blockforge.chaoscraft.modes.corruption.CorruptionCommand corruptionHandler;
     private final com.blockforge.chaoscraft.modes.devilsdream.DevilsDreamCommand devilsDreamHandler;
     private final com.blockforge.chaoscraft.modes.bluemoon.BlueMoonCommand blueMoonHandler;
@@ -144,7 +138,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         this.adminCodesCmd = new AdminCodesCommand(plugin);
         this.userAgreementCmd = new UserAgreementCommand(plugin);
         this.playCmd = new PlayCommand(plugin);
-        this.calamityHandler = new CalamityCommand(plugin);
         this.corruptionHandler = new com.blockforge.chaoscraft.modes.corruption.CorruptionCommand(plugin);
         this.devilsDreamHandler = new com.blockforge.chaoscraft.modes.devilsdream.DevilsDreamCommand(plugin);
         this.blueMoonHandler = new com.blockforge.chaoscraft.modes.bluemoon.BlueMoonCommand(plugin);
@@ -176,7 +169,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             case "modes" -> handleModes(sender, command, label, args);
             case "timer" -> handleTimer(sender, args);
             case "devs" -> handleDevs(sender, args);
-            case "dog" -> handleDog(sender, args);
             case "debug" -> handleDebug(sender, args);
             case "update" -> handleUpdate(sender, args);
             case "reload" -> handleReload(sender);
@@ -273,10 +265,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Dev
         helpSection(sender, "Developer", NamedTextColor.RED);
         helpLine(sender, "/cc devs gui", "chaoscraft.devs", "Open the developer GUI (commands, permissions, placeholders)");
-        helpLine(sender, "/cc devs setgem", "chaoscraft.devs", "Set held item as the Calamity gem item");
-        helpLine(sender, "/cc devs setscitem", "chaoscraft.devs", "Set held item as the Supreme Calamitas item");
-        helpLine(sender, "/cc dog <spawn|kill|status>", "chaoscraft.devs", "Devourer of Gods entity management");
-        helpLine(sender, "/cc debug <calamitas|dog|attacks>", "chaoscraft.devs", "Debug info for subsystems");
+        helpLine(sender, "/cc debug <attacks>", "chaoscraft.devs", "Debug info for subsystems");
 
         // Services
         helpSection(sender, "Services", NamedTextColor.GREEN);
@@ -289,7 +278,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
 
         // Legacy shortcuts
         helpSection(sender, "Shortcuts", NamedTextColor.DARK_GRAY);
-        helpLine(sender, "/calamity <cmd>", "chaoscraft.calamity.admin", "Shortcut for /cc modes calamity <cmd>");
         helpLine(sender, "/triggermode <mode>", "chaoscraft.mode.trigger", "Legacy mode start command");
         helpLine(sender, "/endmode", "chaoscraft.mode.end", "Legacy mode stop command");
 
@@ -386,13 +374,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         String[] modeArgs = Arrays.copyOfRange(args, 2, args.length);
 
         return switch (modeName) {
-            case "calamity" -> {
-                if (!sender.hasPermission("chaoscraft.calamity.admin")) {
-                    sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-                    yield true;
-                }
-                yield calamityHandler.onCommand(sender, command, label, modeArgs);
-            }
             case "corruption" -> {
                 if (!sender.hasPermission("chaoscraft.corruption.admin") && !sender.hasPermission("chaoscraft.admin")) {
                     sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
@@ -537,7 +518,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc devs <setgem|setscitem|gui>", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Usage: /cc devs <gui>", NamedTextColor.RED));
             return true;
         }
 
@@ -550,96 +531,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(Component.text("Must be a player.", NamedTextColor.RED));
-            return true;
-        }
-
-        ItemStack heldItem = player.getInventory().getItemInMainHand();
-        if (heldItem.getType().isAir()) {
-            sender.sendMessage(Component.text("Hold an item in your main hand.", NamedTextColor.RED));
-            return true;
-        }
-
-        switch (args[1].toLowerCase()) {
-            case "setgem" -> {
-                var mode = plugin.getModeManager().getMode("calamity");
-                if (!(mode instanceof CalamityMode calamityMode)) {
-                    sender.sendMessage(Component.text("Calamity mode not registered.", NamedTextColor.RED));
-                    return true;
-                }
-                calamityMode.getCalamityConfig().setGemItemBytes(heldItem.serializeAsBytes());
-                calamityMode.getCalamityConfig().save();
-                sender.sendMessage(Component.text("Gem item set to: " + heldItem.getType().name(), NamedTextColor.GREEN));
-            }
-            case "setscitem" -> {
-                var mode = plugin.getModeManager().getMode("calamity");
-                if (!(mode instanceof CalamityMode calamityMode)) {
-                    sender.sendMessage(Component.text("Calamity mode not registered.", NamedTextColor.RED));
-                    return true;
-                }
-                calamityMode.getCalamityConfig().setCalamitasHeldItemBytes(heldItem.serializeAsBytes());
-                calamityMode.getCalamityConfig().save();
-                sender.sendMessage(Component.text("Supreme Calamitas item set to: " + heldItem.getType().name(), NamedTextColor.GREEN));
-            }
-            default -> sender.sendMessage(Component.text("Unknown devs command: " + args[1], NamedTextColor.RED));
-        }
-        return true;
-    }
-
-    // ========================
-    // DoG subcommand
-    // ========================
-
-    private boolean handleDog(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.devs")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
-        }
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc dog <spawn|kill|status>", NamedTextColor.RED));
-            return true;
-        }
-
-        var mode = plugin.getModeManager().getMode("calamity");
-        if (!(mode instanceof CalamityMode calamityMode)) {
-            sender.sendMessage(Component.text("Calamity mode not registered.", NamedTextColor.RED));
-            return true;
-        }
-        DoGManager dog = calamityMode.getDoGManager();
-
-        switch (args[1].toLowerCase()) {
-            case "spawn" -> {
-                if (dog.isAlive()) {
-                    sender.sendMessage(Component.text("DoG is already alive!", NamedTextColor.RED));
-                    return true;
-                }
-                var endWorld = plugin.getServer().getWorld("world_the_end");
-                if (endWorld == null) endWorld = plugin.getServer().getWorld("the_end");
-                if (endWorld == null) {
-                    sender.sendMessage(Component.text("End world not found.", NamedTextColor.RED));
-                    return true;
-                }
-                dog.spawn(endWorld);
-                sender.sendMessage(Component.text("Devourer of Gods spawned!", NamedTextColor.DARK_PURPLE));
-            }
-            case "kill" -> {
-                if (!dog.isAlive()) {
-                    sender.sendMessage(Component.text("DoG is not alive.", NamedTextColor.RED));
-                    return true;
-                }
-                dog.kill();
-                sender.sendMessage(Component.text("Devourer of Gods killed.", NamedTextColor.GREEN));
-            }
-            case "status" -> {
-                sender.sendMessage(Component.text("--- DoG Status ---", NamedTextColor.DARK_PURPLE));
-                sender.sendMessage(Component.text("Alive: " + dog.isAlive(), NamedTextColor.GRAY));
-                sender.sendMessage(Component.text("Phase 2: " + dog.isPhase2(), NamedTextColor.GRAY));
-                sender.sendMessage(Component.text("Health: " + String.format("%.0f / %.0f (%.1f%%)",
-                        dog.getCurrentHealth(), dog.getMaxHealth(), dog.getHealthPercent()), NamedTextColor.GRAY));
-            }
-            default -> sender.sendMessage(Component.text("Unknown dog action: " + args[1], NamedTextColor.RED));
-        }
+        sender.sendMessage(Component.text("Unknown devs command: " + args[1], NamedTextColor.RED));
         return true;
     }
 
@@ -653,40 +545,11 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc debug <calamitas|dog|attacks>", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Usage: /cc debug <attacks>", NamedTextColor.RED));
             return true;
         }
 
         switch (args[1].toLowerCase()) {
-            case "dog" -> {
-                var mode = plugin.getModeManager().getMode("calamity");
-                if (!(mode instanceof CalamityMode calamityMode)) {
-                    sender.sendMessage(Component.text("Calamity mode not registered.", NamedTextColor.RED));
-                    return true;
-                }
-                DoGManager dog = calamityMode.getDoGManager();
-                sender.sendMessage(Component.text("--- DoG Debug ---", NamedTextColor.DARK_PURPLE));
-                sender.sendMessage(Component.text("Alive: " + dog.isAlive(), NamedTextColor.GRAY));
-                sender.sendMessage(Component.text("Phase 2 (Universal Collapse): " + dog.isPhase2(), NamedTextColor.GRAY));
-                sender.sendMessage(Component.text("HP: " + String.format("%.0f / %.0f", dog.getCurrentHealth(), dog.getMaxHealth()), NamedTextColor.GRAY));
-                sender.sendMessage(Component.text("HP%: " + String.format("%.2f%%", dog.getHealthPercent()), NamedTextColor.GRAY));
-            }
-            case "calamitas" -> {
-                var cMode = plugin.getModeManager().getMode("calamity");
-                if (!(cMode instanceof CalamityMode cm)) {
-                    sender.sendMessage(Component.text("Calamity mode not registered.", NamedTextColor.RED));
-                    return true;
-                }
-                var sc = cm.getCalamitasManager();
-                if (!sc.isAlive()) {
-                    sender.sendMessage(Component.text("Supreme Calamitas is not spawned.", NamedTextColor.RED));
-                    return true;
-                }
-                for (String line : sc.getDebugInfo().split("\n")) {
-                    sender.sendMessage(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-                            .legacySection().deserialize(line));
-                }
-            }
             case "attacks" -> {
                 var manager = plugin.getModeManager();
                 if (!manager.isAnyModeActive()) {
@@ -1114,7 +977,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             return switch (sub) {
                 case "timer" -> filterStartsWith(TIMER_SUBS, args[1]);
                 case "devs" -> filterStartsWith(DEVS_SUBS, args[1]);
-                case "dog" -> filterStartsWith(DOG_SUBS, args[1]);
                 case "debug" -> filterStartsWith(DEBUG_SUBS, args[1]);
                 case "update" -> filterStartsWith(UPDATE_SUBS, args[1]);
                 case "exempt" -> filterStartsWith(EXEMPT_SUBS, args[1]);
@@ -1167,13 +1029,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
 
             // Add mode-specific actions based on which mode
             switch (modeName) {
-                case "calamity" -> {
-                    if (sender.hasPermission("chaoscraft.calamity.admin")) {
-                        actions.addAll(List.of("testblockdisplay", "testenvironmentalattack", "testbossattack",
-                                "setphase", "spawnboss", "killboss", "addgems", "setgems",
-                                "status", "debug", "clearattacks", "spawninterval", "toggleexempt"));
-                    }
-                }
                 case "corruption" -> {
                     if (sender.hasPermission("chaoscraft.corruption.admin") || sender.hasPermission("chaoscraft.admin")) {
                         actions.addAll(List.of("status", "debug", "test", "clearattacks",
@@ -1236,11 +1091,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         String[] modeArgs = Arrays.copyOfRange(args, 2, args.length);
 
         return switch (modeName) {
-            case "calamity" -> {
-                if (!sender.hasPermission("chaoscraft.calamity.admin")) yield List.of();
-                List<String> result = calamityHandler.onTabComplete(sender, null, "", modeArgs);
-                yield result != null ? result : List.of();
-            }
             case "corruption" -> {
                 if (!sender.hasPermission("chaoscraft.corruption.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
                 List<String> result = corruptionHandler.onTabComplete(sender, null, "", modeArgs);

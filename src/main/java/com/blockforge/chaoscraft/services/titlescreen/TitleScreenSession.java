@@ -4,14 +4,11 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -102,8 +99,7 @@ public class TitleScreenSession {
 
     private void saveOriginalState() {
         originalInvisible = player.isInvisible();
-        saveInventoryToFile();
-        player.getInventory().clear();
+        TitleScreenInventory.stash(service.getPlugin(), player);
     }
 
     private void applyTitleScreenEffects() {
@@ -123,7 +119,7 @@ public class TitleScreenSession {
         player.setInvisible(false);
         player.setGravity(true);
         player.removePotionEffect(PotionEffectType.INVISIBILITY);
-        restoreInventoryFromFile();
+        TitleScreenInventory.restore(service.getPlugin(), player);
     }
 
     // ---- Loading stages ----
@@ -369,69 +365,6 @@ public class TitleScreenSession {
 
     public void setResourcePackProgress(int progress) {
         this.resourcePackProgress = Math.max(0, Math.min(100, progress));
-    }
-
-    // ---- Inventory persistence ----
-
-    private void saveInventoryToFile() {
-        try {
-            File invFile = new File(service.getPlugin().getDataFolder(), "inventories.yml");
-            YamlConfiguration invConfig = YamlConfiguration.loadConfiguration(invFile);
-            String uuid = player.getUniqueId().toString();
-
-            if (invConfig.contains(uuid)) {
-                log("Inventory already saved for " + player.getName() + " - not overwriting");
-                return;
-            }
-
-            invConfig.set(uuid + ".contents", player.getInventory().getContents());
-            invConfig.set(uuid + ".armor", player.getInventory().getArmorContents());
-            invConfig.set(uuid + ".offhand", player.getInventory().getItemInOffHand());
-            invConfig.save(invFile);
-            log("Saved inventory for " + player.getName() + " to inventories.yml");
-        } catch (Exception e) {
-            service.getPlugin().getLogger().severe("Failed to save inventory for " + player.getName() + ":");
-            e.printStackTrace();
-        }
-    }
-
-    private void restoreInventoryFromFile() {
-        try {
-            File invFile = new File(service.getPlugin().getDataFolder(), "inventories.yml");
-            if (!invFile.exists()) {
-                service.getPlugin().getLogger().warning("inventories.yml does not exist - cannot restore inventory for " + player.getName());
-                return;
-            }
-
-            YamlConfiguration invConfig = YamlConfiguration.loadConfiguration(invFile);
-            String uuid = player.getUniqueId().toString();
-
-            if (!invConfig.contains(uuid)) {
-                service.getPlugin().getLogger().warning("No saved inventory found for " + player.getName());
-                return;
-            }
-
-            Object contentsObj = invConfig.get(uuid + ".contents");
-            Object armorObj = invConfig.get(uuid + ".armor");
-            Object offhandObj = invConfig.get(uuid + ".offhand");
-
-            if (contentsObj instanceof ItemStack[] contents) {
-                player.getInventory().setContents(contents);
-            }
-            if (armorObj instanceof ItemStack[] armor) {
-                player.getInventory().setArmorContents(armor);
-            }
-            if (offhandObj instanceof ItemStack offhand) {
-                player.getInventory().setItemInOffHand(offhand);
-            }
-
-            invConfig.set(uuid, null);
-            invConfig.save(invFile);
-            log("Restored inventory for " + player.getName() + " from inventories.yml");
-        } catch (Exception e) {
-            service.getPlugin().getLogger().severe("Failed to restore inventory for " + player.getName() + ":");
-            e.printStackTrace();
-        }
     }
 
     // ---- Helpers ----

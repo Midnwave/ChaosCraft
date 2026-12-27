@@ -1,8 +1,6 @@
 package com.blockforge.chaoscraft.integration;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.CalamityMode;
-import com.blockforge.chaoscraft.modes.calamity.boss.DoGManager;
 import com.blockforge.chaoscraft.services.titlescreen.TitleScreenService;
 import com.blockforge.chaoscraft.services.titlescreen.TitleScreenSession;
 import com.blockforge.chaoscraft.services.titlescreen.PingTrackerService;
@@ -28,15 +26,6 @@ import java.util.Optional;
  *   %chaoscraft_mode_timer_active% - "true"/"false" — BetterHud visibility
  *   %chaoscraft_mode_timer_flash%  - "true"/"false" — 10-tick alternation when low, permanent at 0:00
  *   %chaoscraft_survived%         - "true"/"false" for the requesting player
- *   %chaoscraft_gems%             - global gem count (Calamity specific)
- *   %chaoscraft_gems_deposited%   - deposited gem count (Calamity specific)
- *   %chaoscraft_gems_required%    - current boss gem requirement (Calamity specific)
- *   %chaoscraft_phase%            - current Calamity phase (1-5)
- *   %chaoscraft_dog_alive%        - "true"/"false"
- *   %chaoscraft_dog_health%       - DoG current HP (raw number)
- *   %chaoscraft_dog_health_max%   - DoG max HP
- *   %chaoscraft_dog_health_pct%   - DoG health percentage (0.0-100.0)
- *   %chaoscraft_dog_phase2%       - "true"/"false" (Universal Collapse active)
  *   %chaoscraft_health_formatted%  - "5,000/5,000" (current/max HP, comma-grouped integers)
  *   %chaoscraft_hunger_formatted%  - "20/20" (food level / 20)
  *   %chaoscraft_armor_formatted%   - "15/20" (armor points / 20)
@@ -102,43 +91,7 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                 yield String.valueOf(manager.getActiveMode().hasSurvived(player));
             }
 
-            // Calamity gem count
-            case "gems" -> {
-                var mode = manager.getMode("calamity");
-                if (mode instanceof CalamityMode calamity) {
-                    yield String.valueOf(calamity.getGemCount());
-                }
-                yield "0";
-            }
-
-            // Calamity deposited gems
-            case "gems_deposited" -> {
-                var mode = manager.getMode("calamity");
-                if (mode instanceof CalamityMode calamity) {
-                    yield String.valueOf(calamity.getGemManager().getDepositedGems());
-                }
-                yield "0";
-            }
-
-            // Calamity gem requirement for current boss
-            case "gems_required" -> {
-                var mode = manager.getMode("calamity");
-                if (mode instanceof CalamityMode calamity) {
-                    yield String.valueOf(calamity.getGemManager().getCurrentGemRequirement());
-                }
-                yield "0";
-            }
-
-            // Calamity phase
-            case "phase" -> {
-                var mode = manager.getMode("calamity");
-                if (mode instanceof CalamityMode calamity) {
-                    yield String.valueOf(calamity.getCurrentPhase());
-                }
-                yield "0";
-            }
-
-            // DoG bossbar placeholders
+            // Boss state
             case "bluemoon_isinvincible" -> {
                 var bmMode = manager.getMode("bluemoon");
                 if (bmMode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode bm) {
@@ -146,43 +99,6 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                 }
                 yield "false";
             }
-            case "dog_alive" -> {
-                var dogMode = manager.getMode("calamity");
-                if (dogMode instanceof CalamityMode cm) {
-                    DoGManager dog = cm.getDoGManager();
-                    yield String.valueOf(dog.isAlive());
-                }
-                yield "false";
-            }
-            case "dog_health" -> {
-                var dogMode = manager.getMode("calamity");
-                if (dogMode instanceof CalamityMode cm) {
-                    yield String.format("%.0f", cm.getDoGManager().getCurrentHealth());
-                }
-                yield "0";
-            }
-            case "dog_health_max" -> {
-                var dogMode = manager.getMode("calamity");
-                if (dogMode instanceof CalamityMode cm) {
-                    yield String.format("%.0f", cm.getDoGManager().getMaxHealth());
-                }
-                yield "0";
-            }
-            case "dog_health_pct" -> {
-                var dogMode = manager.getMode("calamity");
-                if (dogMode instanceof CalamityMode cm) {
-                    yield String.format("%.1f", cm.getDoGManager().getHealthPercent());
-                }
-                yield "0.0";
-            }
-            case "dog_phase2" -> {
-                var dogMode = manager.getMode("calamity");
-                if (dogMode instanceof CalamityMode cm) {
-                    yield String.valueOf(cm.getDoGManager().isPhase2());
-                }
-                yield "false";
-            }
-
             // Mode Points
             case "mode_points" -> {
                 if (player == null) yield "0";

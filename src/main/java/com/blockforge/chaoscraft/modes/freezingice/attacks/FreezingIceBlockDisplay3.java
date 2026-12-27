@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.freezingice.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
@@ -871,6 +871,7 @@ public final class FreezingIceBlockDisplay3 {
 
         public FrostGazebo(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("frost_gazebo", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 6.0);
             config.setDamage(132.0);
             config.setDamageRadius(12.0);
             config.setTicksBetweenDamage(4);
@@ -972,7 +973,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Bonus damage outward shockwave
                 Player p = findNearestPlayer(c, 13.0);
-                if (p != null) p.damage(6.0);
+                if (p != null) p.damage(config.getHitDamage("hit"));
             }
 
             // Collapse 270-300 — lanterns fall, then pillars topple outward
@@ -1021,6 +1022,7 @@ public final class FreezingIceBlockDisplay3 {
 
         public CrystalCathedralWindow(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("crystal_cathedral_window", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 16.0);
             config.setDamage(120.0);
             config.setDamageRadius(10.5);
             config.setTicksBetweenDamage(4);
@@ -1127,7 +1129,7 @@ public final class FreezingIceBlockDisplay3 {
                 for (Player p : c.getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distance(boltTarget) <= 5.0) {
-                        p.damage(16.0);
+                        p.damage(config.getHitDamage("hit"));
                     }
                 }
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, boltTarget, 30, 2, 1, 2, 0.1);
@@ -1175,6 +1177,7 @@ public final class FreezingIceBlockDisplay3 {
 
         public IceMonastery(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("ice_monastery", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 12.0);
             config.setDamage(120.0);
             config.setDamageRadius(13.5);
             config.setTicksBetweenDamage(4);
@@ -1291,7 +1294,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Burst damage
                 Player p = findNearestPlayer(c, 14.0);
-                if (p != null) p.damage(12.0);
+                if (p != null) p.damage(config.getHitDamage("hit"));
             }
             // Reclose 30t later
             if (tick > 40 && tick < 230 && tick % 60 == 30) {
@@ -1339,6 +1342,7 @@ public final class FreezingIceBlockDisplay3 {
 
         public FrozenColosseum(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("frozen_colosseum", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 16.0);
             config.setDamage(120.0);
             config.setDamageRadius(16.5);
             config.setTicksBetweenDamage(4);
@@ -1472,7 +1476,7 @@ public final class FreezingIceBlockDisplay3 {
                             c.clone().add(Math.cos(a) * 8, 1.5, Math.sin(a) * 8),
                             30, 1.5, 2, 1.5, 0, Material.WHITE_CONCRETE.createBlockData());
                     // Bonus damage along collapse line
-                    if (p != null) p.damage(16.0);
+                    if (p != null) p.damage(config.getHitDamage("hit"));
                 }
             }
             // FALLING_DUST ambient + ENTITY_GLOW_SQUID_AMBIENT
@@ -1527,6 +1531,7 @@ public final class FreezingIceBlockDisplay3 {
 
         public CrystallineObservatory(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("crystalline_observatory", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("hit", 24.0);
             config.setDamage(108.0);
             config.setDamageRadius(12.0);
             config.setTicksBetweenDamage(4);
@@ -1664,7 +1669,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Beam impact damage
                 if (target != null && target.getGameMode() == GameMode.SURVIVAL) {
-                    target.damage(24.0);
+                    target.damage(config.getHitDamage("hit"));
                 }
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, aim, 30, 2, 1, 2, 0.1);
             }

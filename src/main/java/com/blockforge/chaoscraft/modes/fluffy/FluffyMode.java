@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.fluffy;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.fluffy.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -219,38 +219,35 @@ public class FluffyMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        plugin.getLogger().info("[Fluffy] Mode ending — cleaning up...");
+        plugin.getLogger().info("[Fluffy] Mode ending - cleaning up...");
 
-        attackScheduler.stop();
-        mobAI.stop();
-        rainSpawner.stop();
-        worldEffects.stop();
-        FluffyDecor.SWEEPER.clear();
-        plugin.getMusicManager().stopAll();
-
-        if (endTaskId != -1) {
-            try { Bukkit.getScheduler().cancelTask(endTaskId); } catch (Throwable ignored) {}
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("mob AI", () -> mobAI.stop());
+        cleanupStep("mob rain", () -> rainSpawner.stop());
+        cleanupStep("world effects", () -> worldEffects.stop());
+        cleanupStep("decorations", () -> FluffyDecor.SWEEPER.clear());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
+        cleanupStep("end task", () -> {
+            if (endTaskId != -1) Bukkit.getScheduler().cancelTask(endTaskId);
             endTaskId = -1;
-        }
+        });
 
         // Sweep every fluffy:managed-tagged entity in the fluffy world so
         // landed rain mobs / ground-spawned mobs from the universal spawner
-        // don't persist after the mode ends. Done BEFORE on-end commands so
-        // user-defined cleanup commands see a clean world.
-        cleanupAllManagedMobs();
-
-        // On-end commands
-        for (String cmd : fluffyConfig.getOnEndCommands()) {
-            plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
-        }
+        // don't persist after the mode ends.
+        cleanupStep("fluffy mobs", () -> cleanupAllManagedMobs());
 
         // Universal mob spawning cleanup
-        if (plugin.getMobSpawnService() != null) {
-            plugin.getMobSpawnService().destroySession("fluffy");
-        }
+        cleanupStep("mobs", () -> {
+            if (plugin.getMobSpawnService() != null) {
+                plugin.getMobSpawnService().destroySession("fluffy");
+            }
+        });
+
+        // NOTE: runEndCommands() and giveRewards() are called by ModeManager - do NOT call here
 
         tickCounter = 0;
-        plugin.getLogger().info("[Fluffy] Mode ended. All systems cleaned up.");
+        plugin.getLogger().info("[Fluffy] Mode ended.");
     }
 
     @Override

@@ -89,6 +89,7 @@ public class BlockCorruptor {
 
         BlockDisplay display = loc.getWorld().spawn(spawnLoc, BlockDisplay.class, d -> {
             d.setBlock(originalData);
+            d.setPersistent(false);
 
             // Center the display on the spawn point
             d.setTransformation(new Transformation(

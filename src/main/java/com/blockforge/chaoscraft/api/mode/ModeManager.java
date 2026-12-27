@@ -21,6 +21,9 @@ public class ModeManager implements Listener {
     private final Map<String, AbstractMode> registeredModes = new LinkedHashMap<>();
     private AbstractMode activeMode = null;
     private BukkitTask tickTask = null;
+    // on-start-commands still running (they can "wait"), so ending early can stop them
+    private CommandScriptRunner startScript = null;
+    private final PendingCleanups pendingCleanups = new PendingCleanups();
 
     public ModeManager(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
@@ -92,7 +95,8 @@ public class ModeManager implements Listener {
         // "done" in the command list triggers finishModeStart() — this is when
         // attacks/spawning/music actually begin. If no "done", it fires after all commands.
         var commands = mode.getModeConfig().getOnStartCommands();
-        new CommandScriptRunner(plugin, commands, this::finishModeStart).execute();
+        startScript = new CommandScriptRunner(plugin, commands, this::finishModeStart);
+        startScript.execute();
 
         plugin.getLogger().info("Mode starting: " + mode.getName() + " (running on-start-commands...)");
         return true;
@@ -119,84 +123,110 @@ public class ModeManager implements Listener {
     }
 
     /**
-     * End the currently active mode.
+     * End the currently active mode. Every step runs on its own, so one failing
+     * step never stops the rest of the cleanup. Also safe to call while the
+     * server is shutting down, when nothing new can be scheduled.
      */
     public void endActiveMode() {
-        if (activeMode == null) return;
+        if (activeMode == null || activeMode.getState() == ModeState.ENDING) return;
 
-        activeMode.setState(ModeState.ENDING);
+        final AbstractMode mode = activeMode;
+        mode.setState(ModeState.ENDING);
 
-        // Stop tick loop
-        if (tickTask != null) {
-            tickTask.cancel();
+        // Stop the start script and tick loop
+        step("start commands", () -> {
+            if (startScript != null) startScript.cancel();
+            startScript = null;
+        });
+        step("tick loop", () -> {
+            if (tickTask != null) tickTask.cancel();
             tickTask = null;
-        }
+        });
 
-        // Stop timer
-        plugin.getModeTimer().stop();
+        step("timer", () -> plugin.getModeTimer().stop());
 
         // Track mode survivals for surviving players
-        var statsService = plugin.getPlayerStatsService();
-        if (statsService != null) {
-            for (org.bukkit.entity.Player p : org.bukkit.Bukkit.getOnlinePlayers()) {
-                if (activeMode.hasSurvived(p)) {
+        step("survival stats", () -> {
+            var statsService = plugin.getPlayerStatsService();
+            if (statsService == null) return;
+            for (Player p : plugin.getServer().getOnlinePlayers()) {
+                if (mode.hasSurvived(p)) {
                     statsService.incrementModeSurvivals(p.getUniqueId());
                 }
             }
-        }
+        });
 
         // Give rewards to survivors
-        activeMode.giveRewards();
+        step("rewards", mode::giveRewards);
 
         // Grant tutorial completion bonus to players who finished all steps
-        if (activeMode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode tutorialMode) {
+        step("tutorial bonus", () -> {
+            if (!(mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode tutorialMode)) return;
             var modeResults = plugin.getModeResultsService();
-            if (modeResults != null) {
-                var tutTracker = tutorialMode.getTracker();
-                for (java.util.UUID uuid : tutTracker.getCompletedPlayers()) {
-                    Player completedPlayer = plugin.getServer().getPlayer(uuid);
-                    if (completedPlayer != null && completedPlayer.isOnline()) {
-                        modeResults.grantBonus(completedPlayer, "tutorial-complete", activeMode.getModeConfig().get());
-                    }
+            if (modeResults == null) return;
+            for (java.util.UUID uuid : tutorialMode.getTracker().getCompletedPlayers()) {
+                Player completedPlayer = plugin.getServer().getPlayer(uuid);
+                if (completedPlayer != null && completedPlayer.isOnline()) {
+                    modeResults.grantBonus(completedPlayer, "tutorial-complete", mode.getModeConfig().get());
                 }
             }
-        }
+        });
 
-        // Run on-end commands
-        activeMode.runEndCommands();
+        step("on-end commands", mode::runEndCommands);
 
-        // End Mode Points session
-        var pointsService = plugin.getModePointsService();
-        if (pointsService != null) {
-            pointsService.endSession();
-        }
+        step("mode points", () -> {
+            var pointsService = plugin.getModePointsService();
+            if (pointsService != null) pointsService.endSession();
+        });
 
-        // Stop Mode Timer HUD
-        var timerHud = plugin.getModeTimerHud();
-        if (timerHud != null) {
-            timerHud.stopHud();
-        }
+        step("timer HUD", () -> {
+            var timerHud = plugin.getModeTimerHud();
+            if (timerHud != null) timerHud.stopHud();
+        });
 
-        // Schedule results display (10 seconds after mode ends)
-        var modeResults = plugin.getModeResultsService();
-        if (modeResults != null) {
-            modeResults.scheduleResults(activeMode);
-        }
+        // Results show 10 seconds after the mode ends - pointless during a shutdown
+        step("results", () -> {
+            var modeResults = plugin.getModeResultsService();
+            if (modeResults != null && plugin.isEnabled()) modeResults.scheduleResults(mode);
+        });
 
-        // Restore spectating players to survival mode
-        var restrictionListener = plugin.getModeRestrictionListener();
-        if (restrictionListener != null) {
-            restrictionListener.restoreSpectators();
-        }
+        step("player restore", () -> {
+            var restrictionListener = plugin.getModeRestrictionListener();
+            if (restrictionListener != null) restrictionListener.restorePlayers();
+        });
 
-        // Call mode's onEnd
-        activeMode.onEnd();
+        step("mode cleanup", mode::onEnd);
 
-        activeMode.setState(ModeState.INACTIVE);
-        plugin.getLogger().info("Mode ended: " + activeMode.getName());
+        mode.setState(ModeState.INACTIVE);
+        plugin.getLogger().info("Mode ended: " + mode.getName());
         activeMode = null;
     }
 
+    private void step(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Mode end step failed: " + what, t);
+        }
+    }
+
+    /** Slow restores (terrain, lava) that must be finished if the server stops first. */
+    public PendingCleanups getPendingCleanups() {
+        return pendingCleanups;
+    }
+
+    /**
+     * Temporary mode entities are never saved to disk, so a tagged one that loads
+     * from a chunk is a leftover from an older version or a crash.
+     */
+    @EventHandler
+    public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent event) {
+        for (org.bukkit.entity.Entity entity : event.getEntities()) {
+            if (entity.getScoreboardTags().contains("chaoscraft_display")) {
+                entity.remove();
+            }
+        }
+    }
     public boolean isAnyModeActive() {
         return activeMode != null && activeMode.isActive();
     }

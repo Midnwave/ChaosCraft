@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.fluffy.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.ItemDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.ItemDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -895,6 +895,7 @@ public final class FluffyEnvironmental2 {
 
         public StarfishField(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("starfish_field", AttackType.ENVIRONMENTAL, 1, MODE_PATH));
+            config.setHitDamage("hit", 9.0);
             config.setDamage(135.0); config.setDamageRadius(6.0);
             config.setTicksBetweenDamage(12); config.setDamageDelayTicks(7);
             config.setDurationTicks(360); config.setCooldownTicks(170);
@@ -971,7 +972,7 @@ public final class FluffyEnvironmental2 {
                         double dx = pl.getX() - (c.getX() + starX[s]);
                         double dz = pl.getZ() - (c.getZ() + starZ[s]);
                         if (dx * dx + dz * dz <= r2) {
-                            p.damage(9.0);
+                            p.damage(config.getHitDamage("hit"));
                             p.setNoDamageTicks(0);
                             break;
                         }

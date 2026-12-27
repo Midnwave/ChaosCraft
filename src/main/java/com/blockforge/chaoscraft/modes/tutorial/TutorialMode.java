@@ -2,8 +2,8 @@ package com.blockforge.chaoscraft.modes.tutorial;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackRegistry;
-import com.blockforge.chaoscraft.modes.calamity.attacks.AttackType;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.tutorial.attacks.*;
 import org.bukkit.*;
 import org.bukkit.entity.EntityType;
@@ -162,17 +162,14 @@ public class TutorialMode extends AbstractMode {
     public void onEnd() {
         plugin.getLogger().info("[Tutorial] Mode ending...");
 
-        attackScheduler.stop();
-        plugin.getMusicManager().stopAll();
+        cleanupStep("attacks", () -> attackScheduler.stop());
+        cleanupStep("music", () -> plugin.getMusicManager().stopAll());
 
         // Unregister listener
-        HandlerList.unregisterAll(listener);
-
-        // Remove tutorial diamond recipe
-        // No custom recipes to clean up
+        cleanupStep("listener", () -> HandlerList.unregisterAll(listener));
 
         // Cleanup tracking
-        tracker.cleanup();
+        cleanupStep("tracker", () -> tracker.cleanup());
         activeDesign = null;
         forcedDesignOverride = null;
         tickCounter = 0;

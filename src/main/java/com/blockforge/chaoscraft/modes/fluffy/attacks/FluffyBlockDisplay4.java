@@ -1,9 +1,9 @@
 package com.blockforge.chaoscraft.modes.fluffy.attacks;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.calamity.attacks.*;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder;
-import com.blockforge.chaoscraft.modes.calamity.display.DisplayBuilder.BlockDisplayHandle;
+import com.blockforge.chaoscraft.api.attack.*;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.display.DisplayBuilder.BlockDisplayHandle;
 import org.bukkit.*;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
@@ -1224,6 +1224,7 @@ public final class FluffyBlockDisplay4 {
 
         public LilyPadMaze(ChaosCraftPlugin plugin) {
             super(plugin, new AttackConfig("lily_pad_maze", AttackType.BLOCK_DISPLAY, 1, MODE_PATH));
+            config.setHitDamage("lotus-zone", 24.0);
             config.setDamage(120.0);
             config.setDamageRadius(8.0); // covers all pads from center; use multi-pad logic for vibe
             config.setTicksBetweenDamage(12);
@@ -1358,7 +1359,7 @@ public final class FluffyBlockDisplay4 {
                     for (Player p : c.getWorld().getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL) continue;
                         if (p.getLocation().distanceSquared(padLoc) <= 1.2 * 1.2) {
-                            p.damage(24.0); // lotus zone bonus
+                            p.damage(config.getHitDamage("lotus-zone")); // lotus zone bonus
                             p.setNoDamageTicks(0);
                         }
                     }

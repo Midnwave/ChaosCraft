@@ -5,7 +5,6 @@ import com.blockforge.chaoscraft.api.music.MusicManager;
 import com.blockforge.chaoscraft.api.timer.ModeTimer;
 import com.blockforge.chaoscraft.commands.*;
 import com.blockforge.chaoscraft.integration.PlaceholderExpansion;
-import com.blockforge.chaoscraft.modes.calamity.CalamityMode;
 import com.blockforge.chaoscraft.modes.chain.ChainMode;
 import com.blockforge.chaoscraft.modes.corruption.CorruptionMode;
 import com.blockforge.chaoscraft.modes.devilsdream.DevilsDreamMode;
@@ -101,9 +100,6 @@ public class ChaosCraftPlugin extends JavaPlugin {
         musicManager = new MusicManager(this);
 
         // Register modes
-        CalamityMode calamityMode = new CalamityMode(this);
-        modeManager.registerMode(calamityMode);
-
         CorruptionMode corruptionMode = new CorruptionMode(this);
         modeManager.registerMode(corruptionMode);
 
@@ -279,6 +275,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         // Register event listeners
         getServer().getPluginManager().registerEvents(modeManager, this);
+        // Remove mode displays left behind by an older version or a crash
+        for (org.bukkit.World world : getServer().getWorlds()) {
+            com.blockforge.chaoscraft.api.display.DisplayBuilder.cleanupAllDisplaysInWorld(world);
+        }
         getServer().getPluginManager().registerEvents(musicManager, this);
 
         // Per-player join tick tracker + global reset commands
@@ -286,6 +286,13 @@ public class ChaosCraftPlugin extends JavaPlugin {
             @org.bukkit.event.EventHandler
             public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
                 playerJoinTicks.put(e.getPlayer().getUniqueId(), (long) getServer().getCurrentTick());
+
+                // Return an inventory still held by the title screen (after a crash, or if it was switched off)
+                if (com.blockforge.chaoscraft.services.titlescreen.TitleScreenInventory
+                        .restore(ChaosCraftPlugin.this, e.getPlayer())) {
+                    e.getPlayer().setGravity(true);
+                    e.getPlayer().setInvisible(false);
+                }
 
                 // Global reset commands: run when player joins and NO mode is active
                 if (!modeManager.isAnyModeActive()) {
@@ -304,14 +311,8 @@ public class ChaosCraftPlugin extends JavaPlugin {
             }
         }, this);
 
-        // Register Calamity mode sub-system listeners
-        getServer().getPluginManager().registerEvents(calamityMode.getEggDetector(), this);
-        getServer().getPluginManager().registerEvents(calamityMode.getGemManager(), this);
-        getServer().getPluginManager().registerEvents(calamityMode.getPortalManager(), this);
-        getServer().getPluginManager().registerEvents(calamityMode.getDragonManager(), this);
-
         // Dependency check logging
-        checkDependency("MythicMobs", "Required for Calamity boss spawning (Voidmaw, Dweller)");
+        checkDependency("MythicMobs", "Used for mode mobs");
         checkDependency("PlaceholderAPI", "Required for title screen placeholders and HUD");
         checkDependency("ModelEngine", "Optional — used for boss model overlays");
         checkDependency("MythicCrucible", "Optional — used for custom items");
@@ -336,69 +337,50 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // Each step runs on its own, so one failure never skips the rest.
+
         // Safety: force-revert FreezingIce block-friction override in case
         // the server is stopping mid-mode. Idempotent if not applied.
-        try {
-            com.blockforge.chaoscraft.modes.freezingice.FreezingIceFrictionOverride.revert(this);
-        } catch (Throwable ignored) {}
+        shutdownStep("ice friction", () ->
+                com.blockforge.chaoscraft.modes.freezingice.FreezingIceFrictionOverride.revert(this));
 
-        // End active mode if running
-        if (modeManager != null && modeManager.isAnyModeActive()) {
-            modeManager.endActiveMode();
+        // End active mode if running, then finish any terrain still being restored
+        if (modeManager != null) {
+            shutdownStep("active mode", () -> {
+                if (modeManager.isAnyModeActive()) modeManager.endActiveMode();
+            });
+            shutdownStep("terrain restore", () -> modeManager.getPendingCleanups().finishAll());
         }
 
-        // Shutdown performance service
-        if (performanceService != null) {
-            performanceService.shutdown();
-        }
+        if (performanceService != null) shutdownStep("performance", () -> performanceService.shutdown());
 
         // Clean up title screen sessions
         if (titleScreenService != null) {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                titleScreenService.endSession(player.getUniqueId());
+                shutdownStep("title screen", () -> titleScreenService.endSession(player.getUniqueId()));
             }
-            titleScreenService.getPingTracker().stop();
+            shutdownStep("ping tracker", () -> titleScreenService.getPingTracker().stop());
         }
 
-        // Shutdown claims
-        if (claimsService != null) {
-            claimsService.shutdown();
-        }
-
-        // Shutdown mob spawn service
-        if (mobSpawnService != null) {
-            mobSpawnService.shutdown();
-        }
-
-        // Shutdown stats
-        if (playerStatsService != null) {
-            playerStatsService.shutdown();
-        }
-
-        // Shutdown badges
-        if (badgeService != null) {
-            badgeService.shutdown();
-        }
-
-        // Shutdown shop
-        if (shopService != null) {
-            shopService.shutdown();
-        }
-
-        // Close to-do storage
-        if (todoStorage != null) {
-            todoStorage.close();
-        }
-
-        // Stop timer
-        if (modeTimer != null) {
-            modeTimer.stop();
-        }
+        if (claimsService != null) shutdownStep("claims", () -> claimsService.shutdown());
+        if (mobSpawnService != null) shutdownStep("mob spawning", () -> mobSpawnService.shutdown());
+        if (playerStatsService != null) shutdownStep("stats", () -> playerStatsService.shutdown());
+        if (badgeService != null) shutdownStep("badges", () -> badgeService.shutdown());
+        if (shopService != null) shutdownStep("shop", () -> shopService.shutdown());
+        if (todoStorage != null) shutdownStep("to-do storage", () -> todoStorage.close());
+        if (modeTimer != null) shutdownStep("timer", () -> modeTimer.stop());
 
         getLogger().info("ChaosCraft disabled.");
         instance = null;
     }
 
+    private void shutdownStep(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Shutdown step failed: " + what, t);
+        }
+    }
     private void registerCommands() {
         // Main /chaoscraft (/cc) command -- handles: timer, devs, reload, exempt, dog, debug,
         // AND new subcommands: entertitlescreen, exittitlescreen, item, itemtag, settings, codes, useragreement, play
@@ -421,13 +403,6 @@ public class ChaosCraftPlugin extends JavaPlugin {
             var handler = new EndModeCommand(this);
             endCmd.setExecutor(handler);
             endCmd.setTabCompleter(handler);
-        }
-
-        var calamityCmd = getCommand("calamity");
-        if (calamityCmd != null) {
-            var handler = new CalamityCommand(this);
-            calamityCmd.setExecutor(handler);
-            calamityCmd.setTabCompleter(handler);
         }
 
         // Celestial Ivory
@@ -532,15 +507,6 @@ public class ChaosCraftPlugin extends JavaPlugin {
         if (shopService != null) shopService.reload();
 
         getLogger().info("[Reload] Services in " + (System.currentTimeMillis() - reloadStart) + "ms");
-
-        // Reload Calamity-specific config + attack configs
-        t = System.currentTimeMillis();
-        var calamity = modeManager.getMode("calamity");
-        if (calamity instanceof CalamityMode calamityMode) {
-            calamityMode.getCalamityConfig().load();
-            calamityMode.getAttackRegistry().reloadConfigs();
-        }
-        getLogger().info("[Reload] Calamity in " + (System.currentTimeMillis() - t) + "ms");
 
         // Reload Corruption-specific config + attack configs
         t = System.currentTimeMillis();

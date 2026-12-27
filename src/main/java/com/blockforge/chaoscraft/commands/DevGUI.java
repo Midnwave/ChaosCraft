@@ -54,16 +54,9 @@ public class DevGUI implements Listener {
         slot = addCommand(inv, slot, "/cc exempt <action> [player]", "chaoscraft.admin", "Manage attack-exempt players: add, remove, list");
         slot = addCommand(inv, slot, "/cc update <check|download>", "chaoscraft.admin", "Check for or download plugin updates from GitHub");
         slot = addCommand(inv, slot, "/cc devs gui", "chaoscraft.devs", "Open this developer GUI");
-        slot = addCommand(inv, slot, "/cc devs setgem", "chaoscraft.devs", "Set the held item as the Calamity gem item");
-        slot = addCommand(inv, slot, "/cc devs setscitem", "chaoscraft.devs", "Set the held item as the Supreme Calamitas item");
-        slot = addCommand(inv, slot, "/cc dog <spawn|kill|status>", "chaoscraft.devs", "Devourer of Gods datapack entity management");
-        slot = addCommand(inv, slot, "/cc debug <target>", "chaoscraft.devs", "Debug info: calamitas, dog, attacks");
+        slot = addCommand(inv, slot, "/cc debug <target>", "chaoscraft.devs", "Debug info: attacks");
 
         // Mode-specific commands
-        slot = addCommand(inv, slot, "/cc modes calamity status", "chaoscraft.calamity.admin", "Show Calamity mode state, phase, gems, attacks");
-        slot = addCommand(inv, slot, "/cc modes calamity test* <phase> <id>", "chaoscraft.calamity.admin", "Force-spawn block display, environmental, or boss attack");
-        slot = addCommand(inv, slot, "/cc modes calamity setphase <1-5>", "chaoscraft.calamity.admin", "Force change Calamity phase");
-        slot = addCommand(inv, slot, "/cc modes calamity spawnboss <name>", "chaoscraft.calamity.admin", "Manually spawn a Calamity boss");
         slot = addCommand(inv, slot, "/cc modes chain status", "chaoscraft.chain.admin", "Show Chain mode state and attack info");
         slot = addCommand(inv, slot, "/cc modes chain test <id>", "chaoscraft.chain.admin", "Force-spawn a chain attack on yourself");
         slot = addCommand(inv, slot, "/cc modes chain list", "chaoscraft.chain.admin", "List all 115 chain attack IDs with config info");
@@ -104,14 +97,6 @@ public class DevGUI implements Listener {
         slot = addPlaceholder(inv, slot, "%chaoscraft_mode%", "Active mode name or 'none'");
         slot = addPlaceholder(inv, slot, "%chaoscraft_mode_active%", "true/false if any mode is active");
         slot = addPlaceholder(inv, slot, "%chaoscraft_survived%", "true/false if player survived current mode");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_gems%", "Global gem count (Calamity)");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_gems_deposited%", "Deposited gem count (Calamity)");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_gems_required%", "Current boss gem requirement");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_phase%", "Current Calamity phase (1-5)");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_dog_alive%", "DoG alive true/false");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_dog_health%", "DoG current HP");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_dog_health_pct%", "DoG health percentage");
-        slot = addPlaceholder(inv, slot, "%chaoscraft_dog_phase2%", "DoG Universal Collapse active");
 
         // Title screen placeholders
         slot = addPlaceholder(inv, slot, "%chaoscraft_loadingstatus%", "Title screen loading stage name");
