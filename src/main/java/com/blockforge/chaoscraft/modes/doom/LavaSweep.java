@@ -1,8 +1,8 @@
 package com.blockforge.chaoscraft.modes.doom;
 
 /**
- * The counting behind the lava fill and cleanup. It uses no server types, so it
- * can be tested on its own.
+ * The counting behind the lava fill. It uses no server types, so it can be
+ * tested on its own.
  */
 final class LavaSweep {
 
@@ -18,70 +18,54 @@ final class LavaSweep {
         return Math.min(target, blocksPerRise) - placed;
     }
 
-    /** Length of the run along X from {@code x} that stays in one chunk, in the arena and in budget. */
-    static int runLength(int x, int maxX, int budget) {
-        return Math.min(Math.min(budget, maxX - x + 1), 16 - (x & 15));
-    }
-
     /**
-     * A box of blocks (bounds inclusive) walked one chunk section at a time,
-     * the lowest layer of sections first. The part of the box inside one
-     * section is called a slice.
+     * The order one layer is filled in: a 16-block square at a time, lined up
+     * with the chunks, row by row inside it. Players' games redraw a chunk
+     * section whenever it changes, so finishing one square before starting the
+     * next costs them far less than long rows across the whole arena.
      */
-    static final class Box {
+    static final class Squares {
 
-        private final int minX, minY, minZ, maxX, maxY, maxZ;
-        private int chunkX, chunkZ, sectionY;
-        private int offset; // positions of the current slice already visited
+        private final int minX, minZ, maxX, maxZ;
+        private int x, z; // the next position
 
-        Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        Squares(int minX, int minZ, int maxX, int maxZ) {
             this.minX = minX;
-            this.minY = minY;
             this.minZ = minZ;
             this.maxX = maxX;
-            this.maxY = maxY;
             this.maxZ = maxZ;
-            this.chunkX = minX >> 4;
-            this.chunkZ = minZ >> 4;
-            this.sectionY = minY >> 4;
+            this.x = minX;
+            this.z = minZ;
         }
 
-        boolean done() {
-            return sectionY > maxY >> 4 || minY > maxY;
+        int x() { return x; }
+        int z() { return z; }
+
+        /** Length of the run along X from here that stays in this square, in the arena and in budget. */
+        int run(int budget) {
+            return Math.min(budget, Math.min(maxX, x | 15) - x + 1);
         }
 
-        int chunkX() { return chunkX; }
-        int chunkZ() { return chunkZ; }
-        int sectionY() { return sectionY; }
-        int offset() { return offset; }
+        /** Moves past a run. True when that finished the layer, which starts it again. */
+        boolean advance(int run) {
+            int firstX = Math.max(minX, x & ~15);
+            int lastX = Math.min(maxX, x | 15);
+            int firstZ = Math.max(minZ, z & ~15);
+            int lastZ = Math.min(maxZ, z | 15);
 
-        /** Number of positions in the current slice. */
-        int size() {
-            return width() * depth() * (Math.min(maxY, (sectionY << 4) + 15) - firstY() + 1);
+            x += run;
+            if (x <= lastX) return false;
+            x = firstX;
+            if (++z <= lastZ) return false;
+            // Square done: the next one east, or the start of the row of squares below
+            z = firstZ;
+            x = lastX + 1;
+            if (x <= maxX) return false;
+            x = minX;
+            z = lastZ + 1;
+            if (z <= maxZ) return false;
+            z = minZ;
+            return true;
         }
-
-        /** World coordinates of the next position to visit. */
-        int x() { return firstX() + offset % width(); }
-        int y() { return firstY() + offset / (width() * depth()); }
-        int z() { return firstZ() + offset / width() % depth(); }
-
-        void advance() {
-            offset++;
-        }
-
-        void nextSlice() {
-            offset = 0;
-            if (++chunkX <= maxX >> 4) return;
-            chunkX = minX >> 4;
-            if (++chunkZ <= maxZ >> 4) return;
-            chunkZ = minZ >> 4;
-            sectionY++;
-        }
-
-        private int firstX() { return Math.max(minX, chunkX << 4); }
-        private int firstY() { return Math.max(minY, sectionY << 4); }
-        private int firstZ() { return Math.max(minZ, chunkZ << 4); }
-        private int width() { return Math.min(maxX, (chunkX << 4) + 15) - firstX() + 1; }
-        private int depth() { return Math.min(maxZ, (chunkZ << 4) + 15) - firstZ() + 1; }
     }
 }

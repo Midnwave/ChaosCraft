@@ -329,8 +329,8 @@ public class DoomConfig {
         defaults.set("lava-rise.blocks-per-rise", 1000);
         defaults.setComments("lava-rise.blocks-per-rise", List.of(
                 "How many blocks to place per rise event.",
-                "The arena's current Y layer is swept sequentially — each rise places the",
-                "next N blocks and stops. When the whole layer is filled, Y advances by",
+                "The arena's current Y layer is filled one 16x16 square at a time — each rise",
+                "places the next N blocks and stops. When the whole layer is filled, Y advances by",
                 "rise-amount and the sweep continues on the next layer.",
                 "Example: layer has 62,000 blocks, blocks-per-rise = 1000 → 62 rises per layer."));
         defaults.set("lava-rise.ticks-per-rise", 20);
@@ -350,17 +350,17 @@ public class DoomConfig {
                 "1 = one block layer per interval. 2 = two layers (faster rise)."));
         defaults.set("lava-rise.cleanup-on-end", true);
         defaults.setComments("lava-rise.cleanup-on-end", List.of(
-                "Whether to remove all lava blocks when the mode ends.",
-                "Uses the same batched approach for lag-free cleanup.",
+                "Whether to remove the lava the mode placed when it ends. Lava that was",
+                "there before is left alone. Done a part each tick.",
                 "Set to false if you want to manually reset the arena (e.g. with WorldEdit)."));
         defaults.set("lava-rise.cleanup-blocks-per-tick", 50000);
         defaults.setComments("lava-rise.cleanup-blocks-per-tick", List.of(
                 "How many blocks to process per tick during lava cleanup.",
-                "Parts of the arena that hold no lava or fire are skipped and do not count.",
+                "Only blocks the mode turned into lava are looked at.",
                 "5000-10000 = slower, gentler on server during cleanup."));
         defaults.set("lava-rise.cleanup-max-changes-per-tick", 16384);
         defaults.setComments("lava-rise.cleanup-max-changes-per-tick", List.of(
-                "Most lava/fire blocks removed in one tick. Every removed block is work for",
+                "Most lava blocks removed in one tick. Every removed block is work for",
                 "each nearby player's game, so lower this if players stutter during cleanup.",
                 "0 = no limit."));
         defaults.set("lava-rise.cleanup-max-millis-per-tick", 10);

@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Doom: only its own lava is cleared, and it rises in squares",
+      "changes": [
+        "When a Doom round ends, only the lava the mode placed is removed. Lava that was already in or around the arena stays, and so does fire.",
+        "The mode's lava can no longer set anything in the arena world alight.",
+        "Each layer now fills one 16-block square at a time instead of in long rows, which should be easier on players' frame rates.",
+        "If the server crashes during a round, the lava is cleared after it starts again. The last few seconds' worth may be left."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Chain: 15 new bosses",
       "changes": [
         "Fifteen more Chain bosses, making thirty: the Rat King, the Manacle Scorpion, the Lodestone Crab, the Gang Crawler, the Rust Moth, the Oubliette Maw, the Gallows Strider, the Anvil Tortoise, the Three Lifers, Lockjaw, the Breaking Wheel, the Censer Penitent, the Shackle Mantis, the Gaol Snail and the Boiler Stoker.",

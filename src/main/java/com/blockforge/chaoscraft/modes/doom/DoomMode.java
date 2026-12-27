@@ -56,6 +56,8 @@ public class DoomMode extends AbstractMode implements DodgeMode {
 
         // Register damage handler as listener
         plugin.getServer().getPluginManager().registerEvents(damageHandler, plugin);
+        // Once the server has settled, clear any lava a crash left in the arena
+        plugin.getServer().getScheduler().runTaskLater(plugin, lavaRise::recover, 100L);
 
         registerAllAttacks();
     }

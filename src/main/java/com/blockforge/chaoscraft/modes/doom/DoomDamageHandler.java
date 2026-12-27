@@ -10,6 +10,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -176,6 +177,18 @@ public class DoomDamageHandler implements Listener {
         if (src == Material.LAVA) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * Rising lava must not set the arena alight, also in the seconds it takes to
+     * clear it away. Cleanup removes no fire, so none may be lit in the first place.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockIgnite(BlockIgniteEvent event) {
+        if (!listenerArmed()) return;
+        if (event.getCause() != BlockIgniteEvent.IgniteCause.LAVA) return;
+        if (!event.getBlock().getWorld().getName().equals(config.getArenaWorldName())) return;
+        event.setCancelled(true);
     }
 
     /**
