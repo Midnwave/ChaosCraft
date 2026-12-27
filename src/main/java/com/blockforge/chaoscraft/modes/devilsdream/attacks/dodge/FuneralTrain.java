@@ -107,6 +107,14 @@ final class FuneralTrain extends DreamScript {
         return b;
     }
 
+    /** Swaps one of a wave's rails for the one nearest you, if none of them is it already. */
+    private void aim(int w) {
+        int yours = Math.max(0, Math.min(TRACKS - 1, Math.round(stage.target.pos.z / GAP) + 2));
+        for (int i = 0; i < 3; i++) if (track[w][i] == yours) return;
+        track[w][stage.random.nextInt(3)] = yours;
+        replan();
+    }
+
     private static float trackZ(int k) {
         return (k - 2) * GAP;
     }
@@ -155,6 +163,8 @@ final class FuneralTrain extends DreamScript {
         for (Bone[] set : hearses) hide(f, set);
         for (Bone[] set : coffins) hide(f, set);
         for (Bone lamp : lamps) f.bone(lamp).hide();
+        // Every funeral after the first is booked on the rail you are on when its lamps light
+        for (int w = 1; w < waves; w++) if (t == Math.max(1, waveAt(w) - lead())) aim(w);
         for (int w = 0; w < waves; w++) {
             int into = t - waveAt(w);
             if (into < -lead()) continue;

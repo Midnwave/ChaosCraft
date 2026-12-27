@@ -92,7 +92,9 @@ final class RockingHorse extends DreamScript {
     /** Lines a crossing up so that the belly, or one runner or the other, comes right over you. */
     private void aim(int pass) {
         float offset = (stage.random.nextInt(3) - 1) * RUNNER;
-        lane[pass] = Math.max(-4.6f, Math.min(4.6f, stage.target.pos.x + offset));
+        // Where you will be, not where you are: it is no use running for the rail
+        float x = Math.max(-7, Math.min(7, stage.target.pos.x + stage.target.velocity.x * 20));
+        lane[pass] = Math.max(-4.6f, Math.min(4.6f, x + offset));
         replan();
     }
 

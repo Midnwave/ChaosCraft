@@ -103,9 +103,16 @@ final class SlinkyStairs extends DreamScript {
         for (int w = 0; w < waves; w++) {
             if (t != waveStart(w)) continue;
             origin[w] = new float[3];
+            // The flight in your lane is the one that picks on you
+            int chosen = 1;
             for (int lane = 0; lane < 3; lane++) {
-                // The middle flight's third footfall is meant for wherever you are standing now
-                origin[w][lane] = lane == 1 ? stage.target.pos.z + way(w) * 2 * stride[w][lane]
+                if (Math.abs(stage.target.pos.x - LANES[lane]) < Math.abs(stage.target.pos.x - LANES[chosen])) {
+                    chosen = lane;
+                }
+            }
+            for (int lane = 0; lane < 3; lane++) {
+                // Its third footfall is meant for wherever you are standing now
+                origin[w][lane] = lane == chosen ? stage.target.pos.z + way(w) * 2 * stride[w][lane]
                         : way(w) * roll(4.5f, 7.5f);
             }
             replan();

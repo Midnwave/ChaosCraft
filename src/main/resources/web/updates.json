@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Devil's Dream: 30 new attacks",
+      "changes": [
+        "15 new block display attacks, including Cut the Strings, Pop Goes the Devil, The Runaway Bed and The Porcelain Sisters",
+        "15 new environmental attacks, including Grandmother's Footsteps, Somebody's Here, Nightmare Hopscotch and The Floor Forgets",
+        "18 of the new ones give you a job to do instead of only dodging",
+        "Fixed five older attacks that misbehaved at extreme settings"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Tutorial: 30 new attacks",
       "changes": [
         "15 new block display attacks, including Pinata Party, Cup and Ball, Serve and Return and Crazy Golf",

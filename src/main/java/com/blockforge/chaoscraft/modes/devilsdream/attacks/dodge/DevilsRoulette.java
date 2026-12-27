@@ -86,6 +86,17 @@ final class DevilsRoulette extends DreamScript {
         return pocket % 2 == 0;
     }
 
+    /** The devil bets against you: he names whichever colour will be under your feet when it burns. */
+    private void bet(int spin) {
+        float x = stage.target.pos.x, z = stage.target.pos.z;
+        if (Math.hypot(x, z) < 1) return;
+        float slice = TAU / POCKETS;
+        double on = (Math.atan2(x, z) - wheelAt(callAt(spin))) % TAU;
+        if (on < 0) on += TAU;
+        colour[spin] = isRed((int) (on / slice) % POCKETS);
+        replan();
+    }
+
     @Override
     public int duration() {
         return callAt(spins - 1) + 26;
@@ -147,6 +158,7 @@ final class DevilsRoulette extends DreamScript {
         }
         for (int i = 0; i < spins; i++) {
             if (t == callAt(i) - lead()) {
+                bet(i);
                 f.sound("block.bell.use", 0, 4, 0, 3, colour[i] ? 1.4f : 0.6f);
                 f.notice(colour[i] ? "RED burns. Get to black" : "BLACK burns. Get to red",
                         colour[i] ? 0xFF3030 : 0xA0A0A0);
@@ -158,6 +170,12 @@ final class DevilsRoulette extends DreamScript {
             }
         }
         if (t == 0) f.sound("block.vault.activate", 0, 2, 0, 3, 0.5f);
+    }
+
+    /** The ball has to be hopped on the way to the other colour, so each path is walked out. */
+    @Override
+    public Coach coach(int t, Actor me) {
+        return steer(t, me, "Change colour");
     }
 
     @Override

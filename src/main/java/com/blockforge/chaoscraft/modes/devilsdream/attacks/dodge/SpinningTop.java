@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.devilsdream.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.*;
+import com.blockforge.chaoscraft.modes.devilsdream.attacks.display.Steer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -168,9 +169,20 @@ final class SpinningTop extends DreamScript {
         if (t == 4) f.notice("The top is coming: keep moving, never cross its line", 0xFF8030);
     }
 
+    private final Steer circling = new Steer();
+
+    /** Standing till the last moment walks into corners: keep going round the yard, away from the top. */
     @Override
     public Coach coach(int t, Actor me) {
-        return steer(t, me, "Keep ahead of it");
+        Coach want = Coach.NONE;
+        if (t >= first - 20 && t < end) {
+            float[] it = topAt(t);
+            double mine = Math.atan2(me.pos.x, me.pos.z);
+            double way = wrap(mine - Math.atan2(it[0], it[1])) >= 0 ? 1 : -1;
+            float[] ahead = polar((float) (mine + way * 0.7), 6);
+            want = Coach.run(ahead[0], ahead[1], "Keep ahead of it");
+        }
+        return circling.coach(t, me, want, this::at, lead(), fence(t));
     }
 
     @Override
