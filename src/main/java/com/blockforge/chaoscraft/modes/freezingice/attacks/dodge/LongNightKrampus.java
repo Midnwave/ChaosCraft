@@ -22,7 +22,7 @@ public class LongNightKrampus extends FrostBoss {
         return Math.round(stage.option("lashes"));
     }
 
-    /** The moment the hush ends; the slam follows ten ticks later. */
+    /** The moment the hush ends; the slam follows once you have had time to slide clear. */
     private int hushEnd() {
         return 34 + Math.round(stage.option("freeze-ticks"));
     }
@@ -52,7 +52,7 @@ public class LongNightKrampus extends FrostBoss {
         return switch (kind) {
             case WHIPS -> lashes() * GAP;
             case TRAILS -> 56;
-            case HUSH -> hushEnd() + 20;
+            case HUSH -> hushEnd() + 30;
             default -> 60;
         };
     }
@@ -147,6 +147,11 @@ public class LongNightKrampus extends FrostBoss {
         return new float[]{act.x + sin(angle) * far, act.z + cos(angle) * far};
     }
 
+    /** However fast the fight runs, stopping dead on ice takes a while to get going again from. */
+    private int slamAt() {
+        return ticks(hushEnd()) + Math.max(16, ticks(16));
+    }
+
     @Override
     void zones(Act act, int into, List<Hit> hits) {
         switch (act.kind) {
@@ -168,7 +173,7 @@ public class LongNightKrampus extends FrostBoss {
             }
             case HUSH -> {
                 if (into >= ticks(34) && into < ticks(hushEnd())) hits.add(new Hit.Motion(0, 0, 16));
-                int slam = ticks(hushEnd() + 10);
+                int slam = slamAt();
                 if (into >= slam && into < slam + 3) hits.add(new Hit.Circle(act.x, act.z, 5.5f, 0, 3));
             }
             default -> {
@@ -275,7 +280,7 @@ public class LongNightKrampus extends FrostBoss {
                 }
             }
             case HUSH -> {
-                int end = ticks(hushEnd()), slam = ticks(hushEnd() + 10);
+                int end = ticks(hushEnd()), slam = slamAt();
                 Frame.State ringState = use(f, circle);
                 if (into >= end && into < slam + ticks(6)) ringState.at(act.x, 0, act.z).scale(5.5f, 1, 5.5f);
                 else ringState.hide();

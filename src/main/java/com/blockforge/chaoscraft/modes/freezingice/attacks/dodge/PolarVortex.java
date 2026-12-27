@@ -18,11 +18,14 @@ public class PolarVortex extends ZoneScript {
 
     private Floe[] floes;
     private Bone[] bones;
+    /** Half the length of a slab, shorter when the rings crowd each other so two never cover one spot. */
+    private float half;
     private Bone eye, funnel, rim;
 
     @Override
     protected void build() {
         int orbits = Math.round(stage.option("orbits"));
+        half = Math.min(0.75f, 5.3f / Math.max(1, orbits - 1) / 2 - 0.55f);
         floes = new Floe[orbits * 3];
         bones = new Bone[floes.length];
         for (int o = 0; o < orbits; o++) {
@@ -85,7 +88,7 @@ public class PolarVortex extends ZoneScript {
             float[] p = at(floe, t);
             float ox = sin(p[2]), oz = cos(p[2]);
             float low = floe.high ? 1.55f : 0, top = floe.high ? 2.4f : 0.55f;
-            hits.add(new Hit.Lane(p[0] - ox * 0.75f, p[1] - oz * 0.75f, p[0] + ox * 0.75f, p[1] + oz * 0.75f, 0.5f, low, top));
+            hits.add(new Hit.Lane(p[0] - ox * half, p[1] - oz * half, p[0] + ox * half, p[1] + oz * half, 0.5f, low, top));
         }
         hits.add(new Hit.Circle(0, CZ, 1.9f, 0, 4));
         return hits;
@@ -124,7 +127,9 @@ public class PolarVortex extends ZoneScript {
         boolean live = t >= stage.warn() && t < duration() - 12;
         for (int i = 0; i < floes.length; i++) {
             float[] p = at(floes[i], Math.max(t, stage.warn()));
-            Frame.State state = f.bone(bones[i]).at(p[0], 0, p[1]).rotY(p[2] + Math.PI / 2).scale(Math.max(0.05f, rise));
+            Frame.State state = f.bone(bones[i]).at(p[0], 0, p[1]).rotY(p[2] + Math.PI / 2);
+            float grow = Math.max(0.05f, rise);
+            state.scale(grow * (half + 0.25f), grow, grow);
             if (t >= duration() - 12) state.hide();
             if (live && (t + i * 3) % 8 == 0) frost(f, p[0], floes[i].high ? 2 : 0.4f, p[1], 3, 0.5f);
         }

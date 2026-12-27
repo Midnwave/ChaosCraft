@@ -105,6 +105,34 @@ public class FrostGifts extends ZoneScript {
         return Fence.circle(0, 0, YARD);
     }
 
+    /** One present of each delivery lands with a ribbon pointing straight at somebody. */
+    private void aim(int r) {
+        Actor prey = stage.actors.get(r % stage.actors.size());
+        Gift gift = rounds[r][0];
+        double turn = gift.diagonal ? Math.PI / 4 : 0;
+        float best = -Float.MAX_VALUE, dx = 0, dz = 1;
+        for (int arm = 0; arm < 4; arm++) {
+            float x = sin(arm * Math.PI / 2 + turn), z = cos(arm * Math.PI / 2 + turn);
+            float inward = -(x * prey.pos.x + z * prey.pos.z);
+            if (inward > best) {
+                best = inward;
+                dx = x;
+                dz = z;
+            }
+        }
+        float away = 2.5f + stage.random.nextFloat() * 1.5f;
+        gift.x = prey.pos.x + dx * away;
+        gift.z = prey.pos.z + dz * away;
+        for (int i = 1; i < rounds[r].length; i++) {
+            Gift other = rounds[r][i];
+            if (length(gift.x - other.x, gift.z - other.z) < 2) {
+                other.x = -other.x;
+                other.z = -other.z;
+            }
+        }
+        replan();
+    }
+
     @Override
     protected List<Hit> danger(int t) {
         List<Hit> hits = new ArrayList<>();
@@ -126,6 +154,7 @@ public class FrostGifts extends ZoneScript {
         f.bone(rim).at(0, -1.2f * (1 - smooth(t / 18f)), 0);
         int now = -1;
         for (int r = 0; r < rounds.length; r++) {
+            if (t == Math.max(2, landAt(r) - 16)) aim(r);
             if (t >= landAt(r) - 16 && t < burstAt(r) + 6) now = r;
         }
         for (int i = 0; i < plus.length; i++) {
@@ -154,10 +183,11 @@ public class FrostGifts extends ZoneScript {
             }
             if (t == burstAt(now)) {
                 shatter(f, gift.x, 0.8f, gift.z);
-                f.particle("FIREWORK", gift.x, 1, gift.z, 30, 0.6f);
+                int crowd = rounds[now].length;
+                f.particle("FIREWORK", gift.x, 1, gift.z, Math.max(8, 120 / crowd), 0.6f);
                 for (int arm = 0; arm < 4; arm++) {
                     double a = arm * Math.PI / 2 + yaw;
-                    for (int s = 2; s < 10; s += 3) frost(f, gift.x + sin(a) * s, 0.6f, gift.z + cos(a) * s, 6, 0.4f);
+                    for (int s = 2; s < 10; s += 3) frost(f, gift.x + sin(a) * s, 0.6f, gift.z + cos(a) * s, Math.max(2, 24 / crowd), 0.4f);
                 }
             }
         }

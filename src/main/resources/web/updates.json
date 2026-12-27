@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Freezing Ice block display and environmental attacks",
+      "changes": [
+        "15 new block display attacks and 15 new environmental attacks, so Freezing Ice has 30 of each.",
+        "16 of them ask for a job: carry something, lure it, find the real one, punch it back, gather, go in order and more.",
+        "Four older attacks were adjusted so no panel setting can make them unbeatable or too easy."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Corruption block display and environmental attacks",
       "changes": [
         "15 new block display attacks and 15 new environmental attacks, so Corruption has 30 of each.",

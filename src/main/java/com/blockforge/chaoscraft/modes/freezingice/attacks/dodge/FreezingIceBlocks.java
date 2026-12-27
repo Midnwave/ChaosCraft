@@ -63,7 +63,7 @@ final class FreezingIceBlocks {
             DodgeSpec.of("frozen_domino", "Frozen Dominoes", BLOCK, 2, Set.of(REPOSITION), false,
                     "The dominoes turn after you, but slowly: step across the line, never run along it.",
                     24, 90, 20, FrozenDomino::new,
-                    option("lines", 3, 1, 5, "Lines of dominoes")),
+                    option("lines", 3, 2, 5, "Lines of dominoes")),
             DodgeSpec.of("serpent_noose", "Serpent Noose", BLOCK, 3, Set.of(REPOSITION, JUMP), false,
                     "Get out of the coil before it closes, hop the tail, then leave the line of the bite.",
                     24, 90, 22, SerpentNoose::new,
