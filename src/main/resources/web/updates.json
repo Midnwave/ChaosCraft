@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Chain: 30 unique attacks",
+      "changes": [
+        "Thirty new attacks only Chain could have: punch the wrecking ball back, smash the winches while being hauled, find the informer, spoon a tunnel out, pass the irons, lead the gaoler's hounds, the coffle march and more.",
+        "Shackles matter: some attacks hunt the most shackled player, carrying more can help or hurt, and doing jobs takes them off."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Server uploads retry on a dropped connection",
       "changes": [
         "Developer tools: if sending a file to the server is cut off partway, it now tries again instead of giving up."
