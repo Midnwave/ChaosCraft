@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Blue Moon: 30 dodge attacks",
+      "changes": [
+        "30 quick attacks built on one sharp move at a time, including Moonbeam Skipping, Silver Bolas, The Night Scythe and The Two Faces of Night"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Every mode now has its own status, like Chain's shackles",
       "changes": [
         "Corruption: Infection takes part of your health bar, and a Purging Light clears it",
