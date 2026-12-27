@@ -1,0 +1,65 @@
+{
+ "model": "cc_anvil_tortoise",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "bite": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "spin": {
+   "length": 3.4,
+   "loop": false,
+   "hits": []
+  },
+  "quake": {
+   "length": 3.3,
+   "loop": false,
+   "hits": []
+  },
+  "steam": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "whirl": {
+   "length": 0.6,
+   "loop": true,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.2,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

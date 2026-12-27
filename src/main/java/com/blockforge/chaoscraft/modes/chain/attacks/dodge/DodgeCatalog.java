@@ -167,6 +167,7 @@ public final class DodgeCatalog {
         all.addAll(ChainBlocks.LIST);
         all.addAll(ChainArena.LIST);
         all.addAll(ChainBosses.LIST);
+        all.addAll(ChainFiends.LIST);
         all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
                 com.blockforge.chaoscraft.modes.chain.attacks.reflex.ChainReflex.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,

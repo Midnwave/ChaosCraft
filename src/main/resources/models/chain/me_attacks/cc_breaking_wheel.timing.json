@@ -1,0 +1,65 @@
+{
+ "model": "cc_breaking_wheel",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "roll": {
+   "length": 3.4,
+   "loop": false,
+   "hits": []
+  },
+  "topple": {
+   "length": 4.4,
+   "loop": false,
+   "hits": []
+  },
+  "spokes": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "flail": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "jam": {
+   "length": 1.2,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.2,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

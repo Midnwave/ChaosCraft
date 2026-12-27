@@ -1,0 +1,60 @@
+{
+ "model": "cc_three_lifers",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "bowl": {
+   "length": 2.8,
+   "loop": false,
+   "hits": []
+  },
+  "skip": {
+   "length": 3.4,
+   "loop": false,
+   "hits": []
+  },
+  "fling": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "cuff": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.2,
+   "loop": false,
+   "hits": []
+  }
+ }
+}
