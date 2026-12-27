@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Fixes from the first server self-test",
+      "changes": [
+        "Fifteen attacks that stopped partway through because of a flash or dragon-breath particle now play to the end.",
+        "A few sounds, including the goat horns, were silent and can be heard now."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Five attack sets and new ways to play",
       "changes": [
         "The attack list now shows five sets with their own counts: Block display, Dodge, Environmental, ModelEngine and Unique.",

@@ -550,7 +550,8 @@ public final class RigAttack extends AbstractAttack {
             }
             Location at = toWorld(cue.x(), cue.y(), cue.z());
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
-                world.playSound(at, cue.key(), SoundCategory.HOSTILE, cue.volume(), cue.pitch());
+                String sound = Effects.sound(cue.key());
+                if (sound != null) world.playSound(at, sound, SoundCategory.HOSTILE, cue.volume(), cue.pitch());
                 continue;
             }
             if (cue.kind() == Frame.Cue.Kind.LIGHTNING) {
@@ -564,8 +565,9 @@ public final class RigAttack extends AbstractAttack {
                 world.spawnParticle(Particle.DUST, at, count, spread, spread, spread, 0,
                         new Particle.DustOptions(Color.fromRGB(cue.color()), cue.volume()), true);
             } else {
-                world.spawnParticle(Particle.valueOf(cue.key()), at, count, spread, spread, spread, 0.02,
-                        null, true);
+                Particle particle = Particle.valueOf(cue.key());
+                if (!Effects.showable(particle)) continue;
+                world.spawnParticle(particle, at, count, spread, spread, spread, 0.02, Effects.data(particle), true);
             }
         }
         if (tick % 4 == 0 && amount > 0) {

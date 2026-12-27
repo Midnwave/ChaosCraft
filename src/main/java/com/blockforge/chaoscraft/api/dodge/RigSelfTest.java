@@ -110,11 +110,10 @@ public final class RigSelfTest {
             }
             for (Frame.Cue cue : frame.cues) {
                 if (cue.kind() == Frame.Cue.Kind.SOUND) {
-                    NamespacedKey key = NamespacedKey.fromString(cue.key());
-                    if (key == null || Registry.SOUNDS.get(key) == null) bad.add("sound " + cue.key());
+                    if (Effects.sound(cue.key()) == null) bad.add("sound " + cue.key());
                 } else if (cue.kind() == Frame.Cue.Kind.PARTICLE) {
                     try {
-                        if (Particle.valueOf(cue.key()).getDataType() != Void.class) {
+                        if (!Effects.showable(Particle.valueOf(cue.key()))) {
                             bad.add("particle that needs data " + cue.key());
                         }
                     } catch (IllegalArgumentException e) {
