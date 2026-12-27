@@ -623,3 +623,74 @@ cc_gibbet_crow: spawn idle walk dive gust peck channel blast stunned death
 cc_iron_matron: spawn idle walk snap lash spikes channel blast stunned death
 cc_chained_gargoyle: spawn idle walk swipe dive screech channel blast stunned death
 cc_clockwork_headsman: spawn idle walk chop reap throw channel blast stunned death
+cc_tu_pencil_porcupine: spawn idle walk scatter shake swipe aim fire channel blast stunned death
+cc_co_static_moth: spawn idle walk gust dust flash swoop channel blast stunned death
+cc_rat_king: spawn idle walk scurry lash swarm gnaw channel blast stunned death
+cc_do_scoria_crab: idle walk spawn scuttle snap slam froth channel blast flip stunned death
+cc_tu_tuba_hippo: spawn idle walk blare oompah bellyflop note channel blast stunned death
+cc_tu_abacus_caterpillar: spawn idle walk chomp ripple beadshot channel blast stunned death
+cc_co_crt_hermit: spawn idle walk claw sweep degauss channel blast stunned death
+cc_do_bombardier: spawn idle walk gore spray mortar dive channel blast stunned death
+cc_do_coal_mole: idle walk spawn swipe burrow drum dig peek channel blast stunned death
+cc_do_kiln_tortoise: idle walk spawn stomp spin erupt breathe channel blast stunned death
+cc_tu_paint_chameleon: spawn idle walk tongue splat brush channel blast stunned death
+cc_tu_poorly_mammoth: spawn idle walk sneeze trunk stomp channel blast stunned death
+cc_tu_referee_giraffe: spawn idle walk neck stomp whistle card channel blast stunned death
+cc_tu_hungry_satchel: spawn idle walk chomp lash pounce channel blast stunned death
+cc_do_tinder_stag: idle walk spawn charge sweep kindle channel blast stunned death
+cc_tu_globe_snail: spawn idle walk spin slime quake channel blast stunned death
+cc_manacle_scorpion: spawn idle walk snap sting flail stuck channel blast stunned death
+cc_co_surge_octopus: spawn idle walk lash slam ink channel blast stunned death
+cc_do_glass_mantis: idle walk spawn slash lunge stare reap leap signal_r signal_l channel blast stunned death
+cc_do_cinder_hydra: idle walk spawn bite breath lash roar_r roar_m roar_l channel blast stunned death
+cc_lodestone_crab: spawn idle walk drag scuttle clang shed channel blast stunned death
+cc_fi_hearthback: idle walk spawn snap stomp spin channel blast stunned death
+cc_fi_lantern_moth: idle walk spawn dive buffet dust channel blast stunned death
+cc_fi_igloo_hermit: idle walk spawn pinch barge drop lob channel blast stunned death
+cc_fi_sleet_mantis: idle walk spawn cross reap pounce channel blast stunned death
+cc_fi_coal_toad: idle walk spawn tongue leap croak spit channel blast stunned death
+cc_fi_frost_heron: idle walk spawn jab sweep gale channel blast stunned death
+cc_fi_quillback: idle walk spawn roll volley bristle channel blast stunned death
+cc_fi_aurora_bell: idle walk spawn pulse sting drop channel blast stunned death
+cc_dd_wardrobe: idle walk spawn hangers slam gulp mothballs channel blast stunned death
+cc_do_bellows_toad: idle walk spawn tongue flop belch channel swallow blast stunned death
+cc_gang_crawler: spawn idle walk rush coil comb whip channel blast stunned death
+cc_co_decontaminator: spawn idle walk spray flush slam channel blast stunned death
+cc_rust_moth: spawn idle walk tiles swoop flare channel blast stunned death
+cc_co_blight_peacock: spawn idle walk peck wings bloom channel blast stunned death
+cc_oubliette_maw: spawn idle walk lash swallow belch sweep channel blast stunned death
+cc_fl_owl: spawn idle walk hoot swoop glare channel blast stunned death
+cc_fl_peacock: spawn idle walk darts flash sweep channel blast stunned death
+cc_fl_otter: spawn idle walk slide slap juggle toss channel blast stunned death
+cc_fl_raccoon: spawn idle walk lid sack listen vanish channel blast stunned death
+cc_fl_sloth: spawn idle walk swipe yawn dream channel blast stunned death
+cc_fl_kangaroo: spawn idle walk jab leap kick channel blast stunned death
+cc_fl_hamster: spawn idle walk roll seeds squeak hiccup channel blast stunned death
+cc_fl_alpaca: spawn idle walk spit noodle shake channel blast stunned death
+cc_dd_dream_glutton: idle walk spawn snuffle belch flop drowse channel blast stunned death
+cc_bm_juggler: spawn idle walk toss orbit bounce channel blast stunned death
+cc_co_rack_ox: spawn idle walk gore stomp vent channel blast stunned death
+cc_dd_tooth_collector: idle walk spawn snip sack floss chatter channel blast stunned death
+cc_dd_night_porter: idle walk spawn doorslam keys knock bell channel blast stunned death
+cc_dd_unblinking_owl: idle walk spawn swoop gale glare talons channel blast stunned death
+cc_dd_unmade_bed: idle walk spawn flop springs blanket pillows channel blast stunned death
+cc_dd_wick_stag: idle walk spawn charge antlers stomp snuff channel blast stunned death
+cc_dd_sleepwalker: idle walk spawn grope snore topple candle stumble channel blast stunned death
+cc_gallows_strider: spawn idle walk stride sway drop straddle channel blast stunned death
+cc_anvil_tortoise: spawn idle walk bite spin quake steam whirl channel blast stunned death
+cc_bm_walrus: spawn idle walk flop furrow bellow channel blast stunned death
+cc_co_switchboard: spawn idle walk lines ring coil flash_r flash_g flash_b channel blast stunned death
+cc_three_lifers: spawn idle walk bowl skip fling cuff channel blast stunned death
+cc_co_fork_daemon: spawn idle walk rake vanish fork channel blast stunned death
+cc_bm_ray: spawn idle walk swoop lash sting channel blast stunned death
+cc_bm_pangolin: spawn idle walk roll dig bristle leap channel blast stunned death
+cc_bm_geode: spawn idle walk slam flare quake channel blast stunned death
+cc_lockjaw: spawn idle walk chomp hop coins tongue channel blast stunned death
+cc_breaking_wheel: spawn idle walk roll topple spokes flail jam channel blast stunned death
+cc_bm_nautilus: spawn idle walk lash gaze spin channel blast stunned death
+cc_censer_penitent: spawn idle walk swing smoke toll channel blast stunned death
+cc_shackle_mantis: spawn idle walk scythe leap stare watch shear channel blast stunned death
+cc_gaol_snail: spawn idle walk slime topple glare ring channel blast stunned death
+cc_bm_lion: spawn idle walk pounce roar swipe veil channel blast stunned death
+cc_boiler_stoker: spawn idle walk pistons shovel flare vent channel blast stunned death
+cc_bm_strider: spawn idle walk stab sweep listen channel blast stunned death

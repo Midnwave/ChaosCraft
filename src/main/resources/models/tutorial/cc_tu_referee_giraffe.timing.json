@@ -1,0 +1,60 @@
+{
+ "model": "cc_tu_referee_giraffe",
+ "animations": {
+  "idle": {
+   "length": 3.2,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "neck": {
+   "length": 2.8,
+   "loop": false,
+   "hits": []
+  },
+  "stomp": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "whistle": {
+   "length": 2.8,
+   "loop": false,
+   "hits": []
+  },
+  "card": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.8,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

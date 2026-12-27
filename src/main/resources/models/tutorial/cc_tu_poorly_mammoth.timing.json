@@ -1,0 +1,55 @@
+{
+ "model": "cc_tu_poorly_mammoth",
+ "animations": {
+  "idle": {
+   "length": 3.2,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.4,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "sneeze": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "trunk": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "stomp": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Tutorial: 8 new bosses",
+      "changes": [
+        "Eight new Tutorial bosses with their own animated models, such as the pencil porcupine, the tuba hippo, the abacus caterpillar, the paint chameleon, the referee giraffe and the globe snail.",
+        "Each has a job: finishing it earns a star and leaves the boss stunned.",
+        "Players need the updated resource pack to see the new models."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Chain: 30 unique attacks",
       "changes": [
         "Thirty new attacks only Chain could have: punch the wrecking ball back, smash the winches while being hauled, find the informer, spoon a tunnel out, pass the irons, lead the gaoler's hounds, the coffle march and more.",

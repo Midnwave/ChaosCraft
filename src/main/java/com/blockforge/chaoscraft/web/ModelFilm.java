@@ -48,7 +48,7 @@ final class ModelFilm {
     /** Where the plugin keeps its models, by mode. */
     private static final List<String> FOLDERS = List.of("chain/me_attacks", "bluemoon", "corruption", "devilsdream",
             "doom", "fluffy/me_attacks", "fluffy/cats", "fluffy/dogs", "fluffy/squirrels", "freezingice/me_attacks",
-            "seer");
+            "seer", "tutorial");
 
     /** The model by its blueprint name, or null when the plugin does not carry it or cannot draw it. */
     static ModelFilm of(String id) {

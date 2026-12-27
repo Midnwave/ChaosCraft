@@ -1,0 +1,60 @@
+{
+ "model": "cc_tu_tuba_hippo",
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "blare": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "oompah": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "bellyflop": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  },
+  "note": {
+   "length": 1.2,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  }
+ }
+}
