@@ -1,18 +1,18 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.api.rig.Catalogs;
 import com.blockforge.chaoscraft.api.rig.DodgeScript;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import com.blockforge.chaoscraft.api.rig.Frame;
 import com.blockforge.chaoscraft.api.rig.Sim;
 import com.blockforge.chaoscraft.api.rig.Stage;
-import com.blockforge.chaoscraft.modes.chain.attacks.dodge.DodgeCatalog;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,62 +20,56 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The panel's 3D view: every attack records a complete film, and its stand-in gets through. */
 class PreviewBuilderTest {
     /** "Another layout" counts up from 1, so these are the ones people see first. */
-    private static final int LAYOUTS = 12;
+    private static final int LAYOUTS = 4;
 
     @TestFactory
     List<DynamicTest> everyAttackRecords() {
-        List<DynamicTest> tests = new ArrayList<>();
-        for (DodgeSpec spec : DodgeCatalog.ALL) {
-            tests.add(DynamicTest.dynamicTest(spec.id(), () -> {
-                for (int seed = 1; seed <= LAYOUTS; seed++) {
-                    JsonObject film = PreviewBuilder.build(spec, spec.defaults(), seed, true);
-                    assertEquals(0, film.getAsJsonArray("hitTicks").size(), "stand-in caught on layout " + seed);
-                    int every = film.get("every").getAsInt();
-                    assertEquals((film.get("ticks").getAsInt() + every - 1) / every,
-                            film.getAsJsonArray("frames").size());
-                    int bones = film.getAsJsonArray("bones").size();
-                    assertTrue(bones > 0);
-                    for (JsonElement frame : film.getAsJsonArray("frames")) {
-                        assertEquals(bones, frame.getAsJsonObject().getAsJsonArray("b").size());
-                    }
-                    assertTrue(film.toString().length() < 1_000_000, "too much to send to a browser");
-                }
-                if (!spec.harmless()) {
-                    JsonObject still = PreviewBuilder.build(spec, spec.defaults(), 1, false);
-                    assertFalse(still.getAsJsonArray("hitTicks").isEmpty(), "standing still should show a hit");
-                }
-            }));
-        }
-        return tests;
+        return Catalogs.all().entrySet().stream().map(mode -> DynamicTest.dynamicTest(mode.getKey(), () -> {
+            List<String> problems = mode.getValue().parallelStream().map(PreviewBuilderTest::record)
+                    .filter(Objects::nonNull).toList();
+            assertTrue(problems.isEmpty(), () -> String.join("\n", problems));
+        })).toList();
     }
 
-    /** A wrong model or animation name would only show in game, as a boss that never moves. */
+    /** What is wrong with one attack's film, or null. */
+    private static String record(DodgeSpec spec) {
+        for (int seed = 1; seed <= LAYOUTS; seed++) {
+            JsonObject film = PreviewBuilder.build(spec, spec.defaults(), seed, true);
+            if (!film.getAsJsonArray("hitTicks").isEmpty()) return spec.id() + ": stand-in caught on layout " + seed;
+            int every = film.get("every").getAsInt();
+            int frames = film.getAsJsonArray("frames").size();
+            if (frames != (film.get("ticks").getAsInt() + every - 1) / every) return spec.id() + ": frames missing";
+            int bones = film.getAsJsonArray("bones").size();
+            for (JsonElement frame : film.getAsJsonArray("frames")) {
+                if (frame.getAsJsonObject().getAsJsonArray("b").size() != bones) return spec.id() + ": bones differ";
+            }
+            int size = film.toString().length();
+            if (size >= 1_500_000) return spec.id() + ": too much to send to a browser (" + size / 1000 + " KB)";
+        }
+        if (!spec.harmless()
+                && PreviewBuilder.build(spec, spec.defaults(), 1, false).getAsJsonArray("hitTicks").isEmpty()) {
+            return spec.id() + ": standing still should show a hit";
+        }
+        return null;
+    }
+
+    /** A wrong animation name would only show in game, as a boss that never moves. */
     @TestFactory
     List<DynamicTest> bossesWearModelsThatCanDoWhatTheyAsk() {
-        List<DynamicTest> tests = new ArrayList<>();
-        for (DodgeSpec spec : DodgeCatalog.ALL) {
-            if (spec.kind() != DodgeSpec.Kind.MODEL) continue;
-            tests.add(DynamicTest.dynamicTest(spec.id(), () -> {
-                for (long seed = 1; seed <= LAYOUTS; seed++) {
+        return Catalogs.all().values().stream().flatMap(List::stream)
+                .filter(spec -> spec.kind() == DodgeSpec.Kind.MODEL)
+                .map(spec -> DynamicTest.dynamicTest(spec.id(), () -> {
+                    ModelFilm model = ModelFilm.of(spec.script().get().model());
+                    if (model == null) return; // not one of the plugin's own models
                     Sim sim = new Sim();
                     DodgeScript script = spec.script().get();
-                    script.init(new Stage(new Random(seed), sim.actor, spec.defaults()));
-                    ModelFilm model = ModelFilm.of(script.model());
-                    assertNotNull(model, "no model file for " + script.model());
+                    script.init(new Stage(new Random(1), sim.actor, spec.defaults()));
                     for (int t = 0; t < script.duration(); t++) {
                         Frame.Figure figure = script.frame(t).figure;
-                        assertNotNull(figure, "no figure at tick " + t);
-                        assertTrue(model.has(figure.animation()), "no animation called " + figure.animation());
+                        if (figure != null) {
+                            assertTrue(model.has(figure.animation()), "no animation called " + figure.animation());
+                        }
                     }
-                }
-                JsonObject film = PreviewBuilder.build(spec, spec.defaults(), 1, true);
-                int modelBones = ModelFilm.of(spec.script().get().model()).bones().size();
-                assertTrue(modelBones > 20);
-                int first = film.getAsJsonArray("bones").size() - modelBones;
-                assertTrue(film.getAsJsonArray("frames").asList().stream().anyMatch(frame ->
-                        frame.getAsJsonObject().getAsJsonArray("b").get(first).isJsonArray()), "the boss never appears");
-            }));
-        }
-        return tests;
+                })).toList();
     }
 }

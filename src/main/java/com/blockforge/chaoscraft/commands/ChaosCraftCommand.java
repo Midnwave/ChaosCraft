@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.commands;
 
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.timer.ModeTimer;
 import com.blockforge.chaoscraft.updater.UpdateChecker;
@@ -383,6 +384,18 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Delegate remaining subcommands to the mode-specific handler
         // Shift args: ["modes", "chain", "test", "id"] -> ["test", "id"]
         String[] modeArgs = Arrays.copyOfRange(args, 2, args.length);
+
+        // Trying out and checking dodge attacks works the same in every mode. Chain's own handler
+        // does it too, because its self test also covers its mobs.
+        if (!"chain".equals(modeName) && ("try".equals(action) || "selftest".equals(action))
+                && plugin.getModeManager().getMode(modeName) instanceof DodgeMode dodge) {
+            if (!sender.hasPermission("chaoscraft." + modeName + ".admin") && !sender.hasPermission("chaoscraft.admin")) {
+                sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+                return true;
+            }
+            DodgeCommands.run(plugin, sender, modeName, dodge, modeArgs);
+            return true;
+        }
 
         return switch (modeName) {
             case "corruption" -> {
@@ -1168,6 +1181,11 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 }
             }
 
+            if (!"chain".equals(modeName) && plugin.getModeManager().getMode(modeName) instanceof DodgeMode
+                    && (sender.hasPermission("chaoscraft." + modeName + ".admin") || sender.hasPermission("chaoscraft.admin"))) {
+                actions.addAll(List.of("try", "selftest"));
+            }
+
             // Filter start/stop by permission
             if (!sender.hasPermission("chaoscraft.mode.trigger")) actions.remove("start");
             if (!sender.hasPermission("chaoscraft.mode.end")) actions.remove("stop");
@@ -1178,6 +1196,15 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Deeper tab completion — delegate to mode-specific handlers
         // Shift args: ["modes", "chain", "test", "..."] -> ["test", "..."]
         String[] modeArgs = Arrays.copyOfRange(args, 2, args.length);
+
+        if (!"chain".equals(modeName) && "try".equalsIgnoreCase(args[2])
+                && plugin.getModeManager().getMode(modeName) instanceof DodgeMode dodge) {
+            if (!sender.hasPermission("chaoscraft." + modeName + ".admin") && !sender.hasPermission("chaoscraft.admin")) {
+                return List.of();
+            }
+            // Past the attack id comes a player name, which the server completes itself
+            return modeArgs.length == 2 ? filterStartsWith(DodgeCommands.ids(dodge), modeArgs[1]) : null;
+        }
 
         return switch (modeName) {
             case "corruption" -> {

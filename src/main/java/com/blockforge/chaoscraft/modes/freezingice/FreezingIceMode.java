@@ -2,9 +2,12 @@ package com.blockforge.chaoscraft.modes.freezingice;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.freezingice.attacks.dodge.FreezingIceCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.freezingice.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -26,11 +29,12 @@ import java.util.Random;
  * subsystems (world effects, rain-from-sky, custom mob AI) — those are
  * not part of the FreezingIce vision yet.
  */
-public class FreezingIceMode extends AbstractMode {
+public class FreezingIceMode extends AbstractMode implements DodgeMode {
 
     private final FreezingIceConfig iceConfig;
     private final AttackRegistry attackRegistry;
-    private final FreezingIceScheduler attackScheduler;
+    private final FreezingIceDirector director;
+    private final DodgeScheduler attackScheduler;
 
     private int tickCounter = 0;
     private int ambientSoundNextTick = 0;
@@ -48,29 +52,16 @@ public class FreezingIceMode extends AbstractMode {
         super(plugin, "freezingice");
         this.iceConfig = new FreezingIceConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new FreezingIceScheduler(plugin, attackRegistry, iceConfig);
+        this.director = new FreezingIceDirector(plugin, this, attackRegistry);
+        this.attackScheduler = new DodgeScheduler(director);
 
         registerAllAttacks();
     }
 
     private void registerAllAttacks() {
-        FreezingIceBlockDisplay.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay2.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay3.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay4.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay5.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay6.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay7.registerAll(plugin, attackRegistry);
-        FreezingIceBlockDisplay8.registerAll(plugin, attackRegistry);
-        FreezingIceEnvironmental.registerAll(plugin, attackRegistry);
-        FreezingIceEnvironmental2.registerAll(plugin, attackRegistry);
-        FreezingIceEnvironmental3.registerAll(plugin, attackRegistry);
-        FreezingIceEnvironmental4.registerAll(plugin, attackRegistry);
-        FreezingIceEnvironmental5.registerAll(plugin, attackRegistry);
-        FreezingIceModelEngine.registerAll(plugin, attackRegistry);
+        director.register(FreezingIceCatalog.ALL, "modes/freezingice/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[FreezingIce] Registered " + attackRegistry.size()
-                + " attacks, configs loaded.");
+        plugin.getLogger().info("[FreezingIce] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -296,7 +287,9 @@ public class FreezingIceMode extends AbstractMode {
 
     public FreezingIceConfig getIceConfig() { return iceConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
-    public FreezingIceScheduler getAttackScheduler() { return attackScheduler; }
+    @Override
+    public FreezingIceDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public int getTickCounter() { return tickCounter; }
     public Location getArenaCenter() { return arenaCenter; }
     public FrostbiteTracker getFrostbiteTracker() { return frostbiteTracker; }

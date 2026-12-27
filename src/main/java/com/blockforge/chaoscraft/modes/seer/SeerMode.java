@@ -4,14 +4,6 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.DarkVisions;
-import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.EyeStructures;
-import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.PsychicAssaults;
-import com.blockforge.chaoscraft.modes.seer.attacks.blockdisplay.VoidFormations;
-import com.blockforge.chaoscraft.modes.seer.attacks.environmental.DarkPulses;
-import com.blockforge.chaoscraft.modes.seer.attacks.environmental.MindEffects;
-import com.blockforge.chaoscraft.modes.seer.attacks.environmental.PsychicStorms;
-import com.blockforge.chaoscraft.modes.seer.attacks.environmental.VoidHazards;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -53,20 +45,8 @@ public class SeerMode extends AbstractMode {
     }
 
     private void registerAllAttacks() {
-        // Block display attacks
-        DarkVisions.registerAll(plugin, attackRegistry);
-        EyeStructures.registerAll(plugin, attackRegistry);
-        PsychicAssaults.registerAll(plugin, attackRegistry);
-        VoidFormations.registerAll(plugin, attackRegistry);
-
-        // Environmental attacks
-        DarkPulses.registerAll(plugin, attackRegistry);
-        MindEffects.registerAll(plugin, attackRegistry);
-        PsychicStorms.registerAll(plugin, attackRegistry);
-        VoidHazards.registerAll(plugin, attackRegistry);
-
+        // Seer's old attacks were removed; it gets new ones when the mode is redone
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[Seer] Registered " + attackRegistry.size() + " attacks, configs loaded.");
     }
 
     // ========================

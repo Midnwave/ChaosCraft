@@ -118,7 +118,9 @@ public final class RigSelfTest {
     private static int leftovers(World world) {
         int count = 0;
         for (Entity entity : world.getEntities()) {
-            if (entity.isValid() && entity.getScoreboardTags().contains(RigAttack.TAG)) count++;
+            if (!entity.isValid()) continue;
+            var tags = entity.getScoreboardTags();
+            if (tags.contains(RigAttack.TAG) || tags.contains(RigAttack.MOB_TAG) || tags.contains(BossFight.TAG)) count++;
         }
         return count;
     }

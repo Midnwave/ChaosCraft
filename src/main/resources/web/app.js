@@ -5,7 +5,8 @@
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
-    STAND_STILL: ['Freeze', '#9fd4ff']
+    STAND_STILL: ['Freeze', '#9fd4ff'], LOOK_AWAY: ['Look away', '#b06bff'], WATCH: ['Keep watching', '#e8e2d0'],
+    STRIKE: ['Hit it', '#ffd84a'], AREA: ['Get out', '#ff7a5c']
   };
   const TYPES = {
     BLOCK_DISPLAY: 'Block display', ENVIRONMENTAL: 'Environmental', MODEL_ENGINE: 'ModelEngine', BOSS: 'Boss'
@@ -320,7 +321,7 @@
         how.textContent = list[chosen].howTo;
         try {
           const seed = Math.floor(Math.random() * 1000);
-          const recorded = await api(`preview?id=${encodeURIComponent(list[chosen].id)}&seed=${seed}&dodge=1`);
+          const recorded = await api(`preview?mode=${m.id}&id=${encodeURIComponent(list[chosen].id)}&seed=${seed}&dodge=1`);
           if (own === showcase && chosen === index) own.load(recorded);
         } catch (error) { fail(error); }
         if (chosen === index) waiting = false;
@@ -1455,7 +1456,7 @@
 
     async function load() {
       try {
-        const data = await api(`preview?id=${encodeURIComponent(attack.id)}&seed=${seed}&dodge=${dodge ? 1 : 0}`);
+        const data = await api(`preview?mode=${at.mode}&id=${encodeURIComponent(attack.id)}&seed=${seed}&dodge=${dodge ? 1 : 0}`);
         if (!view) return;
         view.load(data);
         range.max = data.ticks - 1;

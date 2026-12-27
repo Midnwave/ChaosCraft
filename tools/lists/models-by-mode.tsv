@@ -1,0 +1,385 @@
+bluemoon	apotheosis	1175 cubes	spawn idle dissipate
+bluemoon	blue_midnight	253 cubes	spawn idle dissipate
+bluemoon	cartography	295 cubes	spawn idle dissipate
+bluemoon	celestial_aurora	301 cubes	spawn idle dissipate
+bluemoon	chaoscraft_laser	13 cubes	charge fire dissipate
+bluemoon	constellation	301 cubes	spawn idle dissipate
+bluemoon	coronation	287 cubes	spawn idle dissipate
+bluemoon	crater_maker	85 cubes	spawn idle dissipate
+bluemoon	cycle	361 cubes	spawn idle dissipate
+bluemoon	dark_half	98 cubes	spawn idle dissipate
+bluemoon	event_horizon	222 cubes	spawn idle dissipate
+bluemoon	fault_line	190 cubes	spawn idle dissipate
+bluemoon	full_pull	249 cubes	spawn idle dissipate
+bluemoon	gravity_well	219 cubes	spawn idle dissipate
+bluemoon	icicle_of_heaven	175 cubes	spawn idle dissipate
+bluemoon	lunar_fog	213 cubes	spawn idle dissipate
+bluemoon	lunar_monolith	332 cubes	spawn idle dissipate
+bluemoon	moon_phase_totem	239 cubes	spawn idle dissipate
+bluemoon	moondust_fall	361 cubes	spawn idle dissipate
+bluemoon	moonfall_crater	166 cubes	spawn idle dissipate
+bluemoon	perigee	274 cubes	spawn idle dissipate
+bluemoon	ray_of_selene	161 cubes	spawn idle dissipate
+bluemoon	riptide	171 cubes	spawn idle dissipate
+bluemoon	scar	166 cubes	spawn idle dissipate
+bluemoon	selenite_spear	109 cubes	spawn idle dissipate
+bluemoon	silver_rain	213 cubes	spawn idle dissipate
+bluemoon	silver_tree_of_tides	256 cubes	spawn idle dissipate
+bluemoon	solar_wind	256 cubes	spawn idle dissipate
+bluemoon	still_water	219 cubes	spawn idle dissipate
+bluemoon	the_halo	338 cubes	spawn idle dissipate
+bluemoon	the_marker	332 cubes	spawn idle dissipate
+bluemoon	the_menhirs	495 cubes	spawn idle dissipate
+bluemoon	the_watcher	213 cubes	spawn idle dissipate
+bluemoon	the_weight	216 cubes	spawn idle dissipate
+bluemoon	tidal_pool	287 cubes	spawn idle dissipate
+bluemoon	tidal_sentinel	175 cubes	spawn idle dissipate
+bluemoon	tidal_sentinel_alt	175 cubes	spawn idle dissipate
+bluemoon	tide_breaker	279 cubes	spawn idle dissipate
+bluemoon	totality	170 cubes	spawn idle dissipate
+bluemoon	waning	239 cubes	spawn idle dissipate
+bluemoon	wingspan	315 cubes	spawn idle dissipate
+chain/me_attacks	anchor_eruption	48 cubes	spawn idle dissipate
+chain/me_attacks	cc_chain_leviathan	286 cubes	spawn idle breach death
+chain/me_attacks	cc_gaoler	278 cubes	idle walk swing_low swing_high slam stunned spawn death
+chain/me_attacks	cc_portcullis_colossus	372 cubes	idle slam_right slam_left slam_both spawn death
+chain/me_attacks	chain_colossus_hands	196 cubes	spawn idle dissipate
+chain/me_attacks	chain_comet_me	58 cubes	spawn idle dissipate
+chain/me_attacks	chain_orrery	215 cubes	spawn idle dissipate
+chain/me_attacks	chain_shockwave_ring	176 cubes	spawn idle dissipate
+chain/me_attacks	chain_spike_array	123 cubes	spawn idle dissipate
+chain/me_attacks	cursed_chain_laser	58 cubes	spawn idle dissipate
+chain/me_attacks	cursed_pendulum_array	184 cubes	spawn idle dissipate
+chain/me_attacks	cursed_prison_orbital	66 cubes	spawn idle dissipate
+chain/me_attacks	cursed_shackle_burst	50 cubes	spawn idle dissipate
+chain/me_attacks	flail_projectile	56 cubes	spawn idle dissipate
+chain/me_attacks	ghost_chain_volley	60 cubes	spawn idle dissipate
+chain/me_attacks	ghost_ship_anchor_array	183 cubes	spawn idle dissipate
+chain/me_attacks	iron_crown_burst	109 cubes	spawn idle dissipate
+chain/me_attacks	iron_maiden_ground_trap	47 cubes	spawn idle dissipate
+chain/me_attacks	iron_wheel_orbital	87 cubes	spawn idle dissipate
+chain/me_attacks	phantom_chain_collapse	192 cubes	spawn idle dissipate
+chain/me_attacks	spectral_binding_shockwave	168 cubes	spawn idle dissipate
+chain/me_attacks	spectral_chain_forest	112 cubes	spawn idle dissipate
+chain/me_attacks	spectral_chain_gallery	224 cubes	spawn idle dissipate
+chain/me_attacks	spectral_chain_tendril	85 cubes	spawn idle dissipate
+chain/me_attacks	spectral_warden_orbital	71 cubes	spawn idle dissipate
+chain/me_attacks	the_chain	216 cubes	spawn idle dissipate
+chain/me_attacks	void_chain_anchor_ring	108 cubes	spawn idle dissipate
+chain/me_attacks	void_chain_nova	108 cubes	spawn idle dissipate
+corruption	black_sun	13 cubes	spawn idle dissipate
+corruption	bone_spike_eruption	17 cubes	spawn idle dissipate
+corruption	corrupted_roots	32 cubes	spawn idle dissipate
+corruption	corruption_bloom	13 cubes	spawn idle dissipate
+corruption	corruption_crystal_cage	15 cubes	spawn idle dissipate
+corruption	corruption_geyser	18 cubes	spawn idle dissipate
+corruption	corruption_nova	43 cubes	spawn idle dissipate
+corruption	corruption_pillar_array	23 cubes	spawn idle dissipate
+corruption	corruption_web	26 cubes	spawn idle dissipate
+corruption	creeping_corruption_hands	23 cubes	spawn idle dissipate
+corruption	dark_pulse_ring	23 cubes	spawn idle dissipate
+corruption	dimension_collapse_pillar	16 cubes	spawn idle dissipate
+corruption	entropy_field	20 cubes	spawn idle dissipate
+corruption	entropy_spiral	15 cubes	spawn idle dissipate
+corruption	false_mirror	12 cubes	spawn idle dissipate
+corruption	flesh_warp	25 cubes	spawn idle dissipate
+corruption	fractured_space_crown	11 cubes	spawn idle dissipate
+corruption	hollow_scream	21 cubes	spawn idle dissipate
+corruption	memory_fracture	20 cubes	spawn idle dissipate
+corruption	necrotic_shockwave	28 cubes	spawn idle dissipate
+corruption	necrotic_vines	20 cubes	spawn idle dissipate
+corruption	paranoia_spiral	11 cubes	spawn idle dissipate
+corruption	plague_tendril_burst	34 cubes	spawn idle dissipate
+corruption	reality_shatter	15 cubes	spawn idle dissipate
+corruption	soul_drain_beam	35 cubes	spawn idle dissipate
+corruption	spreading_necrosis	16 cubes	spawn idle dissipate
+corruption	the_stare	39 cubes	spawn idle dissipate
+corruption	void_gate	19 cubes	spawn idle dissipate
+corruption	void_orb_cluster	24 cubes	spawn idle dissipate
+corruption	void_rift_slash	20 cubes	spawn idle dissipate
+devilsdream	blood_comet	85 cubes	animation.blood_comet.spawn animation.blood_comet.idle animation.blood_comet.dissipate
+devilsdream	bone_throne_summon	91 cubes	animation.bone_throne_summon.spawn animation.bone_throne_summon.idle animation.bone_throne_summon.dissipate
+devilsdream	devils_constellation	96 cubes	animation.devils_constellation.spawn animation.devils_constellation.idle animation.devils_constellation.dissipate
+devilsdream	devils_halo_array	155 cubes	animation.devils_halo_array.spawn animation.devils_halo_array.idle animation.devils_halo_array.dissipate
+devilsdream	devils_sermon_nova	114 cubes	animation.devils_sermon_nova.spawn animation.devils_sermon_nova.idle animation.devils_sermon_nova.dissipate
+devilsdream	devils_spine_array	86 cubes	animation.devils_spine_array.spawn animation.devils_spine_array.idle animation.devils_spine_array.dissipate
+devilsdream	devils_tongue_beam	86 cubes	animation.devils_tongue_beam.spawn animation.devils_tongue_beam.idle animation.devils_tongue_beam.dissipate
+devilsdream	dream_collapse_ring	88 cubes	animation.dream_collapse_ring.spawn animation.dream_collapse_ring.idle animation.dream_collapse_ring.dissipate
+devilsdream	fallen_angel_descent	86 cubes	animation.fallen_angel_descent.spawn animation.fallen_angel_descent.idle animation.fallen_angel_descent.dissipate
+devilsdream	fallen_angel_wings_summon	137 cubes	animation.fallen_angel_wings_summon.spawn animation.fallen_angel_wings_summon.idle animation.fallen_angel_wings_summon.dissipate
+devilsdream	fallen_feather_lance	86 cubes	animation.fallen_feather_lance.spawn animation.fallen_feather_lance.idle animation.fallen_feather_lance.dissipate
+devilsdream	fallen_halo_burst	85 cubes	animation.fallen_halo_burst.spawn animation.fallen_halo_burst.idle animation.fallen_halo_burst.dissipate
+devilsdream	fallen_seraph_skeleton	87 cubes	animation.fallen_seraph_skeleton.spawn animation.fallen_seraph_skeleton.idle animation.fallen_seraph_skeleton.dissipate
+devilsdream	infernal_crown_burst	84 cubes	animation.infernal_crown_burst.spawn animation.infernal_crown_burst.idle animation.infernal_crown_burst.dissipate
+devilsdream	infernal_scripture_array	86 cubes	animation.infernal_scripture_array.spawn animation.infernal_scripture_array.idle animation.infernal_scripture_array.dissipate
+devilsdream	nightmare_cathedral	87 cubes	animation.nightmare_cathedral.spawn animation.nightmare_cathedral.idle animation.nightmare_cathedral.dissipate
+devilsdream	nightmare_clock	81 cubes	animation.nightmare_clock.spawn animation.nightmare_clock.idle animation.nightmare_clock.dissipate
+devilsdream	nightmare_eye_projectile	87 cubes	animation.nightmare_eye_projectile.spawn animation.nightmare_eye_projectile.idle animation.nightmare_eye_projectile.dissipate
+devilsdream	nightmare_planetarium	126 cubes	animation.nightmare_planetarium.spawn animation.nightmare_planetarium.idle animation.nightmare_planetarium.dissipate
+devilsdream	nightmare_root_surge	81 cubes	animation.nightmare_root_surge.spawn animation.nightmare_root_surge.idle animation.nightmare_root_surge.dissipate
+devilsdream	nightmare_shard_volley	85 cubes	animation.nightmare_shard_volley.spawn animation.nightmare_shard_volley.idle animation.nightmare_shard_volley.dissipate
+devilsdream	nightmare_static_field	95 cubes	animation.nightmare_static_field.spawn animation.nightmare_static_field.idle animation.nightmare_static_field.dissipate
+devilsdream	silver_mirror_portal	88 cubes	animation.silver_mirror_portal.spawn animation.silver_mirror_portal.idle animation.silver_mirror_portal.dissipate
+devilsdream	silver_wing_blade	82 cubes	animation.silver_wing_blade.spawn animation.silver_wing_blade.idle animation.silver_wing_blade.dissipate
+devilsdream	the_dream_itself	250 cubes	animation.the_dream_itself.spawn animation.the_dream_itself.idle animation.the_dream_itself.dissipate
+doom	abyssal_spike_array	386 cubes	spawn idle dissipate
+doom	brimstone_meteor_shower	582 cubes	spawn idle dissipate
+doom	chain_of_torment	438 cubes	spawn idle dissipate
+doom	demon_wing_spread	429 cubes	spawn idle dissipate
+doom	devourer_maw	463 cubes	spawn idle dissipate
+doom	hellfire_crown_slam	421 cubes	spawn idle dissipate
+doom	hellfire_orbital_siege	463 cubes	spawn idle dissipate
+doom	hellgate_colossus_fist	252 cubes	spawn idle dissipate
+doom	infernal_sigil_brand	460 cubes	spawn idle dissipate
+doom	void_tear_beam	443 cubes	spawn idle dissipate
+fluffy/cats	nocsy_cat1	53 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat2	53 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat3	53 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat4	73 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat5	109 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat6	53 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_cat_fallen	94 cubes	idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+fluffy/cats	nocsy_thread_ball	5 cubes	idle move
+fluffy/dogs	airedale_terrier_dark	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	airedale_terrier_light	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	airedale_terrier_medium	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_black	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_gray	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_red	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_sable	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_seal	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	alaskan_malamute_silver	35 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	american_foxhound_dark	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	american_foxhound_light	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	american_foxhound_medium	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	australian_shepherd_black	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	australian_shepherd_red	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	barrel	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	basenji_black	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	basenji_red	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	basenji_tricolor	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	beagle_black_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	beagle_dark_ears	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	beagle_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bernese_mountain_dog_rust	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bernese_mountain_dog_tan	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bloodhound_black_tan	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bloodhound_liver_tan	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bloodhound_red	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	border_collie_black	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	border_collie_lilac	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	border_collie_red	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boston_terrier_black	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boston_terrier_seal	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boxer_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boxer_dark	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boxer_light	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	boxer_medium	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bull_terrier_black	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bull_terrier_red	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bulldog_fawn	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	bulldog_red	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cardigan_corgi_black	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cardigan_corgi_blue_merle	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cardigan_corgi_red	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cardigan_corgi_sable	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	ck_charles_spaniel_black_tan	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	ck_charles_spaniel_blenheim	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	ck_charles_spaniel_ruby	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	ck_charles_spaniel_tricolor	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cocker_spaniel_black	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cocker_spaniel_brown	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cocker_spaniel_buff	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cocker_spaniel_red	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	cocker_spaniel_silver	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	collie_black_tan	28 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	collie_sable	28 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_black_cream	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_black_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_chocolate_cream	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_chocolate_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_fawn_cream	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dachshund_fawn_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_black1	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_black2	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_black3	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_black4	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_brown1	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_brown2	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_brown3	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_brown4	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	dalmatian_white	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	doberman_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	doberman_blue	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	doberman_fawn	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	doberman_red	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_shepherd_black	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_shepherd_brown_points	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_shepherd_standard	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_shepherd_white	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_spitz_black	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_spitz_brown	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_spitz_red	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	german_spitz_white	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	golden_retriever_dark	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	golden_retriever_light	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	golden_retriever_medium	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	great_dane_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	great_dane_blue	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	great_dane_fawn	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	greyhound_black	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	greyhound_blue	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	greyhound_red	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	greyhound_white	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	husky_black	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	husky_gray	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	husky_red	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	husky_sable	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	husky_white	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	irish_setter_dark	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	irish_setter_light	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	irish_setter_medium	21 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	italian_greyhound_black	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	italian_greyhound_blue	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	italian_greyhound_fawn	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	lab_retriever_black	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	lab_retriever_chocolate	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	lab_retriever_yellow	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mastiff_apricot	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mastiff_fawn	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mini_bull_terrier_red	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mini_pinscher_black_tan	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mini_pinscher_chocolate_tan	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mini_pinscher_red	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mini_schnauzer_black_silver	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mudi_black	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mudi_brown	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	mudi_white	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	norwegian_elkhound_dark	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	norwegian_elkhound_light	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	norwegian_elkhound_medium	20 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pembroke_corgi_black_tan	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pembroke_corgi_fawn	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pembroke_corgi_red	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pembroke_corgi_sable	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pit_bull_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pit_bull_blue	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pit_bull_brown	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pit_bull_white	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	poodle_black	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	poodle_brown	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	poodle_cream	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	poodle_silver	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	poodle_white	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pug_black	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	pug_fawn	22 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	redbone_coonhound_brown	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	redbone_coonhound_dark_red	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	redbone_coonhound_red	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	rottweiler_mahogany	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	rottweiler_rust	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	rottweiler_tan	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_black	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_brown	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_cream	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_tri_brown	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	russell_terrier_tri_tan	14 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	saint_bernard_brown	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	saint_bernard_mahogany	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	saint_bernard_orange	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	saint_bernard_red	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	saint_bernard_yellow_brown	15 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	schnauzer_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	schnauzer_pepper_salt	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	scottish_terrier_black	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	scottish_terrier_wheaten	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shetland_sheepdog_black	31 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shetland_sheepdog_black_tan	31 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shetland_sheepdog_sable	31 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shiba_inu_black_tan	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shiba_inu_cream	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shiba_inu_dark_cream	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	shiba_inu_red	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	target	12 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	toy_poodle_brown	17 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	tree_walk_hound_black	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	tree_walk_hound_tricolor	16 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	whippet_black	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	whippet_blue	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/dogs	whippet_red	18 cubes	walk angrywalk idle angryidle sitting
+fluffy/me_attacks	bunny_burrow_surprise	152 cubes	spawn idle dissipate
+fluffy/me_attacks	butterfly_swarm_flutter	99 cubes	spawn idle dissipate
+fluffy/me_attacks	candy_cannon_hyperglycemic	23 cubes	spawn idle dissipate
+fluffy/me_attacks	candy_planet_sugar_rush	182 cubes	spawn idle dissipate
+fluffy/me_attacks	carousel_horse_merry_go	71 cubes	spawn idle dissipate
+fluffy/me_attacks	cat_goddess_nine_lives	138 cubes	spawn idle dissipate
+fluffy/me_attacks	duck_flock_armada	90 cubes	spawn idle dissipate
+fluffy/me_attacks	jack_in_box_surprise	22 cubes	spawn idle dissipate
+fluffy/me_attacks	kitty_headbutt_love_bump	72 cubes	spawn idle dissipate
+fluffy/me_attacks	laser_pointer_fixation	16 cubes	spawn idle dissipate
+fluffy/me_attacks	paw_slam_boop	42 cubes	spawn idle dissipate
+fluffy/me_attacks	plush_dragon_summon	33 cubes	spawn idle dissipate
+fluffy/me_attacks	plushie_hydra_good_boy	47 cubes	spawn idle dissipate
+fluffy/me_attacks	rabbit_army_multiplication	78 cubes	spawn idle dissipate
+fluffy/me_attacks	rainbow_crash_full_spectrum	118 cubes	spawn idle dissipate
+fluffy/me_attacks	rubber_duck_squeak	19 cubes	spawn idle dissipate
+fluffy/me_attacks	sakura_petal_bloom	85 cubes	spawn idle dissipate
+fluffy/me_attacks	teddy_giant_mr_cuddles	37 cubes	spawn idle dissipate
+fluffy/me_attacks	teddy_hug_squeeze	98 cubes	spawn idle dissipate
+fluffy/me_attacks	yarn_ball_tangled	50 cubes	spawn idle dissipate
+fluffy/squirrels	nm_squirrel_brown	17 cubes	idle walk death hurt_1 hurt_2 hurt_3 jump tail_wiggle sniff
+fluffy/squirrels	nm_squirrel_gray	17 cubes	idle walk death hurt_1 hurt_2 hurt_3 sniff tail_wiggle jump
+fluffy/squirrels	nm_squirrel_red	17 cubes	idle walk death hurt_1 hurt_2 hurt_3 jump tail_wiggle sniff
+freezingice	arctic_compass_rose	30 cubes	spawn idle dissipate
+freezingice	arctic_rift	25 cubes	spawn idle dissipate
+freezingice	avalanche_fist	13 cubes	spawn idle dissipate
+freezingice	blizzard_colossus_skull	23 cubes	spawn idle dissipate
+freezingice	blizzard_eye	19 cubes	spawn idle dissipate
+freezingice	cryo_core_reactor	38 cubes	spawn idle dissipate
+freezingice	cryo_spider_web	29 cubes	spawn idle dissipate
+freezingice	cryogenic_satellite	20 cubes	spawn idle dissipate
+freezingice	crystal_hourglass	23 cubes	spawn idle dissipate
+freezingice	crystalline_snowflake	64 cubes	spawn idle dissipate
+freezingice	frost_anchor	18 cubes	spawn idle dissipate
+freezingice	frost_wraith_silhouette	19 cubes	spawn idle dissipate
+freezingice	frozen_chandelier	25 cubes	spawn idle dissipate
+freezingice	frozen_clockwork	20 cubes	spawn idle dissipate
+freezingice	frozen_colossus_hand	18 cubes	spawn idle dissipate
+freezingice	frozen_orrery	44 cubes	spawn idle dissipate
+freezingice	glacial_anchor	14 cubes	spawn idle dissipate
+freezingice	glacial_throne	21 cubes	spawn idle dissipate
+freezingice	glacier_fang_maw	22 cubes	spawn idle dissipate
+freezingice	ice_lantern_cage	13 cubes	spawn idle dissipate
+freezingice	ice_mirror	17 cubes	spawn idle dissipate
+freezingice	ice_obelisk_trio	23 cubes	spawn idle dissipate
+freezingice	ice_pillar_cathedral	32 cubes	spawn idle dissipate
+freezingice/me_attacks	absolute_zero_spike_forest	102 cubes	spawn idle dissipate
+freezingice/me_attacks	avalanche_orrery	129 cubes	spawn idle dissipate
+freezingice/me_attacks	avalanche_shot	31 cubes	spawn idle dissipate
+freezingice/me_attacks	blizzard_nova	134 cubes	spawn idle dissipate
+freezingice/me_attacks	cryo_lance	46 cubes	spawn idle dissipate
+freezingice/me_attacks	cryo_pillar_cross	42 cubes	spawn idle dissipate
+freezingice/me_attacks	cryo_pressure_collapse	81 cubes	spawn idle dissipate
+freezingice/me_attacks	cryo_satellite_ring	97 cubes	spawn idle dissipate
+freezingice/me_attacks	crystalline_aurora_burst	49 cubes	spawn idle dissipate
+freezingice/me_attacks	frost_breath_beam	32 cubes	spawn idle dissipate
+freezingice/me_attacks	frozen_clock_me	40 cubes	spawn idle dissipate
+freezingice/me_attacks	frozen_comet_me	25 cubes	spawn idle dissipate
+freezingice/me_attacks	frozen_mirror_array	90 cubes	spawn idle dissipate
+freezingice/me_attacks	frozen_sentinel_array	119 cubes	spawn idle dissipate
+freezingice/me_attacks	frozen_time_ring	76 cubes	spawn idle dissipate
+freezingice/me_attacks	glacial_floor_shatter	53 cubes	spawn idle dissipate
+freezingice/me_attacks	glacial_memory	84 cubes	spawn idle dissipate
+freezingice/me_attacks	glacier_fist_eruption	38 cubes	spawn idle dissipate
+freezingice/me_attacks	hypothermia_halo	76 cubes	spawn idle dissipate
+freezingice/me_attacks	ice_age_terminus	45 cubes	spawn idle dissipate
+freezingice/me_attacks	ice_wyrm_orbital	48 cubes	spawn idle dissipate
+freezingice/me_attacks	icicle_volley_me	48 cubes	spawn idle dissipate
+freezingice/me_attacks	permafrost_throne	34 cubes	spawn idle dissipate
+freezingice/me_attacks	snowstorm_vortex	95 cubes	spawn idle dissipate
+freezingice/me_attacks	tundra_crack_array	87 cubes	spawn idle dissipate
+freezingice	permafrost_glyph	29 cubes	spawn idle dissipate
+freezingice	permafrost_nova	39 cubes	spawn idle dissipate
+freezingice	polar_vortex_ring	25 cubes	spawn idle dissipate
+seer	eyeboss	10 cubes	idle beam_charge beam_fire beam_off death

@@ -1,9 +1,7 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.api.attack.AbstractAttack;
-import com.blockforge.chaoscraft.api.attack.AttackRegistry;
-import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import com.blockforge.chaoscraft.nms.ai.BlueMoonFlightGoal;
 import com.blockforge.chaoscraft.nms.ai.LaserHeadTrackGoal;
@@ -59,10 +57,8 @@ public class BlueMoonBossManager {
     private double tornadoOrbitAngle = 0;
 
     // ── Boss attacks ──
-    private AttackRegistry attackRegistry;
+    private DodgeDirector director;
     private int attackCooldown = 0;
-    private final List<AbstractAttack> activeBossAttacks = new ArrayList<>();
-    private List<AbstractAttack> cachedBlockDisplayAttacks; // cached at first use
 
     // ── Proximity sound ──
     private int proximitySoundCooldown = 0;
@@ -175,8 +171,8 @@ public class BlueMoonBossManager {
     // External setters
     // ========================================================================
 
-    public void setAttackRegistry(AttackRegistry registry) {
-        this.attackRegistry = registry;
+    public void setDirector(DodgeDirector director) {
+        this.director = director;
     }
 
     public void setEarlyKillCallback(Runnable callback) {
@@ -1127,29 +1123,12 @@ public class BlueMoonBossManager {
     }
 
     // ========================================================================
-    // Boss Attacks (from AttackRegistry)
+    // Boss Attacks
     // ========================================================================
 
-    /**
-     * Tick boss attack spawning on cooldown.
-     */
+    /** Now and then the moon takes a hand: one of its own moves (tier 4) on someone below it. */
     private void tickBossAttacks(World world) {
-        if (attackRegistry == null) return;
-
-        // Tick active boss attacks (so they animate + cleanup when duration expires)
-        Iterator<AbstractAttack> activeIter = activeBossAttacks.iterator();
-        while (activeIter.hasNext()) {
-            AbstractAttack attack = activeIter.next();
-            if (!attack.isActive()) {
-                activeIter.remove();
-                continue;
-            }
-            attack.tick();
-        }
-
-        // Spawn new attacks on cooldown
-        attackCooldown--;
-        if (attackCooldown > 0) return;
+        if (director == null || --attackCooldown > 0) return;
 
         attackCooldown = switch (currentPhase) {
             case 2 -> config.getBossAttackCooldownPhase2();
@@ -1158,29 +1137,12 @@ public class BlueMoonBossManager {
             default -> config.getBossAttackCooldownPhase1();
         };
 
-        // Use cached BLOCK_DISPLAY attack list (built once, not every spawn)
-        if (cachedBlockDisplayAttacks == null) {
-            cachedBlockDisplayAttacks = new ArrayList<>();
-            for (AbstractAttack attack : attackRegistry.getAll()) {
-                if (attack.getType() == AttackType.BLOCK_DISPLAY) {
-                    cachedBlockDisplayAttacks.add(attack);
-                }
-            }
-        }
-        if (cachedBlockDisplayAttacks.isEmpty()) return;
-
-        AbstractAttack template = cachedBlockDisplayAttacks.get(random.nextInt(cachedBlockDisplayAttacks.size()));
-
-        // Create a new instance so multiple can be active simultaneously
-        AbstractAttack instance = template.newInstance();
-        instance.getConfig().copyFrom(template.getConfig());
-
-        Location spawnLoc = bossEntity.getLocation();
-        Player target = findNearestSurvivalPlayer(world);
-        plugin.debug("[BlueMoon] Boss attack spawning: " + instance.getId() + " at " + formatLoc(spawnLoc)
-                + (target != null ? " targeting " + target.getName() : " (no target)"));
-        instance.spawn(spawnLoc, target);
-        activeBossAttacks.add(instance);
+        List<Player> players = world.getPlayers().stream()
+                .filter(p -> p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
+                .toList();
+        if (players.isEmpty()) return;
+        // Someone already busy is left alone; look again shortly instead of waiting a whole cooldown
+        if (director.specialRandom(players.get(random.nextInt(players.size())), null) == null) attackCooldown = 20;
     }
 
     // ========================================================================
@@ -1434,8 +1396,6 @@ public class BlueMoonBossManager {
         cleanupVisuals();
 
         flightGoal = null;
-        attackRegistry = null;
-        cachedBlockDisplayAttacks = null;
         currentPhase = 1;
     }
 
@@ -1455,11 +1415,6 @@ public class BlueMoonBossManager {
         }
         laserBeams.clear();
 
-        // Cleanup active boss attacks
-        for (AbstractAttack attack : activeBossAttacks) {
-            attack.cleanup();
-        }
-        activeBossAttacks.clear();
 
         // Remove display builder tracked entities
         displayBuilder.removeAll();

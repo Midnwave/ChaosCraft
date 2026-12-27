@@ -2,9 +2,12 @@ package com.blockforge.chaoscraft.modes.corruption;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.corruption.attacks.dodge.CorruptionCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.corruption.attacks.*;
 import com.blockforge.chaoscraft.modes.corruption.engine.CorruptionEngine;
 import com.blockforge.chaoscraft.modes.corruption.environmental.AmbientEffects;
 import com.blockforge.chaoscraft.modes.corruption.environmental.MobGlitchHandler;
@@ -37,11 +40,12 @@ import org.bukkit.entity.Player;
  * 7. Corruption Storms    — spinning/rotational corruption vortexes
  * 8. Abyssal Constructs   — large overhead/sky corruption structures
  */
-public class CorruptionMode extends AbstractMode {
+public class CorruptionMode extends AbstractMode implements DodgeMode {
 
     private final CorruptionConfig corruptionConfig;
     private final AttackRegistry attackRegistry;
-    private final CorruptionAttackScheduler attackScheduler;
+    private final CorruptionDirector director;
+    private final DodgeScheduler attackScheduler;
     private CorruptionEngine corruptionEngine;
     private AmbientEffects ambientEffects;
     private MobGlitchHandler mobGlitchHandler;
@@ -52,7 +56,8 @@ public class CorruptionMode extends AbstractMode {
         super(plugin, "corruption");
         this.corruptionConfig = new CorruptionConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new CorruptionAttackScheduler(plugin, attackRegistry, corruptionConfig);
+        this.director = new CorruptionDirector(plugin, this, corruptionConfig, attackRegistry);
+        this.attackScheduler = new DodgeScheduler(director);
         registerAllAttacks();
     }
 
@@ -65,24 +70,9 @@ public class CorruptionMode extends AbstractMode {
      * 120 BLOCK_DISPLAY (8 categories × 15), 40 ENVIRONMENTAL, 30 MODEL_ENGINE.
      */
     private void registerAllAttacks() {
-        CorruptionSpread.registerAll(plugin, attackRegistry);
-        VoidTendrils.registerAll(plugin, attackRegistry);
-        GlitchAnomalies.registerAll(plugin, attackRegistry);
-        DarkEruptions.registerAll(plugin, attackRegistry);
-        ShadowEnclosures.registerAll(plugin, attackRegistry);
-        DecayRains.registerAll(plugin, attackRegistry);
-        CorruptionStorms.registerAll(plugin, attackRegistry);
-        AbyssalConstructs.registerAll(plugin, attackRegistry);
-
-        // Environmental attacks (40)
-        CorruptionEnvironmental.registerAll(plugin, attackRegistry);
-
-        // ModelEngine VFX attacks (30)
-        CorruptionModelEngine.registerAll(plugin, attackRegistry);
-
-        // Generate/load per-attack YAML config files
+        director.register(CorruptionCatalog.ALL, "modes/corruption/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[Corruption] Registered " + attackRegistry.size() + " attacks, configs loaded.");
+        plugin.getLogger().info("[Corruption] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -293,7 +283,9 @@ public class CorruptionMode extends AbstractMode {
         return attackRegistry;
     }
 
-    public CorruptionAttackScheduler getAttackScheduler() {
+    @Override
+    public CorruptionDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() {
         return attackScheduler;
     }
 

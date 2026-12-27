@@ -131,12 +131,36 @@ public final class HitMath {
                 double span = Math.abs(sector.to() - sector.from()) / 2.0;
                 yield Math.abs(DodgeScript.wrap(angle - middle)) <= span + slack;
             }
+            case Hit.Lane lane -> DodgeScript.fromLine(actor.pos.x, actor.pos.z, lane.x1(), lane.z1(), lane.x2(),
+                    lane.z2()) <= lane.width() / 2 + Actor.RADIUS && overlaps(actor.air, height, lane.yMin(), lane.yMax());
+            case Hit.Rect rect -> {
+                float dx = actor.pos.x - rect.x();
+                float dz = actor.pos.z - rect.z();
+                float cos = (float) Math.cos(rect.yaw());
+                float sin = (float) Math.sin(rect.yaw());
+                yield Math.abs(dx * cos - dz * sin) <= rect.halfX() + Actor.RADIUS
+                        && Math.abs(dx * sin + dz * cos) <= rect.halfZ() + Actor.RADIUS
+                        && overlaps(actor.air, height, rect.yMin(), rect.yMax());
+            }
             case Hit.Motion still -> actor.distanceXZ(still.x(), still.z()) <= still.radius()
                     && (Math.hypot(actor.velocity.x, actor.velocity.z) > 0.04 || actor.air > 0.3f);
+            // A moment's grace, so one late movement packet does not count as standing still
+            case Hit.Idle idle -> actor.distanceXZ(idle.x(), idle.z()) <= idle.radius() && actor.still >= IDLE_TICKS;
+            case Hit.Stare stare -> actor.distanceXZ(stare.x(), stare.z()) <= stare.radius()
+                    && actor.looksAt(stare.atX(), stare.atZ(), STARE_ANGLE);
+            case Hit.Unseen unseen -> actor.distanceXZ(unseen.x(), unseen.z()) <= unseen.radius()
+                    && !actor.looksAt(unseen.atX(), unseen.atZ(), SEEN_ANGLE);
             case Hit.Gaze gaze -> actor.distanceXZ(gaze.x(), gaze.z()) <= gaze.radius()
                     && !covered(gaze.eye(), actor, cover);
         };
     }
+
+    /** Ticks of standing before an {@link Hit.Idle} zone bites. */
+    public static final int IDLE_TICKS = 6;
+    /** Looking within this of a spot counts as staring at it. */
+    public static final double STARE_ANGLE = Math.toRadians(40);
+    /** Looking within this of a spot counts as keeping it in sight. */
+    public static final double SEEN_ANGLE = Math.toRadians(55);
 
     private static boolean overlaps(float feet, float height, float min, float max) {
         return feet < max && feet + height > min;

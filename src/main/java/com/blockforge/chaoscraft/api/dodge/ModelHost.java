@@ -2,20 +2,23 @@ package com.blockforge.chaoscraft.api.dodge;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.UUID;
 
 /**
- * A ModelEngine figure that goes where an attack script puts it. It hangs on ModelEngine's "dummy"
- * base, so there is no hidden mob behind it for other plugins to push, target or clean away.
+ * A ModelEngine figure that goes where an attack script puts it. It hangs either on ModelEngine's
+ * "dummy" base, with no mob behind it, or on a real entity, for bosses that players can hit.
  * ModelEngine is reached through reflection, so the plugin builds and runs without it.
  */
 final class ModelHost {
     private static final String API = "com.ticxo.modelengine.api.";
 
     private final Object dummy;
+    private final Entity base;
     private final Object modeled;
     private final Object model;
     private final Object animations;
@@ -24,8 +27,10 @@ final class ModelHost {
     private String animation = "";
     private int since = -1;
 
-    private ModelHost(Object dummy, Object modeled, Object model, Object animations, UUID uuid, Location at) {
+    private ModelHost(Object dummy, Entity base, Object modeled, Object model, Object animations, UUID uuid,
+                      Location at) {
         this.dummy = dummy;
+        this.base = base;
         this.modeled = modeled;
         this.model = model;
         this.animations = animations;
@@ -43,28 +48,47 @@ final class ModelHost {
         }
     }
 
+    /** A figure with nothing behind it. */
     static ModelHost spawn(Location at, String modelId, float scale) throws ReflectiveOperationException {
         Class<?> api = type("ModelEngineAPI");
         Class<?> baseType = type("entity.BaseEntity");
         Class<?> dummyType = type("entity.Dummy");
-        Class<?> modeledType = type("model.ModeledEntity");
-        Class<?> activeType = type("model.ActiveModel");
 
         Object dummy = dummyType.getConstructor().newInstance();
         dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
         dummyType.getMethod("setRenderRadius", int.class).invoke(dummy, 96);
         UUID uuid = (UUID) dummyType.getMethod("getUUID").invoke(dummy);
 
-        Object model = api.getMethod("createActiveModel", String.class).invoke(null, modelId);
+        Object model = createModel(modelId, scale);
+        Object modeled = api.getMethod("createModeledEntity", baseType).invoke(null, dummy);
+        return attach(new ModelHost(dummy, null, modeled, model,
+                type("model.ActiveModel").getMethod("getAnimationHandler").invoke(model), uuid, at.clone()));
+    }
+
+    /** A figure worn by a real entity, so it can be hit. */
+    static ModelHost wear(Entity base, String modelId, float scale) throws ReflectiveOperationException {
+        Object model = createModel(modelId, scale);
+        Object modeled = type("ModelEngineAPI").getMethod("createModeledEntity", Entity.class).invoke(null, base);
+        if (modeled == null) throw new IllegalStateException("ModelEngine would not model the entity");
+        type("model.ModeledEntity").getMethod("setBaseEntityVisible", boolean.class).invoke(modeled, false);
+        return attach(new ModelHost(null, base, modeled, model,
+                type("model.ActiveModel").getMethod("getAnimationHandler").invoke(model), base.getUniqueId(),
+                base.getLocation()));
+    }
+
+    private static Object createModel(String modelId, float scale) throws ReflectiveOperationException {
+        Object model = type("ModelEngineAPI").getMethod("createActiveModel", String.class).invoke(null, modelId);
         if (model == null) throw new IllegalStateException("ModelEngine has no blueprint called " + modelId);
+        Class<?> activeType = type("model.ActiveModel");
         activeType.getMethod("setScale", double.class).invoke(model, (double) scale);
         activeType.getMethod("setHitboxScale", double.class).invoke(model, (double) scale);
+        return model;
+    }
 
-        Object modeled = api.getMethod("createModeledEntity", baseType).invoke(null, dummy);
-        ModelHost host = new ModelHost(dummy, modeled, model,
-                activeType.getMethod("getAnimationHandler").invoke(model), uuid, at.clone());
+    private static ModelHost attach(ModelHost host) throws ReflectiveOperationException {
         try {
-            modeledType.getMethod("addModel", activeType, boolean.class).invoke(modeled, model, true);
+            type("model.ModeledEntity").getMethod("addModel", type("model.ActiveModel"), boolean.class)
+                    .invoke(host.modeled, host.model, true);
         } catch (ReflectiveOperationException e) {
             host.remove();
             throw e;
@@ -79,24 +103,36 @@ final class ModelHost {
             at.setY(to.getY());
             at.setZ(to.getZ());
             at.setYaw(to.getYaw());
-            type("entity.Dummy").getMethod("syncLocation", Location.class).invoke(dummy, at);
+            if (base == null) {
+                type("entity.Dummy").getMethod("syncLocation", Location.class).invoke(dummy, at);
+            } else {
+                base.teleport(at);
+                if (base instanceof LivingEntity living) living.setBodyYaw(to.getYaw());
+            }
         }
         if (name.equals(animation) && startedAt == since) return;
+        play(name, speed);
+        animation = name;
+        since = startedAt;
+    }
+
+    /** Starts an animation, ending the one before it. */
+    void play(String name, float speed) throws ReflectiveOperationException {
         Class<?> handler = type("animation.handler.AnimationHandler");
         if (!animation.isEmpty() && !name.equals(animation)) {
             handler.getMethod("stopAnimation", String.class).invoke(animations, animation);
         }
-        handler.getMethod("playAnimation", String.class, double.class, double.class, double.class, boolean.class)
-                .invoke(animations, name, 0.15, 0.15, (double) speed, true);
+        Method method = handler.getMethod("playAnimation", String.class, double.class, double.class, double.class,
+                boolean.class);
+        method.invoke(animations, name, 0.15, 0.15, (double) speed, true);
         animation = name;
-        since = startedAt;
     }
 
     void remove() {
         try {
             type("model.ModeledEntity").getMethod("destroy").invoke(modeled);
             type("ModelEngineAPI").getMethod("removeModeledEntity", UUID.class).invoke(null, uuid);
-            type("entity.Dummy").getMethod("setRemoved", boolean.class).invoke(dummy, true);
+            if (dummy != null) type("entity.Dummy").getMethod("setRemoved", boolean.class).invoke(dummy, true);
         } catch (ReflectiveOperationException | LinkageError e) {
             Throwable cause = e instanceof InvocationTargetException ? e.getCause() : e;
             Bukkit.getLogger().warning("[ChaosCraft] Could not remove a model: " + cause);

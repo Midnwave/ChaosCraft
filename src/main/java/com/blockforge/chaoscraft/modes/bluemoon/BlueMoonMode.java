@@ -2,12 +2,13 @@ package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.bluemoon.attacks.dodge.BlueMoonCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.bluemoon.attacks.blockdisplay.*;
-import com.blockforge.chaoscraft.modes.bluemoon.attacks.environmental.*;
-import com.blockforge.chaoscraft.modes.bluemoon.attacks.boss.BlueMoonBossAttacks;
-import com.blockforge.chaoscraft.modes.bluemoon.attacks.BlueMoonModelEngine;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.World;
@@ -25,11 +26,12 @@ import org.bukkit.entity.Player;
  * - Lunar Super Laser: inescapable signature boss attack
  * - Theme: Silver, ice blue, frost cyan, deep indigo, moonlight
  */
-public class BlueMoonMode extends AbstractMode {
+public class BlueMoonMode extends AbstractMode implements DodgeMode {
 
     private final BlueMoonConfig moonConfig;
     private final AttackRegistry attackRegistry;
-    private final BlueMoonScheduler attackScheduler;
+    private final DodgeDirector director;
+    private final DodgeScheduler attackScheduler;
     private final BlueMoonBossManager bossManager;
     private final LunarGimmickManager gimmickManager;
     private final BlueMoonSkyEffect skyEffect;
@@ -42,43 +44,20 @@ public class BlueMoonMode extends AbstractMode {
         super(plugin, "bluemoon");
         this.moonConfig = new BlueMoonConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new BlueMoonScheduler(plugin, attackRegistry, moonConfig);
+        this.director = new DodgeDirector(plugin, this, attackRegistry,
+                DirectorSettings.forMode(this, DirectorSettings.Defaults.USUAL), this::getBlueMoonWorld);
+        this.attackScheduler = new DodgeScheduler(director);
         this.bossManager = new BlueMoonBossManager(plugin, moonConfig);
-        this.bossManager.setAttackRegistry(attackRegistry);
+        this.bossManager.setDirector(director);
         this.gimmickManager = new LunarGimmickManager(plugin);
         this.skyEffect = new BlueMoonSkyEffect(plugin);
         registerAllAttacks();
     }
 
     private void registerAllAttacks() {
-        // Block Display attacks (8 categories × 13 = 104)
-        CelestialStructures.registerAll(plugin, attackRegistry);
-        TidalFormations.registerAll(plugin, attackRegistry);
-        FrostIceConstructs.registerAll(plugin, attackRegistry);
-        MoonbeamLight.registerAll(plugin, attackRegistry);
-        WerewolfBeast.registerAll(plugin, attackRegistry);
-        EclipseShadow.registerAll(plugin, attackRegistry);
-        StarfallMeteors.registerAll(plugin, attackRegistry);
-        LunarArchitecture.registerAll(plugin, attackRegistry);
-
-        // Environmental attacks (8 categories × 13 = 104)
-        TidalForces.registerAll(plugin, attackRegistry);
-        MoonphaseEffects.registerAll(plugin, attackRegistry);
-        FrostStorms.registerAll(plugin, attackRegistry);
-        HowlingWinds.registerAll(plugin, attackRegistry);
-        StarShowers.registerAll(plugin, attackRegistry);
-        LunarQuakes.registerAll(plugin, attackRegistry);
-        EclipseDarkness.registerAll(plugin, attackRegistry);
-        CosmicRadiation.registerAll(plugin, attackRegistry);
-
-        // Boss attacks (11)
-        BlueMoonBossAttacks.registerAll(plugin, attackRegistry);
-
-        // ModelEngine VFX attacks (25)
-        BlueMoonModelEngine.registerAll(plugin, attackRegistry);
-
+        director.register(BlueMoonCatalog.ALL, "modes/bluemoon/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[BlueMoon] Registered " + attackRegistry.size() + " attacks, configs loaded.");
+        plugin.getLogger().info("[BlueMoon] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -267,7 +246,9 @@ public class BlueMoonMode extends AbstractMode {
 
     public BlueMoonConfig getMoonConfig() { return moonConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
-    public BlueMoonScheduler getAttackScheduler() { return attackScheduler; }
+    @Override
+    public DodgeDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public BlueMoonBossManager getBossManager() { return bossManager; }
     public LunarGimmickManager getGimmickManager() { return gimmickManager; }
     public BlueMoonSkyEffect getSkyEffect() { return skyEffect; }

@@ -105,6 +105,13 @@ final class RigRenderer {
         }
     }
 
+    /** Takes the whole structure away without removing it yet. */
+    void hide() {
+        for (BlockDisplay display : displays) {
+            if (display != null && display.isValid()) display.remove();
+        }
+    }
+
     /** A display draws a block from 0 to 1, so it is scaled to the box and shifted back by half. */
     private static void place(HitMath.Box box, Quaternionf turn, Vector3f translation, Quaternionf rotation,
                               Vector3f scale) {

@@ -29,7 +29,7 @@ public final class Frame {
     /** A sound or particle burst, in the attack's own coordinates. */
     public record Cue(Kind kind, String key, float x, float y, float z, int count, float spread,
                       float volume, float pitch, int color) {
-        public enum Kind { SOUND, PARTICLE, DUST, NOTICE }
+        public enum Kind { SOUND, PARTICLE, DUST, NOTICE, LIGHTNING }
     }
 
     /**
@@ -44,11 +44,35 @@ public final class Frame {
     public record Figure(float x, float y, float z, float yaw, String animation, int since, float speed,
                          float scale) {}
 
+    /** An outline on the floor showing where danger is about to be. Never hurts. */
+    public record Warning(Hit zone, int color) {}
+
+    /** Shoves whoever stands inside the circle this tick; a positive vy throws them up. */
+    public record Push(float x, float z, float radius, float vx, float vy, float vz) {}
+
+    /** Something only the mode knows how to do (frostbite, corruption...) to whoever is inside. */
+    public record Affect(String key, double value, float x, float z, float radius) {}
+
+    /** A floor block that looks like something else for a while, only on the client. */
+    public record Ground(String block, float x, float z, int ticks) {}
+
+    /** A real mob called into the fight: "mythicmobs:Id", "vanilla:ZOMBIE" or "custom:id". */
+    public record Summon(String mob, float x, float y, float z, int ticks) {}
+
+    /** Something players can punch this tick; the script hears of it through onStrike. */
+    public record Target(String id, float x, float y, float z, float radius) {}
+
     private final State[] states;
     /** Null when there is nothing but blocks, or the figure is not on stage yet. */
     public Figure figure;
     public final List<Hit> hits = new ArrayList<>();
     public final List<Cue> cues = new ArrayList<>();
+    public final List<Warning> warnings = new ArrayList<>();
+    public final List<Push> pushes = new ArrayList<>();
+    public final List<Affect> affects = new ArrayList<>();
+    public final List<Ground> grounds = new ArrayList<>();
+    public final List<Summon> summons = new ArrayList<>();
+    public final List<Target> targets = new ArrayList<>();
 
     public Frame(int bones) {
         states = new State[bones];
@@ -61,6 +85,10 @@ public final class Frame {
 
     public void hit(Hit hit) {
         hits.add(hit);
+    }
+
+    public void warn(Hit zone, int rgb) {
+        warnings.add(new Warning(zone, rgb));
     }
 
     public void sound(String key, float x, float y, float z, float volume, float pitch) {
@@ -79,5 +107,30 @@ public final class Frame {
 
     public void dust(int rgb, float x, float y, float z, int count, float spread, float size) {
         cues.add(new Cue(Cue.Kind.DUST, "", x, y, z, count, spread, size, 0, rgb));
+    }
+
+    /** A lightning strike for show: it does no damage and starts no fire. */
+    public void lightning(float x, float y, float z) {
+        cues.add(new Cue(Cue.Kind.LIGHTNING, "", x, y, z, 1, 0, 0, 0, 0));
+    }
+
+    public void push(float x, float z, float radius, float vx, float vy, float vz) {
+        pushes.add(new Push(x, z, radius, vx, vy, vz));
+    }
+
+    public void affect(String key, double value, float x, float z, float radius) {
+        affects.add(new Affect(key, value, x, z, radius));
+    }
+
+    public void ground(String block, float x, float z, int ticks) {
+        grounds.add(new Ground(block, x, z, ticks));
+    }
+
+    public void summon(String mob, float x, float y, float z, int ticks) {
+        summons.add(new Summon(mob, x, y, z, ticks));
+    }
+
+    public void target(String id, float x, float y, float z, float radius) {
+        targets.add(new Target(id, x, y, z, radius));
     }
 }

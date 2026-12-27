@@ -473,6 +473,62 @@
       }
     }
 
+    /** A four-cornered danger area between two heights. */
+    function slab(corners, y0, y1, beat) {
+      const colour = y0 > 1 ? VIOLET : y1 < 1.2 ? AMBER : RED;
+      const low = Math.max(0.02, y0), high = Math.min(y1, 3);
+      const at = (p, y) => [p[0], y, p[1]];
+      zones.quad(at(corners[0], 0.04), at(corners[1], 0.04), at(corners[2], 0.04), at(corners[3], 0.04), colour, 0.34 * beat);
+      for (let i = 0; i < 4; i++) {
+        const a = corners[i], b = corners[(i + 1) % 4];
+        zones.quad(at(a, low), at(b, low), at(b, high), at(a, high), colour, 0.16 * beat);
+      }
+    }
+
+    /** What the floor shows before a hit: only the edge, in the attack's warning colour. */
+    function warning(w) {
+      const h = w.z, colour = rgb(w.c), y = 0.06, alpha = 0.55;
+      const edge = (x, z, r, from, to) => arc(x, z, Math.max(0, r - 0.14), r, from, to, y, colour, alpha);
+      const line = (a, b) => {
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const sx = -(b[1] - a[1]) / length * 0.07, sz = (b[0] - a[0]) / length * 0.07;
+        zones.quad([a[0] + sx, y, a[1] + sz], [b[0] + sx, y, b[1] + sz], [b[0] - sx, y, b[1] - sz],
+          [a[0] - sx, y, a[1] - sz], colour, alpha);
+      };
+      if (h[0] === 'ring') {
+        edge(h[1], h[2], h[3] + h[4] / 2, 0, Math.PI * 2);
+        edge(h[1], h[2], Math.max(0.14, h[3] - h[4] / 2), 0, Math.PI * 2);
+      } else if (h[0] === 'circle' || h[0] === 'motion' || h[0] === 'idle') {
+        edge(h[1], h[2], h[3], 0, Math.PI * 2);
+      } else if (h[0] === 'sector') {
+        const [, x, z, r0, r1, from, to] = h;
+        const outer = Math.min(r1, 24);
+        edge(x, z, outer, from, to);
+        if (r0 > 0) edge(x, z, r0 + 0.14, from, to);
+        if (to - from < 6.2) {
+          for (const a of [from, to]) {
+            line([x + Math.sin(a) * r0, z + Math.cos(a) * r0], [x + Math.sin(a) * outer, z + Math.cos(a) * outer]);
+          }
+        }
+      } else if (h[0] === 'lane') {
+        const [, x1, z1, x2, z2, width] = h;
+        const length = Math.hypot(x2 - x1, z2 - z1) || 1;
+        const sx = -(z2 - z1) / length * width / 2, sz = (x2 - x1) / length * width / 2;
+        line([x1 + sx, z1 + sz], [x2 + sx, z2 + sz]);
+        line([x1 - sx, z1 - sz], [x2 - sx, z2 - sz]);
+      } else if (h[0] === 'rect') {
+        const [, x, z, halfX, halfZ, yaw] = h;
+        const s = Math.sin(yaw), c = Math.cos(yaw);
+        const corner = (a, b) => [x + a * c + b * s, z - a * s + b * c];
+        const corners = [corner(-halfX, -halfZ), corner(halfX, -halfZ), corner(halfX, halfZ), corner(-halfX, halfZ)];
+        for (let i = 0; i < 4; i++) line(corners[i], corners[(i + 1) % 4]);
+      } else if (h[0] === 'stare' || h[0] === 'unseen') {
+        edge(h[3], h[4], h[5], 0, Math.PI * 2);
+      } else if (h[0] === 'gaze') {
+        edge(h[4], h[5], h[6], 0, Math.PI * 2);
+      }
+    }
+
     function zone(h) {
       const beat = 0.75 + 0.25 * Math.sin(time * 10);
       const top = y => Math.min(y, 3);
@@ -492,6 +548,34 @@
         arc(x, z, r0, r1, from, to, 0.04, colour, 0.34 * beat);
         arc(x, z, r0, r1, from, to, y0 > 1 ? y0 : top(y1), colour, 0.18);
         wall(x, z, r1, from, to, Math.max(0.02, y0), top(y1), colour, 0.2);
+      } else if (h[0] === 'lane') {
+        const [, x1, z1, x2, z2, width, y0, y1] = h;
+        const length = Math.hypot(x2 - x1, z2 - z1) || 1;
+        const sx = -(z2 - z1) / length * width / 2, sz = (x2 - x1) / length * width / 2;
+        slab([[x1 + sx, z1 + sz], [x2 + sx, z2 + sz], [x2 - sx, z2 - sz], [x1 - sx, z1 - sz]], y0, y1, beat);
+        const colour = y0 > 1 ? VIOLET : y1 < 1.2 ? AMBER : RED;
+        arc(x1, z1, 0, width / 2, 0, Math.PI * 2, 0.036, colour, 0.2 * beat);
+        arc(x2, z2, 0, width / 2, 0, Math.PI * 2, 0.036, colour, 0.2 * beat);
+      } else if (h[0] === 'rect') {
+        const [, x, z, halfX, halfZ, yaw, y0, y1] = h;
+        const s = Math.sin(yaw), c = Math.cos(yaw);
+        const corner = (a, b) => [x + a * c + b * s, z - a * s + b * c];
+        slab([corner(-halfX, -halfZ), corner(halfX, -halfZ), corner(halfX, halfZ), corner(-halfX, halfZ)], y0, y1, beat);
+      } else if (h[0] === 'idle') {
+        // Keep moving: a warm ring that keeps turning
+        const [, x, z, r] = h;
+        arc(x, z, 0, r, 0, Math.PI * 2, 0.035, [1, 0.85, 0.3], 0.14 * beat);
+        for (let i = 0; i < 8; i++) {
+          const a = time * 2 + i / 8 * Math.PI * 2;
+          arc(x, z, Math.max(0, r - 0.35), r, a, a + 0.4, 0.05, [1, 0.85, 0.3], 0.8);
+        }
+      } else if (h[0] === 'stare' || h[0] === 'unseen') {
+        // A spot to look away from (violet) or to keep your eyes on (white)
+        const [kind, atX, atZ, x, z, r] = h;
+        const colour = kind === 'stare' ? VIOLET : [0.92, 0.92, 1];
+        arc(x, z, 0, r, 0, Math.PI * 2, 0.035, colour, 0.1 * beat);
+        arc(x, z, Math.max(0, r - 0.2), r, 0, Math.PI * 2, 0.05, colour, 0.7);
+        wall(atX, atZ, 0.5, 0, Math.PI * 2, 0.02, 3, colour, 0.35 * beat);
       } else if (h[0] === 'motion') {
         // Do not move: a cold ring over the whole floor
         const [, x, z, r] = h;
@@ -645,6 +729,11 @@
           figure(pos, now[3] === 1, walk[i] || 0, now.length > 5 ? now[5] : heading[i] || 0, now[4] === 1, i);
         });
         for (const hit of a.h || []) zone(hit);
+        for (const w of a.w || []) warning(w);
+        // Floor blocks an attack has changed for a while
+        for (const [x, z, name] of a.g || []) {
+          zones.quad([x, 0.015, z], [x + 1, 0.015, z], [x + 1, 0.015, z + 1], [x, 0.015, z + 1], look(name).colour, 0.85);
+        }
       }
 
       gl.useProgram(block.p);

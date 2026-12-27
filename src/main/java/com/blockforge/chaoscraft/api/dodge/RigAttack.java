@@ -5,11 +5,17 @@ import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.rig.*;
+import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -27,9 +33,14 @@ public final class RigAttack extends AbstractAttack {
 
     /** Scoreboard tag on every display these attacks make. */
     public static final String TAG = "chaoscraft_rig";
+    /** Scoreboard tag on mobs an attack calls in. */
+    public static final String MOB_TAG = "chaoscraft_rig_mob";
 
     /** Players this close to the attack are part of it. */
     private static final double RANGE = 48;
+    private static final int MOST_MOBS = 12;
+    private static final int MOST_FLOORS = 600;
+    private static final int DYING_TICKS = 40;
 
     private final DodgeSpec spec;
     private final RigHost host;
@@ -53,7 +64,19 @@ public final class RigAttack extends AbstractAttack {
     /** Players the attack's chain has hold of. */
     private final Set<UUID> held = new HashSet<>();
     private ModelHost model;
+    private BossFight boss;
+    private boolean dying;
     private boolean broken;
+
+    private final Map<Location, Integer> floors = new LinkedHashMap<>();
+    private final Map<Entity, Integer> mobs = new LinkedHashMap<>();
+    private final Map<String, Target> targets = new HashMap<>();
+
+    private static final class Target {
+        Interaction entity;
+        long seen;
+        boolean wanted;
+    }
 
     public RigAttack(ChaosCraftPlugin plugin, DodgeSpec spec, String modePath, RigHost host) {
         super(plugin, configFor(spec, modePath));
@@ -186,7 +209,7 @@ public final class RigAttack extends AbstractAttack {
                 List.of("chaoscraft_display", TAG, "cc:" + config.getModeName()), spawnedEntities);
         config.setDurationTicks(script.duration());
         animate(step.frame().figure);
-        perform(step);
+        perform(step, 0);
     }
 
     /** Keeps the boss model where the script says. If ModelEngine fails, the attack ends: no invisible hits. */
@@ -196,7 +219,16 @@ public final class RigAttack extends AbstractAttack {
         at.setYaw((float) -Math.toDegrees(heading + figure.yaw()));
         at.setPitch(0);
         try {
-            if (model == null) model = ModelHost.spawn(at, script.model(), figure.scale());
+            if (model == null) {
+                if (spec.kind() == DodgeSpec.Kind.MODEL && !spec.harmless()) {
+                    boss = new BossFight(at, spec.name(), bossHealth(), config.getOption("hitbox"),
+                            List.of("cc:" + config.getModeName()), this::defeated);
+                    boss.watch(involved);
+                    model = ModelHost.wear(boss.body(), script.model(), figure.scale());
+                } else {
+                    model = ModelHost.spawn(at, script.model(), figure.scale());
+                }
+            }
             model.follow(at, figure.animation(), figure.since(), figure.speed());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not show the model for " + spec.name(), e);
@@ -205,20 +237,51 @@ public final class RigAttack extends AbstractAttack {
         }
     }
 
+    /** More players, more health, so it takes a group about as long as one player alone. */
+    private double bossHealth() {
+        return config.getOption("health") * (1 + 0.75 * Math.max(0, involved.size() - 1));
+    }
+
+    /** The boss was killed: it stops attacking, plays its death and goes. */
+    private void defeated() {
+        dying = true;
+        config.setDurationTicks(getTicksAlive() + DYING_TICKS);
+        if (renderer != null) renderer.hide();
+        clearExtras();
+        Location at = boss.body().getLocation();
+        at.getWorld().playSound(at, Sound.ENTITY_WITHER_DEATH, 0.7f, 1.3f);
+        at.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1.5, 0), 8, 1, 1, 1, 0, null, true);
+        try {
+            model.play("death", 1f);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            plugin.debug("[Boss] No death animation for " + spec.id() + ": " + e.getMessage());
+        }
+        Component name = Component.text(spec.name() + " destroyed!", NamedTextColor.GOLD);
+        for (UUID id : boss.fighters()) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null) continue;
+            player.showTitle(Title.title(Component.empty(), name));
+            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+        }
+        host.slain(this, boss.fighters());
+    }
+
     @Override
     protected void onTick(int ticksAlive) {
-        if (play == null) return;
+        if (play == null || dying) return;
         stage.intensity = host.intensity();
         float next = host.nextThreat(origin);
         stage.nextThreat = Float.isNaN(next) ? Float.NaN : wrap(next - heading);
 
+        strikes();
         Play.Step step = play.step(ticksAlive, gather());
         int every = Math.max(1, host.updateTicks());
         if (ticksAlive % every == 0) renderer.pose(step.boxes(), heading, every);
         animate(step.frame().figure);
-        if (broken) return;
-        perform(step);
+        if (broken || dying) return;
+        perform(step, ticksAlive);
         holdIn(ticksAlive);
+        expire(ticksAlive);
         if (ticksAlive % 4 == 0 && host.coaching()) coach(ticksAlive);
     }
 
@@ -265,8 +328,14 @@ public final class RigAttack extends AbstractAttack {
             model.remove();
             model = null;
         }
+        boolean defeated = boss != null && boss.dead();
+        if (boss != null) {
+            boss.end();
+            boss = null;
+        }
+        clearExtras();
         // Only an attack that ran its full course counts as dodged
-        if (play == null || broken || spec.harmless() || getTicksAlive() < config.getDurationTicks()) return;
+        if (play == null || broken || defeated || spec.harmless() || getTicksAlive() < config.getDurationTicks()) return;
         for (UUID id : involved) {
             if (wasHit.contains(id)) continue;
             Player player = Bukkit.getPlayer(id);
@@ -276,11 +345,24 @@ public final class RigAttack extends AbstractAttack {
         }
     }
 
+    /** Fake floor blocks, called-in mobs and punch targets. */
+    private void clearExtras() {
+        floors.keySet().forEach(this::showRealBlock);
+        floors.clear();
+        mobs.keySet().forEach(Entity::remove);
+        mobs.clear();
+        targets.values().forEach(t -> {
+            if (t.entity != null) t.entity.remove();
+        });
+        targets.clear();
+    }
+
     // ---- Players ----
 
     /** Everyone near enough to be touched this tick. */
     private List<Actor> gather() {
         List<Actor> near = new ArrayList<>();
+        boolean shared = spec.kind() != DodgeSpec.Kind.BLOCK;
         for (Player player : origin.getWorld().getPlayers()) {
             if (player.getGameMode() == GameMode.SPECTATOR || player.isDead()) continue;
             Location at = player.getLocation();
@@ -290,11 +372,11 @@ public final class RigAttack extends AbstractAttack {
             }
             Actor actor = actorFor(player);
             near.add(actor);
-            // Arena pieces such as shrines are there for whoever walks up
-            if (spec.kind() == DodgeSpec.Kind.ARENA && !stage.actors.contains(actor)) stage.actors.add(actor);
+            // Arena pieces and bosses are there for whoever walks up
+            if (shared && !stage.actors.contains(actor)) stage.actors.add(actor);
         }
         // Someone who left an arena piece must not still count as standing in it
-        if (spec.kind() == DodgeSpec.Kind.ARENA) {
+        if (shared) {
             for (Actor actor : stage.actors) {
                 if (actors.containsValue(actor) && !near.contains(actor)) actor.pos.set(1e5f, 0, 1e5f);
             }
@@ -323,6 +405,7 @@ public final class RigAttack extends AbstractAttack {
         if (eyes.lengthSquared() > 1e-4f) actor.facing.set(eyes.normalize());
         actor.sneaking = player.isSneaking() && !player.isFlying();
         actor.air = heightAboveFloor(at);
+        if (!fresh) actor.settle();
         return actor;
     }
 
@@ -361,10 +444,11 @@ public final class RigAttack extends AbstractAttack {
 
     // ---- What happens each tick ----
 
-    private void perform(Play.Step step) {
+    private void perform(Play.Step step, int tick) {
         World world = origin.getWorld();
         double amount = host.particleAmount();
-        for (Frame.Cue cue : step.frame().cues) {
+        Frame frame = step.frame();
+        for (Frame.Cue cue : frame.cues) {
             if (cue.kind() == Frame.Cue.Kind.NOTICE) {
                 notice(cue.key(), cue.color());
                 continue;
@@ -372,6 +456,10 @@ public final class RigAttack extends AbstractAttack {
             Location at = toWorld(cue.x(), cue.y(), cue.z());
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
                 world.playSound(at, cue.key(), SoundCategory.HOSTILE, cue.volume(), cue.pitch());
+                continue;
+            }
+            if (cue.kind() == Frame.Cue.Kind.LIGHTNING) {
+                world.strikeLightningEffect(at);
                 continue;
             }
             int count = (int) Math.ceil(cue.count() * amount);
@@ -385,6 +473,14 @@ public final class RigAttack extends AbstractAttack {
                         null, true);
             }
         }
+        if (tick % 4 == 0 && amount > 0) {
+            for (Frame.Warning warning : frame.warnings) outline(world, warning, amount);
+        }
+        for (Frame.Push push : frame.pushes) push(push, step);
+        for (Frame.Affect affect : frame.affects) affect(affect);
+        for (Frame.Ground ground : frame.grounds) fakeFloor(ground, tick);
+        for (Frame.Summon summon : frame.summons) summon(summon, tick);
+        targets(frame.targets);
 
         for (Actor actor : step.touched()) {
             Player player = Bukkit.getPlayer(actor.id);
@@ -395,6 +491,153 @@ public final class RigAttack extends AbstractAttack {
             } else {
                 host.hit(player, this);
             }
+        }
+    }
+
+    private void outline(World world, Frame.Warning warning, double amount) {
+        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(warning.color()), 1.1f);
+        List<float[]> points = Outline.points(warning.zone());
+        int skip = amount >= 1 ? 1 : (int) Math.round(1 / amount);
+        for (int i = 0; i < points.size(); i += skip) {
+            float[] p = points.get(i);
+            world.spawnParticle(Particle.DUST, toWorld(p[0], p[1], p[2]), 1, 0, 0, 0, 0, dust, true);
+        }
+    }
+
+    private void push(Frame.Push push, Play.Step step) {
+        Vector3f away = turn.transform(new Vector3f(push.vx(), 0, push.vz()));
+        for (UUID id : actors.keySet()) {
+            Actor actor = actors.get(id);
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || isExempt(player) || actor.distanceXZ(push.x(), push.z()) > push.radius()) continue;
+            double up = push.vy() > 0 ? push.vy() : player.getVelocity().getY();
+            player.setVelocity(new Vector(away.x, up, away.z));
+        }
+    }
+
+    private void affect(Frame.Affect affect) {
+        for (Map.Entry<UUID, Actor> entry : actors.entrySet()) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null || isExempt(player)
+                    || entry.getValue().distanceXZ(affect.x(), affect.z()) > affect.radius()) {
+                continue;
+            }
+            host.affect(player, affect.key(), affect.value());
+        }
+    }
+
+    // ---- Fake floor blocks ----
+
+    private void fakeFloor(Frame.Ground ground, int tick) {
+        Block block = surface(toWorld(ground.x(), 0, ground.z()));
+        if (block == null || floors.size() >= MOST_FLOORS && !floors.containsKey(block.getLocation())) return;
+        BlockData data = RigRenderer.block(ground.block());
+        for (Player player : origin.getWorld().getPlayers()) {
+            if (player.getLocation().distanceSquared(block.getLocation()) <= 4096) {
+                player.sendBlockChange(block.getLocation(), data);
+            }
+        }
+        floors.put(block.getLocation(), tick + Math.max(1, ground.ticks()));
+    }
+
+    /** The solid block you would stand on around the attack's floor height, or null. */
+    private Block surface(Location at) {
+        World world = at.getWorld();
+        int top = origin.getBlockY() + 2;
+        for (int y = top; y >= top - 7; y--) {
+            Block block = world.getBlockAt(at.getBlockX(), y, at.getBlockZ());
+            if (block.getType().isSolid() && !block.getRelative(BlockFace.UP).getType().isSolid()) return block;
+        }
+        return null;
+    }
+
+    private void showRealBlock(Location location) {
+        BlockData real = location.getBlock().getBlockData();
+        for (Player player : location.getWorld().getPlayers()) {
+            if (player.getLocation().distanceSquared(location) <= 4096) player.sendBlockChange(location, real);
+        }
+    }
+
+    private void expire(int tick) {
+        floors.entrySet().removeIf(entry -> {
+            if (entry.getValue() > tick) return false;
+            showRealBlock(entry.getKey());
+            return true;
+        });
+        mobs.entrySet().removeIf(entry -> {
+            if (entry.getValue() > tick && entry.getKey().isValid()) return false;
+            entry.getKey().remove();
+            return true;
+        });
+    }
+
+    // ---- Called-in mobs ----
+
+    private void summon(Frame.Summon summon, int tick) {
+        if (mobs.size() >= MOST_MOBS || plugin.getMobSpawnService() == null) return;
+        String[] parts = summon.mob().split(":", 2);
+        if (parts.length != 2) return;
+        MobSpawnEntry.MobType type = switch (parts[0]) {
+            case "mythicmobs" -> MobSpawnEntry.MobType.MYTHICMOBS;
+            case "custom" -> MobSpawnEntry.MobType.CUSTOM;
+            default -> MobSpawnEntry.MobType.VANILLA;
+        };
+        Location at = toWorld(summon.x(), summon.y(), summon.z());
+        Entity spawned = plugin.getMobSpawnService().spawnFromEntry(
+                new MobSpawnEntry(parts[1], type, 1, 1, 1, 1, 1), at);
+        if (spawned == null) return;
+        spawned.addScoreboardTag(MOB_TAG);
+        spawned.addScoreboardTag("cc:" + config.getModeName());
+        spawned.setPersistent(false);
+        mobs.put(spawned, tick + Math.max(1, summon.ticks()));
+    }
+
+    // ---- Things to punch ----
+
+    private void targets(List<Frame.Target> wanted) {
+        if (wanted.isEmpty() && targets.isEmpty()) return;
+        targets.values().forEach(t -> t.wanted = false);
+        for (Frame.Target target : wanted) {
+            Location at = toWorld(target.x(), target.y() - target.radius(), target.z());
+            Target live = targets.computeIfAbsent(target.id(), id -> new Target());
+            live.wanted = true;
+            if (live.entity == null || !live.entity.isValid()) {
+                live.entity = origin.getWorld().spawn(at, Interaction.class, entity -> {
+                    entity.setPersistent(false);
+                    entity.setInteractionWidth(target.radius() * 2);
+                    entity.setInteractionHeight(target.radius() * 2);
+                    entity.setResponsive(true);
+                    entity.addScoreboardTag(TAG);
+                    entity.addScoreboardTag("chaoscraft_display");
+                    entity.addScoreboardTag("cc:" + config.getModeName());
+                });
+                spawnedEntities.add(live.entity);
+            } else {
+                live.entity.teleport(at);
+            }
+        }
+        targets.values().removeIf(t -> {
+            if (t.wanted) return false;
+            if (t.entity != null) t.entity.remove();
+            return true;
+        });
+    }
+
+    /** Tells the script about punches since the last tick. */
+    private void strikes() {
+        for (Map.Entry<String, Target> entry : targets.entrySet()) {
+            Target target = entry.getValue();
+            if (target.entity == null || !target.entity.isValid()) continue;
+            Interaction.PreviousInteraction punch = target.entity.getLastAttack();
+            if (punch == null || punch.getTimestamp() == target.seen) continue;
+            target.seen = punch.getTimestamp();
+            Player player = Bukkit.getPlayer(punch.getPlayer().getUniqueId());
+            Actor actor = player == null ? null : actors.get(player.getUniqueId());
+            if (actor == null) continue;
+            script.onStrike(entry.getKey(), actor);
+            player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 1f);
+            target.entity.getWorld().spawnParticle(Particle.CRIT, target.entity.getLocation().add(0, 0.5, 0), 12,
+                    0.3, 0.3, 0.3, 0.1, null, true);
         }
     }
 

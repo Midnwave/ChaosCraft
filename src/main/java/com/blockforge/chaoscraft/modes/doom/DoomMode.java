@@ -2,9 +2,13 @@ package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.doom.attacks.dodge.DoomCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.doom.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.World;
@@ -26,14 +30,15 @@ import org.bukkit.entity.Player;
  *
  * Arena setup: /cc function setdoommodepos1 + /cc function setdoommodepos2
  */
-public class DoomMode extends AbstractMode {
+public class DoomMode extends AbstractMode implements DodgeMode {
 
     private final DoomConfig doomConfig;
     private final DoomArenaManager arenaManager;
     private final DoomLavaRise lavaRise;
     private final DoomDamageHandler damageHandler;
     private final AttackRegistry attackRegistry;
-    private final DoomScheduler attackScheduler;
+    private final DodgeDirector director;
+    private final DodgeScheduler attackScheduler;
 
     private int tickCounter = 0;
 
@@ -44,7 +49,9 @@ public class DoomMode extends AbstractMode {
         this.lavaRise = new DoomLavaRise(plugin, doomConfig, arenaManager);
         this.damageHandler = new DoomDamageHandler(plugin, doomConfig);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new DoomScheduler(plugin, attackRegistry, doomConfig);
+        this.director = new DodgeDirector(plugin, this, attackRegistry,
+                DirectorSettings.forMode(this, DirectorSettings.Defaults.USUAL), this::getDoomWorld);
+        this.attackScheduler = new DodgeScheduler(director);
 
         // Register damage handler as listener
         plugin.getServer().getPluginManager().registerEvents(damageHandler, plugin);
@@ -53,21 +60,9 @@ public class DoomMode extends AbstractMode {
     }
 
     private void registerAllAttacks() {
-        // Block Display attacks (50) — 5 files × 10 attacks each
-        DoomBlockDisplay.registerAll(plugin, attackRegistry);
-        DoomBlockDisplay2.registerAll(plugin, attackRegistry);
-        DoomBlockDisplay3.registerAll(plugin, attackRegistry);
-        DoomBlockDisplay4.registerAll(plugin, attackRegistry);
-        DoomBlockDisplay5.registerAll(plugin, attackRegistry);
-
-        // Environmental attacks
-        DoomEnvironmental.registerAll(plugin, attackRegistry);
-
-        // ModelEngine VFX attacks (10)
-        DoomModelEngine.registerAll(plugin, attackRegistry);
-
+        director.register(DoomCatalog.ALL, "modes/doom/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[Doom] Registered " + attackRegistry.size() + " attacks, configs loaded.");
+        plugin.getLogger().info("[Doom] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -201,7 +196,9 @@ public class DoomMode extends AbstractMode {
     public DoomConfig getDoomConfig() { return doomConfig; }
     public DoomArenaManager getArenaManager() { return arenaManager; }
     public DoomLavaRise getLavaRise() { return lavaRise; }
-    public DoomScheduler getAttackScheduler() { return attackScheduler; }
+    @Override
+    public DodgeDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
     public int getTickCounter() { return tickCounter; }
 

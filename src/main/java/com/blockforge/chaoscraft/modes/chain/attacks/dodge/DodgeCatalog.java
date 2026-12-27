@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -21,7 +22,7 @@ public final class DodgeCatalog {
      */
     public static final Set<String> OVERLAYS = Set.of("keyhole_portals");
 
-    public static final List<DodgeSpec> ALL = List.of(
+    private static final List<DodgeSpec> FIRST = List.of(
             DodgeSpec.of("gallows_wheel", "Gallows Wheel", BLOCK, 2, Set.of(REPOSITION), false,
                     "Wheels with a piece missing roll down the lane. Run to each green mark before its wheel arrives.",
                     35, 100, 22, GallowsWheel::new,
@@ -108,15 +109,18 @@ public final class DodgeCatalog {
                     "Jump the orange swing, sneak under the purple one, leave the red circle. Grab the key it drops.",
                     30, 100, 20, Gaoler::new,
                     option("attacks", 6, 2, 12, "Number of attacks before it falls"),
-                    option("walk-speed", 0.16, 0.05, 0.2, "Walking speed in blocks a tick (players walk 0.216)")),
+                    option("walk-speed", 0.16, 0.05, 0.2, "Walking speed in blocks a tick (players walk 0.216)"),
+                    option("health", 600, 20, 200000, "Boss health for one player, half hearts")),
             DodgeSpec.of("chain_leviathan", "Chain Leviathan", MODEL, 3, Set.of(REPOSITION, JUMP), false,
                     "Step off the ripple sideways when it stops, stay clear of where it lands, then jump the wave.",
                     30, 110, 24, ChainLeviathan::new,
-                    option("breaches", 3, 1, 6, "Times it bursts out")),
+                    option("breaches", 3, 1, 6, "Times it bursts out"),
+                    option("health", 800, 20, 200000, "Boss health for one player, half hearts")),
             DodgeSpec.of("portcullis_colossus", "Portcullis Colossus", MODEL, 3, Set.of(JUMP, REPOSITION), false,
                     "Get out of the red circle under its fist, then jump the orange wave.",
                     34, 130, 22, PortcullisColossus::new,
-                    option("slams", 4, 1, 8, "Number of slams")),
+                    option("slams", 4, 1, 8, "Number of slams"),
+                    option("health", 900, 20, 200000, "Boss health for one player, half hearts")),
             DodgeSpec.of("prism_lighthouse", "Prism Lighthouse", ARENA, 2, Set.of(REPOSITION), false,
                     "Purple marks show where the beams will light. Then walk with the dark between them.",
                     30, 80, 18, PrismLighthouse::new,
@@ -155,4 +159,14 @@ public final class DodgeCatalog {
             DodgeSpec.of("crushing_walls", "Crushing Walls", BLOCK, 1, Set.of(REPOSITION), false,
                     "Two walls slam together. Be inside the green notch when they meet.",
                     32, 140, 24, CrushingWalls::new));
+
+    public static final List<DodgeSpec> ALL = all();
+
+    private static List<DodgeSpec> all() {
+        List<DodgeSpec> all = new ArrayList<>(FIRST);
+        all.addAll(ChainBlocks.LIST);
+        all.addAll(ChainArena.LIST);
+        all.addAll(ChainBosses.LIST);
+        return List.copyOf(all);
+    }
 }

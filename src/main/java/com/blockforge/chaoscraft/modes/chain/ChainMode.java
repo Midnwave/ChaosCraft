@@ -4,9 +4,8 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.api.dodge.RigAttack;
-import com.blockforge.chaoscraft.api.rig.DodgeSpec;
-import com.blockforge.chaoscraft.modes.chain.attacks.*;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
 import com.blockforge.chaoscraft.modes.chain.attacks.dodge.DodgeCatalog;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,39 +17,14 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Chain Mode — Chain-themed overworld survival mode.
- *
- * No boss, no escalation — pure random weighted attack survival.
- * Foundation phase: BD attack files (75 attacks across 8 files), ENV
- * attack files (75 attacks across 5 files), and a ModelEngine placeholder
- * (empty for now — user-provided ME specs come later).
- *
- * 8 BD attack categories:
- *   1-10  Pendulums / Wrecking balls
- *   11-20 Falling chains / Sky drops
- *   21-30 Ground eruptions
- *   31-40 Orbiting / Spinning (part 1)
- *   41-50 Orbiting / Projectile
- *   51-60 Projectile / Cages
- *   61-70 Signature attacks (part 1)
- *   71-75 Signature attacks (part 2)
- *
- * 5 ENV attack categories (15 each):
- *   1-15  Hanging ambient
- *   16-30 Atmospheric particles
- *   31-45 Falling/Drifting effects
- *   46-60 Structural ambience
- *   61-75 Combat feedback
- *
- * Mirrors FreezingIceMode structurally but strips the freezingice-specific
- * gimmicks (frostbite, bonfire network, ice physics) — chain gimmicks are
- * a later phase.
+ * Chain Mode: a chain-themed overworld survival mode. Every attack is dodged, hits add shackles
+ * that slow you, and the big ModelEngine creatures can be fought and killed.
  */
-public class ChainMode extends AbstractMode {
+public class ChainMode extends AbstractMode implements DodgeMode {
 
     private final ChainConfig chainConfig;
     private final AttackRegistry attackRegistry;
-    private final ChainScheduler attackScheduler;
+    private final DodgeScheduler attackScheduler;
     private final ShackleSystem shackles;
     private final ChainDirector director;
 
@@ -69,32 +43,15 @@ public class ChainMode extends AbstractMode {
         super(plugin, "chain");
         this.chainConfig = new ChainConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new ChainScheduler(plugin, attackRegistry, chainConfig);
         this.shackles = new ShackleSystem(plugin, chainConfig);
-        this.director = new ChainDirector(plugin, this, chainConfig, attackRegistry, attackScheduler, shackles);
-        attackScheduler.setDirector(director);
+        this.director = new ChainDirector(plugin, this, chainConfig, attackRegistry, shackles);
+        this.attackScheduler = new DodgeScheduler(director);
 
         registerAllAttacks();
     }
 
     private void registerAllAttacks() {
-        ChainBlockDisplay.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay2.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay3.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay4.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay5.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay6.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay7.registerAll(plugin, attackRegistry);
-        ChainBlockDisplay8.registerAll(plugin, attackRegistry);
-        ChainEnvironmental.registerAll(plugin, attackRegistry);
-        ChainEnvironmental2.registerAll(plugin, attackRegistry);
-        ChainEnvironmental3.registerAll(plugin, attackRegistry);
-        ChainEnvironmental4.registerAll(plugin, attackRegistry);
-        ChainEnvironmental5.registerAll(plugin, attackRegistry);
-        ChainModelEngine.registerAll(plugin, attackRegistry);
-        for (DodgeSpec spec : DodgeCatalog.ALL) {
-            attackRegistry.register(new RigAttack(plugin, spec, "modes/chain/attacks", director));
-        }
+        director.register(DodgeCatalog.ALL, "modes/chain/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Chain] Registered " + attackRegistry.size()
                 + " attacks, configs loaded.");
@@ -302,10 +259,11 @@ public class ChainMode extends AbstractMode {
 
     public ChainConfig getChainConfig() { return chainConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
-    public ChainScheduler getAttackScheduler() { return attackScheduler; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public int getTickCounter() { return tickCounter; }
     public Location getArenaCenter() { return arenaCenter; }
     public ChainAttackSystem getChainAttackSystem() { return chainAttackSystem; }
+    @Override
     public ChainDirector getDirector() { return director; }
     public ShackleSystem getShackles() { return shackles; }
 }

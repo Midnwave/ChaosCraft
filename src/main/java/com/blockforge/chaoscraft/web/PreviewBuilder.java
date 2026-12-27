@@ -64,6 +64,13 @@ public final class PreviewBuilder {
         boolean[] hurt = new boolean[players.size()];
         List<Actor> actors = players.stream().map(s -> s.actor).toList();
         String tip = "";
+        Coach[] coaches = new Coach[players.size()];
+        /* Floor blocks that look like something else for a while: where -> what and until when */
+        Map<String, Frame.Ground> grounds = new LinkedHashMap<>();
+        Map<String, Integer> groundUntil = new HashMap<>();
+        // Outlines are only drawn every few ticks in game, so each set stays up until the next
+        List<Frame.Warning> outlines = List.of();
+        int outlinedAt = 0;
 
         for (int t = 0; t < ticks; t++) {
             // The orrery needs something to point at
@@ -71,11 +78,21 @@ public final class PreviewBuilder {
             for (int i = 0; i < players.size(); i++) {
                 Sim player = players.get(i);
                 Coach coach = dodging && t >= REACTION ? script.coach(t, player.actor) : Coach.NONE;
+                coaches[i] = coach;
                 player.apply(coach);
                 if (i == 0 && !coach.tip().isEmpty()) tip = coach.tip();
             }
             Play.Step step = play.step(t, actors);
-            for (Sim player : players) player.hold(script.fence(t));
+            for (int i = 0; i < players.size(); i++) players.get(i).after(step, coaches[i], script, t);
+            if (!step.frame().warnings.isEmpty()) {
+                outlines = step.frame().warnings;
+                outlinedAt = t;
+            }
+            for (Frame.Ground ground : step.frame().grounds) {
+                String where = Math.floor(ground.x()) + "," + Math.floor(ground.z());
+                grounds.put(where, ground);
+                groundUntil.put(where, t + ground.ticks());
+            }
             for (Actor touched : step.touched()) {
                 if (spec.harmless()) continue;
                 hurt[actors.indexOf(touched)] = true;
@@ -123,7 +140,41 @@ public final class PreviewBuilder {
                 dot.add(Math.min(24, cue.count()));
                 dots.add(dot);
             }
+            // Called-in mobs and things to punch are shown as bright puffs
+            for (Frame.Summon summon : step.frame().summons) {
+                JsonArray dot = numbers(summon.x(), summon.y() + 1, summon.z(), 0.6f);
+                dot.add(0x7CFF6B);
+                dot.add(20);
+                dots.add(dot);
+            }
+            for (Frame.Target target : step.frame().targets) {
+                JsonArray dot = numbers(target.x(), target.y(), target.z(), Math.min(1, target.radius()));
+                dot.add(0xFFD84A);
+                dot.add(6);
+                dots.add(dot);
+            }
             if (!dots.isEmpty()) frame.add("d", dots);
+            if (!outlines.isEmpty() && t - outlinedAt < 6) {
+                JsonArray warnings = new JsonArray();
+                for (Frame.Warning warning : outlines) {
+                    JsonObject w = new JsonObject();
+                    w.addProperty("c", warning.color());
+                    w.add("z", describe(warning.zone()));
+                    warnings.add(w);
+                }
+                frame.add("w", warnings);
+            }
+            int now = t;
+            grounds.keySet().removeIf(where -> groundUntil.get(where) <= now);
+            if (!grounds.isEmpty()) {
+                JsonArray floor = new JsonArray();
+                grounds.values().stream().limit(400).forEach(ground -> {
+                    JsonArray one = numbers((float) Math.floor(ground.x()), (float) Math.floor(ground.z()));
+                    one.add(ground.block());
+                    floor.add(one);
+                });
+                frame.add("g", floor);
+            }
             if (!tip.isEmpty()) frame.addProperty("t", tip);
             frames.add(frame);
         }
@@ -157,6 +208,26 @@ public final class PreviewBuilder {
                 for (float v : new float[]{s.x(), s.z(), s.rMin(), s.rMax(), s.from(), s.to(), s.yMin(), s.yMax()}) {
                     out.add(round(v));
                 }
+            }
+            case Hit.Lane l -> {
+                out.add("lane");
+                for (float v : new float[]{l.x1(), l.z1(), l.x2(), l.z2(), l.width(), l.yMin(), l.yMax()}) out.add(round(v));
+            }
+            case Hit.Rect r -> {
+                out.add("rect");
+                for (float v : new float[]{r.x(), r.z(), r.halfX(), r.halfZ(), r.yaw(), r.yMin(), r.yMax()}) out.add(round(v));
+            }
+            case Hit.Idle i -> {
+                out.add("idle");
+                for (float v : new float[]{i.x(), i.z(), i.radius()}) out.add(round(v));
+            }
+            case Hit.Stare s -> {
+                out.add("stare");
+                for (float v : new float[]{s.atX(), s.atZ(), s.x(), s.z(), s.radius()}) out.add(round(v));
+            }
+            case Hit.Unseen u -> {
+                out.add("unseen");
+                for (float v : new float[]{u.atX(), u.atZ(), u.x(), u.z(), u.radius()}) out.add(round(v));
             }
             case Hit.Motion m -> {
                 out.add("motion");

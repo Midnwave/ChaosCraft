@@ -54,7 +54,7 @@ public class TutorialCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("=== Tutorial Mode Status ===", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  State: " + mode.getState(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("  Attacks registered: " + mode.getAttackRegistry().size(), NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  Active displays: " + mode.getAttackScheduler().getActiveCount(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  Active displays: " + mode.getAttackScheduler().getActiveAttackCount(), NamedTextColor.GRAY));
 
         if (mode.isActive()) {
             sender.sendMessage(Component.text("  Active design: " + mode.getActiveDesignName(), NamedTextColor.YELLOW));
@@ -104,7 +104,7 @@ public class TutorialCommand implements CommandExecutor, TabCompleter {
     private boolean handleClearAttacks(CommandSender sender) {
         TutorialMode mode = getMode();
         if (mode == null) return true;
-        mode.getAttackScheduler().clearAll();
+        mode.getAttackScheduler().clearActiveAttacks();
         sender.sendMessage(Component.text("Cleared all active displays.", NamedTextColor.GREEN));
         return true;
     }
@@ -115,7 +115,7 @@ public class TutorialCommand implements CommandExecutor, TabCompleter {
         if (args.length < 2) { sender.sendMessage(Component.text("Usage: spawninterval <ticks>", NamedTextColor.RED)); return true; }
         try {
             int ticks = Integer.parseInt(args[1]);
-            mode.getAttackScheduler().setSpawnInterval(ticks);
+            mode.getAttackScheduler().setBaseSpawnInterval(ticks);
             sender.sendMessage(Component.text("Spawn interval set to " + ticks + " ticks.", NamedTextColor.GREEN));
         } catch (NumberFormatException e) {
             sender.sendMessage(Component.text("Invalid number.", NamedTextColor.RED));

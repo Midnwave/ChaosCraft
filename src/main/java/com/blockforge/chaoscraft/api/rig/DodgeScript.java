@@ -53,6 +53,10 @@ public abstract class DodgeScript {
         return Coach.NONE;
     }
 
+    /** A player punched one of this tick's targets. */
+    public void onStrike(String id, Actor by) {
+    }
+
     /** The floor this attack holds its players to during a tick, or null to let them roam. */
     public Fence fence(int tick) {
         return null;

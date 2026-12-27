@@ -1,0 +1,21 @@
+package com.blockforge.chaoscraft.modes.tutorial.attacks.dodge;
+
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Every attack of this mode. */
+public final class TutorialCatalog {
+    private TutorialCatalog() {}
+
+    public static final List<DodgeSpec> ALL = all();
+
+    private static List<DodgeSpec> all() {
+        List<DodgeSpec> all = new ArrayList<>();
+        all.addAll(TutorialBlocks.LIST);
+        all.addAll(TutorialArena.LIST);
+        all.addAll(TutorialBosses.LIST);
+        return List.copyOf(all);
+    }
+}

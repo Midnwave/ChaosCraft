@@ -2,9 +2,12 @@ package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.devilsdream.attacks.dodge.DevilsDreamCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.devilsdream.attacks.*;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,11 +33,12 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
  * Materials: Nether bricks, crimson wood, magma, blackstone, obsidian, soul sand, bone, sculk.
  * Distinct from: Chain (metallic), Corruption (void/glitch), Calamity (cosmic/dimensional).
  */
-public class DevilsDreamMode extends AbstractMode implements Listener {
+public class DevilsDreamMode extends AbstractMode implements Listener, DodgeMode {
 
     private final DevilsDreamConfig dreamConfig;
     private final AttackRegistry attackRegistry;
-    private final DevilsDreamScheduler attackScheduler;
+    private final DevilsDreamDirector director;
+    private final DodgeScheduler attackScheduler;
     private final DreamAdaptationTracker adaptationTracker;
     private final DreamMobSpawner mobSpawner;
     private long tickCounter = 0;
@@ -44,7 +48,8 @@ public class DevilsDreamMode extends AbstractMode implements Listener {
         this.dreamConfig = new DevilsDreamConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
         this.adaptationTracker = new DreamAdaptationTracker(plugin, dreamConfig);
-        this.attackScheduler = new DevilsDreamScheduler(plugin, attackRegistry, dreamConfig, adaptationTracker);
+        this.director = new DevilsDreamDirector(plugin, this, attackRegistry, adaptationTracker);
+        this.attackScheduler = new DodgeScheduler(director);
         this.mobSpawner = new DreamMobSpawner(plugin, dreamConfig, adaptationTracker);
         registerAllAttacks();
     }
@@ -54,29 +59,9 @@ public class DevilsDreamMode extends AbstractMode implements Listener {
     // ========================
 
     private void registerAllAttacks() {
-        // Block Display attacks — 50 total across 5 files
-        DDBlockDisplay1.registerAll(plugin, attackRegistry);
-        DDBlockDisplay2.registerAll(plugin, attackRegistry);
-        DDBlockDisplay3.registerAll(plugin, attackRegistry);
-        DDBlockDisplay4.registerAll(plugin, attackRegistry);
-        DDBlockDisplay5.registerAll(plugin, attackRegistry);
-
-        // Environmental structure attacks — 20 total across 2 files
-        DDEnvironmental1.registerAll(plugin, attackRegistry);
-        DDEnvironmental2.registerAll(plugin, attackRegistry);
-
-        // Environmental FX (particle/atmosphere) — 50 total across 5 files
-        DDEnvFX1.registerAll(plugin, attackRegistry);
-        DDEnvFX2.registerAll(plugin, attackRegistry);
-        DDEnvFX3.registerAll(plugin, attackRegistry);
-        DDEnvFX4.registerAll(plugin, attackRegistry);
-        DDEnvFX5.registerAll(plugin, attackRegistry);
-
-        // ModelEngine VFX attacks — 25 total
-        DevilsDreamModelEngine.registerAll(plugin, attackRegistry);
-
+        director.register(DevilsDreamCatalog.ALL, "modes/devilsdream/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[DevilsDream] Registered " + attackRegistry.size() + " attacks, configs loaded.");
+        plugin.getLogger().info("[DevilsDream] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -236,7 +221,9 @@ public class DevilsDreamMode extends AbstractMode implements Listener {
 
     public DevilsDreamConfig getDreamConfig() { return dreamConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
-    public DevilsDreamScheduler getAttackScheduler() { return attackScheduler; }
+    @Override
+    public DevilsDreamDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public DreamAdaptationTracker getAdaptationTracker() { return adaptationTracker; }
     public DreamMobSpawner getMobSpawner() { return mobSpawner; }
     public long getTickCounter() { return tickCounter; }

@@ -108,6 +108,8 @@ public class ChaosCraftPlugin extends JavaPlugin {
         webService = new com.blockforge.chaoscraft.web.WebService(this);
         packService = new com.blockforge.chaoscraft.packs.PackService(this);
         getServer().getPluginManager().registerEvents(packService, this);
+        // Hits on the dodge modes' bosses
+        getServer().getPluginManager().registerEvents(new com.blockforge.chaoscraft.api.dodge.BossListener(), this);
 
         // Register modes
         CorruptionMode corruptionMode = new CorruptionMode(this);

@@ -17,9 +17,17 @@ public final class Actor {
     public final Vector3f facing = new Vector3f(0, 0, 1);
     /** Height of the feet above the floor under the player. */
     public float air;
+    /** Ticks in a row without moving, on the ground. */
+    public int still;
 
     public Actor(UUID id) {
         this.id = id;
+    }
+
+    /** Call once a tick, after position and velocity are set. */
+    public void settle() {
+        boolean resting = Math.hypot(velocity.x, velocity.z) < 0.04 && air <= 0.3f;
+        still = resting ? still + 1 : 0;
     }
 
     public float height() {

@@ -45,19 +45,29 @@ final class ModelFilm {
     private final List<Joint> joints = new ArrayList<>();
     private final Map<String, Animation> animations = new HashMap<>();
 
-    /** The model by its blueprint name, or null when the plugin does not carry it. */
+    /** Where the plugin keeps its models, by mode. */
+    private static final List<String> FOLDERS = List.of("chain/me_attacks", "bluemoon", "corruption", "devilsdream",
+            "doom", "fluffy/me_attacks", "fluffy/cats", "fluffy/dogs", "fluffy/squirrels", "freezingice/me_attacks",
+            "seer");
+
+    /** The model by its blueprint name, or null when the plugin does not carry it or cannot draw it. */
     static ModelFilm of(String id) {
         return LOADED.computeIfAbsent(id, ModelFilm::load);
     }
 
     private static ModelFilm load(String id) {
-        try (InputStream in = ModelFilm.class.getResourceAsStream("/models/chain/me_attacks/" + id + ".bbmodel")) {
-            if (in == null) return null;
-            return new ModelFilm(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
-                    .getAsJsonObject());
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not read the model " + id, e);
+        for (String folder : FOLDERS) {
+            try (InputStream in = ModelFilm.class.getResourceAsStream("/models/" + folder + "/" + id + ".bbmodel")) {
+                if (in == null) continue;
+                return new ModelFilm(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                        .getAsJsonObject());
+            } catch (IOException | RuntimeException e) {
+                // A model made some other way: the preview just shows the attack without its figure
+                java.util.logging.Logger.getLogger("ChaosCraft").warning("Cannot preview the model " + id + ": " + e);
+                return null;
+            }
         }
+        return null;
     }
 
     private ModelFilm(JsonObject model) throws IOException {

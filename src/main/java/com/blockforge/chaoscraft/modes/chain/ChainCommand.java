@@ -51,127 +51,16 @@ import java.util.stream.Collectors;
  */
 public class ChainCommand implements CommandExecutor, TabCompleter {
 
-    // ========================
-    // Category constants — hardcoded for the 175-attack registry.
-    // BlockDisplay categories (75 ids, 10 each except signature which has 15)
-    // ========================
-    private static final List<String> CAT_PENDULUMS = List.of(
-            "wrecking_ball_pendulum", "chain_flail_three_heads", "pendulum_sweep_wall",
-            "overhead_chain_lariat", "double_pendulum", "chain_whip_crack",
-            "tri_pendulum_fan", "chain_skip_bouncer", "inverted_pendulum",
-            "wrecking_ball_orbit");
+    /** The attacks by kind, for the category commands. */
+    private static final Map<String, List<String>> CATEGORIES = Map.of(
+            "blocks", ofKind(DodgeSpec.Kind.BLOCK),
+            "arena", ofKind(DodgeSpec.Kind.ARENA),
+            "bosses", ofKind(DodgeSpec.Kind.MODEL),
+            "dodge", DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList());
 
-    private static final List<String> CAT_FALLING = List.of(
-            "chain_weight_drop", "anvil_barrage", "chain_curtain", "iron_cage_drop",
-            "gravity_hammer", "chain_anchor_fall", "iron_spike_shower",
-            "wrecking_ball_crater", "chain_net_descent", "chain_plumb_array");
-
-    private static final List<String> CAT_ERUPTIONS = List.of(
-            "wrecking_ball_crater_array", "iron_cage_grid", "chain_eruption",
-            "iron_spike_ring", "chain_geyser", "iron_hand", "chain_forest",
-            "binding_ring", "iron_cross_eruption", "chain_wellspring");
-
-    private static final List<String> CAT_ORBITING = List.of(
-            "magnetic_pillar", "anchor_burst", "iron_gyroscope", "chain_maelstrom",
-            "chain_pinwheel", "orbital_wrecking_balls", "iron_halo_descent",
-            "chain_helix_tower", "spinning_chain_wall", "iron_tornado");
-
-    private static final List<String> CAT_PROJECTILE_BD = List.of(
-            "chain_carousel", "iron_sphere_lattice", "chain_grinder_wheels",
-            "chain_lasso", "iron_javelin", "hook_and_chain", "chain_comet",
-            "iron_chakram", "chain_drill", "chain_serpent");
-
-    private static final List<String> CAT_CAGES = List.of(
-            "iron_bola", "chain_whiplash", "iron_bolt", "wrecking_ball_roll",
-            "chain_spear", "netherite_cage", "chain_dome", "iron_cube_crush",
-            "binding_spiral", "chain_mandala");
-
-    private static final List<String> CAT_SIGNATURE_BD = List.of(
-            "chain_coffin", "iron_coffin_array", "chain_clock", "iron_centipede",
-            "wrecking_ball_constellation", "chain_scorpion", "chain_pulley_system",
-            "iron_grinder", "iron_dragon", "iron_chimney",
-            "chain_tsunami", "iron_golem_fist", "chain_web_trap",
-            "iron_giant", "iron_cathedral");
-
-    // ========================
-    // Environmental categories (75 ids, 15 each)
-    // ========================
-    private static final List<String> CAT_AMBIENT = List.of(
-            "hanging_chain_clusters", "swaying_lanterns", "dangling_iron_weights",
-            "chain_loop_wall_mounts", "iron_ingot_field", "chain_hook_wall",
-            "anchor_display", "swinging_cage_door", "iron_gear_display",
-            "chain_spiral_ambient", "iron_shackle_ring", "ambient_wrecking_ball",
-            "chain_curtain_background", "netherite_ingot_cluster", "iron_axe_weapon_rack");
-
-    private static final List<String> CAT_ATMOSPHERIC = List.of(
-            "iron_dust_mist", "rising_smoke_columns", "metal_spark_drifts",
-            "chain_energy_wisps", "rust_flake_fall", "electric_arc_flickers",
-            "ground_iron_fog", "chain_ground_traces", "distant_impact_rumbles",
-            "metallic_rain", "shadow_tendril_snakes", "iron_aurora",
-            "shockwave_ground_rings", "forge_ember_glow", "chain_fragment_shower");
-
-    private static final List<String> CAT_FALLING_DRIFTING = List.of(
-            "single_chain_link_fall_loop", "iron_shaving_drift", "falling_gear_piece",
-            "chain_rope_unravel", "pendulum_shadow", "slow_weight_bob",
-            "falling_anvil_warning_ghost", "chain_segment_shower", "metal_dust_plume",
-            "chain_drape_descent", "orbit_trail_ghost", "iron_leaf_drift",
-            "impact_crater_persist", "chain_spool_unwind", "slow_chain_drape_sway");
-
-    private static final List<String> CAT_STRUCTURAL = List.of(
-            "chain_pillar_wrap", "iron_arch_span", "barred_window_effect",
-            "chain_support_cables", "iron_floor_grating", "forge_glow_vents",
-            "chain_net_overhead", "wrecking_ball_dent_marks", "iron_machinery_ambient",
-            "chain_tether_visual", "iron_scaffolding_wall", "anchor_chain_floor_ring",
-            "chain_wall_section", "iron_spike_floor_strip", "chain_lock_mechanism");
-
-    private static final List<String> CAT_COMBAT_FEEDBACK = List.of(
-            "attack_telegraph_floor_indicator", "impact_crater_ring", "chain_clash_sparks",
-            "wrecking_ball_swing_trail", "pendulum_air_displacement", "chain_snap_burst",
-            "iron_smash_ground_crack", "falling_weight_warning_pulse", "near_miss_sparks",
-            "chain_tangle_visual", "swing_reversal_shockwave", "metal_impact_echo",
-            "iron_explosion_debris", "attack_sequence_finale", "chain_mode_ambient_heartbeat");
-
-    // ========================
-    // ModelEngine categories (25 ids)
-    // ========================
-    private static final List<String> CAT_ME_GROUND = List.of(
-            "anchor_eruption", "chain_spike_array", "cursed_shackle_burst",
-            "spectral_chain_forest", "iron_maiden_ground_trap");
-
-    private static final List<String> CAT_ME_AOE = List.of(
-            "chain_shockwave_ring", "void_chain_nova", "spectral_binding_shockwave",
-            "iron_crown_burst", "phantom_chain_collapse");
-
-    private static final List<String> CAT_ME_PROJ = List.of(
-            "flail_projectile", "cursed_chain_laser", "ghost_chain_volley",
-            "chain_comet_me", "spectral_chain_tendril");
-
-    private static final List<String> CAT_ME_SUMMON = List.of(
-            "chain_colossus_hands", "cursed_prison_orbital", "spectral_warden_orbital",
-            "iron_wheel_orbital", "void_chain_anchor_ring", "chain_orrery",
-            "ghost_ship_anchor_array", "cursed_pendulum_array", "spectral_chain_gallery",
-            "the_chain");
-
-    /** Lookup table mapping the user-facing category name to its hardcoded id list. */
-    private static final Map<String, List<String>> CATEGORIES = Map.ofEntries(
-            Map.entry("pendulums", CAT_PENDULUMS),
-            Map.entry("falling", CAT_FALLING),
-            Map.entry("eruptions", CAT_ERUPTIONS),
-            Map.entry("orbiting", CAT_ORBITING),
-            Map.entry("projectile-bd", CAT_PROJECTILE_BD),
-            Map.entry("cages", CAT_CAGES),
-            Map.entry("signature-bd", CAT_SIGNATURE_BD),
-            Map.entry("ambient", CAT_AMBIENT),
-            Map.entry("atmospheric", CAT_ATMOSPHERIC),
-            Map.entry("falling-drifting", CAT_FALLING_DRIFTING),
-            Map.entry("structural", CAT_STRUCTURAL),
-            Map.entry("combat-feedback", CAT_COMBAT_FEEDBACK),
-            Map.entry("ground-eruption-me", CAT_ME_GROUND),
-            Map.entry("aoe-burst-me", CAT_ME_AOE),
-            Map.entry("projectile-me", CAT_ME_PROJ),
-            Map.entry("summoning-me", CAT_ME_SUMMON),
-            Map.entry("dodge", DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList()));
-
+    private static List<String> ofKind(DodgeSpec.Kind kind) {
+        return DodgeCatalog.ALL.stream().filter(s -> s.kind() == kind).map(DodgeSpec::id).toList();
+    }
     private final ChaosCraftPlugin plugin;
 
     public ChainCommand(ChaosCraftPlugin plugin) {
@@ -748,13 +637,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
 
     private void sendCategoryList(CommandSender sender) {
         sender.sendMessage(Component.text("Valid categories:", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text(" BlockDisplay: pendulums, falling, eruptions, orbiting, "
-                + "projectile-bd, cages, signature-bd", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text(" Environmental: ambient, atmospheric, falling-drifting, "
-                + "structural, combat-feedback", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text(" ModelEngine: ground-eruption-me, aoe-burst-me, "
-                + "projectile-me, summoning-me", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text(" Dodge attacks: dodge", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" blocks, arena, bosses, dodge", NamedTextColor.GRAY));
     }
 
     // ========================

@@ -1,0 +1,385 @@
+apotheosis: spawn idle dissipate
+blue_midnight: spawn idle dissipate
+cartography: spawn idle dissipate
+celestial_aurora: spawn idle dissipate
+chaoscraft_laser: charge fire dissipate
+constellation: spawn idle dissipate
+coronation: spawn idle dissipate
+crater_maker: spawn idle dissipate
+cycle: spawn idle dissipate
+dark_half: spawn idle dissipate
+event_horizon: spawn idle dissipate
+fault_line: spawn idle dissipate
+full_pull: spawn idle dissipate
+gravity_well: spawn idle dissipate
+icicle_of_heaven: spawn idle dissipate
+lunar_fog: spawn idle dissipate
+lunar_monolith: spawn idle dissipate
+moon_phase_totem: spawn idle dissipate
+moondust_fall: spawn idle dissipate
+moonfall_crater: spawn idle dissipate
+perigee: spawn idle dissipate
+ray_of_selene: spawn idle dissipate
+riptide: spawn idle dissipate
+scar: spawn idle dissipate
+selenite_spear: spawn idle dissipate
+silver_rain: spawn idle dissipate
+silver_tree_of_tides: spawn idle dissipate
+solar_wind: spawn idle dissipate
+still_water: spawn idle dissipate
+the_halo: spawn idle dissipate
+the_marker: spawn idle dissipate
+the_menhirs: spawn idle dissipate
+the_watcher: spawn idle dissipate
+the_weight: spawn idle dissipate
+tidal_pool: spawn idle dissipate
+tidal_sentinel: spawn idle dissipate
+tidal_sentinel_alt: spawn idle dissipate
+tide_breaker: spawn idle dissipate
+totality: spawn idle dissipate
+waning: spawn idle dissipate
+wingspan: spawn idle dissipate
+anchor_eruption: spawn idle dissipate
+cc_chain_leviathan: spawn idle breach death
+cc_gaoler: idle walk swing_low swing_high slam stunned spawn death
+cc_portcullis_colossus: idle slam_right slam_left slam_both spawn death
+chain_colossus_hands: spawn idle dissipate
+chain_comet_me: spawn idle dissipate
+chain_orrery: spawn idle dissipate
+chain_shockwave_ring: spawn idle dissipate
+chain_spike_array: spawn idle dissipate
+cursed_chain_laser: spawn idle dissipate
+cursed_pendulum_array: spawn idle dissipate
+cursed_prison_orbital: spawn idle dissipate
+cursed_shackle_burst: spawn idle dissipate
+flail_projectile: spawn idle dissipate
+ghost_chain_volley: spawn idle dissipate
+ghost_ship_anchor_array: spawn idle dissipate
+iron_crown_burst: spawn idle dissipate
+iron_maiden_ground_trap: spawn idle dissipate
+iron_wheel_orbital: spawn idle dissipate
+phantom_chain_collapse: spawn idle dissipate
+spectral_binding_shockwave: spawn idle dissipate
+spectral_chain_forest: spawn idle dissipate
+spectral_chain_gallery: spawn idle dissipate
+spectral_chain_tendril: spawn idle dissipate
+spectral_warden_orbital: spawn idle dissipate
+the_chain: spawn idle dissipate
+void_chain_anchor_ring: spawn idle dissipate
+void_chain_nova: spawn idle dissipate
+black_sun: spawn idle dissipate
+bone_spike_eruption: spawn idle dissipate
+corrupted_roots: spawn idle dissipate
+corruption_bloom: spawn idle dissipate
+corruption_crystal_cage: spawn idle dissipate
+corruption_geyser: spawn idle dissipate
+corruption_nova: spawn idle dissipate
+corruption_pillar_array: spawn idle dissipate
+corruption_web: spawn idle dissipate
+creeping_corruption_hands: spawn idle dissipate
+dark_pulse_ring: spawn idle dissipate
+dimension_collapse_pillar: spawn idle dissipate
+entropy_field: spawn idle dissipate
+entropy_spiral: spawn idle dissipate
+false_mirror: spawn idle dissipate
+flesh_warp: spawn idle dissipate
+fractured_space_crown: spawn idle dissipate
+hollow_scream: spawn idle dissipate
+memory_fracture: spawn idle dissipate
+necrotic_shockwave: spawn idle dissipate
+necrotic_vines: spawn idle dissipate
+paranoia_spiral: spawn idle dissipate
+plague_tendril_burst: spawn idle dissipate
+reality_shatter: spawn idle dissipate
+soul_drain_beam: spawn idle dissipate
+spreading_necrosis: spawn idle dissipate
+the_stare: spawn idle dissipate
+void_gate: spawn idle dissipate
+void_orb_cluster: spawn idle dissipate
+void_rift_slash: spawn idle dissipate
+blood_comet: animation.blood_comet.spawn animation.blood_comet.idle animation.blood_comet.dissipate
+bone_throne_summon: animation.bone_throne_summon.spawn animation.bone_throne_summon.idle animation.bone_throne_summon.dissipate
+devils_constellation: animation.devils_constellation.spawn animation.devils_constellation.idle animation.devils_constellation.dissipate
+devils_halo_array: animation.devils_halo_array.spawn animation.devils_halo_array.idle animation.devils_halo_array.dissipate
+devils_sermon_nova: animation.devils_sermon_nova.spawn animation.devils_sermon_nova.idle animation.devils_sermon_nova.dissipate
+devils_spine_array: animation.devils_spine_array.spawn animation.devils_spine_array.idle animation.devils_spine_array.dissipate
+devils_tongue_beam: animation.devils_tongue_beam.spawn animation.devils_tongue_beam.idle animation.devils_tongue_beam.dissipate
+dream_collapse_ring: animation.dream_collapse_ring.spawn animation.dream_collapse_ring.idle animation.dream_collapse_ring.dissipate
+fallen_angel_descent: animation.fallen_angel_descent.spawn animation.fallen_angel_descent.idle animation.fallen_angel_descent.dissipate
+fallen_angel_wings_summon: animation.fallen_angel_wings_summon.spawn animation.fallen_angel_wings_summon.idle animation.fallen_angel_wings_summon.dissipate
+fallen_feather_lance: animation.fallen_feather_lance.spawn animation.fallen_feather_lance.idle animation.fallen_feather_lance.dissipate
+fallen_halo_burst: animation.fallen_halo_burst.spawn animation.fallen_halo_burst.idle animation.fallen_halo_burst.dissipate
+fallen_seraph_skeleton: animation.fallen_seraph_skeleton.spawn animation.fallen_seraph_skeleton.idle animation.fallen_seraph_skeleton.dissipate
+infernal_crown_burst: animation.infernal_crown_burst.spawn animation.infernal_crown_burst.idle animation.infernal_crown_burst.dissipate
+infernal_scripture_array: animation.infernal_scripture_array.spawn animation.infernal_scripture_array.idle animation.infernal_scripture_array.dissipate
+nightmare_cathedral: animation.nightmare_cathedral.spawn animation.nightmare_cathedral.idle animation.nightmare_cathedral.dissipate
+nightmare_clock: animation.nightmare_clock.spawn animation.nightmare_clock.idle animation.nightmare_clock.dissipate
+nightmare_eye_projectile: animation.nightmare_eye_projectile.spawn animation.nightmare_eye_projectile.idle animation.nightmare_eye_projectile.dissipate
+nightmare_planetarium: animation.nightmare_planetarium.spawn animation.nightmare_planetarium.idle animation.nightmare_planetarium.dissipate
+nightmare_root_surge: animation.nightmare_root_surge.spawn animation.nightmare_root_surge.idle animation.nightmare_root_surge.dissipate
+nightmare_shard_volley: animation.nightmare_shard_volley.spawn animation.nightmare_shard_volley.idle animation.nightmare_shard_volley.dissipate
+nightmare_static_field: animation.nightmare_static_field.spawn animation.nightmare_static_field.idle animation.nightmare_static_field.dissipate
+silver_mirror_portal: animation.silver_mirror_portal.spawn animation.silver_mirror_portal.idle animation.silver_mirror_portal.dissipate
+silver_wing_blade: animation.silver_wing_blade.spawn animation.silver_wing_blade.idle animation.silver_wing_blade.dissipate
+the_dream_itself: animation.the_dream_itself.spawn animation.the_dream_itself.idle animation.the_dream_itself.dissipate
+abyssal_spike_array: spawn idle dissipate
+brimstone_meteor_shower: spawn idle dissipate
+chain_of_torment: spawn idle dissipate
+demon_wing_spread: spawn idle dissipate
+devourer_maw: spawn idle dissipate
+hellfire_crown_slam: spawn idle dissipate
+hellfire_orbital_siege: spawn idle dissipate
+hellgate_colossus_fist: spawn idle dissipate
+infernal_sigil_brand: spawn idle dissipate
+void_tear_beam: spawn idle dissipate
+nocsy_cat1: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat2: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat3: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat4: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat5: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat6: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_cat_fallen: idle walk sit_start sit_loop sit_end sleep_start sleep_loop sleep_end stretch prepare_attack wiggling attack death
+nocsy_thread_ball: idle move
+airedale_terrier_dark: walk angrywalk idle angryidle sitting
+airedale_terrier_light: walk angrywalk idle angryidle sitting
+airedale_terrier_medium: walk angrywalk idle angryidle sitting
+alaskan_malamute_black: walk angrywalk idle angryidle sitting
+alaskan_malamute_gray: walk angrywalk idle angryidle sitting
+alaskan_malamute_red: walk angrywalk idle angryidle sitting
+alaskan_malamute_sable: walk angrywalk idle angryidle sitting
+alaskan_malamute_seal: walk angrywalk idle angryidle sitting
+alaskan_malamute_silver: walk angrywalk idle angryidle sitting
+american_foxhound_dark: walk angrywalk idle angryidle sitting
+american_foxhound_light: walk angrywalk idle angryidle sitting
+american_foxhound_medium: walk angrywalk idle angryidle sitting
+australian_shepherd_black: walk angrywalk idle angryidle sitting
+australian_shepherd_red: walk angrywalk idle angryidle sitting
+barrel: walk angrywalk idle angryidle sitting
+basenji_black: walk angrywalk idle angryidle sitting
+basenji_red: walk angrywalk idle angryidle sitting
+basenji_tricolor: walk angrywalk idle angryidle sitting
+beagle_black_tan: walk angrywalk idle angryidle sitting
+beagle_dark_ears: walk angrywalk idle angryidle sitting
+beagle_tan: walk angrywalk idle angryidle sitting
+bernese_mountain_dog_rust: walk angrywalk idle angryidle sitting
+bernese_mountain_dog_tan: walk angrywalk idle angryidle sitting
+bloodhound_black_tan: walk angrywalk idle angryidle sitting
+bloodhound_liver_tan: walk angrywalk idle angryidle sitting
+bloodhound_red: walk angrywalk idle angryidle sitting
+border_collie_black: walk angrywalk idle angryidle sitting
+border_collie_lilac: walk angrywalk idle angryidle sitting
+border_collie_red: walk angrywalk idle angryidle sitting
+boston_terrier_black: walk angrywalk idle angryidle sitting
+boston_terrier_seal: walk angrywalk idle angryidle sitting
+boxer_black: walk angrywalk idle angryidle sitting
+boxer_dark: walk angrywalk idle angryidle sitting
+boxer_light: walk angrywalk idle angryidle sitting
+boxer_medium: walk angrywalk idle angryidle sitting
+bull_terrier_black: walk angrywalk idle angryidle sitting
+bull_terrier_red: walk angrywalk idle angryidle sitting
+bulldog_fawn: walk angrywalk idle angryidle sitting
+bulldog_red: walk angrywalk idle angryidle sitting
+cardigan_corgi_black: walk angrywalk idle angryidle sitting
+cardigan_corgi_blue_merle: walk angrywalk idle angryidle sitting
+cardigan_corgi_red: walk angrywalk idle angryidle sitting
+cardigan_corgi_sable: walk angrywalk idle angryidle sitting
+ck_charles_spaniel_black_tan: walk angrywalk idle angryidle sitting
+ck_charles_spaniel_blenheim: walk angrywalk idle angryidle sitting
+ck_charles_spaniel_ruby: walk angrywalk idle angryidle sitting
+ck_charles_spaniel_tricolor: walk angrywalk idle angryidle sitting
+cocker_spaniel_black: walk angrywalk idle angryidle sitting
+cocker_spaniel_brown: walk angrywalk idle angryidle sitting
+cocker_spaniel_buff: walk angrywalk idle angryidle sitting
+cocker_spaniel_red: walk angrywalk idle angryidle sitting
+cocker_spaniel_silver: walk angrywalk idle angryidle sitting
+collie_black_tan: walk angrywalk idle angryidle sitting
+collie_sable: walk angrywalk idle angryidle sitting
+dachshund_black_cream: walk angrywalk idle angryidle sitting
+dachshund_black_tan: walk angrywalk idle angryidle sitting
+dachshund_chocolate_cream: walk angrywalk idle angryidle sitting
+dachshund_chocolate_tan: walk angrywalk idle angryidle sitting
+dachshund_fawn_cream: walk angrywalk idle angryidle sitting
+dachshund_fawn_tan: walk angrywalk idle angryidle sitting
+dalmatian_black1: walk angrywalk idle angryidle sitting
+dalmatian_black2: walk angrywalk idle angryidle sitting
+dalmatian_black3: walk angrywalk idle angryidle sitting
+dalmatian_black4: walk angrywalk idle angryidle sitting
+dalmatian_brown1: walk angrywalk idle angryidle sitting
+dalmatian_brown2: walk angrywalk idle angryidle sitting
+dalmatian_brown3: walk angrywalk idle angryidle sitting
+dalmatian_brown4: walk angrywalk idle angryidle sitting
+dalmatian_white: walk angrywalk idle angryidle sitting
+doberman_black: walk angrywalk idle angryidle sitting
+doberman_blue: walk angrywalk idle angryidle sitting
+doberman_fawn: walk angrywalk idle angryidle sitting
+doberman_red: walk angrywalk idle angryidle sitting
+german_shepherd_black: walk angrywalk idle angryidle sitting
+german_shepherd_brown_points: walk angrywalk idle angryidle sitting
+german_shepherd_standard: walk angrywalk idle angryidle sitting
+german_shepherd_white: walk angrywalk idle angryidle sitting
+german_spitz_black: walk angrywalk idle angryidle sitting
+german_spitz_brown: walk angrywalk idle angryidle sitting
+german_spitz_red: walk angrywalk idle angryidle sitting
+german_spitz_white: walk angrywalk idle angryidle sitting
+golden_retriever_dark: walk angrywalk idle angryidle sitting
+golden_retriever_light: walk angrywalk idle angryidle sitting
+golden_retriever_medium: walk angrywalk idle angryidle sitting
+great_dane_black: walk angrywalk idle angryidle sitting
+great_dane_blue: walk angrywalk idle angryidle sitting
+great_dane_fawn: walk angrywalk idle angryidle sitting
+greyhound_black: walk angrywalk idle angryidle sitting
+greyhound_blue: walk angrywalk idle angryidle sitting
+greyhound_red: walk angrywalk idle angryidle sitting
+greyhound_white: walk angrywalk idle angryidle sitting
+husky_black: walk angrywalk idle angryidle sitting
+husky_gray: walk angrywalk idle angryidle sitting
+husky_red: walk angrywalk idle angryidle sitting
+husky_sable: walk angrywalk idle angryidle sitting
+husky_white: walk angrywalk idle angryidle sitting
+irish_setter_dark: walk angrywalk idle angryidle sitting
+irish_setter_light: walk angrywalk idle angryidle sitting
+irish_setter_medium: walk angrywalk idle angryidle sitting
+italian_greyhound_black: walk angrywalk idle angryidle sitting
+italian_greyhound_blue: walk angrywalk idle angryidle sitting
+italian_greyhound_fawn: walk angrywalk idle angryidle sitting
+lab_retriever_black: walk angrywalk idle angryidle sitting
+lab_retriever_chocolate: walk angrywalk idle angryidle sitting
+lab_retriever_yellow: walk angrywalk idle angryidle sitting
+mastiff_apricot: walk angrywalk idle angryidle sitting
+mastiff_fawn: walk angrywalk idle angryidle sitting
+mini_bull_terrier_red: walk angrywalk idle angryidle sitting
+mini_pinscher_black_tan: walk angrywalk idle angryidle sitting
+mini_pinscher_chocolate_tan: walk angrywalk idle angryidle sitting
+mini_pinscher_red: walk angrywalk idle angryidle sitting
+mini_schnauzer_black_silver: walk angrywalk idle angryidle sitting
+mudi_black: walk angrywalk idle angryidle sitting
+mudi_brown: walk angrywalk idle angryidle sitting
+mudi_white: walk angrywalk idle angryidle sitting
+norwegian_elkhound_dark: walk angrywalk idle angryidle sitting
+norwegian_elkhound_light: walk angrywalk idle angryidle sitting
+norwegian_elkhound_medium: walk angrywalk idle angryidle sitting
+pembroke_corgi_black_tan: walk angrywalk idle angryidle sitting
+pembroke_corgi_fawn: walk angrywalk idle angryidle sitting
+pembroke_corgi_red: walk angrywalk idle angryidle sitting
+pembroke_corgi_sable: walk angrywalk idle angryidle sitting
+pit_bull_black: walk angrywalk idle angryidle sitting
+pit_bull_blue: walk angrywalk idle angryidle sitting
+pit_bull_brown: walk angrywalk idle angryidle sitting
+pit_bull_white: walk angrywalk idle angryidle sitting
+poodle_black: walk angrywalk idle angryidle sitting
+poodle_brown: walk angrywalk idle angryidle sitting
+poodle_cream: walk angrywalk idle angryidle sitting
+poodle_silver: walk angrywalk idle angryidle sitting
+poodle_white: walk angrywalk idle angryidle sitting
+pug_black: walk angrywalk idle angryidle sitting
+pug_fawn: walk angrywalk idle angryidle sitting
+redbone_coonhound_brown: walk angrywalk idle angryidle sitting
+redbone_coonhound_dark_red: walk angrywalk idle angryidle sitting
+redbone_coonhound_red: walk angrywalk idle angryidle sitting
+rottweiler_mahogany: walk angrywalk idle angryidle sitting
+rottweiler_rust: walk angrywalk idle angryidle sitting
+rottweiler_tan: walk angrywalk idle angryidle sitting
+russell_terrier_black: walk angrywalk idle angryidle sitting
+russell_terrier_brown: walk angrywalk idle angryidle sitting
+russell_terrier_cream: walk angrywalk idle angryidle sitting
+russell_terrier_tan: walk angrywalk idle angryidle sitting
+russell_terrier_tri_brown: walk angrywalk idle angryidle sitting
+russell_terrier_tri_tan: walk angrywalk idle angryidle sitting
+saint_bernard_brown: walk angrywalk idle angryidle sitting
+saint_bernard_mahogany: walk angrywalk idle angryidle sitting
+saint_bernard_orange: walk angrywalk idle angryidle sitting
+saint_bernard_red: walk angrywalk idle angryidle sitting
+saint_bernard_yellow_brown: walk angrywalk idle angryidle sitting
+schnauzer_black: walk angrywalk idle angryidle sitting
+schnauzer_pepper_salt: walk angrywalk idle angryidle sitting
+scottish_terrier_black: walk angrywalk idle angryidle sitting
+scottish_terrier_wheaten: walk angrywalk idle angryidle sitting
+shetland_sheepdog_black: walk angrywalk idle angryidle sitting
+shetland_sheepdog_black_tan: walk angrywalk idle angryidle sitting
+shetland_sheepdog_sable: walk angrywalk idle angryidle sitting
+shiba_inu_black_tan: walk angrywalk idle angryidle sitting
+shiba_inu_cream: walk angrywalk idle angryidle sitting
+shiba_inu_dark_cream: walk angrywalk idle angryidle sitting
+shiba_inu_red: walk angrywalk idle angryidle sitting
+target: walk angrywalk idle angryidle sitting
+toy_poodle_brown: walk angrywalk idle angryidle sitting
+tree_walk_hound_black: walk angrywalk idle angryidle sitting
+tree_walk_hound_tricolor: walk angrywalk idle angryidle sitting
+whippet_black: walk angrywalk idle angryidle sitting
+whippet_blue: walk angrywalk idle angryidle sitting
+whippet_red: walk angrywalk idle angryidle sitting
+bunny_burrow_surprise: spawn idle dissipate
+butterfly_swarm_flutter: spawn idle dissipate
+candy_cannon_hyperglycemic: spawn idle dissipate
+candy_planet_sugar_rush: spawn idle dissipate
+carousel_horse_merry_go: spawn idle dissipate
+cat_goddess_nine_lives: spawn idle dissipate
+duck_flock_armada: spawn idle dissipate
+jack_in_box_surprise: spawn idle dissipate
+kitty_headbutt_love_bump: spawn idle dissipate
+laser_pointer_fixation: spawn idle dissipate
+paw_slam_boop: spawn idle dissipate
+plush_dragon_summon: spawn idle dissipate
+plushie_hydra_good_boy: spawn idle dissipate
+rabbit_army_multiplication: spawn idle dissipate
+rainbow_crash_full_spectrum: spawn idle dissipate
+rubber_duck_squeak: spawn idle dissipate
+sakura_petal_bloom: spawn idle dissipate
+teddy_giant_mr_cuddles: spawn idle dissipate
+teddy_hug_squeeze: spawn idle dissipate
+yarn_ball_tangled: spawn idle dissipate
+nm_squirrel_brown: idle walk death hurt_1 hurt_2 hurt_3 jump tail_wiggle sniff
+nm_squirrel_gray: idle walk death hurt_1 hurt_2 hurt_3 sniff tail_wiggle jump
+nm_squirrel_red: idle walk death hurt_1 hurt_2 hurt_3 jump tail_wiggle sniff
+arctic_compass_rose: spawn idle dissipate
+arctic_rift: spawn idle dissipate
+avalanche_fist: spawn idle dissipate
+blizzard_colossus_skull: spawn idle dissipate
+blizzard_eye: spawn idle dissipate
+cryo_core_reactor: spawn idle dissipate
+cryo_spider_web: spawn idle dissipate
+cryogenic_satellite: spawn idle dissipate
+crystal_hourglass: spawn idle dissipate
+crystalline_snowflake: spawn idle dissipate
+frost_anchor: spawn idle dissipate
+frost_wraith_silhouette: spawn idle dissipate
+frozen_chandelier: spawn idle dissipate
+frozen_clockwork: spawn idle dissipate
+frozen_colossus_hand: spawn idle dissipate
+frozen_orrery: spawn idle dissipate
+glacial_anchor: spawn idle dissipate
+glacial_throne: spawn idle dissipate
+glacier_fang_maw: spawn idle dissipate
+ice_lantern_cage: spawn idle dissipate
+ice_mirror: spawn idle dissipate
+ice_obelisk_trio: spawn idle dissipate
+ice_pillar_cathedral: spawn idle dissipate
+absolute_zero_spike_forest: spawn idle dissipate
+avalanche_orrery: spawn idle dissipate
+avalanche_shot: spawn idle dissipate
+blizzard_nova: spawn idle dissipate
+cryo_lance: spawn idle dissipate
+cryo_pillar_cross: spawn idle dissipate
+cryo_pressure_collapse: spawn idle dissipate
+cryo_satellite_ring: spawn idle dissipate
+crystalline_aurora_burst: spawn idle dissipate
+frost_breath_beam: spawn idle dissipate
+frozen_clock_me: spawn idle dissipate
+frozen_comet_me: spawn idle dissipate
+frozen_mirror_array: spawn idle dissipate
+frozen_sentinel_array: spawn idle dissipate
+frozen_time_ring: spawn idle dissipate
+glacial_floor_shatter: spawn idle dissipate
+glacial_memory: spawn idle dissipate
+glacier_fist_eruption: spawn idle dissipate
+hypothermia_halo: spawn idle dissipate
+ice_age_terminus: spawn idle dissipate
+ice_wyrm_orbital: spawn idle dissipate
+icicle_volley_me: spawn idle dissipate
+permafrost_throne: spawn idle dissipate
+snowstorm_vortex: spawn idle dissipate
+tundra_crack_array: spawn idle dissipate
+permafrost_glyph: spawn idle dissipate
+permafrost_nova: spawn idle dissipate
+polar_vortex_ring: spawn idle dissipate
+eyeboss: idle beam_charge beam_fire beam_off death

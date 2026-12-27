@@ -1,0 +1,688 @@
+package com.blockforge.chaoscraft.api.dodge;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.title.Title;
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
+
+import java.time.Duration;
+import java.util.*;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * Decides which dodge attack comes next, for whom and from where, and runs them. It never just drops
+ * things on people: each player has one main threat at a time with room to breathe after it, the
+ * round builds up, attacks that ask for opposite things are kept apart, and groups share big set
+ * pieces and boss fights. Modes change what a hit does and add their own touches.
+ */
+public class DodgeDirector implements RigHost {
+
+    /** Players this close to the chosen one share its attack. */
+    private static final double SHARE = 12;
+    /** Attacks closer than this must not ask for opposite things. */
+    private static final double CLASH = 24;
+
+    protected final ChaosCraftPlugin plugin;
+    protected final AbstractMode mode;
+    protected final AttackRegistry registry;
+    protected final DirectorSettings settings;
+    private final Supplier<World> world;
+    protected final Random random = new Random();
+
+    private final Map<UUID, State> states = new HashMap<>();
+    private final List<Running> running = new ArrayList<>();
+    private final Map<String, Integer> cooldownUntil = new HashMap<>();
+    private final Map<String, Integer> knownBlocks = new HashMap<>();
+    /** Threats that have already had their chance of an extra attack on top. */
+    private final Set<RigAttack> offered = new HashSet<>();
+    private Plan plan;
+    private boolean active;
+    protected int tick;
+    private int roundTicks = 1;
+    private int nextArena;
+    private int nextBoss;
+    private Location arenaCenter;
+    private int gapOverride = -1;
+
+    private static final class State {
+        int freeAt;
+        Location last;
+        final Vector velocity = new Vector();
+        String lastAttack = "";
+    }
+
+    protected enum Role {
+        THREAT, OVERLAY, ARENA, BOSS, EXTRA;
+
+        /** Does it keep the people in it too busy for anything else? */
+        boolean occupies() {
+            return this == THREAT || this == ARENA || this == BOSS;
+        }
+    }
+
+    private record Running(RigAttack attack, Role role, int startedAt) {}
+
+    private record Plan(UUID target, RigAttack template, float heading, int at) {}
+
+    public DodgeDirector(ChaosCraftPlugin plugin, AbstractMode mode, AttackRegistry registry,
+                         DirectorSettings settings, Supplier<World> world) {
+        this.plugin = plugin;
+        this.mode = mode;
+        this.registry = registry;
+        this.settings = settings;
+        this.world = world;
+    }
+
+    public final String modeName() {
+        return mode.getName();
+    }
+
+    public World world() {
+        return world.get();
+    }
+
+    public DirectorSettings settings() {
+        return settings;
+    }
+
+    // ---- Hooks for modes ----
+
+    /** Adds a mode's attacks, with their settings files under the given folder. */
+    public void register(List<DodgeSpec> specs, String path) {
+        for (DodgeSpec spec : specs) registry.register(new RigAttack(plugin, spec, path, this));
+    }
+
+    /** Where set pieces that stay put are placed. */
+    public Location arenaCenter() {
+        return arenaCenter;
+    }
+
+    /** Length of a round, for building up over it. */
+    protected int roundSeconds() {
+        return settings.roundSeconds((int) mode.getModeConfig().getDefaultTimerSeconds());
+    }
+
+    /** Small attacks that may be thrown in on top of a threat. */
+    protected Set<String> overlays() {
+        return Set.of();
+    }
+
+    /** How much more (above 1) or less often this attack is picked for this player. */
+    protected double weight(DodgeSpec spec, Player target) {
+        // Harmless set pieces are placed on purpose, never picked
+        return spec.harmless() ? 0 : 1;
+    }
+
+    /** A moment for the mode's own additions, every 5 ticks while attacks are being sent. */
+    protected void extras(List<Player> players) {
+    }
+
+    /** An attack that ran has ended. */
+    protected void finished(RigAttack attack) {
+    }
+
+    /** Something extra after a hit landed, beyond the damage. */
+    protected void afterHit(Player player, RigAttack attack) {
+    }
+
+    // ---- Lifecycle ----
+
+    public void start() {
+        stop();
+        settings.reload();
+        active = true;
+        tick = 0;
+        gapOverride = -1;
+        roundTicks = Math.max(200, roundSeconds() * 20);
+        nextArena = arenaInterval();
+        // The first boss comes early enough that a short round still sees one
+        nextBoss = settings.warmupTicks() + bossInterval() / 3;
+        World here = world();
+        if (here != null) {
+            arenaCenter = here.getPlayers().isEmpty() ? here.getSpawnLocation().clone()
+                    : here.getPlayers().get(0).getLocation().clone();
+        }
+    }
+
+    public void stop() {
+        active = false;
+        plan = null;
+        states.clear();
+        clear();
+        offered.clear();
+        cooldownUntil.clear();
+    }
+
+    /** Ends every running attack. */
+    public void clear() {
+        for (Running run : new ArrayList<>(running)) run.attack().cleanup();
+        running.clear();
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public int activeCount() {
+        return running.size();
+    }
+
+    public List<AbstractAttack> activeAttacks() {
+        return running.stream().map(r -> (AbstractAttack) r.attack()).toList();
+    }
+
+    public void setGapTicks(int ticks) {
+        gapOverride = Math.max(0, ticks);
+    }
+
+    /** All the dodge attacks this mode has. */
+    public List<RigAttack> attacks() {
+        List<RigAttack> all = new ArrayList<>();
+        for (AbstractAttack attack : registry.getAll()) {
+            if (attack instanceof RigAttack rig) all.add(rig);
+        }
+        return all;
+    }
+
+    // ---- Every tick ----
+
+    public void tick() {
+        if (!active) return;
+        tick++;
+        World here = world();
+        if (here == null) return;
+        advance();
+        track(here);
+        finish();
+        if (!settings.enabled() || tick < settings.warmupTicks()) return;
+
+        if (plan != null && tick >= plan.at()) carryOut(plan);
+        if (tick % 5 != 0) return;
+
+        List<Player> players = here.getPlayers().stream().filter(this::canTarget).toList();
+        if (players.isEmpty()) return;
+        extras(players);
+        overlay();
+        boolean bossDue = settings.bosses() && knob(Knob.MIX_MODELS) > 0
+                && tick >= nextBoss && find(Role.BOSS) == null && find(Role.ARENA) == null;
+        boolean arenaDue = settings.arenaEvents() && knob(Knob.MIX_ENVIRONMENT) > 0
+                && tick >= nextArena && find(Role.ARENA) == null && find(Role.BOSS) == null;
+        // While a boss or a big arena event is waiting its turn, no new personal threats are started
+        if (bossDue) {
+            boss(players);
+        } else if (arenaDue) {
+            arena(players);
+        } else if (plan == null) {
+            threat(players);
+        }
+    }
+
+    private void advance() {
+        for (Running run : running) {
+            if (!run.attack().isActive()) continue;
+            try {
+                run.attack().tick();
+            } catch (RuntimeException e) {
+                // One broken attack must not take the whole round down with it
+                plugin.getLogger().log(java.util.logging.Level.SEVERE, "Attack failed: " + run.attack().getId(), e);
+                run.attack().cleanup();
+            }
+        }
+    }
+
+    private void track(World here) {
+        for (Player player : here.getPlayers()) {
+            State state = state(player);
+            Location now = player.getLocation();
+            if (state.last != null && state.last.getWorld() == now.getWorld()
+                    && state.last.distanceSquared(now) < 4) {
+                Vector step = now.toVector().subtract(state.last.toVector()).setY(0);
+                state.velocity.multiply(0.8).add(step.multiply(0.2));
+            } else {
+                state.velocity.zero();
+            }
+            state.last = now;
+        }
+    }
+
+    private void finish() {
+        Iterator<Running> it = running.iterator();
+        List<RigAttack> ended = new ArrayList<>();
+        while (it.hasNext()) {
+            Running run = it.next();
+            if (run.attack().isActive()) continue;
+            it.remove();
+            ended.add(run.attack());
+            offered.remove(run.attack());
+            if (run.role().occupies()) {
+                for (UUID id : run.attack().involved()) {
+                    states.computeIfAbsent(id, key -> new State()).freeAt = tick + breathingGap();
+                }
+            }
+            if (run.role() == Role.ARENA) nextArena = tick + arenaInterval();
+            if (run.role() == Role.BOSS) nextBoss = tick + bossInterval();
+        }
+        ended.forEach(this::finished);
+    }
+
+    private int breathingGap() {
+        float pace = ramping() ? 1.3f - 0.6f * intensity() : 1f;
+        int gap = Difficulty.interval(modeName(), gapOverride >= 0 ? gapOverride : settings.gapTicks());
+        return Math.round(gap * pace * (0.8f + 0.4f * random.nextFloat()));
+    }
+
+    // ---- The mode's settings with the chosen difficulty on top ----
+
+    protected double knob(Knob knob) {
+        return Difficulty.of(modeName()).get(knob);
+    }
+
+    private boolean ramping() {
+        return settings.ramp() && Difficulty.of(modeName()).on(Knob.RAMP);
+    }
+
+    private int arenaInterval() {
+        double share = knob(Knob.MIX_ENVIRONMENT);
+        int ticks = Difficulty.interval(modeName(), settings.arenaIntervalTicks());
+        return share <= 0 ? ticks : (int) Math.max(1, Math.round(ticks / share));
+    }
+
+    private int bossInterval() {
+        double share = knob(Knob.MIX_MODELS);
+        int ticks = Difficulty.interval(modeName(), settings.bossIntervalTicks());
+        return share <= 0 ? ticks : (int) Math.max(1, Math.round(ticks / share));
+    }
+
+    // ---- Layers ----
+
+    /** Now and then, something more on top of a threat that leaves your feet free to deal with it. */
+    private void overlay() {
+        if (knob(Knob.MIX_DISPLAY) <= 0 || find(Role.OVERLAY) != null) return;
+        for (Running run : running) {
+            if (run.role() != Role.THREAT || tick - run.startedAt() < 40 || !leavesRoom(run.attack().spec())) continue;
+            if (!offered.add(run.attack())) continue;
+            if (random.nextDouble() >= settings.overlayChance() * knob(Knob.AT_ONCE)) continue;
+            Player target = run.attack().involved().stream().map(Bukkit::getPlayer)
+                    .filter(p -> p != null && canTarget(p)).findFirst().orElse(null);
+            if (target == null) continue;
+            Set<String> small = overlays();
+            RigAttack template = pick(spec -> (small.isEmpty()
+                    ? spec.kind() == DodgeSpec.Kind.BLOCK && spec.moves().contains(DodgeSpec.Move.AREA)
+                    : small.contains(spec.id()))
+                    && !spec.id().equals(run.attack().getId()) && spec.tier() <= allowedTier(), target, "");
+            if (template == null) return;
+            float heading = RigAttack.lookHeading(target) + (random.nextFloat() - 0.5f) * 1.2f;
+            launch(template, target.getLocation(), target, List.of(target), heading, Role.OVERLAY);
+            return;
+        }
+    }
+
+    /** Can something be thrown in on top? Not when it asks you to stand in one place or look one way. */
+    private static boolean leavesRoom(DodgeSpec spec) {
+        Set<DodgeSpec.Move> moves = spec.moves();
+        return !spec.harmless() && !moves.contains(DodgeSpec.Move.REPOSITION) && !moves.contains(DodgeSpec.Move.COVER)
+                && !moves.contains(DodgeSpec.Move.STAND_STILL) && !moves.contains(DodgeSpec.Move.LOOK_AWAY)
+                && !moves.contains(DodgeSpec.Move.WATCH) && !moves.contains(DodgeSpec.Move.STRIKE);
+    }
+
+    private void arena(List<Player> players) {
+        Player center = crowdCenter(players);
+        List<Player> group = near(players, center, CLASH);
+        // Wait until everyone who would be caught in it has finished their own threat
+        if (group.stream().anyMatch(this::isBusy)) return;
+        RigAttack template = pick(spec -> spec.kind() == DodgeSpec.Kind.ARENA && !spec.harmless()
+                && spec.tier() <= allowedTier(), center, "");
+        if (template == null) {
+            nextArena = tick + 100;
+            return;
+        }
+        launch(template, center.getLocation(), center, group, Float.NaN, Role.ARENA);
+    }
+
+    private void boss(List<Player> players) {
+        Player center = crowdCenter(players);
+        List<Player> group = near(players, center, CLASH);
+        if (group.stream().anyMatch(this::isBusy)) return;
+        // Only a boss that ModelEngine can actually show
+        RigAttack template = pick(spec -> spec.kind() == DodgeSpec.Kind.MODEL && spec.tier() <= allowedTier(),
+                center, "");
+        if (template == null || !template.ready()) {
+            // Early in the round, or nothing to show: look again shortly
+            nextBoss = tick + 200;
+            return;
+        }
+        launch(template, center.getLocation(), center, group, Float.NaN, Role.BOSS);
+    }
+
+    private void threat(List<Player> players) {
+        if (knob(Knob.MIX_DISPLAY) <= 0) return;
+        int wanted = Math.max(1, (int) Math.ceil(players.size() * settings.threatsPerPlayer() * knob(Knob.AT_ONCE)));
+        long threats = running.stream().filter(r -> r.role() == Role.THREAT).count();
+        if (threats >= wanted) return;
+
+        // Whoever has been waiting longest goes next
+        Player target = players.stream()
+                .filter(p -> !isBusy(p) && state(p).freeAt <= tick)
+                .min(Comparator.comparingInt((Player p) -> state(p).freeAt))
+                .orElse(null);
+        if (target == null) return;
+
+        RigAttack template = pick(spec -> spec.kind() == DodgeSpec.Kind.BLOCK && spec.tier() <= allowedTier()
+                && !clashes(spec, target), target, state(target).lastAttack);
+        if (template == null) return;
+
+        // Comes from roughly where they are looking, so it can be seen coming
+        float entry = template.spec().script().get().entry();
+        float heading = RigAttack.lookHeading(target) - entry + (random.nextFloat() - 0.5f) * 1.2f;
+        int announce = announceTicks();
+        if (announce <= 0) {
+            carryOut(new Plan(target.getUniqueId(), template, heading, tick));
+        } else {
+            plan = new Plan(target.getUniqueId(), template, heading, tick + announce);
+        }
+    }
+
+    /** How long a coming threat is pointed out before it starts; 0 to start at once. */
+    protected int announceTicks() {
+        return 0;
+    }
+
+    private void carryOut(Plan next) {
+        plan = null;
+        Player target = Bukkit.getPlayer(next.target());
+        if (target == null || !canTarget(target) || isBusy(target)) return;
+
+        List<Player> group = near(target.getWorld().getPlayers().stream()
+                .filter(p -> canTarget(p) && (p.equals(target) || !isBusy(p))).toList(), target, SHARE);
+        launch(next.template(), ahead(target, next.template()), target, group, next.heading(), Role.THREAT);
+        state(target).lastAttack = next.template().getId();
+    }
+
+    /** Where a running player will be by the time the warning ends. */
+    private Location ahead(Player target, RigAttack template) {
+        Location at = target.getLocation();
+        if (!settings.leadTargets()) return at;
+        double warning = tune("warning-ticks", template.getConfig().getOption("warning-ticks"));
+        Vector lead = state(target).velocity.clone().multiply(warning * 0.5);
+        if (lead.lengthSquared() > 4) lead.normalize().multiply(2);
+        return at.add(lead);
+    }
+
+    private RigAttack launch(RigAttack template, Location at, Player target, List<Player> group, float heading,
+                             Role role) {
+        RigAttack attack = instance(template);
+        attack.aim(group, heading);
+        try {
+            attack.spawn(at, target);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Attack failed to spawn: " + template.getId(), e);
+            attack.cleanup();
+            return null;
+        }
+        running.add(new Running(attack, role, tick));
+        knownBlocks.put(attack.getId(), attack.blockCount());
+        cooldownUntil.put(attack.getId(), tick + attack.getConfig().getCooldownTicks());
+
+        if (role != Role.EXTRA) {
+            for (UUID id : attack.involved()) {
+                Player player = Bukkit.getPlayer(id);
+                if (player != null) announce(player, attack.spec());
+            }
+        }
+        return attack;
+    }
+
+    private static RigAttack instance(RigAttack template) {
+        RigAttack attack = (RigAttack) template.newInstance();
+        attack.getConfig().copyFrom(template.getConfig());
+        return attack;
+    }
+
+    /** Starts an attack by id as one of the mode's own moves, on a player or at a spot. */
+    public RigAttack special(String id, Player target, Location at) {
+        RigAttack template = rig(id);
+        if (template == null || !template.getConfig().isEnabled() || !template.ready()) return null;
+        Location here = at != null ? at : target.getLocation();
+        List<Player> group = target == null ? here.getWorld().getPlayers()
+                : near(here.getWorld().getPlayers().stream().filter(this::canTarget).toList(), target, SHARE);
+        return launch(template, here, target, group, Float.NaN, Role.EXTRA);
+    }
+
+    /** One of the mode's boss moves (tier 4), picked at random and aimed at a player who is free. */
+    public RigAttack specialRandom(Player target, Location at) {
+        if (!active || !canTarget(target) || isBusy(target)) return null;
+        RigAttack template = pick(spec -> spec.tier() == 4 && !spec.harmless(), target, state(target).lastAttack);
+        if (template == null) return null;
+        List<Player> group = near(target.getWorld().getPlayers().stream()
+                .filter(p -> canTarget(p) && (p.equals(target) || !isBusy(p))).toList(), target, SHARE);
+        state(target).lastAttack = template.getId();
+        return launch(template, at != null ? at : ahead(target, template), target, group,
+                RigAttack.lookHeading(target) - template.spec().script().get().entry(), Role.THREAT);
+    }
+
+    /** A test run of one attack at a player, for commands and the panel. Works outside a round too. */
+    public void force(RigAttack template, Player player) {
+        RigAttack attack = instance(template);
+        // Anyone standing close joins in, so two-player attacks can be tried
+        attack.aim(player.getWorld().getPlayers().stream()
+                .filter(p -> p.getLocation().distanceSquared(player.getLocation()) <= 144)
+                .toList(), Float.NaN);
+        attack.spawn(player.getLocation(), player);
+        if (active) {
+            running.add(new Running(attack, Role.EXTRA, tick));
+            return;
+        }
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!attack.isActive()) {
+                    cancel();
+                    return;
+                }
+                attack.tick();
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private void announce(Player player, DodgeSpec spec) {
+        player.playSound(player.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.4f);
+        Component name = Component.text(spec.name(), NamedTextColor.GOLD);
+        if (coaching()) {
+            player.showTitle(Title.title(name, Component.text(spec.howTo(), NamedTextColor.GRAY),
+                    Title.Times.times(Duration.ofMillis(100), Duration.ofSeconds(2), Duration.ofMillis(300))));
+        } else {
+            player.sendActionBar(name);
+        }
+    }
+
+    // ---- Choosing ----
+
+    private RigAttack pick(Predicate<DodgeSpec> wanted, Player target, String justHad) {
+        int budget = (int) (knob(Knob.BLOCK_LIMIT) * Math.min(settings.maxBlocks(),
+                700 + 350 * Math.max(1, states.size())));
+        int used = running.stream().mapToInt(r -> r.attack().blockCount()).sum();
+
+        List<RigAttack> options = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double total = 0;
+        for (RigAttack rig : attacks()) {
+            if (!wanted.test(rig.spec())) continue;
+            if (!rig.getConfig().isEnabled() || rig.getConfig().getChance() <= 0) continue;
+            if (cooldownUntil.getOrDefault(rig.getId(), 0) > tick) continue;
+            if (used + knownBlocks.getOrDefault(rig.getId(), 250) > budget && used > 0) continue;
+            if (rig.spec().kind() == DodgeSpec.Kind.MODEL && !rig.ready()) continue;
+            double weight = rig.getConfig().getChance() * (rig.getId().equals(justHad) ? 0.2 : 1)
+                    * Math.max(0, weight(rig.spec(), target));
+            if (weight <= 0) continue;
+            options.add(rig);
+            weights.add(weight);
+            total += weight;
+        }
+        double roll = random.nextDouble() * total;
+        for (int i = 0; i < options.size(); i++) {
+            roll -= weights.get(i);
+            if (roll <= 0) return options.get(i);
+        }
+        return null;
+    }
+
+    private int allowedTier() {
+        int max = Math.min(settings.maxTier(), (int) knob(Knob.MAX_TIER));
+        if (!ramping()) return max;
+        float now = intensity();
+        return Math.min(max, now >= 0.25f ? 3 : 2);
+    }
+
+    private boolean clashes(DodgeSpec spec, Player target) {
+        Location here = target.getLocation();
+        for (Running run : running) {
+            if (!run.role().occupies()) continue;
+            Location there = run.attack().origin();
+            if (there == null || there.getWorld() != here.getWorld() || there.distanceSquared(here) > CLASH * CLASH) {
+                continue;
+            }
+            if (opposed(spec, run.attack().spec()) || opposed(run.attack().spec(), spec)) return true;
+        }
+        return false;
+    }
+
+    private static boolean opposed(DodgeSpec a, DodgeSpec b) {
+        return a.moves().contains(DodgeSpec.Move.JUMP) && b.moves().contains(DodgeSpec.Move.SNEAK)
+                || a.moves().contains(DodgeSpec.Move.COVER) && b.moves().contains(DodgeSpec.Move.KEEP_MOVING)
+                || a.moves().contains(DodgeSpec.Move.STAND_STILL) && b.moves().contains(DodgeSpec.Move.KEEP_MOVING)
+                || a.moves().contains(DodgeSpec.Move.LOOK_AWAY) && b.moves().contains(DodgeSpec.Move.WATCH);
+    }
+
+    // ---- Players ----
+
+    private State state(Player player) {
+        return states.computeIfAbsent(player.getUniqueId(), key -> new State());
+    }
+
+    protected boolean canTarget(Player player) {
+        return (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE)
+                && !player.isDead() && !player.isInvulnerable() && !player.isGliding() && !player.isFlying()
+                && !mode.isExempt(player);
+    }
+
+    private boolean isBusy(Player player) {
+        return running.stream().anyMatch(r -> r.role().occupies()
+                && r.attack().involved().contains(player.getUniqueId()));
+    }
+
+    private static List<Player> near(List<Player> players, Player center, double range) {
+        List<Player> result = new ArrayList<>();
+        result.add(center);
+        for (Player player : players) {
+            if (!player.equals(center) && player.getWorld() == center.getWorld()
+                    && player.getLocation().distanceSquared(center.getLocation()) <= range * range) {
+                result.add(player);
+            }
+        }
+        return result;
+    }
+
+    private Player crowdCenter(List<Player> players) {
+        return players.stream()
+                .max(Comparator.comparingInt((Player p) -> near(players, p, 16).size()))
+                .orElseThrow();
+    }
+
+    private Running find(Role role) {
+        for (Running run : running) {
+            if (run.role() == role) return run;
+        }
+        return null;
+    }
+
+    public RigAttack rig(String id) {
+        for (RigAttack attack : attacks()) {
+            if (attack.getId().equals(id)) return attack;
+        }
+        return null;
+    }
+
+    // ---- What attacks ask for ----
+
+    @Override
+    public double tune(String option, double value) {
+        return switch (option) {
+            case "warning-ticks" -> value * settings.warningMultiplier() * knob(Knob.WARNING);
+            case "speed" -> value * settings.speedMultiplier() * knob(Knob.SPEED);
+            case "size" -> value * settings.sizeMultiplier() * knob(Knob.SIZE);
+            default -> value;
+        };
+    }
+
+    @Override
+    public float intensity() {
+        return active ? Math.min(1f, tick / (float) roundTicks) : 0.3f;
+    }
+
+    @Override
+    public float nextThreat(Location from) {
+        Location toward = null;
+        if (plan != null) {
+            Player target = Bukkit.getPlayer(plan.target());
+            if (target != null) toward = target.getLocation();
+        }
+        if (toward == null) {
+            Running arena = find(Role.ARENA);
+            if (arena == null) arena = find(Role.BOSS);
+            if (arena != null && tick - arena.startedAt() < 80) return arena.attack().approach();
+            for (Running run : running) {
+                if (run.role() == Role.THREAT && tick - run.startedAt() < 50) toward = run.attack().origin();
+            }
+        }
+        if (toward == null || toward.getWorld() != from.getWorld()) return Float.NaN;
+        return (float) Math.atan2(toward.getX() - from.getX(), toward.getZ() - from.getZ());
+    }
+
+    @Override
+    public void hit(Player player, RigAttack attack) {
+        DodgeSpec spec = attack.spec();
+        player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1, 0), 14, 0.3, 0.5, 0.3, 0,
+                new Particle.DustOptions(Color.fromRGB(200, 40, 30), 1.3f));
+        if (ModeDamage.harmless(modeName(), settings)) {
+            player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
+            return;
+        }
+        boolean percent = attack.getConfig().isPercentDamage();
+        boolean landed = ModeDamage.hurt(plugin, modeName(), settings, player, percent,
+                (percent ? attack.damagePercent() : attack.damageAmount()) * settings.damageMultiplier(),
+                "was caught by the " + spec.name());
+        if (!landed || player.isDead()) return;
+        player.sendActionBar(Component.text("Hit by the " + spec.name() + ". " + spec.howTo(), NamedTextColor.RED));
+        afterHit(player, attack);
+    }
+
+    @Override
+    public void release(Player player) {
+    }
+
+    @Override
+    public boolean coaching() {
+        return settings.coaching() || Difficulty.of(modeName()).on(Knob.COACHING);
+    }
+
+    @Override
+    public int updateTicks() {
+        return Math.max(1, Math.min(4, Math.max(settings.updateTicks(), (int) knob(Knob.UPDATE_TICKS))));
+    }
+
+    @Override
+    public double particleAmount() {
+        return Math.max(0, Math.min(3, settings.particleAmount() * knob(Knob.PARTICLES)));
+    }
+}

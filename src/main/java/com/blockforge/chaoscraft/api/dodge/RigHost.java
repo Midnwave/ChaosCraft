@@ -29,4 +29,12 @@ public interface RigHost {
 
     /** 1 = normal amount of particles, 0 = none. */
     double particleAmount();
+
+    /** Something only this mode knows how to do to a player, asked for by an attack. */
+    default void affect(Player player, String key, double value) {
+    }
+
+    /** A boss was killed by these players. */
+    default void slain(RigAttack boss, java.util.Set<java.util.UUID> fighters) {
+    }
 }

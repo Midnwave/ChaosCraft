@@ -2,9 +2,13 @@ package com.blockforge.chaoscraft.modes.tutorial;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.tutorial.attacks.dodge.TutorialCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.tutorial.attacks.*;
 import org.bukkit.*;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -18,11 +22,12 @@ import java.util.Random;
  * block displays spawn around the player. 20 different tutorial paths,
  * 53 block display attacks.
  */
-public class TutorialMode extends AbstractMode {
+public class TutorialMode extends AbstractMode implements DodgeMode {
 
     private final TutorialConfig tutorialConfig;
     private final AttackRegistry attackRegistry;
-    private final TutorialScheduler attackScheduler;
+    private final DodgeDirector director;
+    private final DodgeScheduler attackScheduler;
     private final TutorialTracker tracker;
     private final TutorialListener listener;
     private long tickCounter = 0;
@@ -44,7 +49,9 @@ public class TutorialMode extends AbstractMode {
         super(plugin, "tutorial");
         this.tutorialConfig = new TutorialConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new TutorialScheduler(plugin, attackRegistry, tutorialConfig);
+        this.director = new DodgeDirector(plugin, this, attackRegistry,
+                DirectorSettings.forMode(this, new DirectorSettings.Defaults(60, 1.0, 2, 800, 2400, 15)), this::getTutorialWorld);
+        this.attackScheduler = new DodgeScheduler(director);
         this.tracker = new TutorialTracker(plugin, tutorialConfig);
         this.listener = new TutorialListener(plugin, tracker);
         // No custom recipes needed — all tutorial steps use vanilla crafting
@@ -52,14 +59,9 @@ public class TutorialMode extends AbstractMode {
     }
 
     private void registerAllAttacks() {
-        GuidingDisplays.registerAll(plugin, attackRegistry);
-        ToolItemShapes.registerAll(plugin, attackRegistry);
-        ProgressAchievement.registerAll(plugin, attackRegistry);
-        CelebrationReward.registerAll(plugin, attackRegistry);
-        HazardChallenge.registerAll(plugin, attackRegistry);
-
+        director.register(TutorialCatalog.ALL, "modes/tutorial/attacks");
         attackRegistry.reloadConfigs();
-        plugin.getLogger().info("[Tutorial] Registered " + attackRegistry.size() + " attacks, configs loaded.");
+        plugin.getLogger().info("[Tutorial] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -229,7 +231,9 @@ public class TutorialMode extends AbstractMode {
 
     public TutorialConfig getTutorialConfig() { return tutorialConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
-    public TutorialScheduler getAttackScheduler() { return attackScheduler; }
+    @Override
+    public DodgeDirector getDirector() { return director; }
+    public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public TutorialTracker getTracker() { return tracker; }
     public long getTickCounter() { return tickCounter; }
 

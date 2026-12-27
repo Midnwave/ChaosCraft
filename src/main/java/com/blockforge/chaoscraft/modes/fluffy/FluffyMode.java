@@ -2,9 +2,13 @@ package com.blockforge.chaoscraft.modes.fluffy;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
+import com.blockforge.chaoscraft.api.dodge.DodgeScheduler;
+import com.blockforge.chaoscraft.modes.fluffy.attacks.dodge.FluffyCatalog;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.fluffy.attacks.*;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -19,8 +23,7 @@ import java.util.Random;
  * Fluffy Mode — Cute-but-deadly survival mode.
  *
  * No boss, no escalation — pure random weighted attack survival.
- * 50 BlockDisplay + 50 Environmental attacks; ModelEngine attacks
- * planned but not registered yet (weight 0).
+ * Its attacks are all dodged, and its big ModelEngine creatures can be fought and killed.
  *
  * Unique mechanics:
  * <ul>
@@ -31,10 +34,11 @@ import java.util.Random;
  *   <li>{@link FluffyVersionUtil} — version-aware flora list (1.21.4 vs 1.21.5+)</li>
  * </ul>
  */
-public class FluffyMode extends AbstractMode {
+public class FluffyMode extends AbstractMode implements DodgeMode {
 
     private final FluffyConfig fluffyConfig;
     private final AttackRegistry attackRegistry;
+    private final DodgeDirector director;
     private final FluffyScheduler attackScheduler;
     private final FluffyMobAI mobAI;
     private final FluffyRainSpawner rainSpawner;
@@ -51,7 +55,9 @@ public class FluffyMode extends AbstractMode {
         super(plugin, "fluffy");
         this.fluffyConfig = new FluffyConfig(plugin);
         this.attackRegistry = new AttackRegistry(plugin);
-        this.attackScheduler = new FluffyScheduler(plugin, attackRegistry, fluffyConfig);
+        this.director = new DodgeDirector(plugin, this, attackRegistry,
+                DirectorSettings.forMode(this, DirectorSettings.Defaults.USUAL), this::getFluffyWorld);
+        this.attackScheduler = new FluffyScheduler(plugin, this, fluffyConfig, director);
         this.mobAI = new FluffyMobAI(plugin, fluffyConfig);
         this.rainSpawner = new FluffyRainSpawner(plugin, fluffyConfig);
         this.worldEffects = new FluffyWorldEffects(plugin, fluffyConfig);
@@ -63,60 +69,9 @@ public class FluffyMode extends AbstractMode {
     }
 
     private void registerAllAttacks() {
-        FluffyBlockDisplay.registerAll(plugin, attackRegistry);
-        FluffyBlockDisplay2.registerAll(plugin, attackRegistry);
-        FluffyBlockDisplay3.registerAll(plugin, attackRegistry);
-        FluffyBlockDisplay4.registerAll(plugin, attackRegistry);
-        FluffyBlockDisplay5.registerAll(plugin, attackRegistry);
-        FluffyEnvironmental.registerAll(plugin, attackRegistry);
-        FluffyEnvironmental2.registerAll(plugin, attackRegistry);
-        FluffyEnvironmental3.registerAll(plugin, attackRegistry);
-        FluffyEnvironmental4.registerAll(plugin, attackRegistry);
-        FluffyEnvironmental5.registerAll(plugin, attackRegistry);
-        FluffyModelEngine.registerAll(plugin, attackRegistry);
+        director.register(FluffyCatalog.ALL, "modes/fluffy/attacks");
         attackRegistry.reloadConfigs();
-        applyDifficultyToAttacks();
-        plugin.getLogger().info("[Fluffy] Registered " + attackRegistry.size() + " attacks, configs loaded.");
-    }
-
-    /**
-     * Per-attack YAML files in modes/fluffy/attacks/*.yml are the
-     * authoritative source for damage / radius / tick-interval / scale /
-     * duration. Edit them directly to tune.
-     *
-     * The ONLY runtime adjustment this method still performs is ME attack
-     * pacification: every ModelEngine attack except butterfly_swarm_flutter
-     * is forced to {@code tracksPlayer=false} and {@code damage=0} so it
-     * acts as a stationary cosmetic setpiece. User feedback was that
-     * nonstop chasing ME damage felt unfair — this is the explicit
-     * exception, kept in code so the YAML still reads naturally.
-     *
-     * Damage / radius / tick / scale silent runtime multipliers were
-     * removed in config-version 5 — what you write in the per-attack YAML
-     * is what you get.
-     */
-    private void applyDifficultyToAttacks() {
-        int pacified = 0;
-        for (var atk : attackRegistry.getAll()) {
-            // ME attack pacification — only butterfly_swarm_flutter (the "bee")
-            // stays as a damaging chase attack. All other ME attacks become
-            // stationary cosmetic setpieces (no tracking, no damage). User
-            // feedback: nonstop following ME damage was unfair.
-            try {
-                var cfg = atk.getConfig();
-                if (cfg.getType() == AttackType.MODEL_ENGINE
-                        && !"butterfly_swarm_flutter".equals(cfg.getAttackId())) {
-                    cfg.setTracksPlayer(false);
-                    cfg.setDamage(0.0);
-                    cfg.setImpactDamage(0.0);
-                    pacified++;
-                }
-            } catch (Throwable ignored) {}
-        }
-        plugin.getLogger().info("[Fluffy] Per-attack YAML values are the source of truth"
-                + " for damage / radius / tick / scale / duration. Pacified " + pacified
-                + " ME attacks (stationary, non-damaging cosmetic setpieces;"
-                + " butterfly_swarm_flutter excluded).");
+        plugin.getLogger().info("[Fluffy] Registered " + attackRegistry.size() + " attacks.");
     }
 
     // ========================
@@ -148,9 +103,7 @@ public class FluffyMode extends AbstractMode {
             arenaCenter = world.getSpawnLocation().clone();
         }
 
-        // Reload attack configs and re-apply difficulty multiplier
         attackRegistry.reloadConfigs();
-        applyDifficultyToAttacks();
 
         int attackCount = attackRegistry.size();
         int bd = attackRegistry.getByPhaseAndType(1, AttackType.BLOCK_DISPLAY).size();
@@ -196,15 +149,6 @@ public class FluffyMode extends AbstractMode {
         rainSpawner.tick();
         worldEffects.tick();
 
-        // Decorative animation sweep — animates every cc:fluffy ItemDisplay /
-        // BlockDisplay that was spawned with a long fade-in interpolation
-        // (>= 30 ticks, the "cosmetic" threshold) so nothing reads as static.
-        // Active attack entities use shorter interpolation and are skipped.
-        World fworld = getFluffyWorld();
-        if (fworld != null) {
-            FluffyDecor.SWEEPER.tickWorld(fworld, tickCounter);
-        }
-
         // Ambient sounds
         if (fluffyConfig.isAmbientSoundsEnabled() && tickCounter >= ambientSoundNextTick) {
             playRandomAmbient();
@@ -225,7 +169,6 @@ public class FluffyMode extends AbstractMode {
         cleanupStep("mob AI", () -> mobAI.stop());
         cleanupStep("mob rain", () -> rainSpawner.stop());
         cleanupStep("world effects", () -> worldEffects.stop());
-        cleanupStep("decorations", () -> FluffyDecor.SWEEPER.clear());
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
         cleanupStep("end task", () -> {
             if (endTaskId != -1) Bukkit.getScheduler().cancelTask(endTaskId);
@@ -335,6 +278,8 @@ public class FluffyMode extends AbstractMode {
 
     public FluffyConfig getFluffyConfig() { return fluffyConfig; }
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
+    @Override
+    public DodgeDirector getDirector() { return director; }
     public FluffyScheduler getAttackScheduler() { return attackScheduler; }
     public FluffyMobAI getMobAI() { return mobAI; }
     public FluffyRainSpawner getRainSpawner() { return rainSpawner; }

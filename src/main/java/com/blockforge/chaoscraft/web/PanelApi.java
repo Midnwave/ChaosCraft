@@ -6,10 +6,11 @@ import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.difficulty.*;
+import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
-import com.blockforge.chaoscraft.modes.chain.ChainMode;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -206,7 +207,7 @@ final class PanelApi {
             k.addProperty("neutral", knob.neutral());
             k.addProperty("kind", knob.kind().name().toLowerCase(Locale.ROOT));
             k.addProperty("group", knob.scope() == Knob.Scope.ALL ? "all" : "dodge");
-            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof ChainMode;
+            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof DodgeMode;
             applies &= switch (knob) {
                 case MIX_DISPLAY -> types.contains(AttackType.BLOCK_DISPLAY);
                 case MIX_ENVIRONMENT -> types.contains(AttackType.ENVIRONMENTAL);
@@ -397,19 +398,18 @@ final class PanelApi {
     }
 
     private JsonObject tryAttack(PanelAuth.Session session, JsonObject body) {
-        ChainMode chain = chain();
-        RigAttack attack = rig(chain, string(body, "id"));
+        DodgeDirector director = director(string(body, "mode"));
+        RigAttack attack = rig(director, string(body, "id"));
         Player player = Bukkit.getPlayerExact(string(body, "player"));
         if (player == null) throw new WebServer.Refused(404, "That player is not online");
         if (!attack.ready()) {
             throw new WebServer.Refused(409, "This boss needs ModelEngine with its model loaded on the server");
         }
-        chain.getAttackScheduler().forceSpawn(attack, player);
+        director.force(attack, player);
         player.sendMessage(Component.text(attack.spec().name() + ": " + attack.spec().howTo(), NamedTextColor.GREEN));
         log(session, "threw " + attack.getId() + " at " + player.getName());
         return new JsonObject();
     }
-
     // ---- Mobs ----
 
     /** A change to one mode's mob list; the answer is the list as it now is. */
@@ -496,12 +496,13 @@ final class PanelApi {
 
         // The knobs as the game would use them, read on the main thread; the playing is done off it
         record Setup(DodgeSpec spec, Map<String, Double> options) {}
+        String mode = request.query("mode");
         Setup setup = onMain(() -> {
-            ChainMode chain = chain();
-            RigAttack attack = rig(chain, id);
+            DodgeDirector director = director(mode);
+            RigAttack attack = rig(director, id);
             Map<String, Double> options = new LinkedHashMap<>();
             attack.getConfig().getOptions().forEach((name, option) -> options.put(name,
-                    Math.max(option.min(), Math.min(option.max(), chain.getDirector().tune(name, option.value())))));
+                    Math.max(option.min(), Math.min(option.max(), director.tune(name, option.value())))));
             return new Setup(attack.spec(), options);
         });
         request.json(PreviewBuilder.build(setup.spec(), setup.options(), seed, dodge));
@@ -568,19 +569,17 @@ final class PanelApi {
         return mode;
     }
 
-    private ChainMode chain() {
-        if (plugin.getModeManager().getMode("chain") instanceof ChainMode chain) return chain;
-        throw new WebServer.Refused(404, "Chain mode is not loaded");
+    /** A mode's director; chain's when the page does not say which mode. */
+    private DodgeDirector director(String id) {
+        if (mode(id == null ? "chain" : id) instanceof DodgeMode dodge) return dodge.getDirector();
+        throw new WebServer.Refused(404, "That mode has no new attacks");
     }
 
-    private static RigAttack rig(ChainMode chain, String id) {
-        return chain.getAttackRegistry().getAll().stream()
-                .filter(a -> a instanceof RigAttack && a.getId().equals(id))
-                .map(a -> (RigAttack) a)
-                .findFirst()
-                .orElseThrow(() -> new WebServer.Refused(404, "There is no new attack called that"));
+    private static RigAttack rig(DodgeDirector director, String id) {
+        RigAttack attack = id == null ? null : director.rig(id);
+        if (attack == null) throw new WebServer.Refused(404, "There is no new attack called that");
+        return attack;
     }
-
     private void log(PanelAuth.Session session, String what) {
         plugin.getLogger().info("[Panel] " + session.who() + " " + what);
     }
