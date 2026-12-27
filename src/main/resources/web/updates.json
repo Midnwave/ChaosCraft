@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Start any attack by command",
+      "changes": [
+        "New command for ops: /cc attack <mode> <attack or random> [player].",
+        "/cc attack <mode> lists that mode's attacks and /cc attack stop clears them. Tab completes from any part of a name."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Coaching off only hides the how-to-survive tips",
       "changes": [
         "With Coaching off you still see attack names, hits, dodges, statuses, scores and end-of-round results. Only the tips on how to survive are hidden."

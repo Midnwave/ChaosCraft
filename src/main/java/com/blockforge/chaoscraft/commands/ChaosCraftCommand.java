@@ -45,7 +45,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final ChaosCraftPlugin plugin;
 
     private static final List<String> ROOT_SUBS = List.of(
-            "help", "modes", "difficulty", "panel", "packs", "timer", "devs", "reload", "exempt", "debug", "update",
+            "help", "modes", "attack", "difficulty", "panel", "packs", "timer", "devs", "reload", "exempt", "debug", "update",
             "function", "entertitlescreen", "exittitlescreen", "item", "itemtag",
             "settings", "codes", "useragreement", "play",
             "kills", "setkills", "addkills", "setskills", "addskills", "setsurvivals", "addsurvivals",
@@ -57,6 +57,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final Map<String, String> SUB_PERMISSIONS = Map.ofEntries(
             Map.entry("help", "chaoscraft.use"),
             Map.entry("modes", "chaoscraft.use"),
+            Map.entry("attack", "chaoscraft.admin"),
             Map.entry("difficulty", "chaoscraft.admin"),
             Map.entry("panel", "chaoscraft.admin"),
             Map.entry("packs", "chaoscraft.admin"),
@@ -173,6 +174,10 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         return switch (args[0].toLowerCase()) {
             case "help" -> handleHelp(sender);
             case "modes" -> handleModes(sender, command, label, args);
+            case "attack" -> {
+                DodgeCommands.attack(plugin, sender, subArgs);
+                yield true;
+            }
             case "difficulty" -> difficultyCmd.handle(sender, subArgs);
             case "panel" -> handlePanel(sender, subArgs);
             case "packs" -> handlePacks(sender, subArgs);
@@ -262,6 +267,8 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         helpLine(sender, "/cc modes <mode> start", "chaoscraft.mode.trigger", "Start a game mode");
         helpLine(sender, "/cc modes <mode> stop", "chaoscraft.mode.end", "Stop the active game mode");
         helpLine(sender, "/cc difficulty <mode> <preset>", "chaoscraft.admin", "Difficulty presets");
+        helpLine(sender, "/cc attack <mode> <attack|random> [player]", "chaoscraft.admin", "Trigger one attack now");
+        helpLine(sender, "/cc attack stop", "chaoscraft.admin", "Clear triggered attacks");
         helpLine(sender, "/cc panel", "chaoscraft.admin", "Open the web panel");
         helpLine(sender, "/cc packs", "chaoscraft.admin", "Resource packs: list, reload, send");
 
@@ -1048,6 +1055,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Modes subcommand tab completion
         if ("modes".equals(sub)) {
             return tabCompleteModes(sender, args);
+        }
+        if ("attack".equals(sub)) {
+            return DodgeCommands.completeAttack(plugin, sender, Arrays.copyOfRange(args, 1, args.length));
         }
         if ("difficulty".equals(sub)) {
             return difficultyCmd.complete(sender, Arrays.copyOfRange(args, 1, args.length));

@@ -44,6 +44,8 @@ public class DodgeDirector implements RigHost {
 
     private final Map<UUID, State> states = new HashMap<>();
     private final List<Running> running = new ArrayList<>();
+    /** Attacks a command or the panel started while no round was on. */
+    private final List<RigAttack> loose = new ArrayList<>();
     private final Map<String, Integer> cooldownUntil = new HashMap<>();
     private final Map<String, Integer> knownBlocks = new HashMap<>();
     /** Threats that have already had their chance of an extra attack on top. */
@@ -199,6 +201,9 @@ public class DodgeDirector implements RigHost {
     public void clear() {
         for (Running run : new ArrayList<>(running)) run.attack().cleanup();
         running.clear();
+        // Test runs started outside a round
+        for (RigAttack attack : new ArrayList<>(loose)) attack.cleanup();
+        loose.clear();
     }
 
     public boolean isActive() {
@@ -530,10 +535,12 @@ public class DodgeDirector implements RigHost {
             running.add(new Running(attack, Role.EXTRA, tick));
             return;
         }
+        loose.add(attack);
         new BukkitRunnable() {
             @Override
             public void run() {
                 if (!attack.isActive()) {
+                    loose.remove(attack);
                     cancel();
                     return;
                 }
