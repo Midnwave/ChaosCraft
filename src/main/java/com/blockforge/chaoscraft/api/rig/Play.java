@@ -52,11 +52,12 @@ public final class Play {
             }
         }
 
+        Hit[] earlier = HitMath.pair(frame.hits, previousHits);
         List<Actor> touched = new ArrayList<>();
         for (Actor actor : actors) {
             Integer until = immune.get(actor.id);
             if (until != null && tick < until) continue;
-            if (touches(frame, actor, cover)) {
+            if (touches(frame, earlier, actor, cover)) {
                 touched.add(actor);
                 immune.put(actor.id, tick + immunityTicks);
             }
@@ -67,7 +68,7 @@ public final class Play {
         return new Step(frame, now, touched);
     }
 
-    private boolean touches(Frame frame, Actor actor, List<HitMath.Box> cover) {
+    private boolean touches(Frame frame, Hit[] earlier, Actor actor, List<HitMath.Box> cover) {
         int i = 0;
         for (Bone bone : script.bones()) {
             Frame.State state = frame.bone(bone);
@@ -80,8 +81,7 @@ public final class Play {
             }
         }
         for (int h = 0; h < frame.hits.size(); h++) {
-            Hit before = h < previousHits.size() ? previousHits.get(h) : null;
-            if (!HitMath.touches(frame.hits.get(h), before, actor, cover)) continue;
+            if (!HitMath.touches(frame.hits.get(h), earlier[h], actor, cover)) continue;
             if (frame.hits.get(h) instanceof Hit.Gaze gaze && worldCover.test(gaze.eye(), actor)) continue;
             return true;
         }

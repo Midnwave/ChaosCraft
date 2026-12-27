@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Fairer shockwave rings",
+      "changes": [
+        "With several rings around one point, the end of one ring could hit players standing safely between the others. Fixed."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Invisible blocks fixed",
       "changes": [
         "Some shockwaves and warning bulges in Devil's Dream could hit without ever appearing. They show now.",

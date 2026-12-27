@@ -104,6 +104,40 @@ public final class HitMath {
         return true;
     }
 
+    /** The furthest a ring can travel in one tick and still be the same ring. */
+    private static final float RING_STEP = 3f;
+
+    /**
+     * For each zone of a tick, what it was the tick before, or null. A ring is matched by where its
+     * centre and height are and by the nearest radius, not by its place in the list: when one ring ends,
+     * the next must not look as if it swept across the gap between them.
+     */
+    public static Hit[] pair(List<Hit> now, List<Hit> before) {
+        Hit[] earlier = new Hit[now.size()];
+        boolean[] taken = new boolean[before.size()];
+        while (true) {
+            int ring = -1;
+            int match = -1;
+            float least = RING_STEP;
+            for (int i = 0; i < earlier.length; i++) {
+                if (earlier[i] != null || !(now.get(i) instanceof Hit.Ring a)) continue;
+                for (int j = 0; j < taken.length; j++) {
+                    if (taken[j] || !(before.get(j) instanceof Hit.Ring b)) continue;
+                    if (a.x() != b.x() || a.z() != b.z() || a.yMin() != b.yMin() || a.yMax() != b.yMax()) continue;
+                    float step = Math.abs(a.radius() - b.radius());
+                    if (step <= least) {
+                        least = step;
+                        ring = i;
+                        match = j;
+                    }
+                }
+            }
+            if (ring < 0) return earlier;
+            earlier[ring] = before.get(match);
+            taken[match] = true;
+        }
+    }
+
     public static boolean touches(Hit hit, Hit previous, Actor actor, List<Box> cover) {
         float height = actor.height();
         return switch (hit) {

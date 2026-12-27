@@ -25,8 +25,8 @@ public final class Dodger {
     private final int horizon;
     private final Map<UUID, float[]> plans = new HashMap<>();
     private final Map<UUID, Integer> hopeless = new HashMap<>();
-    /** The zones of the tick before this one, which is where a moving ring is sweeping from. */
-    private List<Hit> last = List.of();
+    /** For the ticks being looked at, what each zone was a tick before: where a moving ring sweeps from. */
+    private Hit[][] earlier;
 
     /** @param lead how far ahead the zones are shown to players */
     public Dodger(IntFunction<List<Hit>> danger, int lead) {
@@ -46,7 +46,9 @@ public final class Dodger {
             plans.remove(me.id);
             return Coach.NONE;
         }
-        last = t > 0 ? danger.apply(t - 1) : List.of();
+        earlier = new Hit[horizon][];
+        List<Hit> last = t > 0 ? danger.apply(t - 1) : List.of();
+        for (int k = 0; k < horizon; k++) earlier[k] = HitMath.pair(ahead[k], k > 0 ? ahead[k - 1] : last);
 
         float px = me.pos.x;
         float pz = me.pos.z;
@@ -116,7 +118,7 @@ public final class Dodger {
             List<Hit> hits = ahead[k];
             for (int i = 0; i < hits.size(); i++) {
                 Hit hit = hits.get(i);
-                Hit before = before(ahead, k, i);
+                Hit before = earlier[k][i];
                 if (hit instanceof Hit.Idle || hit instanceof Hit.Stare || hit instanceof Hit.Unseen
                         || hit instanceof Hit.Gaze) {
                     continue;
@@ -134,12 +136,6 @@ public final class Dodger {
             }
         }
         return horizon;
-    }
-
-    /** Zone i of tick k as it was one tick earlier, or null if it had none. */
-    private Hit before(List<Hit>[] ahead, int k, int i) {
-        List<Hit> earlier = k > 0 ? ahead[k - 1] : last;
-        return i < earlier.size() ? earlier.get(i) : null;
     }
 
     private static boolean touches(Hit hit, Hit before, Actor probe, float x, float z, boolean margin) {
@@ -160,7 +156,7 @@ public final class Dodger {
                 Hit hit = ahead[k].get(i);
                 if (!low(hit)) continue;
                 probe.pos.set(x, 0, z);
-                touched = HitMath.touches(hit, before(ahead, k, i), probe, List.of());
+                touched = HitMath.touches(hit, earlier[k][i], probe, List.of());
             }
             if (!touched) break;
         }
@@ -194,7 +190,7 @@ public final class Dodger {
             List<Hit> hits = ahead[k];
             for (int i = 0; i < hits.size(); i++) {
                 Hit hit = hits.get(i);
-                Hit before = before(ahead, k, i);
+                Hit before = earlier[k][i];
                 probe.pos.set(x, 0, z);
                 probe.velocity.zero();
                 if (hit instanceof Hit.Idle zone) {
