@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Devil's Dream: 8 new bosses",
+      "changes": [
+        "Eight new Devil's Dream bosses with their own animated models: what lives in the wardrobe, the Dream Glutton, the Tooth Collector, the Night Porter, the owl that never blinks, the Unmade Bed, the Wick Stag and the Sleepwalker.",
+        "Each has a job that leaves it stunned and eases your dread."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Freezing Ice: 8 new bosses",
       "changes": [
         "Eight new Freezing Ice bosses with their own animated models: Old Hearthback, the Pale Lantern Moth, the Igloo Hermit, the Sleet Mantis, the Cinderthroat Toad, Longshanks, Rimequill and the Aurora Bell.",

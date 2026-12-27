@@ -1,0 +1,69 @@
+{
+ "model": "cc_dd_night_porter",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "doorslam": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "keys": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "knock": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "bell": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 2.1,
+     "name": "slam",
+     "x": 0,
+     "y": 0.4,
+     "z": -1.5
+    }
+   ]
+  }
+ }
+}
