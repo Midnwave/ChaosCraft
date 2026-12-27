@@ -62,7 +62,7 @@ final class BlueMoonBosses {
                 "Step between its bolts, run far out then close in when it bursts, and watch which lantern it "
                         + "hides in: stand by that one.",
                 30, 110, 28, PaleWraith::new,
-                option("attacks", 6, 3, 14, "Number of attacks before it falls"),
+                option("attacks", 6, 3, 13, "Number of attacks before it falls"),
                 option("rest-ticks", 0, 0, 30, "Extra ticks it stands between moves, open to attack"),
                 option("health", 650, 20, 200000, "Boss health for one player, half hearts"),
                 option("hitbox", 3.5, 1, 12, "Height of the part players can hit, blocks")));

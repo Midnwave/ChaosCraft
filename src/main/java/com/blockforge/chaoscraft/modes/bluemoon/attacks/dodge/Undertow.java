@@ -92,6 +92,8 @@ final class Undertow extends ZoneScript {
 
     @Override
     protected List<Hit> danger(int t) {
+        // Once the tide stops, what it carried is gone from sight and must not hurt either
+        if (t >= stage.warn() + active) return List.of();
         List<Hit> hits = new ArrayList<>();
         hits.add(new Hit.Rect(0, JAWS + 1, HALF + 2, 1.2f, 0, 0, 5));
         for (int i = 0; i * breakEvery < active; i++) {
@@ -152,8 +154,36 @@ final class Undertow extends ZoneScript {
     public Coach coach(int t, Actor me) {
         if (t >= duration()) return Coach.NONE;
         // Hold a spot well upstream of the fangs
-        return Lunar.plan(this::at, t, me, Fence.box(0, -3.5f, HALF, 5), me.pos.x, -2f,
+        // The tide tugs in bursts, so give the floes a wider berth than they need
+        Coach way = Lunar.plan(k -> {
+            List<Hit> wide = new ArrayList<>();
+            for (Hit hit : at(k)) {
+                // Only further off: up close the true size must still tell the ways apart
+                wide.add(hit instanceof Hit.Circle c && c.radius() > 0
+                        ? new Hit.Circle(c.x(), c.z(), c.radius() + (k > t + 6 ? 0.3f : 0.08f), c.yMin(), c.yMax())
+                        : hit);
+            }
+            return wide;
+        }, t, me, Fence.box(0, -3.5f, HALF, 5), Math.max(-4, Math.min(4, me.pos.x)), -2f,
                 t >= stage.warn() ? drag * 0.4f : 0, "Against the tide!");
+        // The plan only sees a jump a tick ahead: leave the ground while the breaker is still a stride off
+        if (me.air <= 0.001f && t >= stage.warn() && t < stage.warn() + active && !way.jump()) {
+            for (int i = 0; i * breakEvery < active; i++) {
+                float z = breakerAt(t, i), gap = me.pos.z - 0.6f - z;
+                if (z >= BACK && gap > 0 && gap < 1.9f) return new Coach(way.x(), way.z(), true, false, true, "Jump!");
+            }
+        }
+        if (me.air < 0.7f) return way;
+        // Up in the air, press upstream so the breaker passes beneath, if no floe is in the way
+        for (int k = 0; k <= 10; k += 2) {
+            for (Hit hit : at(t + k)) {
+                if (hit instanceof Hit.Circle c && c.radius() > 0
+                        && fromLine(c.x(), c.z(), me.pos.x, me.pos.z, me.pos.x, me.pos.z - 1.5f) < c.radius() + 0.45f) {
+                    return way;
+                }
+            }
+        }
+        return new Coach(me.pos.x, me.pos.z - 1.5f, way.jump(), false, true, way.tip());
     }
 
     @Override

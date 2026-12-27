@@ -51,8 +51,12 @@ final class NebulaPinwheel extends ZoneScript {
     private void spin() {
         angle = new float[duration() + 50];
         float way = stage.random.nextBoolean() ? 1 : -1;
-        float pace = 0.03f * Math.min(1.5f, stage.speed());
+        // Two arms leave more floor between them, so they turn a little faster
+        float pace = (arms.length < 3 ? 0.037f : 0.03f) * Math.min(arms.length < 3 ? 1.3f : 1.5f, stage.speed());
         flip = stage.warn() + active / 2 + stage.random.nextInt(30) - 15;
+        // Never turn back before the arms have swept every part of the floor once
+        flip = Math.max(flip, stage.warn() + 10 + (int) Math.ceil(Lunar.TAU / arms.length / pace));
+        flip = Math.min(flip, stage.warn() + active - 20);
         // Where you stand starts out in the middle of a lane
         float at = Lunar.PI - CURL * (CENTRE - IN) - Lunar.PI / arms.length;
         for (int t = 0; t < angle.length; t++) {

@@ -156,7 +156,8 @@ final class UmbraWalk extends ZoneScript {
         if (me.air <= 0.001f) {
             // Leave the ground the tick before the ripple arrives
             Actor ahead = new Actor(me.id);
-            for (int k = 1; k <= 2; k++) {
+            // Where the step leads, or here if you stop short: a ripple can be born right underfoot
+            for (int k = 0; k <= 2; k++) {
                 ahead.pos.set(me.pos.x + me.velocity.x * k, 0, me.pos.z + me.velocity.z * k);
                 jump |= ripple(t + 1).width() > 0 && HitMath.touches(ripple(t + 1), ripple(t), ahead, List.of());
             }
