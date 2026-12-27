@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Corruption: 30 dodge attacks",
+      "changes": [
+        "30 quick attacks built on one sharp move at a time, including Double Helix, Head Crash, Runaway Process and Overclock",
+        "Buffer Bounce no longer throws you high enough to take fall damage"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Blue Moon: 30 dodge attacks",
       "changes": [
         "30 quick attacks built on one sharp move at a time, including Moonbeam Skipping, Silver Bolas, The Night Scythe and The Two Faces of Night"
