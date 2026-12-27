@@ -99,7 +99,7 @@ final class TutorialBlocks {
             DodgeSpec.of("windup_bot", "Wind-up Buddy", BLOCK, 1, Set.of(KEEP_MOVING), false,
                     "Keep jogging round the pen. Stop, or let the robot catch you, and you get nipped.",
                     45, 4, 5, WindupBot::new,
-                    option("chase-ticks", 220, 100, 400, "How long it chases"),
+                    option("chase-ticks", 220, 160, 400, "How long it chases"),
                     option("pen-size", 6.5, 5.5, 8, "Radius of the pen"),
-                    option("bot-speed", 0.13, 0.08, 0.17, "How fast it waddles")));
+                    option("bot-speed", 0.13, 0.1, 0.17, "How fast it waddles")));
 }

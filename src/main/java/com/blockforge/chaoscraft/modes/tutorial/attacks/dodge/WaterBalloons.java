@@ -11,7 +11,7 @@ class WaterBalloons extends Lesson {
     private Bone[][] balloons, shadows;
     private float[][][] spots;
     private Bone posts;
-    private int waves, each, fall, every;
+    private int waves, each, fall, every, pool;
     private float radius;
 
     @Override
@@ -21,12 +21,14 @@ class WaterBalloons extends Lesson {
         radius = stage.option("splash") * stage.size();
         fall = beat(38, 26);
         every = beat(30, 20);
-        balloons = new Bone[waves][each];
-        shadows = new Bone[waves][each];
+        // Only the waves in the air at once need blocks; later ones use them again
+        pool = Math.min(waves, fall / every + 2);
+        balloons = new Bone[pool][each];
+        shadows = new Bone[pool][each];
         spots = new float[waves][each][];
         String[] colours = {"light_blue_stained_glass", "pink_stained_glass", "lime_stained_glass",
                 "yellow_stained_glass", "magenta_stained_glass"};
-        for (int w = 0; w < waves; w++) {
+        for (int w = 0; w < pool; w++) {
             for (int i = 0; i < each; i++) {
                 String colour = colours[(w + i) % colours.length];
                 Bone balloon = bone().addAll(Shapes.orb(colour, radius * 0.6f));
@@ -38,7 +40,7 @@ class WaterBalloons extends Lesson {
                 for (Part part : Shapes.disc("gray_stained_glass", radius * 0.95f, 0.04f, 0.04f, 4)) {
                     shadows[w][i].add(part.ghost());
                 }
-                for (Part part : Shapes.ring("blue_concrete", radius, 18, 0.14f, 0.05f, 0.05f)) {
+                for (Part part : Shapes.ring("blue_concrete", radius, each > 5 ? 10 : 16, 0.14f, 0.05f, 0.05f)) {
                     shadows[w][i].add(part.ghost());
                 }
             }
@@ -91,6 +93,7 @@ class WaterBalloons extends Lesson {
     @Override
     protected void show(int t, Frame f) {
         f.bone(posts).at(0, -5 * (1 - smooth(t / 20f)), 0);
+        boolean[] used = new boolean[pool];
         for (int w = 0; w < waves; w++) {
             if (t == drop(w)) {
                 aim(w);
@@ -100,23 +103,28 @@ class WaterBalloons extends Lesson {
             int into = t - drop(w);
             for (int i = 0; i < each; i++) {
                 float[] spot = spots[w][i];
-                if (spot == null || into > fall) {
-                    hide(f, balloons[w][i], shadows[w][i]);
-                } else {
+                if (spot == null) continue;
+                if (into <= fall) {
+                    int p = w % pool;
+                    used[p] = true;
                     float u = into / (float) fall;
                     float y = lerp(12, radius * 0.6f, u * u);
                     float squash = 1 + sin(t * 0.5 + i) * 0.08f;
-                    f.bone(balloons[w][i]).at(spot[0], y, spot[1]).scale(squash, 2 - squash, squash);
-                    f.bone(shadows[w][i]).at(spot[0], 0, spot[1]).scale(0.4f + 0.6f * smooth(u * 1.6f));
+                    f.bone(balloons[p][i]).at(spot[0], y, spot[1]).scale(squash, 2 - squash, squash);
+                    f.bone(shadows[p][i]).at(spot[0], 0, spot[1]).scale(0.4f + 0.6f * smooth(u * 1.6f));
                     mark(f, t, new Hit.Circle(spot[0], spot[1], radius, 0, 3));
                 }
-                if (spot != null && t == burst(w)) {
+                if (t == burst(w)) {
                     f.sound("entity.generic.splash", spot[0], 0.5f, spot[1], 2f, 1.1f + i * 0.1f);
-                    f.particle("SPLASH", spot[0], 0.4f, spot[1], 80, radius * 0.6f);
-                    f.particle("BUBBLE_POP", spot[0], 0.8f, spot[1], 20, radius * 0.5f);
-                    f.dust(0x3090FF, spot[0], 0.2f, spot[1], 20, radius * 0.6f, 2f);
+                    f.particle("SPLASH", spot[0], 0.4f, spot[1], Math.min(80, 320 / each), radius * 0.6f);
+                    f.particle("BUBBLE_POP", spot[0], 0.8f, spot[1], Math.min(20, 100 / each), radius * 0.5f);
+                    f.dust(0x3090FF, spot[0], 0.2f, spot[1], Math.min(20, 100 / each), radius * 0.6f, 2f);
                 }
             }
+        }
+        for (int p = 0; p < pool; p++) {
+            if (used[p]) continue;
+            for (int i = 0; i < each; i++) hide(f, balloons[p][i], shadows[p][i]);
         }
         if (t == duration() - 14) f.sound("entity.player.levelup", 0, 1, 0, 1.5f, 1.4f);
     }

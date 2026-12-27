@@ -56,6 +56,13 @@ class ClassPhoto extends Lesson {
             part.center.set(0.9f, 1.75f, -0.3f);
             flash.add(part.ghost());
         }
+        rail(fence(0));
+    }
+
+    /** The class stays together on the field, so nobody just walks out of the picture. */
+    @Override
+    public Fence fence(int t) {
+        return Fence.circle(0, 0, 9);
     }
 
     private int cycle() {
@@ -93,7 +100,7 @@ class ClassPhoto extends Lesson {
         if (t == lock(i)) {
             // Right where you are looking, and a little to one side
             Actor p = stage.target;
-            Vector3f there = ahead(p, hop + countdown, null);
+            Vector3f there = ahead(p, hop + countdown, fence(t));
             double a = Math.atan2(p.facing.x, p.facing.z) + (i == 0 ? 0 : stage.random.nextDouble() * 0.5 - 0.25);
             spots[i + 1] = there.add(sin(a) * distance, 0, cos(a) * distance);
             replan();

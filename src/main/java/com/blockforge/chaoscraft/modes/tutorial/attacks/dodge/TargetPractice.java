@@ -3,7 +3,10 @@ package com.blockforge.chaoscraft.modes.tutorial.attacks.dodge;
 import com.blockforge.chaoscraft.api.rig.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Archery targets pop up round the yard: punch every one before the whistle, while logs roll across it
@@ -21,6 +24,7 @@ class TargetPractice extends Lesson {
     private int rounds, each, length, rest;
     private float roll;
     private final List<float[]> popped = new ArrayList<>();
+    private final Map<UUID, Integer> jumpedAt = new HashMap<>();
     private boolean cheered;
 
     @Override
@@ -61,9 +65,11 @@ class TargetPractice extends Lesson {
         logs = new Bone[count];
         rolls = new int[count];
         sides = new int[count];
+        // They all come down the same slope, so there is always time to land before the next one
+        int slope = stage.random.nextInt(4);
         for (int i = 0; i < count; i++) {
             rolls[i] = stage.warn() + i * every;
-            sides[i] = stage.random.nextInt(4);
+            sides[i] = slope;
             Bone log = bone();
             float wide = YARD * 2;
             for (int q = 0; q < 2; q++) {
@@ -234,31 +240,95 @@ class TargetPractice extends Lesson {
                 }
             }
         }
-        boolean near = goal != null && me.distanceXZ(goal[0], goal[1]) <= 2.6f;
-        // Is a log about to be at the ankles, on the way or where we stand?
+        boolean near = goal != null && me.distanceXZ(goal[0], goal[1]) <= 3.6f;
+        // Mid-jump, come straight down where you are
+        float[] way = goal != null && !near && me.air <= 0.001f ? goal : null;
+        // Walk on and hop each log as it arrives; if that cannot work, wait, or step aside
         boolean jump = false;
-        float px = me.pos.x;
-        float pz = me.pos.z;
-        Actor probe = new Actor(me.id);
-        for (int k = 0; k <= 2; k++) {
-            if (goal != null && !near) {
-                float dx = goal[0] - px;
-                float dz = goal[1] - pz;
-                float far = (float) Math.max(0.01, Math.hypot(dx, dz));
-                px += dx / far * Sim.SPRINT;
-                pz += dz / far * Sim.SPRINT;
-            }
-            probe.pos.set(px, 0, pz);
-            for (int i = 0; i < logs.length; i++) {
-                if (rolling(i, t + k) && HitMath.touches(logLane(i, t + k), null, probe, List.of())) jump = true;
+        if (me.air <= 0.001f) {
+            for (int choice = 0; choice < 10; choice++) {
+                float[] to = choice == 0 ? way : choice == 1 ? null : new float[]{
+                        me.pos.x + sin(Math.PI / 4 * choice) * 1.6f, me.pos.z + cos(Math.PI / 4 * choice) * 1.6f};
+                int plan = plan(t, me, to);
+                if (plan >= 0) {
+                    way = to;
+                    jump = plan == 1;
+                    break;
+                }
             }
         }
-        Coach coach = goal != null && !near ? Coach.run(goal[0], goal[1], "Run to a target")
+        Coach coach = way != null ? Coach.run(way[0], way[1], "Run to a target")
                 : new Coach(null, null, false, false, false, goal != null ? "Punch it!" : "Jump the logs");
         if (goal != null) coach = coach.striking(id);
         if (near) coach = coach.lookingAt(goal[0], goal[1]);
-        if (jump && me.air <= 0.001f) coach = coach.andJump();
+        if (jump) coach = coach.andJump();
         return coach;
+    }
+
+    /** Height of the feet on each tick of a jump. */
+    private static final float[] ARC = {0.42f, 0.753f, 1.001f, 1.166f, 1.249f, 1.252f, 1.176f, 1.024f, 0.796f,
+            0.495f, 0.121f};
+
+    /**
+     * Plays the next moment through: walking to a spot (or standing) and jumping each log just before it
+     * arrives. -1 if a log still gets you, 1 if the jump is now, 0 otherwise.
+     */
+    private int plan(int t, Actor me, float[] way) {
+        int jump = -99;
+        int now = 0;
+        float px = me.pos.x;
+        float pz = me.pos.z;
+        for (int k = 0; k < 16; k++) {
+            boolean airborne = t + k - jump < ARC.length;
+            if (!airborne) {
+                float[] soon = step(px, pz, way, 2);
+                if (log(t + k + 1, soon[0], soon[1], 0) || log(t + k + 2, soon[0], soon[1], 0)) {
+                    jump = t + k;
+                    if (k == 0) now = 1;
+                }
+            }
+            int since = t + k - jump;
+            // Nobody walks on in mid-air in this plan: the feet come down where they left
+            if (since <= 0 || since >= ARC.length) {
+                float[] next = step(px, pz, way, 1);
+                px = next[0];
+                pz = next[1];
+            }
+            if (log(t + k, px, pz, since >= 0 && since < ARC.length ? ARC[since] : 0)) return -1;
+        }
+        return now;
+    }
+
+    /** Where walking toward a spot gets you in so many ticks; the chain keeps everyone on the field. */
+    private float[] step(float px, float pz, float[] way, int ticks) {
+        if (way != null) {
+            float dx = way[0] - px;
+            float dz = way[1] - pz;
+            float far = (float) Math.hypot(dx, dz);
+            if (far > 1e-4f) {
+                float walked = Math.min(Sim.SPRINT * ticks, far) / far;
+                px += dx * walked;
+                pz += dz * walked;
+            }
+        }
+        float out = (float) Math.hypot(px, pz);
+        if (out > YARD) {
+            px *= YARD / out;
+            pz *= YARD / out;
+        }
+        return new float[]{px, pz};
+    }
+
+    private boolean log(int t, float x, float z, float air) {
+        Actor probe = new Actor(stage.target.id);
+        probe.pos.set(x, 0, z);
+        probe.air = air;
+        for (int i = 0; i < logs.length; i++) {
+            if (!rolling(i, t)) continue;
+            Hit before = rolling(i, t - 1) ? logLane(i, t - 1) : null;
+            if (HitMath.touches(logLane(i, t), before, probe, List.of())) return true;
+        }
+        return false;
     }
 
     @Override
