@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Corruption: 30 unique attacks",
+      "changes": [
+        "Thirty new computer-themed Corruption attacks: captcha, ransomware, phishing, the logic bomb, the zip bomb, bubble sort, defrag, the Trojan horse, Ctrl+Alt+Del and more.",
+        "Infection matters: some attacks hunt the most infected player or grow with them, wrong answers add to it and doing the job cleans it off."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Tutorial: 30 unique attacks",
       "changes": [
         "Thirty new school-themed Tutorial attacks: true or false, spelling bee, chemistry class, quiet library, the trophy push, under the bed, a practical exam and more.",
