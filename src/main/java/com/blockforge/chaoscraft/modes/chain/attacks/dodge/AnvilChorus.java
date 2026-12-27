@@ -23,8 +23,9 @@ public class AnvilChorus extends ZoneScript {
     @Override
     protected void build() {
         beats = Math.round(stage.option("beats"));
-        fuse = Math.max(20, Math.round(26 / stage.speed()));
         radius = stage.option("anvil-radius") * stage.size();
+        // A bigger shadow takes longer to walk out of, so its anvil hangs longer
+        fuse = Math.max(20, Math.round((26 + Math.max(0, radius - 1.6f) * 8) / stage.speed()));
         land = new int[beats];
         spot = new float[beats * 3][];
         anvils = new Bone[POOL * 3];

@@ -141,8 +141,10 @@ public class DeltaVice extends DodgeScript {
         // Get in line with the corner first, then go straight out through it
         float along = x * cos(angle) + z * sin(angle);
         float aside = z * cos(angle) - x * sin(angle);
+        // The corner is a narrow way through: hold the line to it while it turns, not just head its way
         float reach = Math.abs(aside) > 0.5f && along < radiusAt(t + 3) * 0.7f
-                ? Math.max(0, Math.min(along + 1, radiusAt(t + 3) * 0.6f)) : radius + 3;
+                ? Math.max(0, Math.min(along + 1, radiusAt(t + 3) * 0.6f))
+                : Math.abs(aside) > 0.2f ? Math.max(0, along + 1) : radius + 3;
         return Coach.run(centreX + cos(angle) * reach, centreZ + sin(angle) * reach, "Slip out through a corner");
     }
 }

@@ -54,7 +54,8 @@ public class FurnaceVents extends DodgeScript {
 
     @Override
     public Fence fence(int t) {
-        return Fence.box(0, 0, GRID * CELL / 2, GRID * CELL / 2);
+        // A touch inside the outer tiles, so there is no cold strip to stand in along the chain
+        return Fence.box(0, 0, GRID * CELL / 2 - 0.4f, GRID * CELL / 2 - 0.4f);
     }
 
     private int waves() {

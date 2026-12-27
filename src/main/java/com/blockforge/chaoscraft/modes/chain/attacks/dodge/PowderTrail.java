@@ -80,7 +80,8 @@ public class PowderTrail extends ZoneScript {
 
     @Override
     public Fence fence(int t) {
-        return Fence.circle(0, 0, 9 * stage.size());
+        // Close enough in that there is no standing between two kegs round the edge
+        return Fence.circle(0, 0, 8.5f * stage.size());
     }
 
     @Override

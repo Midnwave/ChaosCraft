@@ -35,9 +35,10 @@ public class RustTide extends DodgeScript {
             }
             gapMarks[w] = bone().add(Part.box("lime_stained_glass", 0, 0.05f, 0, stage.option("gap-width") - 0.6f,
                     0.07f, 1.6f).glow(0x55FF55).ghost());
-            // Each wave's gap arrives on the other side from the one before
+            // Each wave's gap is furthest out to one side as it crosses the middle, then the other side. That
+            // keeps it off the centre line at both ends of the yard, so running to an end is no escape.
             float arrive = startOf(w) + FROM / speed();
-            phase[w] = (float) ((w % 2 == 0 ? side : -side) * Math.asin(4f / SWAY) - RATE * arrive);
+            phase[w] = (float) ((w % 2 == 0 ? side : -side) * Math.PI / 2 - RATE * arrive);
         }
         rail(fence(0));
     }

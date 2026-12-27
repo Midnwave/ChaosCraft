@@ -3,6 +3,9 @@ package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
 import com.blockforge.chaoscraft.api.rig.*;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A ball of iron slams down at the edge of a chained-off yard and sends out rings: orange at your
  * ankles, purple at your head. Then it lifts, comes down somewhere else and does it again.
@@ -14,7 +17,9 @@ public class RingRipple extends DodgeScript {
     private static final float YARD = 8;
 
     private Bone ball, chain, marker;
+    /** The sets of blocks that draw rings, and which set each ring uses: a set is reused once its ring is gone. */
     private Bone[][] rings;
+    private int[][] slot;
     private boolean[][] high;
     private int[][] starts;
     private float[][] sources;
@@ -23,7 +28,7 @@ public class RingRipple extends DodgeScript {
     protected void build() {
         int volleys = Math.round(stage.option("volleys"));
         int count = Math.round(stage.option("rings"));
-        rings = new Bone[volleys * count][SEGMENTS];
+        slot = new int[volleys][count];
         high = new boolean[volleys][count];
         starts = new int[volleys][count];
         sources = new float[volleys][];
@@ -35,19 +40,13 @@ public class RingRipple extends DodgeScript {
             for (int r = 0; r < count; r++) {
                 high[v][r] = r > 0 && (r == count - 1 || stage.random.nextBoolean());
                 starts[v][r] = at;
-                for (int i = 0; i < SEGMENTS; i++) {
-                    Bone segment = bone();
-                    segment.add(Part.box(high[v][r] ? "purple_concrete" : "orange_concrete", 0, 0, 0,
-                            0.45f, high[v][r] ? 0.55f : 0.5f, 1f).ghost());
-                    segment.add(Part.box("iron_block", 0, high[v][r] ? -0.3f : 0.28f, 0, 0.3f, 0.12f, 1f).ghost());
-                    rings[v * count + r][i] = segment;
-                }
                 // Never so close together that one jump would have to clear two of them
                 at += Math.max(14, Math.round((16 + stage.random.nextInt(6)) / Math.max(1, stage.speed())));
             }
             // The last ring has to leave the yard before the ball lands somewhere else
             at += (int) Math.ceil((SOURCE + YARD) / ringSpeed()) + 6;
         }
+        buildRings();
         ball = bone().addAll(Shapes.orb("netherite_block", 1.4f * stage.size()));
         ball.addAll(Shapes.ring("iron_block", 1.55f * stage.size(), 18, 0.25f, 0.45f, 0));
         ball.parts.forEach(Part::ghost);
@@ -56,6 +55,36 @@ public class RingRipple extends DodgeScript {
         marker = bone().addAll(Shapes.ring("orange_stained_glass", 2f, 20, 0.35f, 0.08f, 0.06f));
         marker.parts.forEach(Part::ghost);
         rail(fence(0));
+    }
+
+    /** One set of each colour for as many rings of that colour as are ever rolling together. */
+    private void buildRings() {
+        List<Bone[]> sets = new ArrayList<>();
+        List<boolean[]> colours = new ArrayList<>();
+        List<Integer> freeAt = new ArrayList<>();
+        int lasts = (int) Math.ceil(REACH / ringSpeed()) + 1;
+        for (int v = 0; v < starts.length; v++) {
+            for (int r = 0; r < starts[v].length; r++) {
+                boolean tall = high[v][r];
+                int use = 0;
+                while (use < sets.size() && (colours.get(use)[0] != tall || freeAt.get(use) > starts[v][r])) use++;
+                if (use == sets.size()) {
+                    Bone[] set = new Bone[SEGMENTS];
+                    for (int i = 0; i < SEGMENTS; i++) {
+                        set[i] = bone();
+                        set[i].add(Part.box(tall ? "purple_concrete" : "orange_concrete", 0, 0, 0,
+                                0.45f, tall ? 0.55f : 0.5f, 1f).ghost());
+                        set[i].add(Part.box("iron_block", 0, tall ? -0.3f : 0.28f, 0, 0.3f, 0.12f, 1f).ghost());
+                    }
+                    sets.add(set);
+                    colours.add(new boolean[]{tall});
+                    freeAt.add(0);
+                }
+                freeAt.set(use, starts[v][r] + lasts);
+                slot[v][r] = use;
+            }
+        }
+        rings = sets.toArray(Bone[][]::new);
     }
 
     @Override
@@ -98,18 +127,18 @@ public class RingRipple extends DodgeScript {
             f.particle("EXPLOSION", x, 0.5f, z, 4, 1.5f);
         }
 
+        for (Bone[] set : rings) {
+            for (Bone segment : set) f.bone(segment).hide();
+        }
         for (int v = 0; v < starts.length; v++) {
             for (int r = 0; r < count; r++) {
                 float radius = radiusOf(v, r, t);
                 boolean live = radius > 0 && radius < REACH;
                 float y = high[v][r] ? 1.9f : 0.3f;
                 float length = (float) (2 * Math.PI * Math.max(radius, 0.1f) / SEGMENTS) * 1.08f;
-                for (int i = 0; i < SEGMENTS; i++) {
-                    Frame.State state = f.bone(rings[v * count + r][i]);
-                    if (!live) {
-                        state.hide();
-                        continue;
-                    }
+                for (int i = 0; i < SEGMENTS && live; i++) {
+                    Frame.State state = f.bone(rings[slot[v][r]][i]);
+                    state.visible = true;
                     double a = 2 * Math.PI * i / SEGMENTS;
                     state.at(sources[v][0] + cos(a) * radius, y, sources[v][1] + sin(a) * radius)
                             .rotY(-a).scale(1, 1, length);

@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Chain: 8 new bosses and 9 new environmental attacks",
+      "changes": [
+        "8 new bosses with their own models: Ironhorn the Siege Ram, The Crucible Smith, The Hollow Magistrate, Widow of the Cells, The Gibbet Crow, The Iron Matron, The Chained Gargoyle and The Clockwork Headsman",
+        "9 new environmental attacks, including Furnace Gargoyles, Lockdown Bells, Iron Downpour and The Burning Glass",
+        "16 of the 17 new ones give you a job to do instead of only dodging",
+        "Fixed older Chain attacks that misbehaved at extreme settings; some settings now have narrower limits",
+        "Rust Tide, Ram Gauntlet, Furnace Vents and Searchlights no longer leave an easy safe spot"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Fluffy: 30 new attacks",
       "changes": [
         "15 new block display attacks, including Kitten Tennis, Burst Teddy, Balloon Poodle and Double Dutch",

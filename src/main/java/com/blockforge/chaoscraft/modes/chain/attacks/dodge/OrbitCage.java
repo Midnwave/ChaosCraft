@@ -141,7 +141,7 @@ public class OrbitCage extends DodgeScript {
         if (t < flailFrom() || t >= end) return false;
         float x = centreX(t);
         float z = centreZ(t);
-        float stand = radius * 0.66f;
+        float stand = radius - 0.6f;
         double a = flailAngle(t);
         return fromLine(x + sin(offset) * stand, z + cos(offset) * stand, x, z, x + sin(a) * reach, z + cos(a) * reach)
                 <= 0.47f;
@@ -149,7 +149,7 @@ public class OrbitCage extends DodgeScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        float stand = radius * 0.66f;
+        float stand = radius - 0.6f;
         Coach go = Coach.run(centreX(t) + sin(offset) * stand, centreZ(t) + cos(offset) * stand,
                 "Stay inside the cage and walk with it");
         return me.air <= 0.001f && swept(t + 1) ? go.andJump() : go;

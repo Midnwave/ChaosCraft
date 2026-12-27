@@ -54,6 +54,11 @@ public class RamGauntlet extends DodgeScript {
         return Math.max(3, (rams.length - 1) * SPACING / 2 - 1.5f);
     }
 
+    /** How far the row creeps: never so far that the middle space leaves the yard and you must cross a ram. */
+    private float sway() {
+        return Math.min(SLIDE, reach() - SPACING / 2 - 0.15f);
+    }
+
     @Override
     public Fence fence(int t) {
         return Fence.box(0, 0, WIDE, reach());
@@ -65,7 +70,7 @@ public class RamGauntlet extends DodgeScript {
 
     private float slide(int t) {
         int since = Math.max(0, t - stage.warn());
-        return SLIDE * smooth(since / 40f) * sin(Math.PI * 2 * since * stage.speed() / 170);
+        return sway() * smooth(since / 40f) * sin(Math.PI * 2 * since * stage.speed() / 170);
     }
 
     private float angleOf(int i, int t) {
@@ -111,7 +116,8 @@ public class RamGauntlet extends DodgeScript {
         float slide = slide(t + 1);
         float best = me.pos.z;
         float bestDistance = Float.MAX_VALUE;
-        for (int i = 0; i < rams.length - 1; i++) {
+        // The room past the two end rams counts too, which is all there is when there are only a few
+        for (int i = -1; i < rams.length; i++) {
             float gap = zOf(i) + SPACING / 2 + slide;
             if (Math.abs(gap) > reach()) continue;
             if (Math.abs(gap - me.pos.z) < bestDistance) {

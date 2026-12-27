@@ -17,8 +17,9 @@ import java.util.Map;
 public class BellWarden extends ChainBossScript {
     private static final Vector3f MIDDLE = new Vector3f(0, 0, 4);
     private static final float INNER = 1.5f, YARD = 10f;
-    /** How far a ring travels before it comes back, and how fast. */
-    private static final float ECHO = 12.5f, RING = 0.35f;
+    /** How far a ring travels before it comes back, and how fast. Far enough past the yard that a
+     *  jump at the chain has landed before the echo wants a sneak. */
+    private static final float ECHO = 13.8f, RING = 0.35f;
     private static final float TOLL_EVERY = 3.6f, TOLL_AT = 1.0f;
     private static final float BAND = 1.8f;
     private static final int BANDS = 5, BEATS = 5, HUSHES = 3, MOST_CHIMES = 10;
@@ -67,7 +68,7 @@ public class BellWarden extends ChainBossScript {
             }
             int travel = i == 0 ? 0 : ticks(1.0f);
             switch (last) {
-                case "toll" -> add(last, travel, TOLL_AT, stage.option("tolls") * TOLL_EVERY + 0.7f);
+                case "toll" -> add(last, travel, TOLL_AT, stage.option("tolls") * every() * speed / 20f + 0.7f);
                 case "silence" -> add(last, travel, HUSH_CHIME, HUSHES * cycle() * speed / 20f);
                 case "wave" -> add(last, travel, 0.65f, BEATS * 1.3f + 0.3f);
                 default -> add(last, travel, CHIME_AT, CHIME_AT + (stage.option("chimes") - 1) * CHIME_EVERY + 1.2f);
@@ -116,8 +117,13 @@ public class BellWarden extends ChainBossScript {
 
     // ---- timing ----
 
+    /** From one toll to the next: long enough that a jump over the last echo has landed first. */
+    private int every() {
+        return Math.max(ticks(TOLL_EVERY), outward() * 2 + 14);
+    }
+
     private int strike(Act act, int toll) {
-        return act.go + toll * ticks(TOLL_EVERY) + ticks(TOLL_AT);
+        return act.go + toll * every() + ticks(TOLL_AT);
     }
 
     private int outward() {
@@ -346,7 +352,7 @@ public class BellWarden extends ChainBossScript {
         if (t < act.go) return;
         boolean[] tall = tolls.get(act);
         for (int i = 0; i < tall.length; i++) {
-            int from = act.go + i * ticks(TOLL_EVERY), born = strike(act, i);
+            int from = act.go + i * every(), born = strike(act, i);
             if (t >= from) play(tall[i] ? "toll_high" : "toll_low", from);
             if (t == born) {
                 f.sound("block.bell.use", act.at.x, 2, act.at.z, 4f, tall[i] ? 1.2f : 0.6f);
@@ -530,19 +536,31 @@ public class BellWarden extends ChainBossScript {
         Coach coach = far < 0.05f ? Coach.NONE : Coach.run(spot[0], spot[1], "Out from under it!");
         Actor probe = new Actor(me.id);
         if (me.air > 0.001f) {
-            // Do not run along with the ripple you are hopping: hang back and let it pass under
+            // Do not run along with the ripple you are hopping: hang back and let it pass under,
+            // unless a chime is about to come down where you would be hanging
             probe.pos.set(me.pos.x, 0, me.pos.z);
-            for (int k = 0; k <= 3; k++) {
+            for (int k = 0; k <= 5; k++) {
                 for (Hit hit : at(t + k)) {
-                    if (hit instanceof Hit.Ring ring
-                            && HitMath.touches(ring, sameRing(t + k - 1, ring), probe, List.of())) {
+                    if (hit instanceof Hit.Circle && HitMath.touches(hit, null, probe, List.of())) return coach;
+                }
+            }
+            // Stay put if the ripple is under you now, or if running on would land you in it
+            for (int k = 0; k <= 5; k++) {
+                float gone = far < 0.05f ? 0 : Math.min(far, Sim.SPRINT * (k + 1)) / far;
+                for (Hit hit : at(t + k)) {
+                    if (!(hit instanceof Hit.Ring ring)) continue;
+                    Hit before = sameRing(t + k - 1, ring);
+                    probe.pos.set(me.pos.x, 0, me.pos.z);
+                    boolean here = k <= 3 && HitMath.touches(ring, before, probe, List.of());
+                    probe.pos.set(me.pos.x + dx * gone, 0, me.pos.z + dz * gone);
+                    if (here || HitMath.touches(ring, before, probe, List.of())) {
                         return Coach.go(me.pos.x, me.pos.z, "Let it pass under you");
                     }
                 }
             }
             return coach;
         }
-        for (int k = 1; k <= 2; k++) {
+        for (int k = 1; k <= 3; k++) {
             float gone = far < 0.05f ? 0 : Math.min(far, Sim.SPRINT * (k + 1)) / far;
             probe.pos.set(me.pos.x + dx * gone, 0, me.pos.z + dz * gone);
             for (Hit hit : at(t + k)) {

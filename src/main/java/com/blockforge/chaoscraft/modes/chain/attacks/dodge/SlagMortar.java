@@ -27,14 +27,16 @@ public class SlagMortar extends ZoneScript {
         blast = 2.1f * stage.size();
         flight = Math.max(28, Math.round(34 / stage.speed()));
         int total = volleys * each;
-        gobs = new Bone[total];
-        pools = new Bone[total];
+        // A gob and its pool are gone within three volleys, so the blocks are used again after that
+        int shared = Math.min(total, 3 * each);
+        gobs = new Bone[shared];
+        pools = new Bone[shared];
         targets = new float[total][];
         throwAt = new int[total];
         int begin = Math.max(2, stage.warn() - flight + 8);
         int gap = Math.max(24, Math.round(34 / stage.speed()));
-        for (int i = 0; i < total; i++) {
-            throwAt[i] = begin + (i / each) * gap + (i % each) * 4;
+        for (int i = 0; i < total; i++) throwAt[i] = begin + (i / each) * gap + (i % each) * 4;
+        for (int i = 0; i < shared; i++) {
             gobs[i] = bone();
             IronWorks.orb(gobs[i], "magma_block", 0, 0, 0, 0.65f * stage.size());
             IronWorks.box(gobs[i], "shroomlight", 0.25f, 0.25f, 0, 0.45f, 0.45f, 0.45f).rotY(0.7).glow(0xFF7A20);
@@ -64,7 +66,7 @@ public class SlagMortar extends ZoneScript {
     @Override
     protected List<Hit> danger(int t) {
         List<Hit> hits = new ArrayList<>();
-        for (int i = 0; i < gobs.length; i++) {
+        for (int i = 0; i < throwAt.length; i++) {
             int lands = throwAt[i] + flight;
             if (targets[i] != null && t >= lands && t < lands + 3) {
                 hits.add(new Hit.Circle(targets[i][0], targets[i][1], blast, 0, 3));
@@ -97,24 +99,29 @@ public class SlagMortar extends ZoneScript {
         float sink = -8 * (1 - rise) - 8 * leave;
         f.bone(stand).at(0, sink, FROM);
         double tip = 0;
-        for (int i = 0; i < gobs.length; i++) {
+        for (int k = 0; k < gobs.length; k++) {
+            f.bone(gobs[k]).hide();
+            f.bone(pools[k]).hide();
+        }
+        for (int i = 0; i < throwAt.length; i++) {
             if (t == throwAt[i]) aim(i);
             int since = t - throwAt[i];
             if (since >= -6 && since < 8) tip = Math.max(tip, 1 - Math.abs(since) / 8.0);
-            Frame.State gob = f.bone(gobs[i]);
-            Frame.State pool = f.bone(pools[i]);
-            if (targets[i] == null || since < 0 || since >= flight) gob.hide();
-            else {
+            if (targets[i] != null && since >= 0 && since < flight) {
                 float u = since / (float) flight;
                 float x = lerp(0, targets[i][0], u);
                 float z = lerp(FROM - 1, targets[i][1], u);
                 float y = lerp(LADLE + 1, 0.4f, u) + 4 * 7 * u * (1 - u);
-                gob.at(x, y, z).rotX(since * 0.3).rotZ(since * 0.2);
+                Frame.State gob = f.bone(gobs[i % gobs.length]).at(x, y, z).rotX(since * 0.3).rotZ(since * 0.2);
+                gob.visible = true;
                 if (t % 2 == 0) f.particle("FLAME", x, y, z, 3, 0.2f);
                 if (t % 6 == 0) f.particle("LAVA", targets[i][0], 0.2f, targets[i][1], 2, 0.6f);
             }
-            if (targets[i] == null || since < flight || since > flight + 22) pool.hide();
-            else pool.at(targets[i][0], 0, targets[i][1]).scale(1 - smooth((since - flight - 12) / 10f));
+            if (targets[i] != null && since >= flight && since <= flight + 22) {
+                Frame.State pool = f.bone(pools[i % pools.length]).at(targets[i][0], 0, targets[i][1])
+                        .scale(1 - smooth((since - flight - 12) / 10f));
+                pool.visible = true;
+            }
             if (since == 0) f.sound("entity.blaze.shoot", 0, LADLE, FROM, 2.5f, 0.5f);
             if (since == flight) {
                 f.sound("entity.generic.explode", targets[i][0], 1, targets[i][1], 2f, 1.2f);

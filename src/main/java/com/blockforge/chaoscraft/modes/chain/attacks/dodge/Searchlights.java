@@ -4,13 +4,15 @@ import com.blockforge.chaoscraft.api.rig.*;
 
 import org.joml.Vector3f;
 
+
 /**
  * Lights out in the prison yard. Watchtowers sweep it with searchlights and a red one hunts you down:
  * stay in the dark, or put a crate between you and the tower.
  */
 public class Searchlights extends DodgeScript {
     private static final float HALF = 9, TOWER = 10.5f, LAMP = 8;
-    private static final float STRIDE = 0.8f;
+    // Three ticks at a run, so the way it plans is the way it walks
+    private static final float STRIDE = 3 * Sim.SPRINT;
     private static final int[][] MOVES = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final float[][] CRATES = {{5, 0}, {-5, 0}, {0, 5}, {0, -5}};
 
@@ -19,7 +21,8 @@ public class Searchlights extends DodgeScript {
     private final Vector3f[] eyes = new Vector3f[4];
     private final float[][] path = new float[3][4]; // speed x, speed z, phase x, phase z
     private float radius, chase, hx, hz;
-    private int corner;
+    private int corner, strideFrom;
+    private Coach stride;
 
     @Override
     protected void build() {
@@ -28,8 +31,9 @@ public class Searchlights extends DodgeScript {
         float pace = Math.min(1.2f, stage.speed());
         chase = stage.option("hunter-speed") * pace;
         corner = stage.random.nextInt(4);
-        hx = x(corner) * 7;
-        hz = z(corner) * 7;
+        // It starts near enough the middle to reach any corner of the yard, even at its slowest
+        hx = x(corner) * 3;
+        hz = z(corner) * 3;
         for (int i = 0; i < 3; i++) {
             path[i][0] = (0.024f + stage.random.nextFloat() * 0.008f) * pace;
             path[i][1] = (0.015f + stage.random.nextFloat() * 0.007f) * pace;
@@ -150,19 +154,6 @@ public class Searchlights extends DodgeScript {
         return 18;
     }
 
-    /** Is a spot unlit k ticks from now, the lamps then pointing at these places? */
-    private boolean dark(float px, float pz, float[][] lights, int k, float margin) {
-        for (int i = 0; i < 4; i++) {
-            float dx = px - lights[i][0];
-            float dz = pz - lights[i][1];
-            float d = (float) Math.sqrt(dx * dx + dz * dz);
-            // The red one heads your way, but turns with you, so only its near future counts
-            if (i == corner) d -= chase * Math.min(k, 18);
-            if (d <= radius + margin) return false;
-        }
-        return true;
-    }
-
     private float[][] lights(int t) {
         float[][] lights = new float[4][];
         for (int i = 0; i < 4; i++) lights[i] = spot(i, t);
@@ -173,14 +164,20 @@ public class Searchlights extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (t < stage.warn() - 24) return Coach.NONE;
+        // A stride once started is seen through: it was checked for all three of its ticks
+        if (stride != null && t > strideFrom && t < strideFrom + 3) return stride;
         // With room to spare first; failing that, anything at all that stays unlit
-        int best = way(me, t, 0.35f);
+        int best = way(me, t, 0.3f);
         if (best < 0) best = way(me, t, 0.02f);
-        if (best < 0) return escape(me, t);
-        if (best == 0) return Coach.go(me.pos.x, me.pos.z, "Hold still in the dark");
-        return Coach.run(me.pos.x + MOVES[best][0] * STRIDE, me.pos.z + MOVES[best][1] * STRIDE, "Slip between the lights");
+        strideFrom = t;
+        if (best < 0) {
+            stride = null;
+            return escape(me, t);
+        }
+        if (best == 0) return stride = Coach.go(me.pos.x, me.pos.z, "Hold still in the dark");
+        return stride = Coach.run(me.pos.x + MOVES[best][0] * STRIDE, me.pos.z + MOVES[best][1] * STRIDE,
+                "Slip between the lights");
     }
-
     /** Caught in the light: make for whichever side is furthest from all of them. */
     private Coach escape(Actor me, int t) {
         float[][] lights = lights(t + 6);
@@ -201,50 +198,102 @@ public class Searchlights extends DodgeScript {
         return Coach.run(bestX, bestZ, "Get out of the light");
     }
 
-    /** The first stride of the best way through the next few seconds, or -1 when there is none. */
+    /** Does a crate stand between tower l and someone on this spot? A little smaller than the real crate. */
+    private boolean shaded(int l, float x, float z) {
+        for (float[] crate : CRATES) {
+            // The barrel below, and the heart of the smaller crate on top of it
+            if (crosses(eyes[l], x, z, crate, 0.75f, 1.55f) || crosses(eyes[l], x, z, crate, 0.5f, 2.4f)) return true;
+        }
+        return false;
+    }
+
+    /** Whether the line from an eye to a chest passes through a box standing on the floor. */
+    private static boolean crosses(Vector3f eye, float x, float z, float[] at, float half, float high) {
+        float dx = x - eye.x, dy = 1.08f - eye.y, dz = z - eye.z;
+        float a = (at[0] - half - eye.x) / dx, b = (at[0] + half - eye.x) / dx;
+        float enter = Math.max(0, Math.min(a, b)), leave = Math.min(1, Math.max(a, b));
+        a = (at[1] - half - eye.z) / dz;
+        b = (at[1] + half - eye.z) / dz;
+        enter = Math.max(enter, Math.min(a, b));
+        leave = Math.min(leave, Math.max(a, b));
+        a = -eye.y / dy;
+        b = (high - eye.y) / dy;
+        return Math.max(enter, Math.min(a, b)) <= Math.min(leave, Math.max(a, b));
+    }
+
+    /**
+     * The first stride of the best way through the next few seconds, or -1 when there is none. Each square
+     * remembers where the red light would be by then, because where it goes depends on where you go.
+     */
     private int way(Actor me, int t, float margin) {
-        final int span = 12; // strides either way that the search may wander
-        int size = span * 2 + 1;
+        final int span = 18, size = span * 2 + 1; // strides either way that the search may wander
+        float[] redX = new float[size * size], redZ = new float[size * size];
         int[] first = new int[size * size]; // the first stride of the way to each square
         boolean[] here = new boolean[size * size];
-        here[span * size + span] = true;
-        int best = -1;
-        for (int step = 1; step <= 18; step++) {
-            boolean[] next = new boolean[size * size];
+        int start = span * size + span, best = -1;
+        here[start] = true;
+        redX[start] = hx;
+        redZ[start] = hz;
+        float reach = (radius + margin) * (radius + margin);
+        for (int step = 0; step < 18; step++) {
+            float[][][] lamps = {lights(t + step * 3), lights(t + step * 3 + 1), lights(t + step * 3 + 2)};
+            float[] nextX = new float[size * size], nextZ = new float[size * size], room = new float[size * size];
             int[] from = new int[size * size];
+            boolean[] next = new boolean[size * size];
             boolean any = false;
-            // The k-th move is made against where the lamps point on tick t + k - 1
-            float[][] soon = lights(t + step * 3 - 3);
-            float[][] then = lights(t + step * 3 - 1);
-            for (int i = 0; i < size; i++) {
-                for (int j = 0; j < size; j++) {
-                    if (!here[i * size + j]) continue;
-                    for (int m = 0; m < MOVES.length; m++) {
-                        int a = i + MOVES[m][0];
-                        int b = j + MOVES[m][1];
-                        if (a < 0 || b < 0 || a >= size || b >= size || next[a * size + b]) continue;
-                        float px = me.pos.x + (a - span) * STRIDE;
-                        float pz = me.pos.z + (b - span) * STRIDE;
-                        if (m != 0 && (Math.abs(px) > HALF - 0.1f || Math.abs(pz) > HALF - 0.1f)) continue;
-                        if (!dark(px, pz, then, step * 3, margin) || !dark(px, pz, soon, step * 3 - 2, margin)
-                                || !dark(px, pz, lights(t + step * 3 - 2), step * 3 - 1, margin)) continue;
-                        next[a * size + b] = true;
-                        from[a * size + b] = step == 1 ? m : first[i * size + j];
-                        any = true;
+            for (int cell = 0; cell < here.length; cell++) {
+                if (!here[cell]) continue;
+                for (int m = 0; m < MOVES.length; m++) {
+                    int i = cell / size + MOVES[m][0], j = cell % size + MOVES[m][1];
+                    if (i < 0 || j < 0 || i >= size || j >= size) continue;
+                    float endX = me.pos.x + (i - span) * STRIDE, endZ = me.pos.z + (j - span) * STRIDE;
+                    if (m != 0 && (Math.abs(endX) > HALF - 0.1f || Math.abs(endZ) > HALF - 0.1f)) continue;
+                    float x = endX - MOVES[m][0] * STRIDE, z = endZ - MOVES[m][1] * STRIDE;
+                    float lx = redX[cell], lz = redZ[cell];
+                    boolean lit = false;
+                    for (int k = 0; k < 3 && !lit; k++) {
+                        x += MOVES[m][0] * STRIDE / 3;
+                        z += MOVES[m][1] * STRIDE / 3;
+                        if (t + step * 3 + k < stage.warn()) continue;
+                        float dx = x - lx, dz = z - lz;
+                        float d = (float) Math.sqrt(dx * dx + dz * dz);
+                        if (d > 0.01f) {
+                            float go = Math.min(d, chase) / d;
+                            lx += dx * go;
+                            lz += dz * go;
+                        }
+                        for (int l = 0; l < 4 && !lit; l++) {
+                            float ex = x - (l == corner ? lx : lamps[k][l][0]);
+                            float ez = z - (l == corner ? lz : lamps[k][l][1]);
+                            lit = ex * ex + ez * ez <= reach && !shaded(l, x, z);
+                        }
                     }
+                    if (lit) continue;
+                    int to = i * size + j;
+                    float away = (float) Math.hypot(endX - lx, endZ - lz);
+                    if (next[to] && room[to] >= away) continue;
+                    next[to] = true;
+                    any = true;
+                    room[to] = away;
+                    nextX[to] = lx;
+                    nextZ[to] = lz;
+                    from[to] = step == 0 ? m : first[cell];
                 }
             }
             if (!any) break;
             here = next;
             first = from;
+            redX = nextX;
+            redZ = nextZ;
             float bestScore = -1e9f;
             for (int c = 0; c < here.length; c++) {
                 if (!here[c]) continue;
                 float px = me.pos.x + (c / size - span) * STRIDE;
                 float pz = me.pos.z + (c % size - span) * STRIDE;
-                // Prefer open floor: a corner is where the red light traps people
-                float score = Math.min(7, (float) Math.hypot(px - hx, pz - hz)) - 0.7f * (float) Math.hypot(px, pz)
-                        - 0.1f * (float) Math.hypot(px - me.pos.x, pz - me.pos.z);
+                // Stay in open floor with the red light a way off; against a wall there is less room
+                float score = Math.min(7, room[c]) - 0.6f * (float) Math.hypot(px, pz)
+                        - 0.1f * (float) Math.hypot(px - me.pos.x, pz - me.pos.z)
+                        - 2f * (Math.max(0, Math.abs(px) - 6) + Math.max(0, Math.abs(pz) - 6));
                 if (score > bestScore) {
                     bestScore = score;
                     best = first[c];

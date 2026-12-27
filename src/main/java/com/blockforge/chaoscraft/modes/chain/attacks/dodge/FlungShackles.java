@@ -22,14 +22,17 @@ public class FlungShackles extends DodgeScript {
         count = Math.round(stage.option("throws"));
         throwAt = new int[count];
         lowOut = new boolean[count];
-        lows = new Bone[count];
-        highs = new Bone[count];
-        tethers = new Bone[count];
+        // Only two are ever in the air at once, so they take turns with three sets of blocks
+        lows = new Bone[Math.min(3, count)];
+        highs = new Bone[lows.length];
+        tethers = new Bone[lows.length];
         int at = stage.warn();
         for (int i = 0; i < count; i++) {
             throwAt[i] = at;
             at += (int) Math.ceil(14 / pace()) + 28 + stage.random.nextInt(10);
             lowOut[i] = i == 0 || stage.random.nextBoolean();
+        }
+        for (int i = 0; i < lows.length; i++) {
             lows[i] = cuff("orange_concrete", 0xFF8800);
             highs[i] = cuff("purple_concrete", 0xAA44FF);
             tethers[i] = bone();
@@ -71,7 +74,8 @@ public class FlungShackles extends DodgeScript {
     }
 
     private float pace() {
-        return stage.option("flight-speed") * stage.speed();
+        // Never so slow that the manacle takes longer to pass than a jump lasts
+        return Math.max(0.45f, stage.option("flight-speed") * stage.speed());
     }
 
     private int leg() {
@@ -114,11 +118,13 @@ public class FlungShackles extends DodgeScript {
         f.bone(passage).at(0, -3.4f * (1 - rise), 0);
         f.bone(crane).at(0, -6.2f * (1 - rise), 0);
         double swing = 0;
+        for (int k = 0; k < lows.length; k++) {
+            f.bone(lows[k]).hide();
+            f.bone(highs[k]).hide();
+            f.bone(tethers[k]).hide();
+        }
         for (int i = 0; i < count; i++) {
             float z = along(i, t);
-            Frame.State flat = f.bone(lows[i]);
-            Frame.State up = f.bone(highs[i]);
-            Frame.State tether = f.bone(tethers[i]);
             int since = t - throwAt[i];
             if (since > -20 && since < 0) swing = -1.2 * smooth((since + 20) / 14f);
             else if (since >= 0 && since < 8) swing = lerp(-1.2f, 1.2f, since / 8f);
@@ -129,18 +135,14 @@ public class FlungShackles extends DodgeScript {
                 f.sound(lowOut[i] ? "block.note_block.basedrum" : "block.note_block.bell", 0, 2, FAR, 3f,
                         lowOut[i] ? 0.7f : 1.4f);
             }
-            if (Float.isNaN(z)) {
-                flat.hide();
-                up.hide();
-                tether.hide();
-                continue;
-            }
+            if (Float.isNaN(z)) continue;
             boolean low = low(i, t);
             float y = low ? 0.22f : 1.82f;
-            (low ? flat : up).at(0, y, z).rotY(since * 0.35);
-            (low ? up : flat).hide();
+            Frame.State cuff = f.bone((low ? lows : highs)[i % lows.length]).at(0, y, z).rotY(since * 0.35);
+            cuff.visible = true;
             float from = FAR + 0.8f;
-            tether.at(0, y, z).scale(1, 1, from - z);
+            Frame.State tether = f.bone(tethers[i % lows.length]).at(0, y, z).scale(1, 1, from - z);
+            tether.visible = true;
             f.hit(zone(i, t));
             if (t % 2 == 0) f.particle("CRIT", 0, y, z, 4, 0.7f);
             if (since == 0) f.sound("item.trident.throw", 0, 2, FAR, 3f, 0.6f);

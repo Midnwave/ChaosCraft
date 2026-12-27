@@ -615,3 +615,11 @@ cc_iron_angler: idle spawn cast sweep_right sweep_left lure net death
 cc_winch_golem: idle walk spawn charge flail haul death
 cc_padlock_heart: idle spawn beat throw click shock open opened close death
 cc_bell_warden: idle glide spawn toll_low toll_high silence resonate peal death
+cc_pit_ram: spawn idle walk charge gore stomp channel blast stunned death
+cc_crucible_smith: spawn idle walk slam breathe pour channel blast stunned death
+cc_hollow_magistrate: spawn idle walk gavel verdict weigh_r weigh_l channel blast stunned death
+cc_cell_widow: spawn idle walk stab web pounce channel blast stunned death
+cc_gibbet_crow: spawn idle walk dive gust peck channel blast stunned death
+cc_iron_matron: spawn idle walk snap lash spikes channel blast stunned death
+cc_chained_gargoyle: spawn idle walk swipe dive screech channel blast stunned death
+cc_clockwork_headsman: spawn idle walk chop reap throw channel blast stunned death
