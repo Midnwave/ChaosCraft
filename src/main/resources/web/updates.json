@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Freezing Ice: 30 unique attacks",
+      "changes": [
+        "Thirty new Freezing Ice attacks built around frostbite and keeping warm: build an igloo, go ice fishing, thaw frozen travellers, curl a stone into a hearth, shelter against the emperor penguin and more.",
+        "Many of them react to how frostbitten you are, and doing the job right thaws you.",
+        "Freezing Ice can now lift frostbite through the same release other modes use for their status."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Devil's Dream: 30 dodge attacks",
       "changes": [
         "30 quick attacks built on one sharp move at a time, with nightmare tricks such as a coin toss that is not as fair as it looks"

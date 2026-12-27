@@ -25,6 +25,12 @@ public final class FreezingIceDirector extends DodgeDirector {
         chill(player, PER_HIT);
     }
 
+    /** Releasing a player, as other modes do with their status, thaws one hit's worth of frost. */
+    @Override
+    public void release(Player player) {
+        chill(player, -PER_HIT);
+    }
+
     @Override
     public void affect(Player player, String key, double value) {
         if (key.equals("frostbite")) chill(player, (int) Math.round(value));
