@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Devil's Dream attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "The nightmare plays tricks: one true face among masks, eyes you must not look at, and alarm clocks to punch before they ring.",
+        "Hits are heavy. Armour still protects you."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Rings are dodged on time",
       "changes": [
         "The dodge helper behind the 3D view and the attack checks noticed fast-spreading rings one tick late. It now sees them on time."
