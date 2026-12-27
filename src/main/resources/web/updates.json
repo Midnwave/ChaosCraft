@@ -4,7 +4,7 @@
       "date": "2026-12-27",
       "title": "Attack checks no longer lag the computer",
       "changes": [
-        "Developer tools: attack checks and model previews now run one at a time or at low priority, so the computer stays usable while attacks are being built."
+        "Developer tools: attack checks and model previews now run one at a time or at low priority on half the processor, so the computer stays usable while attacks are being built."
       ]
     },
     {

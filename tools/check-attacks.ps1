@@ -31,7 +31,12 @@ if (-not $joml) { throw 'JOML is not in the Gradle cache yet: run a Gradle build
 
 # Stay out of the way of whoever is using the computer: low priority (javac and java inherit it),
 # two cores each, and only one of these jobs at a time however many are asked for.
-(Get-Process -Id $PID).PriorityClass = 'BelowNormal'
+$me = Get-Process -Id $PID
+$me.PriorityClass = 'BelowNormal'
+if ([Environment]::ProcessorCount -ge 4) {
+    # The first half of the cores only, so the other half stays free (inherited as well)
+    $me.ProcessorAffinity = [IntPtr][long]((1L -shl [int]([Environment]::ProcessorCount / 2)) - 1)
+}
 $lock = New-Object System.Threading.Mutex($false, 'Local\ChaosCraftJava')
 try { $null = $lock.WaitOne() } catch [System.Threading.AbandonedMutexException] { }
 $code = 1

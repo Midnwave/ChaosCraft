@@ -28,6 +28,9 @@ if os.name == "nt":  # drawing previews is heavy: run below normal priority so t
     _kernel.GetCurrentProcess.restype = ctypes.c_void_p
     _kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     _kernel.SetPriorityClass(_kernel.GetCurrentProcess(), 0x4000)
+    if (os.cpu_count() or 1) >= 4:  # the first half of the cores only, so the other half stays free
+        _kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        _kernel.SetProcessAffinityMask(_kernel.GetCurrentProcess(), (1 << (os.cpu_count() // 2)) - 1)
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 # Which folder under resources/models the model is written to. A generator for another mode
