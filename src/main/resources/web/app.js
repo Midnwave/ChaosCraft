@@ -1,7 +1,7 @@
 /* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
 'use strict';
 (() => {
-  const TABS = ['overview', 'difficulty', 'attacks', 'mobs', 'settings'];
+  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'mobs', 'settings'];
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
@@ -213,6 +213,8 @@
     const fallback = info.modes.find(m => m.active) || info.modes.find(m => m.id === 'chain') || info.modes[0];
     at.mode = PAGES[wantedMode] || info.modes.some(m => m.id === wantedMode) ? wantedMode : fallback.id;
     at.tab = TABS.includes(wantedTab) ? wantedTab : 'overview';
+    // Only some modes have a boss
+    if (at.tab === 'boss' && !mode()?.boss) at.tab = 'overview';
     if (before !== at.mode + '/' + at.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
     render(before.split('/')[0] !== at.mode);
   }
@@ -241,6 +243,7 @@
 
     for (const tab of document.querySelectorAll('.tabs button')) {
       tab.setAttribute('aria-selected', String(tab.dataset.tab === at.tab));
+      if (tab.dataset.tab === 'boss') tab.hidden = !mode()?.boss;
     }
     moveInk();
     drawView();
@@ -272,7 +275,7 @@
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
       const builder = at.mode === 'packs' ? packs : at.mode === 'updates' ? updates
-        : { overview, difficulty, attacks, mobs, settings }[at.tab];
+        : { overview, difficulty, attacks, boss, mobs, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -767,6 +770,98 @@
 
     list(true);
     return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), cards, rows, more);
+  }
+
+  // ---------- Boss ----------
+
+  async function boss() {
+    const id = at.mode;
+    let data = await api('boss?mode=' + id);
+    const notes = [];
+
+    /** What a damage number comes to on the chosen difficulty. */
+    const inGame = value => data.damageScale
+      ? `In game on ${mode().presetName}: ${tidy(Math.round(value * data.damageScale * 10) / 10)} half hearts`
+      : `In game on ${mode().presetName}: no damage`;
+
+    async function save(field, value) {
+      try {
+        data = await api('boss-setting', { mode: id, path: field.path, value });
+        field.value = value;
+        toast(`Saved: ${field.label}`);
+        return true;
+      } catch (error) {
+        fail(error);
+        return false;
+      }
+    }
+
+    function control(field) {
+      if (field.kind === 'switch') {
+        return switchFor(field.value, async box => {
+          if (!await save(field, box.checked)) box.checked = !box.checked;
+        }, field.label);
+      }
+      // Ticks are shown as seconds and shares as percents
+      const scale = field.kind === 'ticks' ? 1 / 20 : field.kind === 'share' ? 100 : 1;
+      const shown = value => tidy(value * scale);
+      const input = h('input', {
+        type: 'number', min: shown(field.min), max: shown(field.max), step: field.kind === 'whole' ? 1 : 'any',
+        value: shown(field.value), title: `${shown(field.min)} to ${shown(field.max)}`, 'aria-label': field.label
+      });
+      input.addEventListener('change', async () => {
+        input.classList.remove('saved', 'failed');
+        void input.offsetWidth;
+        if (input.value === '') { input.value = shown(field.value); return; }
+        let wanted = Number(input.value) / scale;
+        if (field.kind === 'ticks') wanted = Math.round(wanted);
+        if (await save(field, wanted)) input.classList.add('saved');
+        else input.classList.add('failed');
+        input.value = shown(field.value);
+        notes.forEach(tell => tell());
+      });
+      return input;
+    }
+
+    function row(field) {
+      const unit = field.kind === 'ticks' ? ' (seconds)' : field.kind === 'share' ? ' (%)' : '';
+      let note = null;
+      if (field.kind === 'damage') {
+        note = h('small', { class: 'ingame' });
+        const tell = () => { note.textContent = inGame(field.value); };
+        notes.push(tell);
+        tell();
+      }
+      return h('div', { class: 'setting' },
+        h('div', null, h('strong', { text: field.label + unit }),
+          field.help ? h('p', { class: 'all', text: field.help }) : null, note),
+        h('div', { class: 'control' }, control(field)));
+    }
+
+    const groups = new Map();
+    for (const field of data.fields) {
+      if (!groups.has(field.group)) groups.set(field.group, []);
+      groups.get(field.group).push(field);
+    }
+    const panels = [...groups].map(([name, fields], i) => {
+      const node = h('div', { class: 'panel group' + (i < 3 ? ' open' : ''), style: `--i:${i}` });
+      const header = h('header', { tabindex: '0', role: 'button' },
+        icon('chev', 'chev'), h('h3', { text: name }), h('small', { text: String(fields.length) }));
+      const toggle = () => node.classList.toggle('open');
+      header.addEventListener('click', toggle);
+      header.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+      node.append(header, h('div', { class: 'drawer' }, h('div', null, fields.map(row))));
+      return node;
+    });
+
+    const now = data.now
+      ? `It is up right now with ${tidy(Math.ceil(data.now.health))} of ${tidy(Math.round(data.now.max))} health. `
+      : '';
+    return h('div', null,
+      h('div', { class: 'panel empty', style: 'margin-bottom:14px;padding:14px 18px;text-align:left', text: now + data.note }),
+      h('div', { class: 'stagger' }, panels));
   }
 
   // ---------- Mobs ----------

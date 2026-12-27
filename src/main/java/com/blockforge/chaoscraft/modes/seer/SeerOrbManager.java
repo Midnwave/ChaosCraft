@@ -27,8 +27,8 @@ public class SeerOrbManager implements Listener {
     private final ChaosCraftPlugin plugin;
     private final SeerConfig config;
 
-    private final boolean[] orbDestroyed;
-    private final Location[] orbLocations;
+    private boolean[] orbDestroyed;
+    private Location[] orbLocations;
     private SeerBossManager bossManager;
     // Floating block displays around each orb (4 per orb)
     private final java.util.List<Entity> orbDisplayEntities = new java.util.ArrayList<>();
@@ -57,6 +57,12 @@ public class SeerOrbManager implements Listener {
             orbMaterial = Material.valueOf(config.getOrbMaterial());
         } catch (IllegalArgumentException e) {
             orbMaterial = Material.CRYING_OBSIDIAN;
+        }
+
+        // The number of orbs can be changed between rounds
+        if (orbDestroyed.length != count) {
+            orbDestroyed = new boolean[count];
+            orbLocations = new Location[count];
         }
 
         for (int i = 0; i < count; i++) {

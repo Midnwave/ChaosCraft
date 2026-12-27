@@ -1,6 +1,8 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.display.DisplayBuilder;
 import com.blockforge.chaoscraft.nms.ai.BlueMoonFlightGoal;
@@ -51,6 +53,8 @@ public class BlueMoonBossManager {
     // ── Multi-beam laser state ──
     private final List<LaserBeam> laserBeams = new ArrayList<>();
     private int laserGlobalCooldown = 0;
+    private final Map<UUID, Integer> lastLaserHit = new HashMap<>();
+    private final Map<UUID, Integer> lastStormHit = new HashMap<>();
 
     // ── Tornado state ──
     private final List<Tornado> tornados = new ArrayList<>();
@@ -451,9 +455,47 @@ public class BlueMoonBossManager {
         var maxHp = living.getAttribute(Attribute.MAX_HEALTH);
         if (maxHp != null) {
             maxHp.setBaseValue(config.getBossHealth());
-            living.setHealth(config.getBossHealth());
+            living.setHealth(maxHp.getValue());
         }
 
+        applyStats(living);
+
+        // Log actual damage values for debugging
+        plugin.debug("[BlueMoon] Boss attributes — HP: " + config.getBossHealth()
+                + " Armor: " + config.getBossArmor()
+                + " Toughness: " + config.getBossArmorToughness()
+                + " NoDamageTicks: " + living.getMaximumNoDamageTicks());
+    }
+
+    /** Takes on numbers that were changed while the boss is up. Health keeps the share it was at. */
+    public void applySettings() {
+        if (!bossAlive || !(bossEntity instanceof LivingEntity living)) return;
+
+        var maxHp = living.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHp != null && maxHp.getBaseValue() != config.getBossHealth()) {
+            double share = getHealthRatio();
+            maxHp.setBaseValue(config.getBossHealth());
+            living.setHealth(Math.min(maxHp.getValue(), Math.max(1, maxHp.getValue() * share)));
+        }
+
+        applyStats(living);
+        if (flightGoal != null) {
+            flightGoal.setFloatHeight(config.getBossFloatHeight());
+            flightGoal.setOrbitRadius(config.getBossOrbitRadius());
+            flightGoal.setOrbitSpeed(config.getBossOrbitSpeed());
+            flightGoal.setMoveSpeed(config.getBossMoveSpeed());
+            flightGoal.setDetectionRange(config.getBossDetectionRange());
+        }
+        if (tornados.size() != config.getTornadoCount()) {
+            tornados.forEach(Tornado::removeDisplays);
+            tornados.clear();
+            spawnTornados(living.getWorld());
+        }
+        // A shorter rest starts counting now, not after the old one runs out
+        laserGlobalCooldown = Math.min(laserGlobalCooldown, config.getSuperLaserCooldownTicks());
+    }
+
+    private void applyStats(LivingEntity living) {
         var armor = living.getAttribute(Attribute.ARMOR);
         if (armor != null) armor.setBaseValue(config.getBossArmor());
 
@@ -469,12 +511,6 @@ public class BlueMoonBossManager {
         // Remove damage immunity frames — boss can take rapid hits
         living.setMaximumNoDamageTicks(0);
         living.setNoDamageTicks(0);
-
-        // Log actual damage values for debugging
-        plugin.debug("[BlueMoon] Boss attributes — HP: " + config.getBossHealth()
-                + " Armor: " + config.getBossArmor()
-                + " Toughness: " + config.getBossArmorToughness()
-                + " NoDamageTicks: " + living.getMaximumNoDamageTicks());
     }
 
     // ========================================================================
@@ -913,7 +949,7 @@ public class BlueMoonBossManager {
             beam.damageIntervalCounter = 0;
             double hitRadius = config.getSuperLaserBeamHitRadius();
             double damage = config.getSuperLaserDamage() * config.getSuperLaserBeamMultiplier()
-                    * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("bluemoon");
+                    * Difficulty.damage("bluemoon");
 
             for (Player p : world.getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
@@ -923,7 +959,9 @@ public class BlueMoonBossManager {
                 if (distToBeam <= hitRadius) {
                     double projLen = projectOntoLine(pLoc.toVector(), bossLoc.toVector(), targetLoc.toVector());
                     if (projLen >= -1.0 && projLen <= beamLen + 1.0) {
-                        if (damage > 0) p.damage(damage);
+                        if (damage > 0 && mayHit(lastLaserHit, p, config.getSuperLaserDamageInterval())) {
+                            strike(p, damage, "was burned away by the Blue Moon");
+                        }
                     }
                 }
             }
@@ -947,6 +985,25 @@ public class BlueMoonBossManager {
             world.spawnParticle(Particle.FLASH, targetLoc, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
             world.playSound(bossLoc, config.getSuperLaserEndSound(), SoundCategory.HOSTILE,
                     config.getSuperLaserEndSoundVolume(), config.getSuperLaserEndSoundPitch());
+        }
+    }
+
+    /** Someone standing in several beams or tornados at once is only hit by one of them. */
+    private boolean mayHit(Map<UUID, Integer> hits, Player player, int interval) {
+        int now = Bukkit.getCurrentTick();
+        Integer last = hits.get(player.getUniqueId());
+        if (last != null && now - last < Math.min(10, interval)) return false;
+        hits.put(player.getUniqueId(), now);
+        return true;
+    }
+
+    /** A hit from the moon itself: only their health, or a normal hit, as the mode is set. */
+    private void strike(Player player, double amount, String death) {
+        double armor = Math.min(1, Difficulty.of("bluemoon").get(Knob.ARMOR));
+        if (config.isTakeHealthOnly()) {
+            plugin.getChaosDamage().drain(player, bossEntity, amount, armor, death);
+        } else {
+            plugin.getChaosDamage().hurtFlat(player, amount, armor, death);
         }
     }
 
@@ -1104,17 +1161,22 @@ public class BlueMoonBossManager {
 
                 // Check if within tornado height range
                 double pY = pLoc.getY();
-                if (hDistSq <= catchRadiusSq && pY >= tornadoBaseY - 2 && pY <= tornadoBaseY + 12) {
+                if (hDistSq <= catchRadiusSq && pY >= tornadoBaseY - 2
+                        && pY <= tornadoBaseY + config.getTornadoHeight() + 4) {
                     // Launch upward
-                    Vector vel = p.getVelocity();
-                    vel.setY(Math.max(vel.getY(), 0) + 0.8);
-                    p.setVelocity(vel);
+                    double lift = config.getTornadoLaunchPower();
+                    if (lift > 0) {
+                        Vector vel = p.getVelocity();
+                        vel.setY(Math.max(vel.getY(), 0) + lift);
+                        p.setVelocity(vel);
+                    }
 
                     // Deal damage on interval
                     if (tornado.damageIntervalCounter >= config.getTornadoDamageInterval()) {
-                        double harm = config.getTornadoDamage()
-                                * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("bluemoon");
-                        if (harm > 0) p.damage(harm);
+                        double harm = config.getTornadoDamage() * Difficulty.damage("bluemoon");
+                        if (harm > 0 && mayHit(lastStormHit, p, config.getTornadoDamageInterval())) {
+                            strike(p, harm, "was torn apart by the Blue Moon's storm");
+                        }
                     }
                 }
             }

@@ -563,12 +563,18 @@ public class ChaosCraftPlugin extends JavaPlugin {
     private void reloadModeFiles(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
         if (mode instanceof CorruptionMode m) m.getCorruptionConfig().load();
         else if (mode instanceof DevilsDreamMode m) m.getDreamConfig().load();
-        else if (mode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode m) m.getMoonConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode m) {
+            m.getMoonConfig().load();
+            m.getBossManager().applySettings();
+        }
         else if (mode instanceof com.blockforge.chaoscraft.modes.freezingice.FreezingIceMode m) m.getIceConfig().load();
         else if (mode instanceof ChainMode m) m.getChainConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.doom.DoomMode m) m.getDoomConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.fluffy.FluffyMode m) m.getFluffyConfig().load();
-        else if (mode instanceof com.blockforge.chaoscraft.modes.seer.SeerMode m) m.getSeerConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.seer.SeerMode m) {
+            m.getSeerConfig().load();
+            m.getBossManager().applySettings();
+        }
         else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
     }
 

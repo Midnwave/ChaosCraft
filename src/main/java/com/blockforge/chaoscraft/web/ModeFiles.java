@@ -83,6 +83,16 @@ public final class ModeFiles {
         return null;
     }
 
+    /**
+     * Writes values whose names and ranges the caller has already checked, adding any the file
+     * does not have yet.
+     */
+    public static void put(File file, Map<String, Object> changes) throws IOException {
+        YamlConfiguration config = load(file);
+        changes.forEach(config::set);
+        config.save(file);
+    }
+
     /** Changes one value of one attack in a shared attack file. The caller checks the value. */
     public static void setAttack(File file, String attackId, String field, Object value) throws IOException {
         YamlConfiguration config = load(file);

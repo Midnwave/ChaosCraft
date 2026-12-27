@@ -91,7 +91,7 @@ public class SeerBossManager {
             var attr = living.getAttribute(Attribute.MAX_HEALTH);
             if (attr != null) {
                 attr.setBaseValue(totalHealth);
-                living.setHealth(totalHealth);
+                living.setHealth(attr.getValue());
             }
         }
 
@@ -114,6 +114,24 @@ public class SeerBossManager {
 
         plugin.getLogger().info("[Seer] Boss spawned at " + formatLoc(center)
                 + " (HP: " + totalHealth + ", orbs: " + orbsRemaining + ")");
+    }
+
+    /** Takes on numbers that were changed while the boss is up. */
+    public void applySettings() {
+        if (!bossAlive || !(bossEntity instanceof LivingEntity living)) return;
+
+        var attr = living.getAttribute(Attribute.MAX_HEALTH);
+        double total = (double) config.getOrbCount() * config.getOrbHealthPerOrb();
+        if (attr != null && attr.getBaseValue() != total) {
+            attr.setBaseValue(total);
+            double left = (double) orbsRemaining * config.getOrbHealthPerOrb();
+            living.setHealth(Math.min(attr.getValue(), Math.max(1, left)));
+        }
+        if (seerFlightGoal != null) {
+            seerFlightGoal.setHoverHeight(config.getBossFloatHeight());
+            seerFlightGoal.setMoveSpeed(config.getBossMoveSpeed());
+            seerFlightGoal.setDetectionRange(config.getBossDetectionRange());
+        }
     }
 
     /**

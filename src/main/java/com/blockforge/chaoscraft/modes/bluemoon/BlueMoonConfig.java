@@ -104,6 +104,14 @@ public class BlueMoonConfig {
         if (!config.contains("boss.super-laser.duration-ticks")) { config.set("boss.super-laser.duration-ticks", 60); needsSave = true; }
         if (!config.contains("boss.super-laser.cooldown-ticks")) { config.set("boss.super-laser.cooldown-ticks", 600); needsSave = true; }
 
+        if (!config.contains("boss.take-health-only")) {
+            config.set("boss.take-health-only", true);
+            config.setComments("boss.take-health-only", List.of(
+                    "The laser and tornados only take health: no knockback, flinch or armor wear.",
+                    "Armor and enchants still count. false: a normal hit."));
+            needsSave = true;
+        }
+
         // ── Rewards ─────────────────────────────────────────────────────
         if (!config.contains("rewards.early-kill-bonus-commands")) { config.set("rewards.early-kill-bonus-commands", new ArrayList<>()); needsSave = true; }
 
@@ -276,6 +284,7 @@ public class BlueMoonConfig {
 
     // Boss — entity
     public boolean isBossEnabled() { return config.getBoolean("boss.enabled", true); }
+    public boolean isTakeHealthOnly() { return config.getBoolean("boss.take-health-only", true); }
     public boolean isUseMythicMobs() { return config.getBoolean("boss.use-mythicmobs", false); }
     public String getBossMythicMobId() { return config.getString("boss.mythicmob-id", "BlueMoonBoss"); }
     public String getBossModelEngineId() { return config.getString("boss.modelengine-id", "blue_moon_boss"); }

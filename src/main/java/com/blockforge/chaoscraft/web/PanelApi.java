@@ -12,10 +12,17 @@ import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode;
+import com.blockforge.chaoscraft.modes.seer.SeerMode;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -81,6 +88,10 @@ final class PanelApi {
                     request.json(onMain(() -> settings(mode(mode))));
                 }
                 case "preview" -> preview(request);
+                case "boss" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> boss(mode(mode))));
+                }
                 case "mobs" -> {
                     String mode = request.query("mode");
                     request.json(onMain(() -> mobs.mobs(mode(mode))));
@@ -107,6 +118,7 @@ final class PanelApi {
             case "preset-save" -> request.json(onMain(() -> savePreset(session, body)));
             case "preset-delete" -> request.json(onMain(() -> deletePreset(session, body)));
             case "setting" -> request.json(onMain(() -> setSetting(session, body)));
+            case "boss-setting" -> request.json(onMain(() -> setBoss(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
             case "try" -> request.json(onMain(() -> tryAttack(session, body)));
             case "mob-spawning" -> request.json(onMain(() -> changeMobs(session, body, mobs::spawning, "changed the mob limits")));
@@ -173,6 +185,7 @@ final class PanelApi {
             m.addProperty("color", info.has("color") ? info.get("color").getAsString() : "#e8873a");
             m.addProperty("icon", info.has("icon") ? info.get("icon").getAsString() : "");
             m.addProperty("active", mode.isActive());
+            m.addProperty("boss", BossFields.has(id));
             m.addProperty("preset", service.active(id));
             Preset preset = service.preset(service.active(id));
             m.addProperty("presetName", preset == null ? "Custom" : preset.name());
@@ -320,7 +333,66 @@ final class PanelApi {
         return result;
     }
 
+    /** The boss tab: each number about the boss, and how the boss that is up is doing. */
+    private JsonObject boss(AbstractMode mode) throws IOException {
+        String id = mode.getName();
+        if (!BossFields.has(id)) throw new WebServer.Refused(404, "That mode has no boss");
+        YamlConfiguration file = ModeFiles.load(settingsFile(mode));
+
+        JsonArray fields = new JsonArray();
+        for (BossFields.Field field : BossFields.of(id)) {
+            JsonObject f = new JsonObject();
+            f.addProperty("group", field.group());
+            f.addProperty("path", field.path());
+            f.addProperty("label", field.label());
+            f.addProperty("help", field.help());
+            f.addProperty("kind", field.kind().name().toLowerCase(Locale.ROOT));
+            f.addProperty("min", field.min());
+            f.addProperty("max", field.max());
+            Object value = BossFields.value(file, field);
+            if (value instanceof Boolean b) f.addProperty("value", b);
+            else f.addProperty("value", (Number) value);
+            fields.add(f);
+        }
+
+        JsonObject result = new JsonObject();
+        result.add("fields", fields);
+        result.addProperty("note", BossFields.note(id));
+        result.addProperty("damageScale", Difficulty.damage(id));
+        LivingEntity up = livingBoss(mode);
+        if (up != null) {
+            JsonObject now = new JsonObject();
+            now.addProperty("health", up.getHealth());
+            AttributeInstance max = up.getAttribute(Attribute.MAX_HEALTH);
+            now.addProperty("max", max == null ? up.getHealth() : max.getValue());
+            result.add("now", now);
+        }
+        return result;
+    }
+
+    /** The boss that is up in this mode, or null. */
+    private static LivingEntity livingBoss(AbstractMode mode) {
+        Entity boss = null;
+        if (mode instanceof BlueMoonMode m && m.getBossManager().isBossAlive()) boss = m.getBossManager().getBossEntity();
+        if (mode instanceof SeerMode m && m.getBossManager().isBossAlive()) boss = m.getBossManager().getBossEntity();
+        return boss instanceof LivingEntity living ? living : null;
+    }
+
     // ---- Changing ----
+
+    private JsonObject setBoss(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        BossFields.Field field = BossFields.find(mode.getName(), string(body, "path"));
+        if (field == null) throw new WebServer.Refused(404, "The boss has no setting called that");
+        Object value = field.kind() == BossFields.Kind.SWITCH
+                ? (Object) flag(body, "value") : (Object) number(body, "value");
+        refuse(BossFields.check(field, value));
+
+        ModeFiles.put(settingsFile(mode), BossFields.changes(field, value));
+        plugin.reloadModeSettings(mode);
+        log(session, "set " + mode.getName() + " boss " + field.path() + " to " + value);
+        return boss(mode);
+    }
 
     private JsonObject applyPreset(PanelAuth.Session session, JsonObject body) {
         AbstractMode mode = mode(string(body, "mode"));

@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "A Boss tab on the panel, and Blue Moon hits that only take health",
+      "changes": [
+        "Blue Moon and Seer have a new Boss tab: health, damage per hit, timing, flying, and phases and tornados or orbs. Changes reach a boss that is already up, apart from the few marked for the next round.",
+        "The Blue Moon's laser and tornados now only take health, with no knockback, flinch or armor wear. Turn off Only take health for a normal hit.",
+        "Armor, Protection and custom enchants now count against those hits. Before, the armor itself did nothing against them, so geared players take much less than they used to.",
+        "The tornado upward throw setting now does what it says."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Attacks come after you instead of fencing you in",
       "changes": [
         "The chain edge is off. Walk out of an attack's area and the attack comes along with you, painted floor and all.",
