@@ -1,0 +1,57 @@
+package com.blockforge.chaoscraft.modes.chain.attacks.classic;
+
+import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.api.rig.Strike;
+
+import java.util.List;
+
+/** Chain's simple attacks: something from the gaol appears, shows its ring and hits. */
+public final class ChainClassics {
+    private ChainClassics() {}
+
+    private static final Strike.Theme THEME =
+            new Strike.Theme("block.chain.place", "block.anvil.land", "CRIT", 0xFF6A30, 36, 70, 14);
+
+    public static final List<DodgeSpec> LIST = Strike.table(THEME, """
+            Turnkey's Anvil       | ANVIL      | DROP  | iron_block polished_blackstone raw_iron_block        | 2.6 2
+            Cell Block Pillar     | PILLAR     | ERUPT | deepslate_bricks polished_deepslate lodestone        | 2.2 3
+            Ball and Shackle      | ORB        | DROP  | polished_blackstone iron_block gilded_blackstone     | 2.4 3
+            Rack Spikes           | SPIKES     | ERUPT | iron_block blackstone redstone_block                 | 2.4 3
+            Gaol Hammer           | HAMMER     | SLAM  | netherite_block dark_oak_planks iron_block           | 2.8 2
+            Solitary Box          | CUBE       | DROP  | iron_block crying_obsidian netherite_block           | 2.6 2
+            Cold Iron Shard       | CRYSTAL    | SPIN  | raw_iron_block iron_block lodestone                  | 2.2 3
+            Curfew Bell           | BELL       | SLAM  | waxed_copper_block dark_oak_planks gold_block        | 3.0 1
+            Lifer's Skull         | SKULL      | SWELL | smooth_stone blackstone polished_blackstone          | 2.6 2
+            Headsman's Blade      | SWORD      | DROP  | iron_block gilded_blackstone dark_oak_planks         | 2.2 3
+            Breaking Cartwheel    | WHEEL      | SPIN  | dark_oak_planks iron_block netherite_block           | 2.8 2
+            Morning Star          | STAR       | SWELL | netherite_block iron_block redstone_block            | 2.8 2
+            Hanging Chandelier    | CHANDELIER | SLAM  | iron_block polished_blackstone shroomlight           | 2.8 2
+            Warden's Crown        | CROWN      | DROP  | gold_block redstone_block crying_obsidian            | 2.6 2
+            Contraband Bottle     | BOTTLE     | DROP  | weathered_copper spruce_planks gold_block            | 2.2 3
+            Loaded Die            | DICE       | SPIN  | smooth_stone blackstone polished_blackstone          | 2.6 2
+            Night Watch Lantern   | LANTERN    | DROP  | iron_block shroomlight dark_oak_planks               | 2.4 2
+            Sentence Glass        | HOURGLASS  | SWELL | tuff_bricks dark_oak_planks iron_block               | 2.6 2
+            Iron Fist             | FIST       | SLAM  | iron_block polished_deepslate netherite_block        | 2.8 2
+            Tunnel Borer          | DRILL      | ERUPT | raw_iron_block netherite_block waxed_copper_block    | 2.4 3
+            Portcullis Point      | ARROW      | DROP  | iron_block dark_oak_planks polished_blackstone       | 2.0 4
+            Quarry Rock           | BOULDER    | DROP  | cobbled_deepslate blackstone raw_iron_block          | 2.8 2
+            Gaol Ledger           | BOOK       | SLAM  | smooth_stone dark_oak_planks blackstone              | 2.8 1
+            Master Key Drop       | KEY        | SPIN  | gold_block polished_blackstone redstone_block        | 2.2 3
+            Dungeon Cap           | MUSHROOM   | ERUPT | oxidized_copper tuff_bricks smooth_stone             | 2.8 2
+            Parcel From Outside   | GIFT       | DROP  | spruce_planks iron_block redstone_block              | 2.6 2
+            Jailer's Idol         | TOTEM      | ERUPT | chiseled_tuff_bricks polished_deepslate redstone_block | 2.2 2
+            Rust Block Tumble     | CUBE       | SPIN  | exposed_copper weathered_copper oxidized_copper      | 2.4 3
+            Man Trap              | JAWS       | SWELL | iron_block smooth_stone polished_blackstone          | 2.8 2
+            Counting Clock        | CLOCK      | SLAM  | polished_blackstone gold_block iron_block            | 2.6 2
+            Spyhole Eye           | EYE        | SWELL | iron_block redstone_block netherite_block            | 2.4 2
+            Boiling Gruel         | CAULDRON   | DROP  | netherite_block magma_block iron_block               | 2.6 2
+            Vigil Candle          | CANDLE     | ERUPT | smooth_stone polished_blackstone shroomlight         | 2.2 3
+            Confiscation Chest    | CHEST      | SLAM  | dark_oak_planks polished_blackstone gold_block       | 2.6 2
+            Gibbet Drop           | CAGE       | DROP  | iron_block polished_blackstone crying_obsidian       | 2.4 2
+            Slag Ball             | BOULDER    | SPIN  | magma_block blackstone gilded_blackstone             | 2.6 2
+            Copper Stamp          | PILLAR     | SLAM  | waxed_copper_block exposed_copper iron_block         | 2.4 3
+            Falling Bolt          | ANVIL      | SPIN  | netherite_block lodestone iron_block                 | 2.2 4
+            Spiked Collar         | CROWN      | ERUPT | iron_block netherite_block redstone_block            | 2.8 2
+            Lockmaster's Mallet   | HAMMER     | SPIN  | smooth_stone spruce_planks gold_block                | 2.6 2
+            """);
+}

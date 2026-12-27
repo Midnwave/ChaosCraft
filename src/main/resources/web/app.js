@@ -663,7 +663,8 @@
     const data = await api('attacks?mode=' + id);
     const all = data.attacks;
     const sets = { BLOCK_DISPLAY: 'Block display', DODGE: 'Dodge', ENVIRONMENTAL: 'Environmental',
-      MODEL_ENGINE: 'ModelEngine', UNIQUE: 'Unique' };
+      MODEL_ENGINE: 'ModelEngine', UNIQUE: 'Unique',
+      CLASSIC: 'Classic' };
     const group = a => a.category || a.type;
     let filter = 'all';
     let term = '';

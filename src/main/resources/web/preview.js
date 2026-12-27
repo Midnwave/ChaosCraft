@@ -4,6 +4,8 @@
   // ---------- How blocks look ----------
 
   const COLOURS = {
+    ancient_debris: 0x5f4540, bedrock: 0x555555, chiseled_tuff_bricks: 0x65695f, crafting_table: 0x8b6437,
+    dispenser: 0x7a7979, jukebox: 0x6b4a37, pumpkin: 0xc57618, smooth_basalt: 0x48484e, tuff_bricks: 0x626761,
     iron_block: 0xd6d6da, netherite_block: 0x4a4145, polished_blackstone: 0x3a3540,
     polished_blackstone_bricks: 0x423d47, chiseled_polished_blackstone: 0x3f3a44, gilded_blackstone: 0x6a5530,
     polished_deepslate: 0x505055, red_nether_bricks: 0x6a151b, lodestone: 0x8f9298, iron_chain: 0x767c8e,

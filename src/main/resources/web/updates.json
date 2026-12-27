@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "40 simple radius attacks in every mode",
+      "changes": [
+        "320 new attacks, 40 per mode: each appears where you are, shows its ring and hits. Step out of the ring to avoid it.",
+        "They are listed under Classic on the panel, with their own share slider, and each one's reach and number of strikes can be changed."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Coaching off means no on-screen messages",
       "changes": [
         "With Coaching off, attacks, statuses, shackles, tutorial steps and end-of-round results put nothing on the action bar, title or subtitle. Chat messages still arrive.",

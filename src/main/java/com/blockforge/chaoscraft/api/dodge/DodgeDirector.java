@@ -587,6 +587,7 @@ public class DodgeDirector implements RigHost {
             case BLOCK_DISPLAY -> knob(Knob.MIX_DISPLAY);
             case ENVIRONMENTAL -> knob(Knob.MIX_ENVIRONMENT);
             case MODEL_ENGINE -> knob(Knob.MIX_MODELS);
+            case CLASSIC -> knob(Knob.MIX_CLASSIC);
             case DODGE, UNIQUE -> 1;
         };
     }

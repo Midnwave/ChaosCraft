@@ -12,7 +12,7 @@ import java.util.function.Supplier;
  * The description of one attack: what it is called, how it is beaten and what can be tuned.
  *
  * @param tier     1 easy, 2 medium, 3 hard. 4 is never picked at random: the mode asks for it by name.
- * @param category which of the owner's five sets it counts toward
+ * @param category which of the mode's sets it counts toward
  */
 public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> moves, boolean harmless,
                         String howTo, List<Option> options, Supplier<DodgeScript> script, Category category) {
@@ -21,11 +21,12 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
     public enum Kind { BLOCK, ARENA, MODEL }
 
     /**
-     * The five sets every mode is filled with. DODGE asks for a particular move, BLOCK_DISPLAY is a big
+     * The sets every mode is filled with. DODGE asks for a particular move, BLOCK_DISPLAY is a big
      * structure that strikes, ENVIRONMENTAL turns the arena against you, MODEL_ENGINE is a creature,
-     * and UNIQUE is something only that mode could have.
+     * UNIQUE is something only that mode could have, and CLASSIC is the simple kind: it appears, shows
+     * its ring and hits.
      */
-    public enum Category { BLOCK_DISPLAY, DODGE, ENVIRONMENTAL, MODEL_ENGINE, UNIQUE }
+    public enum Category { BLOCK_DISPLAY, DODGE, ENVIRONMENTAL, MODEL_ENGINE, UNIQUE, CLASSIC }
 
     /** The same attacks, counted in another category. */
     public static List<DodgeSpec> in(Category category, List<DodgeSpec> specs) {

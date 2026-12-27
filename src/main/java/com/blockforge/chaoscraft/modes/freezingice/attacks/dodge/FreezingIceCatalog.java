@@ -24,6 +24,7 @@ public final class FreezingIceCatalog {
                 com.blockforge.chaoscraft.modes.freezingice.attacks.scenery.FreezingIceScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.freezingice.attacks.unique.FreezingIceUnique.LIST));
+        all.addAll(com.blockforge.chaoscraft.modes.freezingice.attacks.classic.FreezingIceClassics.LIST);
         // Only the puzzles keep players in: find the safe spot, or get through the gap
         return DodgeSpec.holding(all,
                 "icicle_organ", "snowflake_press", "frost_gifts", "glacier_balance", "winter_chess",

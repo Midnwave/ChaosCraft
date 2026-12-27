@@ -24,6 +24,7 @@ public final class BlueMoonCatalog {
                 com.blockforge.chaoscraft.modes.bluemoon.attacks.scenery.BlueMoonScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.bluemoon.attacks.unique.BlueMoonUnique.LIST));
+        all.addAll(com.blockforge.chaoscraft.modes.bluemoon.attacks.classic.BlueMoonClassics.LIST);
         return List.copyOf(all);
     }
 }

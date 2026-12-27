@@ -176,6 +176,7 @@ public final class DodgeCatalog {
                 com.blockforge.chaoscraft.modes.chain.attacks.scenery.ChainScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.chain.attacks.unique.ChainUnique.LIST));
+        all.addAll(com.blockforge.chaoscraft.modes.chain.attacks.classic.ChainClassics.LIST);
         // Only the puzzles keep players in: find the safe spot, or get through the gap
         return DodgeSpec.holding(all,
                 "gallows_wheel", "torus_press", "tumbling_die", "rust_tide", "furnace_vents",

@@ -24,6 +24,7 @@ public final class DoomCatalog {
                 com.blockforge.chaoscraft.modes.doom.attacks.scenery.DoomScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.doom.attacks.unique.DoomUnique.LIST));
+        all.addAll(com.blockforge.chaoscraft.modes.doom.attacks.classic.DoomClassics.LIST);
         // Only the puzzles keep players in: find the safe spot, or get through the gap
         return DodgeSpec.holding(all,
                 "blast_doors", "carpet_bomber", "ground_zero", "geyser_wall", "portcullis_run",

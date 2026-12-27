@@ -335,7 +335,9 @@ public final class Checks {
                 problems.computeIfAbsent(spec.id(), k -> new ArrayList<>()).add("two attacks share this id");
             }
         }
-        long plain = specs.stream().filter(s -> s.moves().contains(DodgeSpec.Move.AREA)).count();
+        // Classic attacks are the simple kind on purpose; the cap is for the rest
+        long plain = specs.stream().filter(s -> s.category() != DodgeSpec.Category.CLASSIC
+                && s.moves().contains(DodgeSpec.Move.AREA)).count();
         if (plain > Math.max(3, specs.size() / 8)) {
             problems.put("(all)", List.of("too many simple AREA attacks: " + plain + " of " + specs.size()));
         }
