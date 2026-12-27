@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Freezing Ice campfires you can see and reach",
+      "changes": [
+        "Campfires were being placed one block underground, so only a floating lantern showed. They now stand on top of the ground.",
+        "New look: a ring of stones, leaning logs, a lit fire, flickering flames and a tall column of smoke.",
+        "A new fire is lit near anyone more than 18 blocks from one (settings max-walk and near-distance), and a fire shrinks before it goes out."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "40 simple radius attacks in every mode",
       "changes": [
         "320 new attacks, 40 per mode: each appears where you are, shows its ring and hits. Step out of the ring to avoid it.",

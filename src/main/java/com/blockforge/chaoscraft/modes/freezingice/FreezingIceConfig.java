@@ -104,6 +104,8 @@ public class FreezingIceConfig {
         if (!config.contains("gimmick.bonfire.respawn-min-delay-ticks")) { config.set("gimmick.bonfire.respawn-min-delay-ticks", 80); needsSave = true; }
         if (!config.contains("gimmick.bonfire.particle-density")) { config.set("gimmick.bonfire.particle-density", 1.0); needsSave = true; }
         if (!config.contains("gimmick.bonfire.beam-height")) { config.set("gimmick.bonfire.beam-height", 30); needsSave = true; }
+        if (!config.contains("gimmick.bonfire.max-walk")) { config.set("gimmick.bonfire.max-walk", 18.0); needsSave = true; }
+        if (!config.contains("gimmick.bonfire.near-distance")) { config.set("gimmick.bonfire.near-distance", 8.0); needsSave = true; }
 
         // ── Gimmick: Global Ice Physics ─────────────────────────────────
         if (!config.contains("gimmick.ice-physics.enabled")) { config.set("gimmick.ice-physics.enabled", true); needsSave = true; }
@@ -218,6 +220,8 @@ public class FreezingIceConfig {
     public int getBonfireRespawnMinDelayTicks() { return config.getInt("gimmick.bonfire.respawn-min-delay-ticks", 80); }
     public double getBonfireParticleDensity() { return config.getDouble("gimmick.bonfire.particle-density", 1.0); }
     public int getBonfireBeamHeight() { return config.getInt("gimmick.bonfire.beam-height", 30); }
+    public double getBonfireMaxWalk() { return config.getDouble("gimmick.bonfire.max-walk", 18.0); }
+    public double getBonfireNearDistance() { return config.getDouble("gimmick.bonfire.near-distance", 8.0); }
 
     // ── Global ice physics ────────────────────────────────────────
     public boolean isIcePhysicsEnabled() { return config.getBoolean("gimmick.ice-physics.enabled", true); }
@@ -375,8 +379,8 @@ public class FreezingIceConfig {
                 "while away from warmth and falls when near a bonfire OR on fire. At 100%,",
                 "freeze-typed damage starts ticking. Visual feedback is the vanilla",
                 "powder-snow freeze overlay — no titles or bossbars are shown.",
-                "Bonfires spawn around the arena and expire after a lifetime, so players",
-                "have to hunt them down. Attacks still spawn in bonfire areas — bonfires",
+                "Bonfires are lit near players and go out after a lifetime, so players",
+                "have to keep moving. Attacks still spawn in bonfire areas — bonfires",
                 "only protect against frostbite, not against attacks."));
 
         defaults.set("gimmick.frostbite.cold-start-ticks-per-percent", 60);
@@ -410,11 +414,11 @@ public class FreezingIceConfig {
         defaults.set("gimmick.bonfire.min-active", 3);
         defaults.setComments("gimmick.bonfire.min-active", List.of(
                 "Minimum number of bonfires always active in the arena.",
-                "The system auto-spawns new ones as old ones expire."));
+                "The system lights new ones as old ones go out."));
         defaults.set("gimmick.bonfire.max-active", 5);
         defaults.setComments("gimmick.bonfire.max-active", List.of(
                 "Hard cap on simultaneous bonfires (admin /spawnbonfire can hit this).",
-                "Auto-spawner never exceeds min-active on its own."));
+                "More than min-active are only lit for players who are too far from any fire."));
         defaults.set("gimmick.bonfire.lifetime-ticks", 600);
         defaults.setComments("gimmick.bonfire.lifetime-ticks", List.of(
                 "How long each bonfire lives before despawning. 20 ticks = 1 second.",
@@ -430,13 +434,20 @@ public class FreezingIceConfig {
                 "Prevents the system from flooding new bonfires the moment one expires."));
         defaults.set("gimmick.bonfire.particle-density", 1.0);
         defaults.setComments("gimmick.bonfire.particle-density", List.of(
-                "Multiplier on per-bonfire particle counts (FLAME / SOUL_FIRE_FLAME / CRIT).",
+                "Multiplier on the flame particles of each bonfire.",
                 "1.0 = default; 0.5 = lower-end-PC friendly; 2.0 = extra spectacle."));
         defaults.set("gimmick.bonfire.beam-height", 30);
         defaults.setComments("gimmick.bonfire.beam-height", List.of(
                 "Vertical height (blocks) of the END_ROD particle beam that marks each",
                 "bonfire's location from across the arena. 30 = visible from far away.",
                 "0 = no beam."));
+        defaults.set("gimmick.bonfire.max-walk", 18.0);
+        defaults.setComments("gimmick.bonfire.max-walk", List.of(
+                "Blocks. Nobody is left further than this from a fire: a new one is lit near them,",
+                "putting out an unused one far away if max-active are already alight."));
+        defaults.set("gimmick.bonfire.near-distance", 8.0);
+        defaults.setComments("gimmick.bonfire.near-distance", List.of(
+                "Blocks. Roughly how far from a player a new fire is lit."));
 
         // Gimmick: Global Ice Physics (slippery world)
         defaults.set("gimmick.ice-physics.enabled", true);
