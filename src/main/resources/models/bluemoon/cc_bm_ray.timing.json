@@ -1,0 +1,55 @@
+{
+ "model": "cc_bm_ray",
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.0,
+   "loop": false,
+   "hits": []
+  },
+  "swoop": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "lash": {
+   "length": 3.6,
+   "loop": false,
+   "hits": []
+  },
+  "sting": {
+   "length": 3.0,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.2,
+   "loop": false,
+   "hits": []
+  }
+ }
+}
