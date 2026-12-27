@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Krampus now has a death scene",
+      "changes": [
+        "When players killed Krampus he vanished without his death animation. He plays it now."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Fairer shockwave rings",
       "changes": [
         "With several rings around one point, the end of one ring could hit players standing safely between the others. Fixed."

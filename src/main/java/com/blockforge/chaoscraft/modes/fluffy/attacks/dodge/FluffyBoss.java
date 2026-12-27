@@ -99,7 +99,8 @@ abstract class FluffyBoss extends ZoneScript {
         return idleAnimation();
     }
 
-    protected String deathAnimation() {
+    @Override
+    public String deathAnimation() {
         return "death";
     }
 

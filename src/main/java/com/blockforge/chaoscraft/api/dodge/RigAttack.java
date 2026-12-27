@@ -252,7 +252,7 @@ public final class RigAttack extends AbstractAttack {
         at.getWorld().playSound(at, Sound.ENTITY_WITHER_DEATH, 0.7f, 1.3f);
         at.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1.5, 0), 8, 1, 1, 1, 0, null, true);
         try {
-            model.play("death", 1f);
+            model.play(script.deathAnimation(), 1f);
         } catch (ReflectiveOperationException | RuntimeException e) {
             plugin.debug("[Boss] No death animation for " + spec.id() + ": " + e.getMessage());
         }

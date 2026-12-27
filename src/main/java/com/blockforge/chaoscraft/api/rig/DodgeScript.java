@@ -120,6 +120,11 @@ public abstract class DodgeScript {
         return null;
     }
 
+    /** The animation the model plays when players kill it; blueprints do not all call it the same. */
+    public String deathAnimation() {
+        return "death";
+    }
+
     /** Which side it arrives from, as a heading in its own space: 0 = from +z, PI = from -z. */
     public float entry() {
         return 0;

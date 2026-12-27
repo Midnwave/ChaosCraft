@@ -93,7 +93,7 @@ public class LongNightKrampus extends FrostBoss {
     }
 
     @Override
-    String deathAnimation() {
+    public String deathAnimation() {
         return "die";
     }
 

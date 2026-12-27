@@ -97,7 +97,8 @@ abstract class FrostBoss extends ZoneScript {
         return "idle";
     }
 
-    String deathAnimation() {
+    @Override
+    public String deathAnimation() {
         return "death";
     }
 

@@ -61,7 +61,7 @@ public class JellyBoss extends FluffyBoss {
     }
 
     @Override
-    protected String deathAnimation() {
+    public String deathAnimation() {
         return "idle";
     }
 

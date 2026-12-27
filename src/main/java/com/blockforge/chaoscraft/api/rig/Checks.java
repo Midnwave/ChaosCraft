@@ -284,6 +284,15 @@ public final class Checks {
             if (script.model() == null) problems.add("a boss with no model");
             else if (!lists.models().isEmpty() && !lists.models().containsKey(script.model())) {
                 problems.add("no blueprint called " + script.model());
+            } else if (!lists.models().isEmpty()) {
+                var animations = lists.models().get(script.model());
+                // Some blueprints have nothing to die with; the rest must be asked for theirs by name
+                boolean canDie = animations.contains("death") || animations.contains("die")
+                        || animations.contains("dying");
+                if (canDie && !animations.contains(script.deathAnimation())) {
+                    problems.add("model " + script.model() + " has no animation called " + script.deathAnimation()
+                            + " to die with");
+                }
             }
         }
         problems.addAll(bad);
