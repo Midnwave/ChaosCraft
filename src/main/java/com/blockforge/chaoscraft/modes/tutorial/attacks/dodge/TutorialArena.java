@@ -2,12 +2,103 @@ package com.blockforge.chaoscraft.modes.tutorial.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-/** Environmental set pieces for everyone nearby. */
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.ARENA;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+
+/** Environmental set pieces for everyone nearby: the school sports day. */
 final class TutorialArena {
     private TutorialArena() {}
 
-    static final List<DodgeSpec> LIST = new ArrayList<>();
+    static final List<DodgeSpec> LIST = List.of(
+            DodgeSpec.of("hot_floor", "Hot Floor Drill", ARENA, 1, Set.of(JUMP), false,
+                    "Watch the traffic light. Jump as it turns green, and jump again if it flashes twice.",
+                    45, 4, 5, HotFloor::new,
+                    option("rounds", 6, 3, 12, "Number of countdowns"),
+                    option("count-ticks", 12, 8, 24, "Time each lamp stays lit"),
+                    option("double-chance", 0.35, 0, 1, "How often it flashes twice"),
+                    option("yard", 7.5, 6, 10, "Radius of the yard")),
+            DodgeSpec.of("giant_hopscotch", "Giant Hopscotch", ARENA, 1, Set.of(REPOSITION), false,
+                    "Get onto the square with the number on the board before the others snap.",
+                    45, 6, 7, Hopscotch::new,
+                    option("calls", 6, 3, 12, "Numbers called"),
+                    option("call-ticks", 46, 32, 80, "Time to reach each square")),
+            DodgeSpec.of("laundry_day", "Laundry Day", ARENA, 1, Set.of(SNEAK), false,
+                    "Washing lines roll in from every side. Sneak under each one.",
+                    45, 4, 5, LaundryDay::new,
+                    option("lines", 6, 3, 12, "Number of washing lines"),
+                    option("gap-ticks", 40, 28, 80, "Time between lines"),
+                    option("yard", 7.5, 6, 10, "Radius of the yard")),
+            DodgeSpec.of("exam_lamps", "Exam Lamps", ARENA, 2, Set.of(LOOK_AWAY), false,
+                    "When lamps flicker, turn to face one that is still dark before they flash.",
+                    45, 5, 6, ExamLamps::new,
+                    option("flashes", 6, 3, 10, "Number of flashes"),
+                    option("buzz-ticks", 34, 24, 60, "Time the lamps flicker first")),
+            DodgeSpec.of("cuckoo_clock", "Cuckoo Clock", ARENA, 2, Set.of(JUMP, WATCH), false,
+                    "Jump the clock hand each time it comes round, and look at the cuckoo when it pops out.",
+                    50, 6, 7, CuckooClock::new,
+                    option("turn-ticks", 80, 64, 130, "Time for the hand to go round"),
+                    option("pops", 4, 2, 8, "Times the cuckoo pops out"),
+                    option("face-size", 7.5, 6, 9, "Radius of the clock face")),
+            DodgeSpec.of("water_balloons", "Water Balloon Day", ARENA, 1, Set.of(AREA), false,
+                    "Stay out of the round shadows under the falling balloons.",
+                    45, 4, 5, WaterBalloons::new,
+                    option("waves", 5, 2, 10, "Number of waves"),
+                    option("balloons", 4, 2, 8, "Balloons in each wave"),
+                    option("splash", 1.6, 1.1, 2.4, "Size of each splash")),
+            DodgeSpec.of("colour_class", "Colour Class", ARENA, 1, Set.of(REPOSITION), false,
+                    "Run to the mat of the colour shown on the easel before the paint flies.",
+                    45, 6, 7, ColourClass::new,
+                    option("calls", 5, 3, 12, "Colours called"),
+                    option("call-ticks", 60, 44, 90, "Time to reach each mat"),
+                    option("mat-size", 2.2, 1.6, 3, "Radius of the mats")),
+            DodgeSpec.of("buddy_bells", "Buddy Bells", ARENA, 2, Set.of(TEAM, STRIKE), false,
+                    "Take a bell each and punch them together before the lanterns go out.",
+                    50, 8, 9, BuddyBells::new,
+                    option("rounds", 3, 1, 6, "Number of rounds"),
+                    option("countdown-ticks", 110, 80, 200, "Time for each round"),
+                    option("window-ticks", 30, 20, 60, "How close together the two punches must be")),
+            DodgeSpec.of("umbrella_buddies", "Umbrella Buddies", ARENA, 1, Set.of(TEAM), false,
+                    "The umbrella only opens for two. Stay under it together and walk with it.",
+                    50, 5, 6, UmbrellaBuddies::new,
+                    option("downpours", 6, 3, 12, "Number of downpours"),
+                    option("downpour-ticks", 46, 34, 80, "Time between downpours"),
+                    option("umbrella-size", 2.4, 1.8, 3.5, "Radius of the umbrella")),
+            DodgeSpec.of("target_practice", "Target Practice", ARENA, 2, Set.of(STRIKE, JUMP), false,
+                    "Punch every target before the horn blows, and jump the rolling logs on the way.",
+                    50, 6, 7, TargetPractice::new,
+                    option("rounds", 2, 1, 4, "Number of rounds"),
+                    option("targets", 3, 2, 5, "Targets each round"),
+                    option("round-ticks", 150, 110, 260, "Time to hit them all")),
+            DodgeSpec.of("popcorn_panic", "Popcorn Panic", ARENA, 1, Set.of(COVER), false,
+                    "Before each burst, get behind a desk that has flipped up.",
+                    45, 6, 7, PopcornPanic::new,
+                    option("pops", 6, 3, 12, "Number of bursts"),
+                    option("pop-ticks", 56, 42, 90, "Time between bursts"),
+                    option("desks-up", 2, 1, 4, "Desks that flip up each time")),
+            DodgeSpec.of("cake_time", "Cake Time", ARENA, 1, Set.of(REPOSITION), false,
+                    "Stand in the slice with the lit candle. All the other slices get served.",
+                    45, 6, 7, CakeTime::new,
+                    option("servings", 6, 3, 12, "Times the cake is served"),
+                    option("serve-ticks", 56, 42, 90, "Time to reach the slice")),
+            DodgeSpec.of("sleeping_dummy", "Let Sleeping Dummies Lie", ARENA, 2, Set.of(STAND_STILL, JUMP), false,
+                    "Freeze when the dummy opens an eye. When it takes a huge breath, jump the snore.",
+                    50, 6, 7, SleepingDummy::new,
+                    option("events", 6, 3, 12, "Peeks and snores"),
+                    option("peek-ticks", 30, 20, 60, "How long it peeks")),
+            DodgeSpec.of("gym_whistle", "Gym Class", ARENA, 2, Set.of(KEEP_MOVING, REPOSITION), false,
+                    "Jog for as long as the whistle blows and steer round the rolling tyres.",
+                    45, 5, 6, GymWhistle::new,
+                    option("sets", 3, 2, 6, "Number of jogging sets"),
+                    option("jog-ticks", 80, 56, 140, "Length of each set"),
+                    option("tyres", 2, 1, 3, "Tyres in each set")),
+            DodgeSpec.of("mole_mallet", "Whack-a-Mole", ARENA, 2, Set.of(STRIKE, REPOSITION), false,
+                    "Keep off the hills that rumble and punch the golden mole before it digs away.",
+                    45, 7, 8, MoleMallet::new,
+                    option("rounds", 3, 1, 5, "Number of golden moles"),
+                    option("bursts", 4, 2, 6, "Hills that burst each time"),
+                    option("round-ticks", 120, 90, 200, "Time to punch the golden mole")));
 }

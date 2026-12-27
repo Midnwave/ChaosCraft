@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Tutorial attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "Each one teaches a way to dodge. Warnings are long and hits are light, but a careless player can still die.",
+        "The web panel's 3D view now plays team attacks and stand-still attacks correctly."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Lighter rising lava in Doom",
       "changes": [
         "The rising lava makes much less work for the server.",

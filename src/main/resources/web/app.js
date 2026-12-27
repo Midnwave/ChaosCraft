@@ -1548,7 +1548,7 @@
         h('div', { class: 'moves' }, attack.moves.map(move =>
           h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] }))),
         h('div', { class: 'block' }, h('small', { text: 'Stand-in player' }),
-          choice([['Dodges it', true], ['Stands still', false]], true, value => { dodge = value; load(); })),
+          choice([['Dodges it', true], ['Ignores it', false]], true, value => { dodge = value; load(); })),
         h('div', { class: 'block' }, h('small', { text: 'Playback speed' }),
           choice([['¼×', 0.25], ['½×', 0.5], ['1×', 1], ['2×', 2]], 1, value => { view.speed = value; view.play(); })),
         h('button', { class: 'btn', onclick: () => { seed++; load(); } }, icon('dice'), 'Another layout'),

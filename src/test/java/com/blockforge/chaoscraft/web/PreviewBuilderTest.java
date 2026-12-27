@@ -48,7 +48,7 @@ class PreviewBuilderTest {
         }
         if (!spec.harmless()
                 && PreviewBuilder.build(spec, spec.defaults(), 1, false).getAsJsonArray("hitTicks").isEmpty()) {
-            return spec.id() + ": standing still should show a hit";
+            return spec.id() + ": ignoring it should show a hit";
         }
         return null;
     }

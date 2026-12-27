@@ -2,12 +2,104 @@ package com.blockforge.chaoscraft.modes.tutorial.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-/** Block display attacks: structures aimed at a player. */
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+
+/** Block display attacks: structures aimed at a player, one lesson each. */
 final class TutorialBlocks {
     private TutorialBlocks() {}
 
-    static final List<DodgeSpec> LIST = new ArrayList<>();
+    static final List<DodgeSpec> LIST = List.of(
+            DodgeSpec.of("hurdle_run", "Hurdle Run", BLOCK, 1, Set.of(JUMP), false,
+                    "Jump each hurdle just before it reaches your feet. Sometimes two come close together.",
+                    45, 4, 5, HurdleRun::new,
+                    option("hurdles", 6, 3, 12, "Number of hurdles"),
+                    option("gap-ticks", 34, 22, 60, "Time between hurdles"),
+                    option("lane-width", 2.4, 1.8, 3.5, "Half width of the lane")),
+            DodgeSpec.of("limbo_swing", "Limbo Swing", BLOCK, 1, Set.of(SNEAK), false,
+                    "Hold sneak while the swinging bar passes over you, and watch out for the pause.",
+                    45, 4, 5, LimboSwing::new,
+                    option("passes", 8, 4, 14, "Times the bar swings past"),
+                    option("period-ticks", 60, 44, 90, "Time for one swing there and back"),
+                    option("width", 2.4, 1.8, 3.5, "Half width of the frame")),
+            DodgeSpec.of("rubber_stamp", "Gold Star Stamp", BLOCK, 1, Set.of(REPOSITION), false,
+                    "When the yellow square appears under the stamp, step out of it.",
+                    45, 7, 8, RubberStamp::new,
+                    option("stamps", 4, 2, 8, "Number of stamps"),
+                    option("pad-size", 2.8, 2, 3.6, "Width of the stamp"),
+                    option("lock-ticks", 30, 22, 50, "Time to get out from under it")),
+            DodgeSpec.of("dodgeball_dummies", "Dodgeball Dummies", BLOCK, 1, Set.of(REPOSITION), false,
+                    "Step sideways out of each ball's path. A ball cannot be jumped or ducked.",
+                    45, 4, 5, DodgeballDummies::new,
+                    option("throws", 6, 3, 12, "Number of throws"),
+                    option("gap-ticks", 34, 24, 60, "Time between throws"),
+                    option("ball-speed", 0.38, 0.28, 0.55, "How fast the balls fly")),
+            DodgeSpec.of("falling_schoolhouse", "Falling Schoolhouse", BLOCK, 2, Set.of(REPOSITION), false,
+                    "The wall has one open window. Find where it will land and stand there.",
+                    50, 10, 10, FallingWall::new,
+                    option("walls", 2, 1, 4, "Walls that fall"),
+                    option("window-size", 2.6, 2.2, 3.2, "Size of the window"),
+                    option("fall-ticks", 76, 56, 120, "Time from one wall to the next")),
+            DodgeSpec.of("domino_run", "Domino Run", BLOCK, 1, Set.of(REPOSITION), false,
+                    "Follow the line of dominoes and get off it before they topple onto you.",
+                    45, 6, 7, DominoRun::new,
+                    option("runs", 3, 1, 5, "Lines of dominoes"),
+                    option("domino-ticks", 3, 2, 6, "Time for the clatter to move one domino on"),
+                    option("bend", 3, 0, 5, "How much the line bends")),
+            DodgeSpec.of("safety_scissors", "Safety Scissors", BLOCK, 1, Set.of(JUMP), false,
+                    "Watch the blades swing in along the floor and jump as one reaches your ankles.",
+                    45, 4, 5, SafetyScissors::new,
+                    option("snips", 5, 3, 10, "Number of snips"),
+                    option("gap-ticks", 48, 36, 80, "Time between snips"),
+                    option("pen-size", 4.5, 3.5, 5, "Radius of the pen")),
+            DodgeSpec.of("beach_bounce", "Beach Ball Bounce", BLOCK, 2, Set.of(JUMP, SNEAK), false,
+                    "Jump the balls that skim the sand, sneak under the ones that fly at your head.",
+                    45, 6, 7, BeachBounce::new,
+                    option("balls", 8, 4, 16, "Number of balls"),
+                    option("gap-ticks", 32, 24, 60, "Time between balls"),
+                    option("high-share", 0.5, 0.2, 0.8, "How many fly high")),
+            DodgeSpec.of("pogo_party", "Pogo Party", BLOCK, 2, Set.of(JUMP, REPOSITION), false,
+                    "Get out of the red circle before the stick lands, then jump its ripple.",
+                    45, 8, 9, PogoStick::new,
+                    option("hops", 4, 2, 8, "Number of hops"),
+                    option("hop-ticks", 36, 30, 64, "Time in the air for one hop"),
+                    option("ripple-reach", 5.5, 3.5, 8, "How far the ripple travels")),
+            DodgeSpec.of("proctor_owl", "Proctor Owl", BLOCK, 1, Set.of(STAND_STILL), false,
+                    "When the owl turns round and its eyes glow red, stand completely still.",
+                    50, 5, 6, ProctorOwl::new,
+                    option("looks", 4, 2, 8, "Times it looks round"),
+                    option("watch-ticks", 34, 20, 70, "How long it stares")),
+            DodgeSpec.of("class_photo", "Class Photo", BLOCK, 1, Set.of(LOOK_AWAY), false,
+                    "Turn your back on the camera before its third lamp turns into a flash.",
+                    45, 5, 6, ClassPhoto::new,
+                    option("photos", 4, 2, 8, "Number of photos"),
+                    option("count-ticks", 40, 28, 70, "Time the lamps count down"),
+                    option("distance", 7, 5, 9, "How far off the camera stands")),
+            DodgeSpec.of("peekaboo_box", "Peekaboo Box", BLOCK, 1, Set.of(WATCH), false,
+                    "When the box rattles, turn round and keep looking at it until it has popped.",
+                    45, 5, 6, PeekabooBox::new,
+                    option("pops", 4, 2, 8, "Times it pops"),
+                    option("rattle-ticks", 34, 24, 60, "Time it rattles first"),
+                    option("distance", 5, 3.5, 8, "How far off it lands")),
+            DodgeSpec.of("snooze_button", "Snooze Button", BLOCK, 1, Set.of(STRIKE), false,
+                    "Punch the red button on the clock before its hand goes all the way round.",
+                    45, 7, 8, SnoozeButton::new,
+                    option("alarms", 4, 2, 8, "Number of alarms"),
+                    option("countdown-ticks", 70, 50, 110, "Time to reach the button")),
+            DodgeSpec.of("shield_drill", "Shield Drill", BLOCK, 2, Set.of(COVER), false,
+                    "Keep the padded shield between you and the confetti cannon, and move when it moves.",
+                    50, 7, 8, ShieldDrill::new,
+                    option("shots", 6, 3, 12, "Number of shots"),
+                    option("shot-ticks", 46, 32, 80, "Time between shots"),
+                    option("shield-width", 3.6, 2.8, 5, "Width of the shield")),
+            DodgeSpec.of("windup_bot", "Wind-up Buddy", BLOCK, 1, Set.of(KEEP_MOVING), false,
+                    "Keep jogging round the pen. Stop, or let the robot catch you, and you get nipped.",
+                    45, 4, 5, WindupBot::new,
+                    option("chase-ticks", 220, 100, 400, "How long it chases"),
+                    option("pen-size", 6.5, 5.5, 8, "Radius of the pen"),
+                    option("bot-speed", 0.13, 0.08, 0.17, "How fast it waddles")));
 }

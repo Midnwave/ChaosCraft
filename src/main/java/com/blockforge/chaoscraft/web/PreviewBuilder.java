@@ -21,21 +21,24 @@ public final class PreviewBuilder {
 
     /**
      * @param options the knobs to play it with
-     * @param dodging follow the coach, or stand perfectly still and see where it hurts
+     * @param dodging follow the coach, or ignore the attack and see where it hurts
      */
     public static JsonObject build(DodgeSpec spec, Map<String, Double> options, long seed, boolean dodging) {
         List<Sim> players = new ArrayList<>();
-        players.add(new Sim());
+        players.add(new Sim(1));
         DodgeScript script = spec.script().get();
         Stage stage = new Stage(new Random(seed), players.get(0).actor, options);
         if (spec.moves().contains(DodgeSpec.Move.TEAM)) {
-            Sim partner = new Sim();
+            // Its own id, so that each of the two can be given its own job
+            Sim partner = new Sim(2);
             partner.actor.pos.set(6, 0, 0);
             players.add(partner);
             stage.actors.add(partner.actor);
         }
         script.init(stage);
         Play play = new Play(script, script.immunityTicks());
+        // Ignoring an attack that wants you frozen means carrying on walking
+        boolean restless = !dodging && spec.moves().contains(DodgeSpec.Move.STAND_STILL);
 
         int ticks = Math.min(MOST_TICKS, script.duration());
         int every = ticks > 300 ? 2 : 1;
@@ -77,7 +80,11 @@ public final class PreviewBuilder {
             stage.nextThreat = spec.harmless() ? (t / 90) * 2.1f % 6.28f - 3.14f : Float.NaN;
             for (int i = 0; i < players.size(); i++) {
                 Sim player = players.get(i);
-                Coach coach = dodging && t >= REACTION ? script.coach(t, player.actor) : Coach.NONE;
+                Coach coach = Coach.NONE;
+                if (t >= REACTION && dodging) coach = script.coach(t, player.actor);
+                else if (t >= REACTION && restless) {
+                    coach = Coach.go((float) (Math.cos(t * 0.15) * 1.5), (float) (Math.sin(t * 0.15) * 1.5), "");
+                }
                 coaches[i] = coach;
                 player.apply(coach);
                 if (i == 0 && !coach.tip().isEmpty()) tip = coach.tip();
