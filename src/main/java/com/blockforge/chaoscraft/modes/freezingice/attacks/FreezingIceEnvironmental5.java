@@ -241,7 +241,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -461,7 +461,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -676,7 +676,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -949,7 +949,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(dmgC) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1189,7 +1189,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1418,7 +1418,7 @@ public final class FreezingIceEnvironmental5 {
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         if (p.getLocation().distanceSquared(link) <= r2) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                             break;
                         }
@@ -1638,7 +1638,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1815,7 +1815,7 @@ public final class FreezingIceEnvironmental5 {
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         if (p.getLocation().distanceSquared(c) <= r2) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1976,7 +1976,7 @@ public final class FreezingIceEnvironmental5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2111,7 +2111,7 @@ public final class FreezingIceEnvironmental5 {
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         if (p.getLocation().distanceSquared(dmgC) <= r2) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                         }
                     }

@@ -15,7 +15,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import java.util.UUID;
 
 /**
- * Hurts a player by a share of their max health.
+ * Hurts a player by a share of their max health, or by a set amount.
  *
  * <p>{@code player.damage(x)} is "generic" damage, which skips armour entirely. This uses a damage
  * type armour does apply to, then softens how much the armour counts and caps the hit, so late game
@@ -42,7 +42,20 @@ public final class ChaosDamage implements Listener {
         if (percent <= 0 || player.isDead()) return false;
         AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
         double max = health != null ? health.getValue() : 20;
+        return hit(player, PercentDamage.raw(max, percent), armorWeight, capPercent, death);
+    }
 
+    /**
+     * Hurts a player by a set number of half hearts that armour softens. Nothing caps it.
+     *
+     * @param armorWeight how much armour counts: 1 as it normally would, 0 not at all
+     */
+    public boolean hurtFlat(Player player, double amount, double armorWeight, String death) {
+        if (amount <= 0 || player.isDead()) return false;
+        return hit(player, amount, armorWeight, Double.MAX_VALUE, death);
+    }
+
+    private boolean hit(Player player, double raw, double armorWeight, double capPercent, String death) {
         hurting = player.getUniqueId();
         weight = armorWeight;
         cap = capPercent;
@@ -50,7 +63,7 @@ public final class ChaosDamage implements Listener {
         landed = false;
         try {
             player.setNoDamageTicks(0);
-            player.damage(PercentDamage.raw(max, percent), DamageSource.builder(TYPE).build());
+            player.damage(raw, DamageSource.builder(TYPE).build());
         } finally {
             hurting = null;
         }

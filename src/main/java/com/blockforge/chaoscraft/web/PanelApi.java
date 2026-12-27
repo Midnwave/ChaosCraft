@@ -246,8 +246,13 @@ final class PanelApi {
                     a.addProperty("howTo", config.getDesignType());
                 }
                 JsonArray fields = new JsonArray();
-                for (Field field : fields(config)) fields.add(field.json());
+                boolean hurts = false;
+                for (Field field : fields(config)) {
+                    fields.add(field.json());
+                    hurts |= field.only() != null || field.percentLabel() != null;
+                }
                 a.add("fields", fields);
+                if (hurts) a.addProperty("damageMode", config.isPercentDamage() ? "percent" : "amount");
                 list.add(a);
             }
         }
@@ -350,7 +355,12 @@ final class PanelApi {
         if (raw == null || !raw.isJsonPrimitive()) throw new WebServer.Refused(400, "No value");
 
         Object value;
-        if (name.equals("enabled")) {
+        if (name.equals("damage-mode")) {
+            value = string(body, "value");
+            if (!value.equals("amount") && !value.equals("percent")) {
+                throw new WebServer.Refused(400, "Damage is either an amount or a percent");
+            }
+        } else if (name.equals("enabled")) {
             if (!raw.getAsJsonPrimitive().isBoolean()) throw new WebServer.Refused(400, "That needs on or off");
             value = raw.getAsBoolean();
         } else {
@@ -447,8 +457,20 @@ final class PanelApi {
 
     // ---- Helpers ----
 
-    /** A number of one attack that may be changed. */
-    private record Field(String name, String label, double value, double min, double max, boolean whole) {
+    /**
+     * A number of one attack that may be changed. {@code only} hides it unless the attack is in that
+     * damage mode; {@code percentLabel} renames it when the attack is in percent mode.
+     */
+    private record Field(String name, String label, double value, double min, double max, boolean whole,
+                         String only, String percentLabel) {
+        Field(String name, String label, double value, double min, double max, boolean whole) {
+            this(name, label, value, min, max, whole, null, null);
+        }
+
+        static Field damage(String name, String label, double value, String percentLabel) {
+            return new Field(name, label, value, 0, 100000, false, null, percentLabel);
+        }
+
         JsonObject json() {
             JsonObject o = new JsonObject();
             o.addProperty("name", name);
@@ -457,6 +479,8 @@ final class PanelApi {
             o.addProperty("min", min);
             o.addProperty("max", max);
             o.addProperty("whole", whole);
+            if (only != null) o.addProperty("only", only);
+            if (percentLabel != null) o.addProperty("percentLabel", percentLabel);
             return o;
         }
     }
@@ -467,17 +491,18 @@ final class PanelApi {
         fields.add(new Field("cooldown-ticks", "Cooldown (ticks)", c.getCooldownTicks(), 0, 72000, true));
         if (!c.isOptionsOnly()) {
             fields.add(new Field("duration-ticks", "How long it lasts (ticks)", c.getDurationTicks(), 1, 72000, true));
-            fields.add(new Field("damage", "Damage (half hearts)", c.getDamage(), 0, 100000, false));
+            fields.add(Field.damage("damage", "Damage (half hearts)", c.getDamage(), "Damage (% of health)"));
             fields.add(new Field("damage-radius", "Damage radius (blocks)", c.getDamageRadius(), 0, 200, false));
             fields.add(new Field("ticks-between-damage", "Ticks between damage",
                     c.getTicksBetweenDamage(), 1, 1200, true));
-            fields.add(new Field("impact-damage", "Impact damage", c.getImpactDamage(), 0, 100000, false));
+            fields.add(Field.damage("impact-damage", "Impact damage", c.getImpactDamage(), "Impact damage (% of health)"));
             fields.add(new Field("impact-radius", "Impact radius", c.getImpactRadius(), 0, 200, false));
-            c.getHitDamageValues().forEach((name, value) ->
-                    fields.add(new Field("hit-damage." + name, pretty(name) + " damage", value, 0, 100000, false)));
+            c.getHitDamageValues().forEach((name, value) -> fields.add(Field.damage("hit-damage." + name,
+                    pretty(name) + " damage", value, pretty(name) + " damage (% of health)")));
         }
         c.getOptions().forEach((name, option) -> fields.add(new Field("options." + name, option.label(),
-                option.value(), option.min(), option.max(), false)));
+                option.value(), option.min(), option.max(), false,
+                name.equals("damage") ? "amount" : name.equals("damage-percent") ? "percent" : null, null)));
         return fields;
     }
 

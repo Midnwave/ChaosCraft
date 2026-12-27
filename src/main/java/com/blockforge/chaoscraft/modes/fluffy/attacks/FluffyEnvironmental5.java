@@ -251,7 +251,7 @@ public final class FluffyEnvironmental5 {
                         double dx = pl.getX() - base.getX();
                         double dz = pl.getZ() - base.getZ();
                         if (dx * dx + dz * dz <= rSq && Math.abs(pl.getY() - base.getY()) <= 6.0) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                             break;
                         }

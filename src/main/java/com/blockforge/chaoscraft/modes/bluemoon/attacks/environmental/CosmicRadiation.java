@@ -195,7 +195,7 @@ public final class CosmicRadiation {
                         double perpDist = Math.abs(dx * (-flareDirZ) + dz * flareDirX);
                         double coneWidthAtDist = projection * 0.5;
                         if (perpDist <= coneWidthAtDist) {
-                            player.damage(config.getImpactDamage());
+                            config.hurt(player, config.getImpactDamage());
                             player.setNoDamageTicks(0);
                             player.setVelocity(player.getVelocity().add(
                                     new Vector(flareDirX * 0.4, 0.15, flareDirZ * 0.4)));
@@ -278,7 +278,7 @@ public final class CosmicRadiation {
             for (Player player : w.getPlayers()) {
                 if (isExempt(player)) continue;
                 if (player.getLocation().distanceSquared(beamGround) <= 4) {
-                    player.damage(config.getDamage());
+                    config.hurt(player, config.getDamage());
                     player.setNoDamageTicks(0);
                 }
             }
@@ -368,7 +368,7 @@ public final class CosmicRadiation {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(cloudCenter) <= 25) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -615,7 +615,7 @@ public final class CosmicRadiation {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(strikeLoc) <= 9) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -712,7 +712,7 @@ public final class CosmicRadiation {
                     // 25% more damage per iron piece
                     damage += ironPieces * (config.getDamage() * 0.25);
 
-                    player.damage(damage);
+                    config.hurt(player, damage);
                     player.setNoDamageTicks(0);
 
                     // Visual feedback for iron wearers
@@ -953,7 +953,7 @@ public final class CosmicRadiation {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(auraCenter) <= 16) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -1140,7 +1140,7 @@ public final class CosmicRadiation {
                             DisplayBuilder.dustParticles(player.getLocation().clone().add(0, 1, 0),
                                     5, 0.5, 255, 50, 50, 1.5f);
                         }
-                        player.damage(baseDamage);
+                        config.hurt(player, baseDamage);
                         player.setNoDamageTicks(0);
                     }
                 }

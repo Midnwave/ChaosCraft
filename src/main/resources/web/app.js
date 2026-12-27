@@ -561,7 +561,7 @@
   }
 
   function fieldInputs(modeId, attack) {
-    return attack.fields.map(field => {
+    const boxes = attack.fields.map(field => {
       const input = h('input', {
         type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: tidy(field.value),
         title: `${tidy(field.min)} to ${tidy(field.max)}`
@@ -581,9 +581,37 @@
           fail(error);
         }
       });
-      return h('div', { class: 'field' },
-        h('label', { text: field.label }), input);
+      const label = h('label', { text: field.label });
+      const box = h('div', { class: 'field' }, label, input);
+      return { field, label, box };
     });
+    if (!attack.damageMode) return boxes.map(b => b.box);
+
+    const choices = [['amount', 'Set amount'], ['percent', '% of health']].map(([mode, text]) => {
+      const button = h('button', { onclick: async () => {
+        try {
+          await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: 'damage-mode', value: mode });
+          attack.damageMode = mode;
+          show();
+          toast(`${attack.name}: damage is ${mode === 'amount' ? 'a set amount' : 'a share of health'}`);
+        } catch (error) {
+          fail(error);
+        }
+      } }, text);
+      return { mode, button };
+    });
+    // Only the numbers that count in the chosen way are shown
+    const show = () => {
+      choices.forEach(c => c.button.classList.toggle('on', c.mode === attack.damageMode));
+      boxes.forEach(({ field, label, box }) => {
+        box.hidden = Boolean(field.only) && field.only !== attack.damageMode;
+        label.textContent = attack.damageMode === 'percent' && field.percentLabel ? field.percentLabel : field.label;
+      });
+    };
+    show();
+    const choice = h('div', { class: 'field wide' }, h('label', { text: 'Damage is' }),
+      h('div', { class: 'segments' }, choices.map(c => c.button)));
+    return [choice, ...boxes.map(b => b.box)];
   }
 
   function enableSwitch(modeId, attack, node) {

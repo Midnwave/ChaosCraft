@@ -69,7 +69,7 @@ public final class DarkPulses {
                     if (isExempt(player)) continue;
                     double dist = player.getLocation().distance(center);
                     if (Math.abs(dist - radius) < 1.5) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -245,7 +245,7 @@ public final class DarkPulses {
                     if (isExempt(player)) continue;
                     double dist = player.getLocation().distance(center);
                     if (Math.abs(dist - radius) < 1.5) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(0.8);
                         push.setY(0.4);
@@ -300,7 +300,7 @@ public final class DarkPulses {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(burstLoc) <= 9) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -550,7 +550,7 @@ public final class DarkPulses {
                     if (projection > 0 && projection <= 10) {
                         double perpDist = Math.abs(dx * (-screamDirZ) + dz * screamDirX);
                         if (perpDist <= projection * 0.4) {
-                            player.damage(config.getImpactDamage());
+                            config.hurt(player, config.getImpactDamage());
                             player.setNoDamageTicks(0);
                             player.setVelocity(player.getVelocity().add(new Vector(screamDirX * 0.5, 0.2, screamDirZ * 0.5)));
                         }

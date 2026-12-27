@@ -118,14 +118,15 @@ public final class BlueMoonModelEngine {
     }
 
     /** Damage all survival players within radius of a location. */
-    private static void damageNearby(Location center, double radius, double damage) {
+    private static void damageNearby(com.blockforge.chaoscraft.api.attack.AttackConfig config, Location center,
+                                     double radius, double damage) {
         if (center.getWorld() == null) return;
         double r2 = radius * radius;
         for (Player p : center.getWorld().getPlayers()) {
             if (p.getGameMode() != GameMode.SURVIVAL) continue;
             if (p.isInvulnerable()) continue;
             if (p.getLocation().distanceSquared(center) <= r2) {
-                p.damage(damage);
+                config.hurt(p, damage);
                 p.setNoDamageTicks(0);
             }
         }
@@ -230,7 +231,7 @@ public final class BlueMoonModelEngine {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     double dist = Math.sqrt(p.getLocation().distanceSquared(c));
                     if (Math.abs(dist - ringRadius1) < 1.5) {
-                        p.damage(config.getHitDamage("ring-1")); // 6 hearts
+                        config.hurt(p, config.getHitDamage("ring-1")); // 6 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -243,7 +244,7 @@ public final class BlueMoonModelEngine {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     double dist = Math.sqrt(p.getLocation().distanceSquared(c));
                     if (Math.abs(dist - ringRadius2) < 1.2) {
-                        p.damage(config.getHitDamage("ring-2")); // 8 hearts
+                        config.hurt(p, config.getHitDamage("ring-2")); // 8 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -257,7 +258,7 @@ public final class BlueMoonModelEngine {
 
             // After full expansion — center residual damage: 3 hearts/sec
             if (fullyExpanded && tick % 20 == 0) {
-                damageNearby(c, 3.0, config.getHitDamage("center"));
+                damageNearby(config, c, 3.0, config.getHitDamage("center"));
                 paleDust(c, 8, 1.5);
                 snowflakes(c, 5, 1.0);
             }
@@ -345,7 +346,7 @@ public final class BlueMoonModelEngine {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         double dist = Math.sqrt(p.getLocation().distanceSquared(c));
                         if (dist >= 4.0 && dist <= 6.0) {
-                            p.damage(config.getHitDamage("hit")); // 2 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 2 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -364,7 +365,7 @@ public final class BlueMoonModelEngine {
                         moonDust(chunkLoc, 3, 0.3);
                         endRods(chunkLoc, 1, 0.1);
                     }
-                    damageNearby(chunkLoc, 1.2, config.getHitDamage("chunk")); // 3 hearts
+                    damageNearby(config, chunkLoc, 1.2, config.getHitDamage("chunk")); // 3 hearts
                 }
 
                 // Ambient particles
@@ -443,7 +444,7 @@ public final class BlueMoonModelEngine {
                             endRods(arrowLoc, 1, 0.1);
                         }
                         // Arrow contact damage — 2 hearts
-                        damageNearby(arrowLoc, 1.5, config.getHitDamage("hit"));
+                        damageNearby(config, arrowLoc, 1.5, config.getHitDamage("hit"));
                     }
 
                     // Central gravity node particles
@@ -522,7 +523,7 @@ public final class BlueMoonModelEngine {
 
             // Disc contact damage — 6 hearts
             if (tick % 20 == 0) {
-                damageNearby(discCenter, 3.0, config.getHitDamage("disc-center"));
+                damageNearby(config, discCenter, 3.0, config.getHitDamage("disc-center"));
             }
 
             // 8 corona ray tips
@@ -537,7 +538,7 @@ public final class BlueMoonModelEngine {
                     endRods(tip, 1, 0.1);
                 }
                 // Corona tip damage — 4 hearts
-                damageNearby(tip, 1.5, config.getHitDamage("tip"));
+                damageNearby(config, tip, 1.5, config.getHitDamage("tip"));
             }
 
             // Staring check — within 20 degrees of disc direction = 8 hearts burst
@@ -550,7 +551,7 @@ public final class BlueMoonModelEngine {
                     double dot = lookDir.dot(toDisc);
                     // cos(20 deg) ~ 0.94
                     if (dot >= 0.94) {
-                        p.damage(config.getHitDamage("hit")); // 8 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 8 hearts
                         p.setNoDamageTicks(0);
                         freezeSound(p.getLocation(), 0.8f, 0.5f);
                         voidDust(p.getEyeLocation(), 8, 0.5);
@@ -626,7 +627,7 @@ public final class BlueMoonModelEngine {
                     double dz = Math.abs(pl.getZ() - c.getZ());
                     double dx = Math.abs(pl.getX() - c.getX());
                     if (dz <= 2.0 && dx <= 10.5) {
-                        p.damage(config.getHitDamage("hit")); // 5 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 5 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -645,7 +646,7 @@ public final class BlueMoonModelEngine {
                 int spikeIndex = (spikePhase / 40) % 7;
                 Location spikeLoc = c.clone().add((spikeIndex - 3) * 3.0, 0, 0);
                 playAnimation("spike", 0.0, false);
-                damageNearby(spikeLoc, 2.5, config.getHitDamage("spike")); // 4 hearts
+                damageNearby(config, spikeLoc, 2.5, config.getHitDamage("spike")); // 4 hearts
                 moonDust(spikeLoc, 15, 1.5);
                 endRods(spikeLoc.clone().add(0, 2, 0), 8, 0.8);
                 anchorSound(spikeLoc, 0.7f, 0.8f);
@@ -655,7 +656,7 @@ public final class BlueMoonModelEngine {
                     if (s == 0) continue;
                     Location shard = spikeLoc.clone().add(0, 1.0, s * 2.0);
                     paleDust(shard, 3, 0.3);
-                    damageNearby(shard, 1.0, config.getHitDamage("shard")); // 2 hearts
+                    damageNearby(config, shard, 1.0, config.getHitDamage("shard")); // 2 hearts
                 }
             }
 
@@ -731,7 +732,7 @@ public final class BlueMoonModelEngine {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         double dist = Math.sqrt(p.getLocation().distanceSquared(c));
                         if (Math.abs(dist - ringRadius) < 1.5) {
-                            p.damage(config.getHitDamage("hit")); // 6 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 6 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -801,7 +802,7 @@ public final class BlueMoonModelEngine {
             endRods(center, 20, 1.5);
 
             // Ground burst — 5 hearts at spawn
-            damageNearby(center, 4.0, config.getHitDamage("center"));
+            damageNearby(config, center, 4.0, config.getHitDamage("center"));
             groundBurst = true;
             moonDust(center, 20, 3.0);
         }
@@ -822,7 +823,7 @@ public final class BlueMoonModelEngine {
                         Math.pow(pl.getX() - c.getX(), 2) + Math.pow(pl.getZ() - c.getZ(), 2)
                     );
                     if (hDist <= 3.0 && pl.getY() >= c.getY() && pl.getY() <= c.getY() + 15) {
-                        p.damage(config.getHitDamage("hit")); // 4 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 4 hearts
                         p.setNoDamageTicks(0);
                         p.setVelocity(p.getVelocity().add(new Vector(0, 0.5, 0)));
                     }
@@ -851,7 +852,7 @@ public final class BlueMoonModelEngine {
                     double dy = 2.0 + Math.random() * 8.0;
                     Location debris = c.clone().add(Math.cos(angle) * dist, dy, Math.sin(angle) * dist);
                     moonDust(debris, 4, 0.4);
-                    damageNearby(debris, 1.5, config.getHitDamage("debris")); // 3 hearts
+                    damageNearby(config, debris, 1.5, config.getHitDamage("debris")); // 3 hearts
                 }
             }
 
@@ -914,7 +915,7 @@ public final class BlueMoonModelEngine {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     double dist = Math.sqrt(p.getLocation().distanceSquared(c));
                     if (dist >= 3.5 && dist <= 5.5) {
-                        p.damage(config.getHitDamage("ring")); // 3 hearts
+                        config.hurt(p, config.getHitDamage("ring")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -933,7 +934,7 @@ public final class BlueMoonModelEngine {
                         double diff = Math.abs(playerAngle - crescentAngle);
                         if (diff > Math.PI) diff = 2 * Math.PI - diff;
                         if (diff <= Math.PI / 2) {
-                            p.damage(config.getHitDamage("crescent")); // 4 hearts
+                            config.hurt(p, config.getHitDamage("crescent")); // 4 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -943,7 +944,7 @@ public final class BlueMoonModelEngine {
             // Rune mark pulse — 5 hearts every 60 ticks to ALL on brand
             if (tick % 60 == 0) {
                 playAnimation("pulse", 0.0, false);
-                damageNearby(c, 5.5, config.getHitDamage("center")); // 5 hearts
+                damageNearby(config, c, 5.5, config.getHitDamage("center")); // 5 hearts
                 moonDust(c, 20, 4.0);
                 endRods(c, 10, 3.0);
                 anchorSound(c, 0.8f, 0.7f);
@@ -1051,7 +1052,7 @@ public final class BlueMoonModelEngine {
                             double sz = Math.sin(angle) * 2.5;
                             Location stalactite = discLoc.clone().add(sx, -2.0, sz);
                             lunarDust(stalactite, 2, 0.3);
-                            damageNearby(stalactite, 1.2, config.getHitDamage("stalactite")); // 3 hearts
+                            damageNearby(config, stalactite, 1.2, config.getHitDamage("stalactite")); // 3 hearts
                         }
                     }
 
@@ -1072,7 +1073,7 @@ public final class BlueMoonModelEngine {
             } else {
                 // Post-impact — 2 hearts/sec compression to players underneath
                 if (tick % 20 == 0) {
-                    damageNearby(c, 5.0, config.getHitDamage("center"));
+                    damageNearby(config, c, 5.0, config.getHitDamage("center"));
                     voidDust(c, 4, 2.0);
                 }
 
@@ -1140,7 +1141,7 @@ public final class BlueMoonModelEngine {
             if (!detonated) {
                 // Sphere contact damage — 6 hearts
                 if (tick % 20 == 0) {
-                    damageNearby(sphereCenter, 4.0, config.getHitDamage("sphere-center"));
+                    damageNearby(config, sphereCenter, 4.0, config.getHitDamage("sphere-center"));
                 }
 
                 // 6 corona rays — 4 hearts each
@@ -1155,7 +1156,7 @@ public final class BlueMoonModelEngine {
                         moonDust(tip, 2, 0.3);
                         endRods(tip, 1, 0.15);
                     }
-                    damageNearby(tip, 1.5, config.getHitDamage("tip")); // 4 hearts
+                    damageNearby(config, tip, 1.5, config.getHitDamage("tip")); // 4 hearts
                 }
 
                 // 3 crescent orbits — 3 hearts on contact
@@ -1170,7 +1171,7 @@ public final class BlueMoonModelEngine {
                         paleDust(crescent, 3, 0.4);
                         lunarDust(crescent, 2, 0.2);
                     }
-                    damageNearby(crescent, 1.3, config.getHitDamage("crescent")); // 3 hearts
+                    damageNearby(config, crescent, 1.3, config.getHitDamage("crescent")); // 3 hearts
                 }
 
                 // Buildup — detonation at tick 200
@@ -1280,11 +1281,11 @@ public final class BlueMoonModelEngine {
             }
 
             // Tip damage — 8 hearts piercing
-            damageNearby(tipLoc, 1.5, config.getHitDamage("tip"));
+            damageNearby(config, tipLoc, 1.5, config.getHitDamage("tip"));
 
             // Shaft damage — 4 hearts, trail behind tip
             Location shaft = tipLoc.clone().subtract(direction.clone().multiply(2.0));
-            damageNearby(shaft, 1.5, config.getHitDamage("shaft"));
+            damageNearby(config, shaft, 1.5, config.getHitDamage("shaft"));
 
             // Trail particles
             if (tick % 2 == 0) {
@@ -1359,7 +1360,7 @@ public final class BlueMoonModelEngine {
             if (tick % 20 == 0) {
                 for (double y = 0; y <= 8; y += 0.5) {
                     Location beamPoint = emitter.clone().subtract(0, y, 0);
-                    damageNearby(beamPoint, 1.5, config.getHitDamage("beam")); // 5 hearts
+                    damageNearby(config, beamPoint, 1.5, config.getHitDamage("beam")); // 5 hearts
                 }
             }
 
@@ -1381,7 +1382,7 @@ public final class BlueMoonModelEngine {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         double dist = Math.sqrt(p.getLocation().distanceSquared(wallRing));
                         if (dist >= 1.5 && dist <= 2.5) {
-                            p.damage(config.getHitDamage("hit")); // 3 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1390,7 +1391,7 @@ public final class BlueMoonModelEngine {
 
             // Impact starburst at ground — 4 hearts
             if (tick % 30 == 0) {
-                damageNearby(c, 3.0, config.getHitDamage("center")); // 4 hearts
+                damageNearby(config, c, 3.0, config.getHitDamage("center")); // 4 hearts
                 DisplayBuilder.particleRing(c, 3.0, Particle.END_ROD, 16, null);
                 moonDust(c, 8, 2.0);
             }
@@ -1404,7 +1405,7 @@ public final class BlueMoonModelEngine {
                 if (tick % 4 == 0) {
                     lunarDust(petal, 2, 0.2);
                 }
-                damageNearby(petal, 1.0, config.getHitDamage("petal")); // 2 hearts
+                damageNearby(config, petal, 1.0, config.getHitDamage("petal")); // 2 hearts
             }
 
             if (tick % 40 == 0) {
@@ -1470,7 +1471,7 @@ public final class BlueMoonModelEngine {
                         double dist = 1.0 + Math.random() * 4.0;
                         Location chip = boulderLoc.clone().add(Math.cos(angle) * dist, 0.5, Math.sin(angle) * dist);
                         moonDust(chip, 3, 0.3);
-                        damageNearby(chip, 1.0, config.getHitDamage("chip")); // 2 hearts
+                        damageNearby(config, chip, 1.0, config.getHitDamage("chip")); // 2 hearts
                     }
                 }
                 if (tick % 15 == 0) {
@@ -1491,7 +1492,7 @@ public final class BlueMoonModelEngine {
                 Location trail = boulderLoc.clone().subtract(velocity.clone().normalize().multiply(2.0));
                 voidDust(trail, 3, 0.5);
                 moonDust(trail, 2, 0.4);
-                damageNearby(trail, 1.5, config.getHitDamage("trail")); // 1 heart
+                damageNearby(config, trail, 1.5, config.getHitDamage("trail")); // 1 heart
             }
 
             // Check for ground hit
@@ -1584,7 +1585,7 @@ public final class BlueMoonModelEngine {
 
                 // Beam layer damage — 4 hearts/sec
                 if (tick % 20 == 0) {
-                    damageNearby(beamPoint, 3.0, config.getHitDamage("beam"));
+                    damageNearby(config, beamPoint, 3.0, config.getHitDamage("beam"));
 
                     // Push players perpendicular to beam flow
                     for (Player p : c.getWorld().getPlayers()) {
@@ -1607,7 +1608,7 @@ public final class BlueMoonModelEngine {
                 for (double d = 3; d <= 12; d += 3) {
                     Location crest = c.clone().add(beamDir.clone().multiply(d));
                     DisplayBuilder.particleRing(crest, 2.0, Particle.SNOWFLAKE, 10, null);
-                    damageNearby(crest, 2.5, config.getHitDamage("crest")); // 2 hearts extra
+                    damageNearby(config, crest, 2.5, config.getHitDamage("crest")); // 2 hearts extra
                     moonDust(crest, 4, 0.5);
                 }
             }
@@ -1615,7 +1616,7 @@ public final class BlueMoonModelEngine {
             // Impact fan at beam end — 5 hearts burst
             if (tick % 40 == 0) {
                 Location beamEnd = c.clone().add(beamDir.clone().multiply(12));
-                damageNearby(beamEnd, 4.0, config.getHitDamage("beam-end")); // 5 hearts
+                damageNearby(config, beamEnd, 4.0, config.getHitDamage("beam-end")); // 5 hearts
                 DisplayBuilder.particleRing(beamEnd, 4.0, Particle.END_ROD, 16, null);
                 moonDust(beamEnd, 10, 2.0);
                 anchorSound(beamEnd, 0.6f, 0.7f);
@@ -1696,7 +1697,7 @@ public final class BlueMoonModelEngine {
             // Light hemisphere — 6 hearts cold (one side)
             Location lightSide = projectileLoc.clone().add(
                 Math.cos(spinAngle) * 1.5, 0, Math.sin(spinAngle) * 1.5);
-            damageNearby(lightSide, 1.5, config.getHitDamage("light-side")); // 6 hearts
+            damageNearby(config, lightSide, 1.5, config.getHitDamage("light-side")); // 6 hearts
             if (tick % 3 == 0) {
                 paleDust(lightSide, 2, 0.3);
                 endRods(lightSide, 1, 0.1);
@@ -1705,7 +1706,7 @@ public final class BlueMoonModelEngine {
             // Dark hemisphere — 6 hearts void (opposite side)
             Location darkSide = projectileLoc.clone().add(
                 Math.cos(spinAngle + Math.PI) * 1.5, 0, Math.sin(spinAngle + Math.PI) * 1.5);
-            damageNearby(darkSide, 1.5, config.getHitDamage("dark-side")); // 6 hearts
+            damageNearby(config, darkSide, 1.5, config.getHitDamage("dark-side")); // 6 hearts
             if (tick % 3 == 0) {
                 voidDust(darkSide, 2, 0.3);
             }
@@ -1713,7 +1714,7 @@ public final class BlueMoonModelEngine {
             // Equator ring — 4 hearts
             if (tick % 10 == 0) {
                 DisplayBuilder.particleRing(projectileLoc, 1.5, Particle.END_ROD, 10, null);
-                damageNearby(projectileLoc, 1.5, config.getHitDamage("projectile"));
+                damageNearby(config, projectileLoc, 1.5, config.getHitDamage("projectile"));
             }
 
             // Check for wall collision or near center
@@ -1794,7 +1795,7 @@ public final class BlueMoonModelEngine {
             markedGround.entrySet().removeIf(entry -> tick - entry.getValue() > 100);
             if (tick % 20 == 0) {
                 for (Location mark : markedGround.keySet()) {
-                    damageNearby(mark, 1.5, config.getHitDamage("mark")); // 2 hearts
+                    damageNearby(config, mark, 1.5, config.getHitDamage("mark")); // 2 hearts
                     lunarDust(mark, 2, 0.2);
                 }
             }
@@ -1815,7 +1816,7 @@ public final class BlueMoonModelEngine {
             }
 
             // Diamond tip damage — 7 hearts piercing
-            damageNearby(boltLoc, 1.5, config.getHitDamage("bolt"));
+            damageNearby(config, boltLoc, 1.5, config.getHitDamage("bolt"));
 
             // Mark ground below bolt
             Location ground = boltLoc.clone();
@@ -1909,7 +1910,7 @@ public final class BlueMoonModelEngine {
 
             // Gravitational aura — 2 hearts/sec in 4 blocks
             if (tick % 20 == 0) {
-                damageNearby(c, 4.0, config.getHitDamage("center"));
+                damageNearby(config, c, 4.0, config.getHitDamage("center"));
             }
 
             // Aura particles
@@ -1927,7 +1928,7 @@ public final class BlueMoonModelEngine {
                     double sx = Math.cos(angle) * 3.5;
                     double sz = Math.sin(angle) * 3.5;
                     Location sweep = c.clone().add(sx, 1.5, sz);
-                    damageNearby(sweep, 1.5, config.getHitDamage("sweep")); // 5 hearts
+                    damageNearby(config, sweep, 1.5, config.getHitDamage("sweep")); // 5 hearts
                     moonDust(sweep, 3, 0.3);
                     endRods(sweep, 1, 0.1);
                 }
@@ -1941,7 +1942,7 @@ public final class BlueMoonModelEngine {
                 for (Player p : c.getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(bashLoc) <= 4.0) {
-                        p.damage(config.getHitDamage("hit")); // 3 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                         p.setNoDamageTicks(0);
                         Vector kb = p.getLocation().toVector().subtract(c.toVector()).normalize().multiply(1.2);
                         kb.setY(0.4);
@@ -2001,13 +2002,13 @@ public final class BlueMoonModelEngine {
 
             // Proximity aura — 3 hearts/sec in 5 blocks
             if (tick % 20 == 0) {
-                damageNearby(c, 5.0, config.getHitDamage("center"));
+                damageNearby(config, c, 5.0, config.getHitDamage("center"));
             }
 
             // Pulse every 60 ticks — 6 hearts to all in 8 blocks
             if (tick % 60 == 0) {
                 playAnimation("pulse", 0.0, false);
-                damageNearby(c, 8.0, config.getHitDamage("center-2")); // 6 hearts
+                damageNearby(config, c, 8.0, config.getHitDamage("center-2")); // 6 hearts
                 anchorSound(c, 1.0f, 0.4f);
                 moonDust(c, 20, 5.0);
                 DisplayBuilder.particleRing(c, 8.0, Particle.END_ROD, 24, null);
@@ -2024,7 +2025,7 @@ public final class BlueMoonModelEngine {
                     double dot = lookDir.dot(toMonolith);
                     // cos(15 deg) ~ 0.966
                     if (dot >= 0.966) {
-                        p.damage(config.getHitDamage("hit")); // 4 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 4 hearts
                         p.setNoDamageTicks(0);
                         voidDust(p.getEyeLocation(), 6, 0.5);
                         freezeSound(p.getLocation(), 0.6f, 0.4f);
@@ -2110,7 +2111,7 @@ public final class BlueMoonModelEngine {
             switch (currentPhase) {
                 case 0 -> { // New Moon — 2 hearts/sec aura in 5 blocks
                     if (tick % 20 == 0) {
-                        damageNearby(c, 5.0, config.getHitDamage("center")); // 2 hearts
+                        damageNearby(config, c, 5.0, config.getHitDamage("center")); // 2 hearts
                         voidDust(c, 8, 3.0);
                     }
                     if (tick % 6 == 0) {
@@ -2124,7 +2125,7 @@ public final class BlueMoonModelEngine {
                             double dx = Math.cos(angle) * 4.0;
                             double dz = Math.sin(angle) * 4.0;
                             Location crescentHit = c.clone().add(dx, 1.5, dz);
-                            damageNearby(crescentHit, 2.0, config.getHitDamage("crescent-hit")); // 4 hearts
+                            damageNearby(config, crescentHit, 2.0, config.getHitDamage("crescent-hit")); // 4 hearts
                             moonDust(crescentHit, 3, 0.3);
                         }
                     }
@@ -2136,7 +2137,7 @@ public final class BlueMoonModelEngine {
                 }
                 case 2 -> { // Half — 6 hearts burst every 20 ticks in 4 blocks
                     if (tick % 20 == 0) {
-                        damageNearby(c, 4.0, config.getHitDamage("center-2")); // 6 hearts
+                        damageNearby(config, c, 4.0, config.getHitDamage("center-2")); // 6 hearts
                         DisplayBuilder.particleRing(c, 4.0, Particle.END_ROD, 16, null);
                         lunarDust(c, 10, 2.5);
                         anchorSound(c, 0.6f, 0.7f);
@@ -2147,7 +2148,7 @@ public final class BlueMoonModelEngine {
                 }
                 case 3 -> { // Full — 8 hearts nova in 6 blocks every 20 ticks
                     if (tick % 20 == 0) {
-                        damageNearby(c, 6.0, config.getHitDamage("center-3")); // 8 hearts
+                        damageNearby(config, c, 6.0, config.getHitDamage("center-3")); // 8 hearts
                         DisplayBuilder.particleRing(c, 6.0, Particle.END_ROD, 24, null);
                         moonDust(c, 15, 4.0);
                         endRods(c, 10, 3.0);
@@ -2226,7 +2227,7 @@ public final class BlueMoonModelEngine {
                 double angle = (2 * Math.PI * i) / 6;
                 for (double d = 2.0; d <= 5.0; d += 1.5) {
                     Location root = c.clone().add(Math.cos(angle) * d, 0, Math.sin(angle) * d);
-                    damageNearby(root, 1.0, config.getHitDamage("root")); // 2 hearts
+                    damageNearby(config, root, 1.0, config.getHitDamage("root")); // 2 hearts
 
                     if (tick % 8 == 0 && d == 3.5) {
                         lunarDust(root, 1, 0.2);
@@ -2236,7 +2237,7 @@ public final class BlueMoonModelEngine {
 
             // Trunk proximity — 3 hearts/sec
             if (tick % 20 == 0) {
-                damageNearby(c, 3.0, config.getHitDamage("center"));
+                damageNearby(config, c, 3.0, config.getHitDamage("center"));
             }
 
             // Trunk particles
@@ -2267,7 +2268,7 @@ public final class BlueMoonModelEngine {
                     }
 
                     // Damage at player location — 4 hearts
-                    damageNearby(target.getLocation(), 2.0, config.getHitDamage("target"));
+                    damageNearby(config, target.getLocation(), 2.0, config.getHitDamage("target"));
                     chimeSound(target.getLocation(), 0.5f, 1.5f);
                     lunarDust(target.getLocation(), 6, 0.8);
                 }
@@ -2345,7 +2346,7 @@ public final class BlueMoonModelEngine {
                     );
                     double vDist = Math.abs(p.getLocation().getY() - fogCenter.getY());
                     if (hDist <= 6.0 && vDist <= 2.5) {
-                        p.damage(config.getHitDamage("hit")); // 1 heart
+                        config.hurt(p, config.getHitDamage("hit")); // 1 heart
                         p.setNoDamageTicks(0);
                         p.setFreezeTicks(Math.min(p.getFreezeTicks() + 40, 140));
                     }
@@ -2443,7 +2444,7 @@ public final class BlueMoonModelEngine {
                         // Base 2 hearts/sec + 1 heart/sec per 60 ticks exposure, max 5 hearts/sec
                         int extraHearts = Math.min(exposure / 60, 3); // max +3 = 5 total
                         double dmg = config.getHitDamage("start") + (extraHearts * config.getHitDamage("added-per-step")); // 2 hearts + extra
-                        p.damage(dmg);
+                        config.hurt(p, dmg);
                         p.setNoDamageTicks(0);
                         moonDust(p.getLocation().add(0, 2, 0), 3, 0.5);
                     } else {
@@ -2520,19 +2521,19 @@ public final class BlueMoonModelEngine {
 
                     if (dist <= 2.0) {
                         // Center — 4 hearts/sec + pull inward
-                        p.damage(config.getHitDamage("center")); // 4 hearts
+                        config.hurt(p, config.getHitDamage("center")); // 4 hearts
                         p.setNoDamageTicks(0);
                         pullPlayersToward(c, 2.5, 0.25);
                         // Slow effect via freeze ticks
                         p.setFreezeTicks(Math.min(p.getFreezeTicks() + 30, 100));
                     } else if (dist <= 4.0) {
                         // Pool body — 2 hearts/sec + slow
-                        p.damage(config.getHitDamage("body")); // 2 hearts
+                        config.hurt(p, config.getHitDamage("body")); // 2 hearts
                         p.setNoDamageTicks(0);
                         p.setFreezeTicks(Math.min(p.getFreezeTicks() + 20, 80));
                     } else if (dist <= 5.5) {
                         // Edge — 1 heart/sec
-                        p.damage(config.getHitDamage("edge")); // 1 heart
+                        config.hurt(p, config.getHitDamage("edge")); // 1 heart
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2623,12 +2624,12 @@ public final class BlueMoonModelEngine {
                     // Damage scales: 1 heart at edge (10 blocks) to 6 hearts at close range (1 block)
                     double closeness = 1.0 - dist / 10.0;
                     double dmg = config.getHitDamage("pull-edge") + closeness * (config.getHitDamage("pull-close") - config.getHitDamage("pull-edge"));
-                    p.damage(dmg);
+                    config.hurt(p, dmg);
                     p.setNoDamageTicks(0);
 
                     // Center burst — 8 hearts if within 1.5 blocks
                     if (dist <= 1.5) {
-                        p.damage(config.getHitDamage("center-burst")); // 8 hearts
+                        config.hurt(p, config.getHitDamage("center-burst")); // 8 hearts
                         p.setNoDamageTicks(0);
                         voidDust(p.getLocation(), 10, 0.5);
                         freezeSound(p.getLocation(), 0.7f, 0.4f);
@@ -2735,7 +2736,7 @@ public final class BlueMoonModelEngine {
                 double dz = Math.abs(p.getLocation().getZ() - c.getZ());
                 double dy = p.getLocation().getY() - c.getY();
                 if (dx <= 1.5 && dz <= 8.0 && dy >= 0 && dy <= 12.0) {
-                    p.damage(config.getHitDamage("curtain-1")); // 3 hearts
+                    config.hurt(p, config.getHitDamage("curtain-1")); // 3 hearts
                     p.setNoDamageTicks(0);
                     moonDust(p.getLocation(), 4, 0.5);
                 }
@@ -2772,7 +2773,7 @@ public final class BlueMoonModelEngine {
                     double pz = Math.abs(p.getLocation().getZ() - c.getZ());
                     double py = p.getLocation().getY() - c.getY();
                     if (px >= minX && px <= maxX && pz <= 8.0 && py >= 0 && py <= 12.0) {
-                        p.damage(config.getHitDamage("curtain-2")); // 2 hearts
+                        config.hurt(p, config.getHitDamage("curtain-2")); // 2 hearts
                         p.setNoDamageTicks(0);
                     }
                 }

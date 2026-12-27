@@ -250,7 +250,7 @@ public final class HowlingWinds {
                             + (pLoc.getZ() - bladeCenter.getZ()) * perpZ;
                     if (Math.abs(forwardDist) <= 1.5 && Math.abs(sideDist) <= 5.5
                             && Math.abs(pLoc.getY() - bladeCenter.getY()) < 2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setVelocity(p.getVelocity().add(new Vector(dirX * 0.5, 0.3, dirZ * 0.5)));
                     }
                 }
@@ -550,7 +550,7 @@ public final class HowlingWinds {
 
                     // Extra damage at center (within 2 blocks)
                     if (dist <= 2.0 && ticksAlive % 10 == 0) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                     }
                 }
             }
@@ -701,7 +701,7 @@ public final class HowlingWinds {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(center) <= 9) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         // Brief burst at player location
                         w.spawnParticle(Particle.SWEEP_ATTACK, p.getLocation().add(0, 1, 0), 8,
                                 0.5, 0.5, 0.5, 0);
@@ -804,7 +804,7 @@ public final class HowlingWinds {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(devilLoc) <= 9) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         // Fling upward + outward
                         Vector fling = p.getLocation().toVector().subtract(devilLoc.toVector());
                         if (fling.lengthSquared() > 0) fling.normalize().multiply(0.5);
@@ -971,7 +971,7 @@ public final class HowlingWinds {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(center) <= 225) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         Vector knockback = p.getLocation().toVector().subtract(center.toVector());
                         if (knockback.lengthSquared() > 0) {
                             knockback.normalize().multiply(1.5).setY(0.6);
@@ -1077,7 +1077,7 @@ public final class HowlingWinds {
                     if (isExempt(p)) continue;
                     double dist = p.getLocation().distance(center);
                     if (dist >= safeRadius && dist <= outerRadius + 1) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         // Orbital push
                         double px = p.getLocation().getX() - center.getX();
                         double pz = p.getLocation().getZ() - center.getZ();

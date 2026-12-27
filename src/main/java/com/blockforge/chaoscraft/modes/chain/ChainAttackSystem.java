@@ -304,13 +304,17 @@ public class ChainAttackSystem {
     private void fireChain(LivingEntity mob, Player target, MobSpawnEntry entry, String effectOverride) {
         // Resolve effective parameters (per-mob override > config default).
         String effectName = config.getChainAttackDefaultEffect();
-        double damage = config.getChainAttackDamagePercent();
+        boolean percent = config.isChainAttackPercent();
+        Map<String, Object> own = entry != null ? entry.getChainAttack() : Map.of();
+        if (own.get("damage-mode") != null) percent = "percent".equalsIgnoreCase(String.valueOf(own.get("damage-mode")));
+        double damage = percent ? config.getChainAttackDamagePercent() : config.getChainAttackDamage();
+        damage = toDouble(own.get(percent ? "damage-percent" : "damage"), damage);
         int duration = config.getChainAttackDefaultEffectDurationTicks();
         if (entry != null) {
             Map<String, Object> ov = entry.getChainAttack();
             Object eff = ov.get("effect");
             if (eff != null) effectName = String.valueOf(eff).toUpperCase(Locale.ROOT);
-            damage = toDouble(ov.get("damage-percent"), damage);
+
             duration = (int) toDouble(ov.get("effect-duration-ticks"), duration);
         }
         // Manual effect override (admin testspawn) trumps everything.
@@ -328,6 +332,7 @@ public class ChainAttackSystem {
         ac.age = 0;
         ac.effect = effect;
         ac.damage = damage;
+        ac.percent = percent;
         ac.damageApplied = false;
         ac.launchApplied = false;
         ac.swingAngle = 0.0;
@@ -557,7 +562,7 @@ public class ChainAttackSystem {
         if (!ac.damageApplied) {
             ac.damageApplied = true;
             if (!ChainDamage.harmless(config)) {
-                boolean landed = ChainDamage.hurt(plugin, config, player,
+                boolean landed = ChainDamage.hurt(plugin, config, player, ac.percent,
                         ac.damage * config.getDamageMultiplier(), "was dragged to death in chains");
                 if (landed && !player.isDead()) {
                     shackles.add(player, ChainDamage.shackles(config.getChainAttackShackles(),
@@ -691,6 +696,8 @@ public class ChainAttackSystem {
         public int age;             // ticks since fire
         public ChainEffect effect;
         public double damage;
+        /** Whether {@code damage} is a share of max health rather than half hearts. */
+        public boolean percent;
         public boolean damageApplied;
         public boolean launchApplied;
         public double swingAngle;

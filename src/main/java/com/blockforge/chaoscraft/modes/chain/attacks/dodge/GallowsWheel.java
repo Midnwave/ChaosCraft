@@ -4,27 +4,55 @@ import com.blockforge.chaoscraft.api.rig.*;
 import org.joml.Vector3f;
 
 /**
- * A giant spiked drum-wheel with a piece of its rim missing rolls down a lane. A wheel only touches
- * the floor with the part directly under it, so the gap gives one safe stretch: its green mark.
+ * Giant spiked wheels, one after another, down a chained-off lane. A wheel only touches the floor with
+ * the part directly under it, so each one's missing piece gives a single safe stretch. The next stretch
+ * is only marked once the wheel before it has gone past, so you have to run for it.
  */
 public class GallowsWheel extends DodgeScript {
     private static final float START = -24;
     private static final float END = 24;
+    private static final float LANE_LENGTH = 12;
 
-    private Bone wheel, lane, mark;
-    private float radius, width, speed, safeZ;
+    private Bone[] wheels, marks;
+    private float[] safe;
+    private float radius, width, speed, under;
+    private int apart;
 
     @Override
     protected void build() {
         radius = 4.5f * stage.size();
         width = stage.option("wheel-width");
         speed = 0.42f * stage.speed();
-        safeZ = (stage.random.nextBoolean() ? 1 : -1) * (4.5f + stage.random.nextFloat() * 2);
+        // How far either side of its axle the rim is low enough to catch a standing player
+        under = (float) Math.sqrt(radius * radius - (radius - 1.8f) * (radius - 1.8f));
+        apart = Math.round((2 * under + 8.5f) / speed + 40);
 
-        double gapAt = (safeZ - START) / radius;
+        int count = Math.round(stage.option("wheels"));
+        wheels = new Bone[count];
+        marks = new Bone[count];
+        safe = new float[count];
+        for (int w = 0; w < count; w++) {
+            safe[w] = w == 0 ? (stage.random.nextBoolean() ? 1 : -1) * (4.5f + stage.random.nextFloat() * 2)
+                    : next(safe[w - 1]);
+            wheels[w] = wheel((safe[w] - START) / radius);
+            marks[w] = bone();
+            marks[w].add(Part.box("lime_stained_glass", 0, 0.05f, safe[w], width, 0.08f, 2.2f).glow(0x55FF55).ghost());
+            marks[w].add(Part.box("lime_concrete", 0, 0.08f, safe[w], width + 0.2f, 0.04f, 0.25f).ghost());
+        }
+        rail(fence(0));
+    }
+
+    /** A few blocks on from the last safe stretch, staying inside the lane. */
+    private float next(float last) {
+        float step = 4 + stage.random.nextFloat() * 4;
+        float to = stage.random.nextBoolean() ? last + step : last - step;
+        if (Math.abs(to) > 8.5f) to = last - Math.signum(to - last) * step;
+        return to;
+    }
+
+    private Bone wheel(double gapAt) {
         double gapHalf = Math.toRadians(stage.option("gap-degrees")) / 2;
-
-        wheel = bone();
+        Bone wheel = bone();
         int bars = (int) Math.round(2 * Math.PI * radius / 0.95);
         float barLength = (float) (2 * Math.PI * radius / bars) * 1.06f;
         for (int i = 0; i < bars; i++) {
@@ -53,15 +81,7 @@ public class GallowsWheel extends DodgeScript {
             }
         }
         for (Part part : Shapes.orb("netherite_block", 0.7f)) wheel.add(part.ghost());
-
-        lane = bone();
-        float half = width / 2 + 0.2f;
-        for (float side : new float[]{-half, half}) {
-            lane.add(Part.box("orange_stained_glass", side, 0.04f, 0, 0.25f, 0.06f, END - START).ghost());
-        }
-        mark = bone();
-        mark.add(Part.box("lime_stained_glass", 0, 0.05f, safeZ, width, 0.08f, 2.2f).glow(0x55FF55).ghost());
-        mark.add(Part.box("lime_concrete", 0, 0.08f, safeZ, width + 0.2f, 0.04f, 0.25f).ghost());
+        return wheel;
     }
 
     @Override
@@ -70,29 +90,51 @@ public class GallowsWheel extends DodgeScript {
     }
 
     @Override
+    public Fence fence(int t) {
+        // Just inside the rim, so that even straining at the chain there is no standing beside the wheel
+        return Fence.box(0, 0, width / 2 - 0.2f, LANE_LENGTH);
+    }
+
+    @Override
     public int duration() {
-        return stage.warn() + Math.round((END - START) / speed) + 6;
+        return stage.warn() + (wheels.length - 1) * apart + Math.round((END - START) / speed) + 6;
+    }
+
+    private float zOf(int wheel, int t) {
+        return Math.min(END, START + speed * Math.max(0, t - stage.warn() - wheel * apart));
+    }
+
+    private boolean past(int wheel, int t) {
+        return zOf(wheel, t) > safe[wheel] + under + 0.3f;
     }
 
     @Override
     protected void frame(int t, Frame f) {
-        float z = Math.min(END, START + speed * Math.max(0, t - stage.warn()));
-        double spin = (z - START) / radius;
-        Frame.State state = f.bone(wheel).at(0, radius, z).rotX(spin);
-        if (t >= stage.warn()) state.danger();
-
-        if (t == 0) f.sound("block.chain.place", 0, 1, START, 3f, 0.5f);
-        if (t == stage.warn()) f.sound("entity.iron_golem.damage", 0, 1, START, 3f, 0.5f);
-        if (t >= stage.warn() && t % 6 == 0) {
-            f.sound("block.anvil.land", 0, 0, z, 0.7f, 0.5f);
-            f.particle("CAMPFIRE_COSY_SMOKE", 0, 0.3f, z, 6, width / 3);
-            f.particle("CRIT", 0, 0.2f, z, 14, width / 3);
+        int warn = stage.warn();
+        for (int w = 0; w < wheels.length; w++) {
+            float z = zOf(w, t);
+            int starts = warn + w * apart;
+            Frame.State state = f.bone(wheels[w]).at(0, radius, z).rotX((z - START) / radius);
+            boolean shown = t >= (w == 0 ? 0 : starts - 20) && z < END;
+            if (!shown) state.hide();
+            else if (t >= starts) state.danger();
+            boolean marked = (w == 0 || past(w - 1, t)) && !past(w, t);
+            f.bone(marks[w]).scale(marked ? 1 : 0);
+            if (marked && t % 8 == 0) f.dust(0x55FF55, 0, 0.4f, safe[w], 8, 0.8f, 1.4f);
+            if (t == starts - 20 || w == 0 && t == 0) f.sound("block.chain.place", 0, 1, START, 3f, 0.5f);
+            if (t == starts) f.sound("entity.iron_golem.damage", 0, 1, START, 3f, 0.5f);
+            if (t >= starts && z < END && t % 6 == 0) {
+                f.sound("block.anvil.land", 0, 0, z, 0.7f, 0.5f);
+                f.particle("CAMPFIRE_COSY_SMOKE", 0, 0.3f, z, 6, width / 3);
+                f.particle("CRIT", 0, 0.2f, z, 14, width / 3);
+            }
         }
-        if (t % 8 == 0) f.dust(0x55FF55, 0, 0.4f, safeZ, 8, 0.8f, 1.4f);
     }
 
     @Override
     public Coach coach(int t, Actor me) {
-        return Coach.go(0, safeZ, "Stand on the green mark, or get out of the lane");
+        int current = 0;
+        while (current < wheels.length - 1 && past(current, t)) current++;
+        return Coach.run(0, safe[current], "Run to the green mark before the wheel gets there");
     }
 }

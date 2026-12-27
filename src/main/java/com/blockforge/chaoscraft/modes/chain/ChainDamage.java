@@ -13,10 +13,19 @@ final class ChainDamage {
 
     private ChainDamage() {}
 
-    /** Takes a share of the player's max health. {@code percent} already includes chain.yml's multiplier. */
-    static boolean hurt(ChaosCraftPlugin plugin, ChainConfig config, Player player, double percent, String death) {
+    /**
+     * One hit: a set number of half hearts that armour softens as usual, or a share of max health
+     * with armour counting less and a limit on one hit. {@code value} already includes chain.yml's
+     * multiplier.
+     */
+    static boolean hurt(ChaosCraftPlugin plugin, ChainConfig config, Player player, boolean asPercent,
+                        double value, String death) {
         Profile knobs = Difficulty.of("chain");
-        double share = percent * Difficulty.damage("chain");
+        if (!asPercent) {
+            return plugin.getChaosDamage().hurtFlat(player, value * Difficulty.flatDamage("chain"),
+                    Math.min(1, knobs.get(Knob.ARMOR)), death);
+        }
+        double share = value * Difficulty.damage("chain");
         if (share <= 0) return false;
         return plugin.getChaosDamage().hurt(player, share,
                 Math.min(1, config.getArmorWeight() * knobs.get(Knob.ARMOR)),

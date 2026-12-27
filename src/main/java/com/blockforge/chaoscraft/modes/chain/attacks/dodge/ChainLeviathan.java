@@ -7,12 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A serpent of chain that swims under the floor. Its ripple follows you, stops, and it bursts out
- * where you stood, arcing over to crash down ahead. Leave the ripple sideways: it lands where you
- * were heading. Times and reach match the cc_chain_leviathan model's animations.
+ * A serpent of chain that swims under the floor of a chained-off yard. Its ripple follows you, stops,
+ * and it bursts out where you stood, arcing over to crash down ahead. Leave the ripple sideways: it
+ * lands where you were heading, and the crash throws a wave you have to jump. Times and reach match
+ * the cc_chain_leviathan model's animations.
  */
 public class ChainLeviathan extends DodgeScript {
     private static final float UP_RADIUS = 1.8f, DOWN_RADIUS = 2f, LAND = 8.5f;
+    private static final float YARD = 10, WAVE_TO = 11;
+    private static final int SEGMENTS = 28;
+
+    private final Bone[] wave = new Bone[SEGMENTS];
 
     private enum Act { RIPPLE, WAIT, BREACH, DEATH }
     private record Phase(Act act, int start, int length) {
@@ -50,6 +55,32 @@ public class ChainLeviathan extends DodgeScript {
             at = add(Act.BREACH, at, ticks(84));
         }
         add(Act.DEATH, at, ticks(52));
+
+        for (int i = 0; i < SEGMENTS; i++) {
+            wave[i] = bone().add(Part.box("orange_concrete", 0, 0, 0, 0.3f, 0.45f, 1).ghost().glow(0xF06D05));
+        }
+        rail(fence(0));
+    }
+
+    @Override
+    public Fence fence(int t) {
+        return phase(t).act() == Act.DEATH ? null : Fence.circle(0, 0, YARD);
+    }
+
+    /** Never slower than normal, or nobody could jump over it. */
+    private float waveSpeed() {
+        return 0.4f * Math.max(1, speed);
+    }
+
+    /** The wave thrown out where it lands, or null when there is none. */
+    private Hit.Ring waveAt(int t) {
+        Phase phase = phase(t);
+        if (phase.act() != Act.BREACH) return null;
+        int since = t - phase.start() - ticks(60);
+        float radius = DOWN_RADIUS * size + waveSpeed() * since;
+        if (since < 0 || radius > WAVE_TO) return null;
+        Vector3f land = landing();
+        return new Hit.Ring(land.x, land.z, radius, 0.8f, 0, 0.55f);
     }
 
     private int add(Act act, int start, int length) {
@@ -82,6 +113,20 @@ public class ChainLeviathan extends DodgeScript {
     protected void frame(int t, Frame f) {
         Phase phase = phase(t);
         int into = t - phase.start();
+        // The wave goes first in the hit list, so it keeps its place from one tick to the next
+        Hit.Ring ring = waveAt(t);
+        f.hit(ring != null ? ring : new Hit.Ring(0, -1000, 0, 0, 0, 0));
+        for (int i = 0; i < SEGMENTS; i++) {
+            Frame.State state = f.bone(wave[i]);
+            if (ring == null) {
+                state.hide();
+                continue;
+            }
+            float a = (float) (2 * Math.PI * i / SEGMENTS);
+            float length = (float) (2 * Math.PI * ring.radius() / SEGMENTS) * 1.05f;
+            state.at(ring.x() + sin(a) * ring.radius(), 0.24f, ring.z() + cos(a) * ring.radius())
+                    .rotY(a + Math.PI / 2).scale(1, 1, length);
+        }
         switch (phase.act()) {
             case RIPPLE -> {
                 play("spawn", phase.start());
@@ -161,6 +206,18 @@ public class ChainLeviathan extends DodgeScript {
         since = from;
     }
 
+    /** Is the wave about to reach this spot? */
+    private boolean jumping(int t, Actor me) {
+        if (me.air > 0.001f) return false;
+        Actor standing = new Actor(me.id);
+        standing.pos.set(me.pos.x, 0, me.pos.z);
+        for (int ahead = 0; ahead <= 2; ahead++) {
+            Hit.Ring ring = waveAt(t + ahead);
+            if (ring != null && HitMath.touches(ring, waveAt(t + ahead - 1), standing, java.util.List.of())) return true;
+        }
+        return false;
+    }
+
     @Override
     public Coach coach(int t, Actor me) {
         Phase phase = phase(t);
@@ -179,11 +236,18 @@ public class ChainLeviathan extends DodgeScript {
                 float side = dx * sideX + dz * sideZ >= 0 ? 1 : -1;
                 float along = dx * aheadX + dz * aheadZ;
                 float out = Math.max(UP_RADIUS, DOWN_RADIUS) * size + 1.2f;
-                return Coach.run(pos.x + aheadX * along + sideX * side * out,
-                        pos.z + aheadZ * along + sideZ * side * out, "Get off it sideways!");
+                // Whichever side the chain leaves room on
+                if (Math.hypot(pos.x + aheadX * along + sideX * side * out,
+                        pos.z + aheadZ * along + sideZ * side * out) > YARD - 0.7f) {
+                    side = -side;
+                }
+                return new Coach(pos.x + aheadX * along + sideX * side * out,
+                        pos.z + aheadZ * along + sideZ * side * out, jumping(t, me), false, false,
+                        "Get off it sideways!");
             }
-            return Coach.go(me.pos.x, me.pos.z, "Stay clear of the red rings");
+            return jumping(t, me) ? Coach.jumpNow() : Coach.go(me.pos.x, me.pos.z, "Stay clear of the red rings");
         }
+        if (jumping(t, me)) return Coach.jumpNow();
         if (phase.act() == Act.DEATH) return Coach.NONE;
         return new Coach(null, null, false, false, false, "Something is swimming under the floor");
     }

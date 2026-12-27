@@ -175,7 +175,7 @@ public final class VoidHazards {
                     if (distSq <= 49) {
                         double proximity = 1.0 - (Math.sqrt(distSq) / 7.0);
                         double damage = config.getHitDamage("edge") + proximity * (config.getHitDamage("center") - config.getHitDamage("edge"));
-                        player.damage(damage);
+                        config.hurt(player, damage);
                         player.setNoDamageTicks(0);
                         DisplayBuilder.dustParticles(player.getLocation().clone().add(0, 1, 0),
                                 (int) (proximity * 6), 0.5, 80, 0, 160, 1.2f);
@@ -242,7 +242,7 @@ public final class VoidHazards {
                     double perpDist = Math.abs(dx * Math.sin(tearAngle) - dz * Math.cos(tearAngle));
                     double paraDist = Math.abs(dx * Math.cos(tearAngle) + dz * Math.sin(tearAngle));
                     if (perpDist <= 2.0 && paraDist <= 8.0) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -345,7 +345,7 @@ public final class VoidHazards {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 36) {
-                        player.damage(escalation);
+                        config.hurt(player, escalation);
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -403,7 +403,7 @@ public final class VoidHazards {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(quakeLoc) <= 9) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                         player.setVelocity(player.getVelocity().add(new Vector(0, 0.3, 0)));
                     }
@@ -520,7 +520,7 @@ public final class VoidHazards {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 64) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.5);
                         push.setY(0.6);
@@ -587,7 +587,7 @@ public final class VoidHazards {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(strikeLoc) <= 9) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -652,7 +652,7 @@ public final class VoidHazards {
                     for (double[] crack : crackPositions) {
                         Location crackLoc = center.clone().add(crack[0], 0, crack[1]);
                         if (player.getLocation().distanceSquared(crackLoc) <= 4) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                             break;
                         }

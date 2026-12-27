@@ -145,7 +145,7 @@ public final class FluffyEnvironmental {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -736,7 +736,7 @@ public final class FluffyEnvironmental {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -891,7 +891,7 @@ public final class FluffyEnvironmental {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(dmgCenter) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1113,7 +1113,7 @@ public final class FluffyEnvironmental {
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         if (p.getLocation().distanceSquared(bead) <= r2) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                             break; // one bead damages this player per cycle
                         }
@@ -1232,7 +1232,7 @@ public final class FluffyEnvironmental {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     double d2 = p.getLocation().distanceSquared(c);
                     if (d2 >= inner2 && d2 <= outer2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }

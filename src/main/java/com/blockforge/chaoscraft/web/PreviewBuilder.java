@@ -75,6 +75,7 @@ public final class PreviewBuilder {
                 if (i == 0 && !coach.tip().isEmpty()) tip = coach.tip();
             }
             Play.Step step = play.step(t, actors);
+            for (Sim player : players) player.hold(script.fence(t));
             for (Actor touched : step.touched()) {
                 if (spec.harmless()) continue;
                 hurt[actors.indexOf(touched)] = true;

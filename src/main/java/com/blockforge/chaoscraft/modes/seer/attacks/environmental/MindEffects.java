@@ -184,7 +184,7 @@ public final class MindEffects {
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(0.8);
                         push.setY(0.3);
                         player.setVelocity(player.getVelocity().add(push));
-                        player.damage(config.getImpactDamage() * 0.5);
+                        config.hurt(player, config.getImpactDamage() * 0.5);
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -430,7 +430,7 @@ public final class MindEffects {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 36) {
-                        player.damage(config.getHitDamage("hit"));
+                        config.hurt(player, config.getHitDamage("hit"));
                         player.setNoDamageTicks(0);
                         DisplayBuilder.dustParticles(player.getLocation().clone().add(0, 1, 0), 10, 1.0, 240, 230, 255, 2.0f);
                     }
@@ -486,7 +486,7 @@ public final class MindEffects {
                         int ticks = ticksInZone.getOrDefault(player.getUniqueId(), 0) + 15;
                         ticksInZone.put(player.getUniqueId(), ticks);
                         double dmg = config.getHitDamage("start") + (ticks / 60.0) * config.getHitDamage("added-every-3s");
-                        player.damage(Math.min(config.getHitDamage("max"), dmg));
+                        config.hurt(player, Math.min(config.getHitDamage("max"), dmg));
                         player.setNoDamageTicks(0);
                     } else {
                         ticksInZone.remove(player.getUniqueId());
@@ -598,7 +598,7 @@ public final class MindEffects {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 100) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.2);
                         push.setY(0.5);
@@ -716,7 +716,7 @@ public final class MindEffects {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 36) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         Vector scatter = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.5);
                         scatter.setY(0.8);

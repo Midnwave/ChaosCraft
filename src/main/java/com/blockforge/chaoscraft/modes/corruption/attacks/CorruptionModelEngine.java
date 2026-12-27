@@ -169,7 +169,7 @@ public final class CorruptionModelEngine {
         for (Player p : loc.getWorld().getPlayers()) {
             if (p.getGameMode() != org.bukkit.GameMode.SURVIVAL || p.isInvulnerable()) continue;
             if (p.getLocation().distanceSquared(loc) <= r2) {
-                p.damage(damage);
+                attack.getConfig().hurt(p, damage);
                 p.setNoDamageTicks(0);
             }
         }
@@ -236,7 +236,7 @@ public final class CorruptionModelEngine {
                     // Within 1.5 blocks perpendicular and 5 blocks along the rift
                     if (perpDist <= 1.5 && alongDist <= 5.0
                             && Math.abs(pl.getY() - center.getY()) < 3.0) {
-                        p.damage(config.getHitDamage("slash")); // 5 hearts
+                        config.hurt(p, config.getHitDamage("slash")); // 5 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -322,7 +322,7 @@ public final class CorruptionModelEngine {
                     // In the shard shell (within 1.5 blocks of current shard radius)
                     if (dist >= shardRadius - 1.5 && dist <= shardRadius + 1.5
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(config.getHitDamage("shard")); // 3 hearts
+                        config.hurt(p, config.getHitDamage("shard")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -433,7 +433,7 @@ public final class CorruptionModelEngine {
                                         Math.pow(p.getLocation().getX() - center.getX(), 2) +
                                         Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                                 if (horizDist <= 3.5) {
-                                    p.damage(config.getHitDamage("hit")); // 6 hearts
+                                    config.hurt(p, config.getHitDamage("hit")); // 6 hearts
                                     p.setNoDamageTicks(0);
                                 }
                             }
@@ -544,7 +544,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(shardLoc) <= 1.8 * 1.8) {
-                            p.damage(config.getHitDamage("hit")); // 2 hearts per shard
+                            config.hurt(p, config.getHitDamage("hit")); // 2 hearts per shard
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -647,7 +647,7 @@ public final class CorruptionModelEngine {
                         if (alongBlade >= 0 && alongBlade <= BLADE_LENGTH
                                 && perpBlade <= 1.2
                                 && Math.abs(p.getLocation().getY() - center.getY()) < 2.5) {
-                            p.damage(bladeDamage);
+                            config.hurt(p, bladeDamage);
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -752,7 +752,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(palmLoc) <= 2.0 * 2.0) {
-                            p.damage(config.getHitDamage("hand")); // 3 hearts
+                            config.hurt(p, config.getHitDamage("hand")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -938,7 +938,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(segLoc) <= 1.5 * 1.5) {
-                                p.damage(config.getHitDamage("contact")); // 3 hearts contact
+                                config.hurt(p, config.getHitDamage("contact")); // 3 hearts contact
                                 p.setNoDamageTicks(0);
                                 // Schedule DOT: 1 heart every 20 ticks for 40 ticks
                                 scheduleDOT(p, config.getHitDamage("poison-tick"), 20, 2);
@@ -971,7 +971,7 @@ public final class CorruptionModelEngine {
                 final int delay = i * interval;
                 Bukkit.getScheduler().runTaskLater(plugin, () -> {
                     if (player.isOnline() && player.getGameMode() == GameMode.SURVIVAL) {
-                        player.damage(damagePerTick);
+                        config.hurt(player, damagePerTick);
                         player.setNoDamageTicks(0);
                     }
                 }, delay);
@@ -1033,7 +1033,7 @@ public final class CorruptionModelEngine {
 
                 // Inner ring (ring 0): 3 hearts/sec continuous
                 if (dist <= RING_RADII[0] + 0.8 && tick % 20 == 0) {
-                    p.damage(config.getHitDamage("inner-ring")); // 3 hearts
+                    config.hurt(p, config.getHitDamage("inner-ring")); // 3 hearts
                     p.setNoDamageTicks(0);
                 }
 
@@ -1042,7 +1042,7 @@ public final class CorruptionModelEngine {
                     for (int r = 0; r < RING_COUNT; r++) {
                         double ringDist = Math.abs(dist - RING_RADII[r]);
                         if (ringDist <= 0.8 && Math.abs(p.getLocation().getY() - center.getY()) < 2.5) {
-                            p.damage(config.getHitDamage("ring")); // 2 hearts
+                            config.hurt(p, config.getHitDamage("ring")); // 2 hearts
                             p.setNoDamageTicks(0);
                             break; // Only one ring hit per tick
                         }
@@ -1058,7 +1058,7 @@ public final class CorruptionModelEngine {
                             double nz = center.getZ() + Math.sin(nodeAngle) * RING_RADII[r];
                             Location nodeLoc = new Location(w, nx, center.getY() + 0.5, nz);
                             if (p.getLocation().distanceSquared(nodeLoc) <= 2.0 * 2.0) {
-                                p.damage(config.getHitDamage("node-burst")); // 4 hearts burst
+                                config.hurt(p, config.getHitDamage("node-burst")); // 4 hearts burst
                                 p.setNoDamageTicks(0);
                                 brightCorruptionDust(nodeLoc, 10, 1.0);
                                 w.spawnParticle(Particle.DRAGON_BREATH, nodeLoc, 8, 0.5, 0.5, 0.5, 0.03, 1.0f);
@@ -1168,7 +1168,7 @@ public final class CorruptionModelEngine {
                         }
                     }
                     if (totalDamage > 0) {
-                        p.damage(totalDamage);
+                        config.hurt(p, totalDamage);
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1265,7 +1265,7 @@ public final class CorruptionModelEngine {
                                 damage += config.getHitDamage("added-per-disc"); // +1 heart per disc
                             }
                         }
-                        p.damage(damage);
+                        config.hurt(p, damage);
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1376,14 +1376,14 @@ public final class CorruptionModelEngine {
                 // Ring edge (within 1.5 blocks of current ring radius)
                 if (Math.abs(dist - pulseRadius) <= 1.5
                         && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                    p.damage(config.getHitDamage("ring-edge")); // 5 hearts
+                    config.hurt(p, config.getHitDamage("ring-edge")); // 5 hearts
                     p.setNoDamageTicks(0);
                 }
 
                 // Inner ring damage: 3 hearts for anyone inside the expanding ring
                 if (dist < pulseRadius - 1.5 && dist > 0.5 && pulseAge % 20 == 0
                         && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                    p.damage(config.getHitDamage("inside-ring")); // 3 hearts
+                    config.hurt(p, config.getHitDamage("inside-ring")); // 3 hearts
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1486,7 +1486,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(satLoc) <= 2.0 * 2.0) {
-                            p.damage(config.getHitDamage("hit")); // 3 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1605,7 +1605,7 @@ public final class CorruptionModelEngine {
                     if (ringRadii[i] >= MAX_RING_RADIUS) continue;
                     if (Math.abs(dist - ringRadii[i]) <= 1.5
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(config.getHitDamage("hit")); // 4 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 4 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1708,7 +1708,7 @@ public final class CorruptionModelEngine {
                             Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                     if (hDist <= 2.0 && p.getLocation().getY() >= center.getY()
                             && p.getLocation().getY() <= center.getY() + columnHeight) {
-                        p.damage(config.getHitDamage("hit")); // 3 hearts
+                        config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1817,7 +1817,7 @@ public final class CorruptionModelEngine {
                             damage *= 2.0; // Double damage = 12 hearts
                         }
 
-                        p.damage(damage);
+                        config.hurt(p, damage);
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1834,7 +1834,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(beamPoint) <= 2.0 * 2.0) {
-                            p.damage(config.getHitDamage("beam")); // 2 hearts
+                            config.hurt(p, config.getHitDamage("beam")); // 2 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -1935,7 +1935,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(copyLoc) <= 2.0 * 2.0) {
-                            p.damage(config.getHitDamage("hit")); // 2 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 2 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2016,7 +2016,7 @@ public final class CorruptionModelEngine {
                     double playerAngle = Math.atan2(dz, dx);
                     double angleDiff = Math.abs(normalizeAngle(playerAngle - mouthAngle));
                     if (angleDiff <= coneHalfAngle) {
-                        p.damage(config.getHitDamage("cone")); // 4 hearts
+                        config.hurt(p, config.getHitDamage("cone")); // 4 hearts
                         p.setNoDamageTicks(0);
                         // Knockback away from mouth
                         Vector kb = p.getLocation().toVector().subtract(center.toVector()).normalize();
@@ -2046,7 +2046,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(toothLoc) <= 1.5 * 1.5) {
-                            p.damage(config.getHitDamage("teeth")); // 3 hearts
+                            config.hurt(p, config.getHitDamage("teeth")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2060,7 +2060,7 @@ public final class CorruptionModelEngine {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(cavityCenter) <= 2.0 * 2.0) {
-                        p.damage(config.getHitDamage("cavity")); // 5 hearts
+                        config.hurt(p, config.getHitDamage("cavity")); // 5 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2158,7 +2158,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(slabLoc) <= 1.5 * 1.5) {
-                            p.damage(config.getHitDamage("hit")); // 3 hearts
+                            config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2271,7 +2271,7 @@ public final class CorruptionModelEngine {
                         Vector toLook = center.toVector().subtract(p.getLocation().toVector()).normalize();
                         Vector playerDir = p.getLocation().getDirection().normalize();
                         if (toLook.dot(playerDir) > 0.5) {
-                            p.damage(config.getHitDamage("reflection")); // 3 hearts reflected corruption
+                            config.hurt(p, config.getHitDamage("reflection")); // 3 hearts reflected corruption
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2389,7 +2389,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(tipLoc) <= 1.5 * 1.5) {
-                            p.damage(config.getHitDamage("hit")); // 2 hearts per spike tip
+                            config.hurt(p, config.getHitDamage("hit")); // 2 hearts per spike tip
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2480,7 +2480,7 @@ public final class CorruptionModelEngine {
                         Math.pow(trappedPlayer.getLocation().getZ() - center.getZ(), 2));
                 // Near cage bars (edge of cage radius)
                 if (Math.abs(dist - CAGE_RADIUS) <= 0.8) {
-                    trappedPlayer.damage(config.getHitDamage("bars")); // 2 hearts
+                    config.hurt(trappedPlayer, config.getHitDamage("bars")); // 2 hearts
                     trappedPlayer.setNoDamageTicks(0);
                     cageDamageDealt += config.getHitDamage("bars");
                 }
@@ -2490,7 +2490,7 @@ public final class CorruptionModelEngine {
             if (tick % 30 == 0 && trappedPlayer != null && trappedPlayer.isOnline()
                     && trappedPlayer.getGameMode() == GameMode.SURVIVAL) {
                 if (trappedPlayer.getLocation().distanceSquared(center) <= (CAGE_RADIUS + 1.0) * (CAGE_RADIUS + 1.0)) {
-                    trappedPlayer.damage(config.getHitDamage("cage-pulse")); // 3 hearts
+                    config.hurt(trappedPlayer, config.getHitDamage("cage-pulse")); // 3 hearts
                     trappedPlayer.setNoDamageTicks(0);
                     cageDamageDealt += config.getHitDamage("cage-pulse");
                     brightCorruptionDust(center, 15, 2.0);
@@ -2597,7 +2597,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(segLoc) <= 1.5 * 1.5) {
-                                p.damage(config.getHitDamage("hit")); // 2 hearts
+                                config.hurt(p, config.getHitDamage("hit")); // 2 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -2704,7 +2704,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(partLoc) <= 1.8 * 1.8) {
-                            p.damage(config.getHitDamage("part") * dangerMultiplier); // 3 hearts * danger
+                            config.hurt(p, config.getHitDamage("part") * dangerMultiplier); // 3 hearts * danger
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2720,7 +2720,7 @@ public final class CorruptionModelEngine {
                     for (Player p : w.getPlayers()) {
                         if (isExempt(p)) continue;
                         if (p.getLocation().distanceSquared(ribLoc) <= 1.5 * 1.5) {
-                            p.damage(config.getHitDamage("rib") * dangerMultiplier); // 2 hearts * danger
+                            config.hurt(p, config.getHitDamage("rib") * dangerMultiplier); // 2 hearts * danger
                             p.setNoDamageTicks(0);
                         }
                     }
@@ -2829,7 +2829,7 @@ public final class CorruptionModelEngine {
                         if (touchingRoot) break;
                     }
                     if (touchingRoot) {
-                        p.damage(config.getHitDamage("hit")); // 1 heart
+                        config.hurt(p, config.getHitDamage("hit")); // 1 heart
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2940,7 +2940,7 @@ public final class CorruptionModelEngine {
                         Location b = pillarLocs[(i + 1) % 3];
                         double distToLine = distanceToLineSegment(p.getLocation(), a, b);
                         if (distToLine <= 1.2 && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                            p.damage(beamDamage);
+                            config.hurt(p, beamDamage);
                             p.setNoDamageTicks(0);
                             break; // Only hit by one beam per tick
                         }
@@ -2954,7 +2954,7 @@ public final class CorruptionModelEngine {
                     if (isExempt(p)) continue;
                     if (isInsideTriangle(p.getLocation(), pillarLocs[0], pillarLocs[1], pillarLocs[2])
                             && Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                        p.damage(config.getHitDamage("triangle")); // 3 hearts
+                        config.hurt(p, config.getHitDamage("triangle")); // 3 hearts
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -3083,7 +3083,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(rayPoint) <= 1.5 * 1.5) {
-                                p.damage(config.getHitDamage("hit")); // 3 hearts
+                                config.hurt(p, config.getHitDamage("hit")); // 3 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -3182,7 +3182,7 @@ public final class CorruptionModelEngine {
                     double dz = p.getLocation().getZ() - center.getZ();
                     double dist2d = Math.sqrt(dx * dx + dz * dz);
                     if (dist2d <= PLATFORM_RADIUS && Math.abs(p.getLocation().getY() - center.getY()) < 2.5) {
-                        p.damage(platformDamage);
+                        config.hurt(p, platformDamage);
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -3201,7 +3201,7 @@ public final class CorruptionModelEngine {
                         // Fire bolt toward target
                         if (target.getLocation().distanceSquared(cornerLoc) <= 10.0 * 10.0) {
                             if (!isExempt(target)) {
-                                target.damage(config.getHitDamage("bolt")); // 3 hearts
+                                config.hurt(target, config.getHitDamage("bolt")); // 3 hearts
                                 target.setNoDamageTicks(0);
                             }
                             // Bolt trail particles
@@ -3314,7 +3314,7 @@ public final class CorruptionModelEngine {
                         && p.getLocation().getY() <= center.getY() + 4.0;
 
                 if (inPortalPlane && tick % 20 == 0) {
-                    p.damage(config.getHitDamage("portal")); // 8 hearts
+                    config.hurt(p, config.getHitDamage("portal")); // 8 hearts
                     p.setNoDamageTicks(0);
                     // Teleport to random spot within 10 blocks
                     double tpAngle = Math.random() * Math.PI * 2;
@@ -3323,7 +3323,7 @@ public final class CorruptionModelEngine {
                             Math.cos(tpAngle) * tpDist, 0, Math.sin(tpAngle) * tpDist);
                     tpLoc.setY(w.getHighestBlockYAt(tpLoc) + 1);
                     p.teleport(tpLoc);
-                    p.damage(config.getHitDamage("after-teleport")); // +5 hearts after teleport
+                    config.hurt(p, config.getHitDamage("after-teleport")); // +5 hearts after teleport
                     p.setNoDamageTicks(0);
                     screamSound(tpLoc, 0.8f, 0.5f);
                     brightCorruptionDust(tpLoc, 15, 2.0);
@@ -3445,7 +3445,7 @@ public final class CorruptionModelEngine {
                         for (Player p : w.getPlayers()) {
                             if (isExempt(p)) continue;
                             if (p.getLocation().distanceSquared(shardLoc) <= 2.0 * 2.0) {
-                                p.damage(config.getHitDamage("shard")); // 4 hearts
+                                config.hurt(p, config.getHitDamage("shard")); // 4 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }
@@ -3479,7 +3479,7 @@ public final class CorruptionModelEngine {
                                 Math.pow(p.getLocation().getZ() - center.getZ(), 2));
                         if (Math.abs(dist - ring1Radius) <= 1.2 || Math.abs(dist - ring2Radius) <= 1.2) {
                             if (Math.abs(p.getLocation().getY() - center.getY()) < 3.0) {
-                                p.damage(config.getHitDamage("ring")); // 3 hearts
+                                config.hurt(p, config.getHitDamage("ring")); // 3 hearts
                                 p.setNoDamageTicks(0);
                             }
                         }

@@ -1359,7 +1359,7 @@ public final class FluffyBlockDisplay4 {
                     for (Player p : c.getWorld().getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL) continue;
                         if (p.getLocation().distanceSquared(padLoc) <= 1.2 * 1.2) {
-                            p.damage(config.getHitDamage("lotus-zone")); // lotus zone bonus
+                            config.hurt(p, config.getHitDamage("lotus-zone")); // lotus zone bonus
                             p.setNoDamageTicks(0);
                         }
                     }

@@ -47,6 +47,8 @@ public final class RigAttack extends AbstractAttack {
     private final Map<UUID, Actor> actors = new LinkedHashMap<>();
     private final Set<UUID> involved = new LinkedHashSet<>();
     private final Set<UUID> wasHit = new HashSet<>();
+    /** Players the attack's chain has hold of. */
+    private final Set<UUID> held = new HashSet<>();
     private ModelHost model;
     private boolean broken;
 
@@ -113,7 +115,12 @@ public final class RigAttack extends AbstractAttack {
         return ModelHost.canShow(spec.script().get().model());
     }
 
-    /** Share of max health one hit takes, before round-wide changes. */
+    /** Half hearts one hit takes in amount mode, before round-wide changes. */
+    public double damageAmount() {
+        return spec.harmless() ? 0 : config.getOption("damage");
+    }
+
+    /** Share of max health one hit takes in percent mode, before round-wide changes. */
     public double damagePercent() {
         return spec.harmless() ? 0 : config.getOption("damage-percent");
     }
@@ -208,7 +215,45 @@ public final class RigAttack extends AbstractAttack {
         animate(step.frame().figure);
         if (broken) return;
         perform(step);
+        holdIn(ticksAlive);
         if (ticksAlive % 4 == 0 && host.coaching()) coach(ticksAlive);
+    }
+
+    /** The chain: players this attack is for cannot simply walk away from it. */
+    private void holdIn(int tick) {
+        Fence fence = spec.harmless() ? null : script.fence(tick);
+        if (fence == null) return;
+        for (UUID id : involved) {
+            Player player = Bukkit.getPlayer(id);
+            Actor actor = actors.get(id);
+            if (player == null || actor == null || player.isDead() || isExempt(player)
+                    || !player.getWorld().equals(origin.getWorld())
+                    || player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+                continue;
+            }
+            if (fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
+                held.add(id);
+                continue;
+            }
+            if (!held.contains(id)) continue;
+            Vector3f inside = new Vector3f(actor.pos);
+            fence.hold(inside);
+            Vector3f back = inside.sub(actor.pos);
+            back.y = 0;
+            float over = back.length();
+            // Far outside means a pearl or a teleport: that is a way out they paid for
+            if (over > 10) {
+                held.remove(id);
+                continue;
+            }
+            if (over < 1e-3f) continue;
+            turn.transform(back.normalize(Math.min(0.75f, 0.25f + over * 0.25f)));
+            player.setVelocity(new Vector(back.x, Math.min(0, player.getVelocity().getY()), back.z));
+            if (tick % 6 == 0) {
+                player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_HIT, 1f, 0.7f);
+                player.sendActionBar(Component.text("The chain holds you in", NamedTextColor.RED));
+            }
+        }
     }
 
     @Override

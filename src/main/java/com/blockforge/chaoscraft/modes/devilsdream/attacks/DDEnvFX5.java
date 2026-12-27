@@ -138,7 +138,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -256,7 +256,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -354,7 +354,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -441,7 +441,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -570,7 +570,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -927,7 +927,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -1187,7 +1187,7 @@ public final class DDEnvFX5 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= r2) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }

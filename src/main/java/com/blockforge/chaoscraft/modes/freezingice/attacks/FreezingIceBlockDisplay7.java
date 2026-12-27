@@ -510,7 +510,7 @@ public final class FreezingIceBlockDisplay7 {
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                     p.setNoDamageTicks(0);
                 }
             }
@@ -719,7 +719,7 @@ public final class FreezingIceBlockDisplay7 {
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                     p.setNoDamageTicks(0);
                 }
             }
@@ -912,7 +912,7 @@ public final class FreezingIceBlockDisplay7 {
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1404,7 +1404,7 @@ public final class FreezingIceBlockDisplay7 {
             for (org.bukkit.entity.Player p : impactLoc.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), impactLoc, radius)) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1744,7 +1744,7 @@ public final class FreezingIceBlockDisplay7 {
             for (org.bukkit.entity.Player p : c.getWorld().getPlayers()) {
                 if (isExempt(p)) continue;
                 if (isInCylinderRange(p.getLocation(), c, radius)) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                     p.setNoDamageTicks(0);
                 }
             }

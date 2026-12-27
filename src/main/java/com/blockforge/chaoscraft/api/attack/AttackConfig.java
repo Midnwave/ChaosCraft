@@ -1,6 +1,8 @@
 package com.blockforge.chaoscraft.api.attack;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -27,7 +29,7 @@ public class AttackConfig {
      * On load, if the file version is lower, the file is re-saved with new keys
      * while preserving user-edited values.
      */
-    public static final int CURRENT_CONFIG_VERSION = 6;
+    public static final int CURRENT_CONFIG_VERSION = 7;
 
     private final String attackId;
     private final AttackType type;
@@ -35,6 +37,8 @@ public class AttackConfig {
     private final String modePath; // e.g. "modes/chain/attacks"
 
     // Configurable values with defaults
+    /** Whether hits take a share of max health instead of a set number of half hearts. */
+    private boolean percentDamage = false;
     private double damage = 6.0;
     private double damageRadius = 6.0;
     private int ticksBetweenDamage = 20;
@@ -112,6 +116,8 @@ public class AttackConfig {
      */
     public void loadFrom(ConfigurationSection section) {
         if (section == null) return;
+        String mode = section.getString("damage-mode");
+        if (mode != null) percentDamage = mode.equalsIgnoreCase("percent");
         damage = section.getDouble("damage", damage);
         damageRadius = section.getDouble("damage-radius", damageRadius);
         ticksBetweenDamage = section.getInt("ticks-between-damage", ticksBetweenDamage);
@@ -139,6 +145,7 @@ public class AttackConfig {
      * Save values to a ConfigurationSection.
      */
     public void saveTo(ConfigurationSection section) {
+        section.set("damage-mode", percentDamage ? "percent" : "amount");
         if (optionsOnly) {
             section.set("enabled", enabled);
             section.set("chance", chance);
@@ -313,6 +320,8 @@ public class AttackConfig {
         header.add("Type: " + type.name() + "  |  Phase: " + phase);
         header.add("============================================================");
         config.setComments(id, header);
+        config.setComments(p + "damage-mode", List.of(
+                "amount = hits take a set number of half hearts. percent = hits take a share of max health."));
         options.forEach((name, option) -> config.setComments(p + "options." + name, List.of(
                 option.label + " (" + tidy(option.min) + " to " + tidy(option.max) + ")")));
         if (optionsOnly) {
@@ -392,6 +401,7 @@ public class AttackConfig {
      * copies the template's YAML-loaded values so config actually takes effect.
      */
     public void copyFrom(AttackConfig other) {
+        this.percentDamage = other.percentDamage;
         this.damage = other.damage;
         this.damageRadius = other.damageRadius;
         this.ticksBetweenDamage = other.ticksBetweenDamage;
@@ -427,6 +437,23 @@ public class AttackConfig {
         hitDamage.replaceAll((name, value) -> value * damageFactor);
         damageRadius *= radiusFactor;
         impactRadius *= radiusFactor;
+    }
+
+    // ---- Dealing damage ----
+
+    public boolean isPercentDamage() { return percentDamage; }
+    public void setPercentDamage(boolean percent) { this.percentDamage = percent; }
+
+    /**
+     * Deals one of this attack's hits. In amount mode {@code value} is half hearts; in percent mode
+     * it is read as a share of the victim's max health.
+     */
+    public void hurt(LivingEntity victim, double value) {
+        if (percentDamage) {
+            var max = victim.getAttribute(Attribute.MAX_HEALTH);
+            value = (max != null ? max.getValue() : 20) * value / 100;
+        }
+        victim.damage(value);
     }
 
     // ---- Options ----

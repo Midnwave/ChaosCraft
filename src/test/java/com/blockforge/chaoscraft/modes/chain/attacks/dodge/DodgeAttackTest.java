@@ -82,7 +82,10 @@ class DodgeAttackTest {
                         // Step away after the attack has picked its layout
                         sim.actor.pos.set(spot[0], 0, spot[1]);
                         Sim.Result result = Sim.run(script, sim, true, REACTION);
-                        if (result.hits() > 0) caught.add("from " + spot[0] + "," + spot[1] + " seed " + seed);
+                        if (result.hits() > 0) {
+                            caught.add("from " + spot[0] + "," + spot[1] + " seed " + seed + " at tick "
+                                    + result.firstHitTick());
+                        }
                     }
                 }
                 assertTrue(caught.isEmpty(), "caught the dodger " + caught.size() + " times: "
@@ -121,6 +124,40 @@ class DodgeAttackTest {
             }));
         }
         return tests;
+    }
+
+    /** Sprinting off in one direction, without reading anything, must not be a way out. */
+    @TestFactory
+    List<DynamicTest> runningAwayDoesNotWork() {
+        List<DynamicTest> tests = new ArrayList<>();
+        for (DodgeSpec spec : DodgeCatalog.ALL) {
+            if (spec.harmless()) continue;
+            tests.add(DynamicTest.dynamicTest(spec.id(), () -> {
+                List<String> escapes = new ArrayList<>();
+                for (int direction = 0; direction < 8; direction++) {
+                    double angle = Math.PI * 2 * direction / 8;
+                    int caught = 0;
+                    for (long seed = 0; seed < SEEDS; seed++) {
+                        Sim sim = new Sim();
+                        if (runsOff(start(spec, sim, seed), sim, angle)) caught++;
+                    }
+                    if (caught < SEEDS * 3 / 4) escapes.add("direction " + direction + " caught only " + caught);
+                }
+                assertTrue(escapes.isEmpty(), "can be beaten by running: " + escapes);
+            }));
+        }
+        return tests;
+    }
+
+    private static boolean runsOff(DodgeScript script, Sim sim, double angle) {
+        Play play = new Play(script, script.immunityTicks());
+        for (int t = 0; t < script.duration(); t++) {
+            sim.apply(t < REACTION ? Coach.NONE : Coach.run((float) (Math.sin(angle) * 60),
+                    (float) (Math.cos(angle) * 60), ""));
+            if (!play.step(t, List.of(sim.actor)).touched().isEmpty()) return true;
+            sim.hold(script.fence(t));
+        }
+        return false;
     }
 
     @TestFactory

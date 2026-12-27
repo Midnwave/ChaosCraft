@@ -82,7 +82,9 @@ public abstract class AbstractAttack {
         this.impactTriggered = false;
 
         String mode = config.getModeName();
-        config.applyDifficulty(Difficulty.flatDamage(mode), Difficulty.radius(mode));
+        // The older-attack boost is for set amounts; a share of health already keeps up by itself
+        config.applyDifficulty(config.isPercentDamage() ? Difficulty.damage(mode) : Difficulty.flatDamage(mode),
+                Difficulty.radius(mode));
         onSpawn(this.center);
         keepOffDisk();
     }
@@ -205,7 +207,7 @@ public abstract class AbstractAttack {
             if (isExempt(player)) continue;
             if (isInCylinderRange(player.getLocation(), center, radius)) {
                 // Use Minecraft damage pipeline — respects armor, resistance, enchantments
-                player.damage(damage);
+                config.hurt(player, damage);
                 player.setNoDamageTicks(0); // Allow rapid hits from overlapping attacks
             }
         }
@@ -301,7 +303,7 @@ public abstract class AbstractAttack {
             if (isExempt(player)) continue;
             if (player.getLocation().distanceSquared(impactLocation) <= radius * radius) {
                 // Use Minecraft damage pipeline — respects armor, resistance, enchantments
-                player.damage(damage);
+                config.hurt(player, damage);
                 player.setNoDamageTicks(0);
             }
         }

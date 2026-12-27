@@ -244,7 +244,7 @@ public final class StarShowers {
                     for (Player player : w.getPlayers()) {
                         if (isExempt(player)) continue;
                         if (player.getLocation().distanceSquared(point) <= 16) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                         }
                     }
@@ -676,7 +676,7 @@ public final class StarShowers {
             for (Player player : w.getPlayers()) {
                 if (isExempt(player)) continue;
                 if (player.getLocation().distanceSquared(beamGround) <= 4) {
-                    player.damage(config.getDamage());
+                    config.hurt(player, config.getDamage());
                     player.setNoDamageTicks(0);
                 }
             }
@@ -990,7 +990,7 @@ public final class StarShowers {
                             double armAngle = rotationAngle + (arm / 3.0) * 2 * Math.PI + (dist / 8.0) * 2.0;
                             double angleDiff = Math.abs(normalizeAngle(playerAngle - armAngle));
                             if (angleDiff < 0.5) {
-                                player.damage(config.getDamage());
+                                config.hurt(player, config.getDamage());
                                 player.setNoDamageTicks(0);
                                 break;
                             }

@@ -6,8 +6,8 @@ package com.blockforge.chaoscraft.api.difficulty;
  */
 public enum Knob {
     DAMAGE("damage", "Damage", "How hard every attack hits.", 0, 5, 1, Scope.ALL, Kind.MULTIPLIER),
-    FLAT_DAMAGE("flat-damage", "Older attack damage",
-            "Extra damage for attacks with fixed numbers. Raise it when players have lots of health.",
+    FLAT_DAMAGE("flat-damage", "Flat damage",
+            "Scales every attack that deals a set amount. Raise it when players have lots of health.",
             0.1, 10, 1, Scope.ALL, Kind.MULTIPLIER),
     RADIUS("radius", "Hit radius", "How wide the older attacks' damage circles are.",
             0.5, 2, 1, Scope.ALL, Kind.MULTIPLIER),
@@ -26,7 +26,7 @@ public enum Knob {
             0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     SPEED("speed", "Attack speed", "How fast attacks move.", 0.5, 2, 1, Scope.DODGE, Kind.MULTIPLIER),
     SIZE("size", "Attack size", "How big attacks are.", 0.6, 1.6, 1, Scope.DODGE, Kind.MULTIPLIER),
-    HIT_CAP("hit-cap", "Biggest single hit", "The most health one hit may take.",
+    HIT_CAP("hit-cap", "Biggest single hit", "The most health one hit may take in percent mode.",
             0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     ARMOR("armor", "Armour strength", "How much armour and protection soften hits.",
             0, 2, 1, Scope.DODGE, Kind.MULTIPLIER),

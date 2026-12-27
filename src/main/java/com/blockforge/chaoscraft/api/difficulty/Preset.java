@@ -26,16 +26,16 @@ public record Preset(String id, String name, String description, Profile profile
         add(list, "casual", "Casual", "A little softer than normal.",
                 DAMAGE, 0.8, WARNING, 1.15, PACE, 0.9, AT_ONCE, 0.9);
         add(list, "normal", "Normal", "The mode exactly as its own settings say.");
-        add(list, "brisk", "Brisk", "Normal hits, coming a bit quicker.",
-                PACE, 1.25, SPEED, 1.1, WARNING, 0.95);
+        add(list, "brisk", "Brisk", "Normal hits, coming quicker and with less warning.",
+                PACE, 1.5, SPEED, 1.15, WARNING, 0.85, AT_ONCE, 1.25);
         add(list, "tough", "Tough", "Hits harder.",
-                DAMAGE, 1.2, PACE, 1.1, WARNING, 0.95);
+                DAMAGE, 1.25, PACE, 1.3, WARNING, 0.9, SPEED, 1.1, AT_ONCE, 1.25);
         add(list, "hard", "Hard", "Faster, harder, shorter warnings.",
-                DAMAGE, 1.3, WARNING, 0.85, SPEED, 1.15, PACE, 1.25, AT_ONCE, 1.25, RADIUS, 1.1);
+                DAMAGE, 1.35, WARNING, 0.8, SPEED, 1.2, PACE, 1.6, AT_ONCE, 1.5, RADIUS, 1.1);
         add(list, "veteran", "Veteran", "For players who know the dodges.",
-                DAMAGE, 1.45, WARNING, 0.8, SPEED, 1.2, PACE, 1.35, AT_ONCE, 1.5, RADIUS, 1.15);
+                DAMAGE, 1.45, WARNING, 0.75, SPEED, 1.25, PACE, 1.8, AT_ONCE, 1.75, RADIUS, 1.15);
         add(list, "brutal", "Brutal", "Little room for mistakes.",
-                DAMAGE, 1.7, WARNING, 0.75, SPEED, 1.3, PACE, 1.6, AT_ONCE, 1.75, RADIUS, 1.2);
+                DAMAGE, 1.7, WARNING, 0.72, SPEED, 1.32, PACE, 2, AT_ONCE, 2, RADIUS, 1.2);
         add(list, "nightmare", "Nightmare", "Relentless, with double shackles.",
                 DAMAGE, 2, WARNING, 0.7, SPEED, 1.4, PACE, 1.9, AT_ONCE, 2, RADIUS, 1.25, SHACKLES, 2,
                 HIT_CAP, 1.4);
@@ -43,10 +43,10 @@ public record Preset(String id, String name, String description, Profile profile
                 DAMAGE, 3, WARNING, 0.6, SPEED, 1.6, PACE, 2.5, AT_ONCE, 3, RADIUS, 1.35, SHACKLES, 2,
                 HIT_CAP, 2);
 
-        add(list, "fresh_start", "Fresh Start", "Early game: little health and weak armour.",
-                DAMAGE, 0.85, FLAT_DAMAGE, 0.7, HIT_CAP, 0.7, WARNING, 1.2, MAX_TIER, 2);
+        add(list, "fresh_start", "Fresh Start", "Early game: little health and weak armour. Flat hits are cut right down.",
+                DAMAGE, 0.85, FLAT_DAMAGE, 0.15, HIT_CAP, 0.7, WARNING, 1.2, MAX_TIER, 2);
         add(list, "late_game", "Late Game", "Lots of health and top armour: fixed damage is raised to match.",
-                DAMAGE, 1.15, FLAT_DAMAGE, 2.5, ARMOR, 0.6, WARNING, 0.95);
+                DAMAGE, 1.15, FLAT_DAMAGE, 1.5, ARMOR, 0.6, WARNING, 0.95);
         add(list, "dodge_school", "Dodge School", "Light hits with tips, to get good at dodging.",
                 DAMAGE, 0.4, COACHING, 1, WARNING, 1.2, PACE, 0.85, AT_ONCE, 0.5);
         add(list, "shackle_frenzy", "Shackle Frenzy", "Every hit chains you. Find the key shrines.",

@@ -8,6 +8,7 @@ import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import com.blockforge.chaoscraft.api.dodge.RigHost;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.chain.attacks.dodge.DodgeCatalog;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -22,7 +23,8 @@ import java.util.function.Predicate;
 /**
  * Decides which dodge attack comes next, for whom and from where. It never just drops things on
  * people: each player has one main threat at a time with room to breathe after it, the round builds
- * up slowly, attacks that ask for opposite things are kept apart, and groups share big set pieces.
+ * up, attacks that ask for opposite things are kept apart, and groups share big set pieces. Spears
+ * are sometimes thrown in on top of a jumping or sneaking threat.
  */
 public final class ChainDirector implements RigHost {
 
@@ -43,6 +45,8 @@ public final class ChainDirector implements RigHost {
     private final List<Running> running = new ArrayList<>();
     private final Map<String, Integer> cooldownUntil = new HashMap<>();
     private final Map<String, Integer> knownBlocks = new HashMap<>();
+    /** Threats that have already had their chance of an extra attack on top. */
+    private final Set<RigAttack> offered = new HashSet<>();
     private Plan plan;
     private boolean active;
     private int tick;
@@ -59,7 +63,7 @@ public final class ChainDirector implements RigHost {
     }
 
     private enum Role {
-        THREAT, ARENA, BOSS, SHRINE, ORRERY;
+        THREAT, OVERLAY, ARENA, BOSS, SHRINE, ORRERY;
 
         /** Does it keep the people in it too busy for anything else? */
         boolean occupies() {
@@ -97,6 +101,7 @@ public final class ChainDirector implements RigHost {
         plan = null;
         states.clear();
         running.clear();
+        offered.clear();
         cooldownUntil.clear();
     }
 
@@ -118,6 +123,7 @@ public final class ChainDirector implements RigHost {
         if (players.isEmpty()) return;
         orrery(world);
         shrine(players);
+        overlay();
         boolean bossDue = config.isBossesEnabled() && knob(Knob.MIX_MODELS) > 0
                 && tick >= nextBoss && find(Role.BOSS) == null && find(Role.ARENA) == null;
         boolean arenaDue = config.isArenaEventsEnabled() && knob(Knob.MIX_ENVIRONMENT) > 0
@@ -153,6 +159,7 @@ public final class ChainDirector implements RigHost {
             Running run = it.next();
             if (run.attack().isActive()) continue;
             it.remove();
+            offered.remove(run.attack());
             if (run.role().occupies()) {
                 for (UUID id : run.attack().involved()) {
                     states.computeIfAbsent(id, key -> new State()).freeAt = tick + breathingGap();
@@ -215,6 +222,31 @@ public final class ChainDirector implements RigHost {
         Location spot = who.getLocation().add(Math.sin(angle) * distance, 0, Math.cos(angle) * distance);
         launch(template, spot, null, players, 0, Role.SHRINE);
         who.sendActionBar(Component.text("A key shrine appeared nearby", NamedTextColor.GOLD));
+    }
+
+    /** Now and then, something more on top of a threat that leaves your feet free to deal with it. */
+    private void overlay() {
+        if (knob(Knob.MIX_DISPLAY) <= 0 || find(Role.OVERLAY) != null) return;
+        for (Running run : running) {
+            if (run.role() != Role.THREAT || tick - run.startedAt() < 40 || !leavesRoom(run.attack().spec())) continue;
+            if (!offered.add(run.attack())) continue;
+            if (random.nextDouble() >= config.getOverlayChance() * knob(Knob.AT_ONCE)) continue;
+            Player target = run.attack().involved().stream().map(Bukkit::getPlayer)
+                    .filter(p -> p != null && canTarget(p)).findFirst().orElse(null);
+            if (target == null) continue;
+            RigAttack template = pick(spec -> DodgeCatalog.OVERLAYS.contains(spec.id())
+                    && !spec.id().equals(run.attack().getId()) && spec.tier() <= allowedTier(), "");
+            if (template == null) return;
+            float heading = RigAttack.lookHeading(target) + (random.nextFloat() - 0.5f) * 1.2f;
+            launch(template, target.getLocation(), target, List.of(target), heading, Role.OVERLAY);
+            return;
+        }
+    }
+
+    /** Can something be thrown in on top? Not when it asks you to stand in one place or behind one thing. */
+    private static boolean leavesRoom(DodgeSpec spec) {
+        return !spec.harmless() && !spec.moves().contains(DodgeSpec.Move.REPOSITION)
+                && !spec.moves().contains(DodgeSpec.Move.COVER);
     }
 
     private void arena(List<Player> players) {
@@ -289,7 +321,7 @@ public final class ChainDirector implements RigHost {
         if (!config.isLeadTargets()) return at;
         double warning = tune("warning-ticks", template.getConfig().getOption("warning-ticks"));
         Vector lead = state(target).velocity.clone().multiply(warning * 0.5);
-        if (lead.lengthSquared() > 36) lead.normalize().multiply(6);
+        if (lead.lengthSquared() > 4) lead.normalize().multiply(2);
         return at.add(lead);
     }
 
@@ -310,7 +342,7 @@ public final class ChainDirector implements RigHost {
         knownBlocks.put(attack.getId(), attack.blockCount());
         cooldownUntil.put(attack.getId(), tick + attack.getConfig().getCooldownTicks());
 
-        if (role.occupies()) {
+        if (role.occupies() || role == Role.OVERLAY) {
             for (UUID id : attack.involved()) {
                 Player player = Bukkit.getPlayer(id);
                 if (player != null) announce(player, attack.spec());
@@ -361,7 +393,7 @@ public final class ChainDirector implements RigHost {
         int max = Math.min(config.getMaxTier(), (int) knob(Knob.MAX_TIER));
         if (!ramping()) return max;
         float now = intensity();
-        return Math.min(max, now >= 0.5f ? 3 : now >= 0.2f ? 2 : 1);
+        return Math.min(max, now >= 0.25f ? 3 : 2);
     }
 
     private boolean clashes(DodgeSpec spec, Player target) {
@@ -476,8 +508,10 @@ public final class ChainDirector implements RigHost {
             player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
             return;
         }
-        boolean landed = ChainDamage.hurt(plugin, config, player,
-                attack.damagePercent() * config.getDamageMultiplier(), "was caught by the " + spec.name());
+        boolean percent = attack.getConfig().isPercentDamage();
+        boolean landed = ChainDamage.hurt(plugin, config, player, percent,
+                (percent ? attack.damagePercent() : attack.damageAmount()) * config.getDamageMultiplier(),
+                "was caught by the " + spec.name());
         if (!landed || player.isDead()) return;
         player.sendActionBar(Component.text("Hit by the " + spec.name() + ". " + spec.howTo(), NamedTextColor.RED));
         shackles.add(player, ChainDamage.shackles(attack.shacklesPerHit(), random));

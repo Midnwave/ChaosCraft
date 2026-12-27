@@ -194,7 +194,7 @@ public final class EclipseDarkness {
                     double perpDist = Math.abs(dx * perpX + dz * perpZ);
                     // Player is behind wall (covered by shadow) and within width
                     if (projection < shadowPos && perpDist <= 10) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -269,7 +269,7 @@ public final class EclipseDarkness {
                 double dist = Math.sqrt(player.getLocation().distanceSquared(center));
                 double ringDiff = Math.abs(dist - pulseRadius);
                 if (ringDiff <= 2.0) {
-                    player.damage(config.getDamage());
+                    config.hurt(player, config.getDamage());
                     player.setNoDamageTicks(0);
                 }
             }
@@ -503,7 +503,7 @@ public final class EclipseDarkness {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(shadowCenter) <= 25) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -583,7 +583,7 @@ public final class EclipseDarkness {
                     for (Player player : w.getPlayers()) {
                         if (isExempt(player)) continue;
                         if (player.getLocation().distanceSquared(marker) <= 4) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                             // Burst effect
                             DisplayBuilder.dustParticles(marker, 15, 1.5, 30, 30, 50, 2.5f);
@@ -684,7 +684,7 @@ public final class EclipseDarkness {
                     if (isExempt(player)) continue;
                     double dist = Math.sqrt(player.getLocation().distanceSquared(center));
                     if (dist > safeRadius) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -760,7 +760,7 @@ public final class EclipseDarkness {
                 // Damage if shadow overlaps current position
                 if (ticksAlive % 10 == 0 && target != null && target.isOnline()) {
                     if (!isExempt(target) && target.getLocation().distanceSquared(shadowLoc) <= 9) {
-                        target.damage(config.getDamage());
+                        config.hurt(target, config.getDamage());
                         target.setNoDamageTicks(0);
                         DisplayBuilder.dustParticles(shadowLoc, 10, 1.0, 60, 20, 80, 2.0f);
                         DisplayBuilder.playSound(shadowLoc, Sound.ENTITY_PHANTOM_BITE, 0.6f, 0.5f);
@@ -1017,7 +1017,7 @@ public final class EclipseDarkness {
                         double playerAngle = Math.atan2(ploc.getZ() - center.getZ(), ploc.getX() - center.getX());
                         double angleDiff = normalizeAngle(playerAngle - currentAngle);
                         if (Math.abs(angleDiff) < 0.4) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                         }
                     }

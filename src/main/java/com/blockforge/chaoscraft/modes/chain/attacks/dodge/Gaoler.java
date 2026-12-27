@@ -8,15 +8,18 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The jailer mini-boss. It walks up and swings its ring of keys: low (jump it) or high (sneak under it),
- * or slams it down (get out of the red circle). A slam shakes a key loose while it is stunned: grab it
- * to lose a shackle. Times and reach match the cc_gaoler model's animations.
+ * The jailer mini-boss. It keeps you on a short chain, so you fight inside the reach of its ring of
+ * keys: low (jump it), high (sneak under it), sometimes two in a row, or a slam (get out of the red
+ * circle). A slam shakes a key loose while it is stunned: grab it to lose a shackle. Times and reach
+ * match the cc_gaoler model's animations.
  */
 public class Gaoler extends DodgeScript {
     private static final float STOP = 3f;
     private static final float REACH_NEAR = 1.3f, REACH_FAR = 4.2f;
     private static final float SWEEP = (float) Math.toRadians(100);
     private static final float SLAM_RADIUS = 2f;
+    /** The chain it has you on: no closer than under its arm, no further than its keys reach. */
+    private static final float CHAIN_NEAR = 1.6f, CHAIN_FAR = 4.4f;
 
     private enum Act { SPAWN, WALK, WARN, STRIKE, STUNNED, DEATH }
     private enum Swing { NONE, LOW, HIGH, SLAM }
@@ -43,7 +46,7 @@ public class Gaoler extends DodgeScript {
         // Heights are fixed by jumping and sneaking, so the Gaoler only grows a little
         size = Math.max(0.9f, Math.min(1.1f, stage.size()));
         speed = stage.speed();
-        pos.set(0, 0, 8);
+        pos.set(0, 0, 3.6f);
         yaw = (float) Math.PI;
 
         lowArc = bone();
@@ -73,6 +76,12 @@ public class Gaoler extends DodgeScript {
                     .rotZ(a).ghost());
         }
         plan();
+        rail(Fence.ring(0, 0, CHAIN_NEAR * size, CHAIN_FAR * size));
+    }
+
+    @Override
+    public Fence fence(int t) {
+        return phase(t).act() == Act.DEATH ? null : Fence.ring(pos.x, pos.z, CHAIN_NEAR * size, CHAIN_FAR * size);
     }
 
     private void arc(Bone bone, String block, float radius, float y) {
@@ -106,7 +115,10 @@ public class Gaoler extends DodgeScript {
         int at = add(Act.SPAWN, Swing.NONE, 0, ticks(48));
         for (int i = 0; i < swings.size(); i++) {
             Swing swing = swings.get(i);
-            at = add(Act.WALK, swing, at, i == 0 ? 50 : 30);
+            // Two swings often come one straight after the other
+            boolean combo = i > 0 && swing != Swing.SLAM && swings.get(i - 1) != Swing.SLAM
+                    && stage.random.nextFloat() < 0.6f;
+            at = add(Act.WALK, swing, at, i == 0 ? 30 : combo ? 3 : 22);
             at = add(Act.WARN, swing, at, Math.max(0, stage.warn() - ticks(swing == Swing.SLAM ? 28 : 24)));
             at = add(Act.STRIKE, swing, at, ticks(swing == Swing.SLAM ? 56 : 48));
             if (swing == Swing.SLAM) at = add(Act.STUNNED, swing, at, 40);
@@ -342,13 +354,9 @@ public class Gaoler extends DodgeScript {
             float radius = SLAM_RADIUS * size;
             float away = me.distanceXZ(spot.x, spot.z);
             if (away > radius + 0.8f) return Coach.go(me.pos.x, me.pos.z, "Stay out of the red circle");
-            float x = me.pos.x - spot.x, z = me.pos.z - spot.z;
-            if (away < 0.3f) {
-                x = cos(yaw);
-                z = -sin(yaw);
-                away = 1;
-            }
-            return Coach.run(spot.x + x / away * (radius + 1f), spot.z + z / away * (radius + 1f),
+            // Sideways: the chain will not let you back off far enough
+            float side = (me.pos.x - spot.x) * cos(yaw) - (me.pos.z - spot.z) * sin(yaw) >= 0 ? 1 : -1;
+            return Coach.run(spot.x + cos(yaw) * side * (radius + 0.9f), spot.z - sin(yaw) * side * (radius + 0.9f),
                     "Get out of the red circle!");
         }
         if (coming && phase.swing() != Swing.SLAM) {

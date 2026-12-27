@@ -973,7 +973,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Bonus damage outward shockwave
                 Player p = findNearestPlayer(c, 13.0);
-                if (p != null) p.damage(config.getHitDamage("hit"));
+                if (p != null) config.hurt(p, config.getHitDamage("hit"));
             }
 
             // Collapse 270-300 — lanterns fall, then pillars topple outward
@@ -1129,7 +1129,7 @@ public final class FreezingIceBlockDisplay3 {
                 for (Player p : c.getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distance(boltTarget) <= 5.0) {
-                        p.damage(config.getHitDamage("hit"));
+                        config.hurt(p, config.getHitDamage("hit"));
                     }
                 }
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, boltTarget, 30, 2, 1, 2, 0.1);
@@ -1294,7 +1294,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Burst damage
                 Player p = findNearestPlayer(c, 14.0);
-                if (p != null) p.damage(config.getHitDamage("hit"));
+                if (p != null) config.hurt(p, config.getHitDamage("hit"));
             }
             // Reclose 30t later
             if (tick > 40 && tick < 230 && tick % 60 == 30) {
@@ -1476,7 +1476,7 @@ public final class FreezingIceBlockDisplay3 {
                             c.clone().add(Math.cos(a) * 8, 1.5, Math.sin(a) * 8),
                             30, 1.5, 2, 1.5, 0, Material.WHITE_CONCRETE.createBlockData());
                     // Bonus damage along collapse line
-                    if (p != null) p.damage(config.getHitDamage("hit"));
+                    if (p != null) config.hurt(p, config.getHitDamage("hit"));
                 }
             }
             // FALLING_DUST ambient + ENTITY_GLOW_SQUID_AMBIENT
@@ -1669,7 +1669,7 @@ public final class FreezingIceBlockDisplay3 {
                 }
                 // Beam impact damage
                 if (target != null && target.getGameMode() == GameMode.SURVIVAL) {
-                    target.damage(config.getHitDamage("hit"));
+                    config.hurt(target, config.getHitDamage("hit"));
                 }
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, aim, 30, 2, 1, 2, 0.1);
             }

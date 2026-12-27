@@ -7,13 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A gate golem with a furnace heart. It hauls one fist, or both, up on chains and drops them: get out
- * of the red circle, then jump the ring that rolls out from it. Times and reach match the
- * cc_portcullis_colossus model's animations.
+ * A gate golem with a furnace heart, in a chained-off yard. It hauls one fist, or both, up on chains
+ * and drops them: get out of the red circle, then jump the ring that sweeps the whole yard. Times and
+ * reach match the cc_portcullis_colossus model's animations.
  */
 public class PortcullisColossus extends DodgeScript {
     private static final float WIDTH = 0.9f;
     private static final int SEGMENTS = 32;
+    private static final float YARD = 8.5f, FEET = 2f;
 
     private enum Act { ASSEMBLE, IDLE, WARN, SLAM, DEATH }
     private enum Fist { NONE, RIGHT, LEFT, BOTH }
@@ -26,11 +27,11 @@ public class PortcullisColossus extends DodgeScript {
                         float ringRight, float ringForward, float ringFrom, float ringTo, int ringStart) {}
 
     private static final Slam RIGHT = new Slam("slam_right", 28, 33, 56, new float[]{2.125f}, 1.8f,
-            2.125f, 2.875f, 1.4f, 7f, 29);
+            2.125f, 2.875f, 1.4f, 12.5f, 29);
     private static final Slam LEFT = new Slam("slam_left", 28, 33, 56, new float[]{-2.125f}, 1.8f,
-            -2.125f, 2.875f, 1.4f, 7f, 29);
+            -2.125f, 2.875f, 1.4f, 12.5f, 29);
     private static final Slam BOTH = new Slam("slam_both", 34, 39, 64, new float[]{1.6f, -1.6f}, 1.6f,
-            0f, 2.9f, 2.5f, 10f, 35);
+            0f, 2.9f, 2.5f, 13f, 35);
 
     private Bone markA, markB;
     private final Bone[] wave = new Bone[SEGMENTS];
@@ -69,6 +70,12 @@ public class PortcullisColossus extends DodgeScript {
             at = add(Act.SLAM, fist, at, Math.max(ticks(slam.length()), ticks(slam.ringStart()) + ringTicks(slam) + 6));
         }
         add(Act.DEATH, Fist.NONE, at, ticks(56));
+        rail(Fence.ring(0, 0, FEET * size, YARD * size));
+    }
+
+    @Override
+    public Fence fence(int t) {
+        return phase(t).act() == Act.DEATH ? null : Fence.ring(pos.x, pos.z, FEET * size, YARD * size);
     }
 
     private static Slam slam(Fist fist) {
@@ -280,8 +287,15 @@ public class PortcullisColossus extends DodgeScript {
                     z = cos(yaw);
                     away = 1;
                 }
-                return Coach.run(spot.x + x / away * (radius + 1f), spot.z + z / away * (radius + 1f),
-                        "Get out of the red circle!");
+                float toX = spot.x + x / away * (radius + 1f), toZ = spot.z + z / away * (radius + 1f);
+                // Never back in toward its feet, where the chain will not let you go
+                if (Math.hypot(toX - pos.x, toZ - pos.z) < FEET * size + 0.6f) {
+                    float ox = spot.x - pos.x, oz = spot.z - pos.z;
+                    float length = (float) Math.sqrt(ox * ox + oz * oz);
+                    toX = spot.x + ox / length * (radius + 1f);
+                    toZ = spot.z + oz / length * (radius + 1f);
+                }
+                return Coach.run(toX, toZ, "Get out of the red circle!");
             }
         }
         if (close) return new Coach(null, null, jump, false, false, "Jump the wave!");

@@ -116,7 +116,9 @@ public final class ShackleSystem {
                 Component.text("Hauled off!", NamedTextColor.RED),
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
         if (!ChainDamage.harmless(config)) {
-            ChainDamage.hurt(plugin, config, player, config.getShackleHaulPercent() * config.getDamageMultiplier(),
+            boolean percent = config.isShackleHaulPercent();
+            ChainDamage.hurt(plugin, config, player, percent,
+                    (percent ? config.getShackleHaulPercent() : config.getShackleHaulDamage()) * config.getDamageMultiplier(),
                     "was hauled away in chains");
         }
         if (!player.isDead()) player.setVelocity(away.normalize().multiply(1.1).setY(0.6));

@@ -1,28 +1,37 @@
 package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.*;
-import org.joml.Vector3f;
 
-/** A spear leaves one giant keyhole, crosses the spot you stood on and vanishes into another. */
+/**
+ * Spears fly from giant keyholes through the spot you are heading for. The lines follow you, then lock:
+ * that is the moment to change direction. Later volleys cross two and three lines at once.
+ */
 public class KeyholePortals extends DodgeScript {
     private static final float REACH = 10;
+    private static final int LINES = 3;
 
-    private Bone entry, exit, spear, line;
-    private final Vector3f locked = new Vector3f();
+    private final Bone[] entries = new Bone[LINES];
+    private final Bone[] exits = new Bone[LINES];
+    private final Bone[] spears = new Bone[LINES];
+    private final Bone[] paths = new Bone[LINES];
+    private float lockedX, lockedZ;
     private double angle;
 
     @Override
     protected void build() {
-        entry = keyhole();
-        exit = keyhole();
-        spear = bone();
-        spear.add(Part.box("iron_block", 0, 0, 0, 0.28f, 0.28f, 3.4f));
-        spear.add(Part.box("netherite_block", 0, 0, 1.95f, 0.5f, 0.5f, 0.7f));
-        spear.add(Part.box("iron_block", 0, 0, 2.45f, 0.26f, 0.26f, 0.45f).rotZ(Math.PI / 4));
-        spear.add(Part.box("red_wool", 0, 0, -1.55f, 0.7f, 0.08f, 0.6f).ghost());
-        spear.add(Part.box("red_wool", 0, 0, -1.55f, 0.08f, 0.7f, 0.6f).ghost());
-        line = bone();
-        line.add(Part.box("orange_stained_glass", 0, 0.05f, 0, 0.5f, 0.07f, REACH * 2).glow(0xFF8800).ghost());
+        for (int i = 0; i < LINES; i++) {
+            entries[i] = keyhole();
+            exits[i] = keyhole();
+            Bone spear = bone();
+            spear.add(Part.box("iron_block", 0, 0, 0, 0.28f, 0.28f, 3.4f));
+            spear.add(Part.box("netherite_block", 0, 0, 1.95f, 0.5f, 0.5f, 0.7f));
+            spear.add(Part.box("iron_block", 0, 0, 2.45f, 0.26f, 0.26f, 0.45f).rotZ(Math.PI / 4));
+            spear.add(Part.box("red_wool", 0, 0, -1.55f, 0.7f, 0.08f, 0.6f).ghost());
+            spear.add(Part.box("red_wool", 0, 0, -1.55f, 0.08f, 0.7f, 0.6f).ghost());
+            spears[i] = spear;
+            paths[i] = bone().add(Part.box("orange_stained_glass", 0, 0.05f, 0, 0.5f, 0.07f, REACH * 2)
+                    .glow(0xFF8800).ghost());
+        }
     }
 
     private Bone keyhole() {
@@ -49,16 +58,29 @@ public class KeyholePortals extends DodgeScript {
         return Math.round(stage.option("shots"));
     }
 
+    private static int linesIn(int shot) {
+        return Math.min(LINES, 1 + shot / 2);
+    }
+
     private int telegraph() {
         return stage.warn();
     }
 
+    /** Ticks between the lines locking and the spears leaving. */
+    private int lockTicks() {
+        return Math.max(7, Math.round(10 / stage.speed()));
+    }
+
+    private float pace() {
+        return 1.1f * stage.speed();
+    }
+
     private int flight() {
-        return (int) Math.ceil(REACH * 2 / (1.1f * stage.speed()));
+        return (int) Math.ceil(REACH * 2 / pace());
     }
 
     private int cycle() {
-        return telegraph() + flight() + 8;
+        return telegraph() + flight() + 6;
     }
 
     @Override
@@ -66,42 +88,64 @@ public class KeyholePortals extends DodgeScript {
         return shots() * cycle() + 4;
     }
 
+    private double lineAngle(int line) {
+        return angle + line * Math.PI / LINES;
+    }
+
     @Override
     protected void frame(int t, Frame f) {
         int tick = t % cycle();
-        boolean on = t / cycle() < shots();
-        if (on && tick == 0) {
-            locked.set(stage.target.pos.x, 0, stage.target.pos.z);
-            angle = stage.random.nextDouble() * Math.PI * 2;
+        int shot = t / cycle();
+        boolean on = shot < shots();
+        int locks = telegraph() - lockTicks();
+        if (on && tick == 0) angle = stage.random.nextDouble() * Math.PI * 2;
+        if (on && tick <= locks) {
+            lockedX = stage.target.pos.x;
+            lockedZ = stage.target.pos.z;
         }
-        float dx = sin(angle);
-        float dz = cos(angle);
+        if (on && tick == locks) {
+            // Aimed at where you will be when they arrive, so running straight on does not help
+            float ahead = lockTicks() + REACH / pace();
+            float leadX = stage.target.velocity.x * ahead;
+            float leadZ = stage.target.velocity.z * ahead;
+            float length = (float) Math.sqrt(leadX * leadX + leadZ * leadZ);
+            float cap = length > 6 ? 6 / length : 1;
+            lockedX += leadX * cap;
+            lockedZ += leadZ * cap;
+            f.sound("block.iron_trapdoor.close", lockedX, 1, lockedZ, 2f, 1.6f);
+        }
         float appear = smooth(tick / 6f) * (1 - smooth((tick - telegraph() - flight()) / 6f));
-        float scale = on ? appear : 0;
+        float travelled = -REACH + (tick - telegraph()) * pace();
 
-        f.bone(exit).at(locked.x - dx * REACH, 0, locked.z - dz * REACH).rotY(angle).scale(scale);
-        f.bone(entry).at(locked.x + dx * REACH, 0, locked.z + dz * REACH).rotY(angle).scale(scale);
-        Frame.State path = f.bone(line).at(locked.x, 0, locked.z).rotY(angle);
-        boolean flying = on && tick >= telegraph() && tick < telegraph() + flight();
-        if (!on || tick >= telegraph()) path.hide();
-        else path.scale(tick > telegraph() - 8 && tick % 4 < 2 ? 2f : 1f, 1, 1);
+        for (int i = 0; i < LINES; i++) {
+            boolean used = on && i < linesIn(shot);
+            double a = lineAngle(i);
+            float dx = sin(a);
+            float dz = cos(a);
+            float scale = used ? appear : 0;
+            f.bone(exits[i]).at(lockedX - dx * REACH, 0, lockedZ - dz * REACH).rotY(a).scale(scale);
+            f.bone(entries[i]).at(lockedX + dx * REACH, 0, lockedZ + dz * REACH).rotY(a).scale(scale);
+            Frame.State path = f.bone(paths[i]).at(lockedX, 0, lockedZ).rotY(a);
+            if (!used || tick >= telegraph()) path.hide();
+            else path.scale(tick >= locks && tick % 4 < 2 ? 2f : 1f, 1, 1);
 
-        float travelled = -REACH + (tick - telegraph()) * 1.1f * stage.speed();
-        Frame.State shaft = f.bone(spear).at(locked.x + dx * travelled, 1.05f, locked.z + dz * travelled).rotY(angle);
-        if (flying) shaft.danger();
-        else shaft.hide();
-
-        if (on && tick == 0) {
-            f.sound("block.ender_chest.open", locked.x - dx * REACH, 2, locked.z - dz * REACH, 3f, 0.7f);
-            f.sound("block.note_block.pling", locked.x, 1, locked.z, 1.5f, 0.6f);
-        }
-        if (on && tick == telegraph()) f.sound("item.trident.throw", locked.x - dx * REACH, 1, locked.z - dz * REACH, 3f, 0.8f);
-        if (flying) f.particle("CRIT", locked.x + dx * (travelled - 2), 1.05f, locked.z + dz * (travelled - 2), 4, 0.1f);
-        if (on && tick < telegraph() && tick % 4 == 0) {
-            for (int i = -4; i <= 4; i++) {
-                f.dust(0xFF8800, locked.x + dx * i * 2.2f, 1.05f, locked.z + dz * i * 2.2f, 1, 0, 1f);
+            boolean flying = used && tick >= telegraph() && tick < telegraph() + flight();
+            Frame.State shaft = f.bone(spears[i]).at(lockedX + dx * travelled, 1.05f, lockedZ + dz * travelled).rotY(a);
+            if (flying) {
+                shaft.danger();
+                f.particle("CRIT", lockedX + dx * (travelled - 2), 1.05f, lockedZ + dz * (travelled - 2), 4, 0.1f);
+            } else {
+                shaft.hide();
+            }
+            if (used && tick == 0) f.sound("block.ender_chest.open", lockedX - dx * REACH, 2, lockedZ - dz * REACH, 3f, 0.7f);
+            if (used && tick == telegraph()) f.sound("item.trident.throw", lockedX - dx * REACH, 1, lockedZ - dz * REACH, 3f, 0.8f);
+            if (used && tick < telegraph() && tick % 4 == 0) {
+                for (int k = -4; k <= 4; k++) {
+                    f.dust(0xFF8800, lockedX + dx * k * 2.2f, 1.05f, lockedZ + dz * k * 2.2f, 1, 0, 1f);
+                }
             }
         }
+        if (on && tick == 0) f.sound("block.note_block.pling", lockedX, 1, lockedZ, 1.5f, 0.6f);
     }
 
     @Override
@@ -109,14 +153,42 @@ public class KeyholePortals extends DodgeScript {
         return 12;
     }
 
+    /** How far a spot is from the nearest locked line. */
+    private float clearance(float px, float pz, int lines) {
+        float nearest = Float.MAX_VALUE;
+        for (int i = 0; i < lines; i++) {
+            double a = lineAngle(i);
+            nearest = Math.min(nearest, Math.abs((px - lockedX) * cos(a) - (pz - lockedZ) * sin(a)));
+        }
+        return nearest;
+    }
+
     @Override
     public Coach coach(int t, Actor me) {
-        if (t % cycle() == 0) return Coach.NONE;
-        // Step off the line, to whichever side you are already on
-        float px = cos(angle);
-        float pz = -sin(angle);
-        float off = (me.pos.x - locked.x) * px + (me.pos.z - locked.z) * pz;
-        float side = off >= 0 ? 1 : -1;
-        return Coach.run(locked.x + px * side * 1.8f, locked.z + pz * side * 1.8f, "Step off the orange line");
+        int tick = t % cycle();
+        int shot = t / cycle();
+        if (shot >= shots() || tick < telegraph() - lockTicks()) {
+            return new Coach(null, null, false, false, false, "Wait for the lines to lock");
+        }
+        int lines = linesIn(shot);
+        if (clearance(me.pos.x, me.pos.z, lines) > 0.85f) {
+            return new Coach(null, null, false, false, false, "Clear of the lines");
+        }
+        float bestX = me.pos.x, bestZ = me.pos.z;
+        double best = Double.MAX_VALUE;
+        for (int k = 0; k < 24; k++) {
+            double a = Math.PI * 2 * k / 24;
+            for (float reach = 1.2f; reach <= 3f; reach += 0.3f) {
+                float px = lockedX + cos(a) * reach, pz = lockedZ + sin(a) * reach;
+                if (clearance(px, pz, lines) < 0.95f) continue;
+                double distance = Math.hypot(px - me.pos.x, pz - me.pos.z);
+                if (distance < best) {
+                    best = distance;
+                    bestX = px;
+                    bestZ = pz;
+                }
+            }
+        }
+        return Coach.run(bestX, bestZ, "Step off the orange lines");
     }
 }

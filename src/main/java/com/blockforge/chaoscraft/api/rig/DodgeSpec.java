@@ -26,14 +26,15 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
 
     /** Builds a spec, putting the knobs every attack has in front of its own. */
     public static DodgeSpec of(String id, String name, Kind kind, int tier, Set<Move> moves, boolean harmless,
-                               String howTo, int warningTicks, double damagePercent,
+                               String howTo, int warningTicks, double damage, double damagePercent,
                                Supplier<DodgeScript> script, Option... own) {
         List<Option> options = new ArrayList<>();
         options.add(option("warning-ticks", warningTicks, 10, 200, "Warning before it can hurt (20 = 1 second)"));
         options.add(option("speed", 1.0, 0.4, 2.5, "How fast it moves"));
         options.add(option("size", 1.0, 0.6, 1.8, "How big it is"));
         if (!harmless) {
-            options.add(option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of max health"));
+            options.add(option("damage", damage, 0, 100000, "Damage per hit, half hearts (amount mode)"));
+            options.add(option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of health (percent mode)"));
             options.add(option("shackles", 1, 0, 3, "Shackles added per hit"));
         }
         options.addAll(List.of(own));

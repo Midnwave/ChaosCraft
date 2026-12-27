@@ -400,7 +400,7 @@ public final class FreezingIceBlockDisplay8 {
             for (Player p : loc.getWorld().getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL) continue;
                 if (p.getLocation().distanceSquared(loc) <= radius * radius) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                 }
             }
         }
@@ -737,7 +737,7 @@ public final class FreezingIceBlockDisplay8 {
             for (Player p : loc.getWorld().getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL) continue;
                 if (p.getLocation().distanceSquared(loc) <= radius * radius) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                 }
             }
         }
@@ -1088,7 +1088,7 @@ public final class FreezingIceBlockDisplay8 {
             for (Player p : loc.getWorld().getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL) continue;
                 if (p.getLocation().distanceSquared(loc) <= radius * radius) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                 }
             }
         }
@@ -1878,7 +1878,7 @@ public final class FreezingIceBlockDisplay8 {
             for (Player p : loc.getWorld().getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL) continue;
                 if (p.getLocation().distanceSquared(loc) <= radius * radius) {
-                    p.damage(damage);
+                    config.hurt(p, damage);
                 }
             }
         }

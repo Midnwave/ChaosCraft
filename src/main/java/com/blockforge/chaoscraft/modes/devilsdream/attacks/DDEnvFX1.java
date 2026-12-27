@@ -141,7 +141,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(getCenter()) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(getCenter()) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }
@@ -218,7 +218,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }
@@ -305,7 +305,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); p.setFireTicks(60); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); p.setFireTicks(60); }
                 }
             }
         }
@@ -381,7 +381,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }
@@ -448,7 +448,7 @@ public final class DDEnvFX1 {
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                         if (p.getLocation().distanceSquared(sp) < 1.4) {
-                            p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                            config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                         }
                     }
                 }
@@ -517,7 +517,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }
@@ -567,7 +567,7 @@ public final class DDEnvFX1 {
                     // Damage on landing
                     for (Player p : w.getPlayers()) {
                         if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                        if (p.getLocation().distanceSquared(impact) < 4) { p.damage(config.getDamage()); p.setNoDamageTicks(0); p.setFireTicks(40); }
+                        if (p.getLocation().distanceSquared(impact) < 4) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); p.setFireTicks(40); }
                     }
                 }
                 Location p = drops.get(i).entity().getLocation();
@@ -643,7 +643,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); p.setFreezeTicks(p.getFreezeTicks() + 60); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); p.setFreezeTicks(p.getFreezeTicks() + 60); }
                 }
             }
         }
@@ -713,7 +713,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }
@@ -781,7 +781,7 @@ public final class DDEnvFX1 {
                 double r2 = config.getDamageRadius() * config.getDamageRadius();
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
-                    if (p.getLocation().distanceSquared(c) <= r2) { p.damage(config.getDamage()); p.setNoDamageTicks(0); }
+                    if (p.getLocation().distanceSquared(c) <= r2) { config.hurt(p, config.getDamage()); p.setNoDamageTicks(0); }
                 }
             }
         }

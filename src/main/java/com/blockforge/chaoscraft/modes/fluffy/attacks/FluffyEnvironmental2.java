@@ -972,7 +972,7 @@ public final class FluffyEnvironmental2 {
                         double dx = pl.getX() - (c.getX() + starX[s]);
                         double dz = pl.getZ() - (c.getZ() + starZ[s]);
                         if (dx * dx + dz * dz <= r2) {
-                            p.damage(config.getHitDamage("hit"));
+                            config.hurt(p, config.getHitDamage("hit"));
                             p.setNoDamageTicks(0);
                             break;
                         }

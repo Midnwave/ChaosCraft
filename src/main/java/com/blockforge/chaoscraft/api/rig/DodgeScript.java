@@ -11,6 +11,7 @@ import java.util.List;
 public abstract class DodgeScript {
     protected Stage stage;
     private final List<Bone> bones = new ArrayList<>();
+    private Bone rail;
 
     public final void init(Stage stage) {
         this.stage = stage;
@@ -30,6 +31,13 @@ public abstract class DodgeScript {
     public final Frame frame(int tick) {
         Frame frame = new Frame(bones.size());
         frame(tick, frame);
+        if (rail != null) {
+            Fence fence = fence(tick);
+            Frame.State state = frame.bone(rail);
+            if (fence == null) state.hide();
+            // It rises out of the floor as the attack arrives
+            else state.at(fence.x(), -1.5f * (1 - smooth(tick / 10f)), fence.z());
+        }
         return frame;
     }
 
@@ -43,6 +51,60 @@ public abstract class DodgeScript {
 
     public Coach coach(int tick, Actor me) {
         return Coach.NONE;
+    }
+
+    /** The floor this attack holds its players to during a tick, or null to let them roam. */
+    public Fence fence(int tick) {
+        return null;
+    }
+
+    /**
+     * Draws the chain rail along a fence, so players can see where they are held. Call from build()
+     * with a fence of the right size; where it stands each tick comes from {@link #fence}.
+     */
+    protected final void rail(Fence shape) {
+        rail = bone();
+        if (shape instanceof Fence.Circle circle) {
+            railCircle(circle.radius());
+            if (circle.inner() > 0) railCircle(circle.inner());
+        } else if (shape instanceof Fence.Box box) {
+            for (int side = -1; side <= 1; side += 2) {
+                railLine(side * box.halfX(), box.halfZ(), false);
+                railLine(side * box.halfZ(), box.halfX(), true);
+            }
+            for (float x : new float[]{-box.halfX(), box.halfX()}) {
+                for (float z : new float[]{-box.halfZ(), box.halfZ()}) post(x, z);
+            }
+        }
+    }
+
+    private void railCircle(float radius) {
+        int links = Math.max(8, Math.round((float) (2 * Math.PI) * radius / 1.8f));
+        float length = (float) (2 * Math.PI) * radius / links * 1.05f;
+        for (int i = 0; i < links; i++) {
+            double a = 2 * Math.PI * i / links;
+            rail.add(Part.box("iron_chain[axis=z]", cos(a) * radius, 0.95f, sin(a) * radius, 0.55f, 0.55f, length)
+                    .rotY(-a).ghost());
+            if (i % 4 == 0) post(cos(a) * radius, sin(a) * radius);
+        }
+    }
+
+    /** One straight side of a box rail, centred, running along z (or along x). */
+    private void railLine(float offset, float half, boolean alongX) {
+        int links = Math.max(1, Math.round(half * 2 / 1.8f));
+        float length = half * 2 / links;
+        for (int i = 0; i < links; i++) {
+            float along = -half + (i + 0.5f) * length;
+            Part link = Part.box("iron_chain[axis=z]", alongX ? along : offset, 0.95f, alongX ? offset : along,
+                    0.55f, 0.55f, length * 1.05f);
+            if (alongX) link.rotY(Math.PI / 2);
+            rail.add(link.ghost());
+            if (i > 0 && i % 4 == 0) post(alongX ? -half + i * length : offset, alongX ? offset : -half + i * length);
+        }
+    }
+
+    private void post(float x, float z) {
+        rail.add(Part.box("polished_blackstone", x, 0.6f, z, 0.26f, 1.2f, 0.26f).ghost());
     }
 
     /** The ModelEngine blueprint this attack wears, or null when it is made of blocks alone. */

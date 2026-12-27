@@ -37,6 +37,16 @@ public final class Sim {
         actor.pos.y = actor.air;
     }
 
+    /** Has been inside the fence, so the chain has hold of them. */
+    private boolean held;
+
+    /** What the chain does in the game: once inside a fence, you stay inside it. */
+    public void hold(Fence fence) {
+        if (fence == null) return;
+        if (fence.contains(actor.pos.x, actor.pos.z, 0.05f)) held = true;
+        else if (held) fence.hold(actor.pos);
+    }
+
     /** How a run went. */
     public record Result(int hits, int firstHitTick) {}
 
@@ -54,6 +64,7 @@ public final class Sim {
                 hits++;
                 if (first < 0) first = t;
             }
+            sim.hold(script.fence(t));
         }
         return new Result(hits, first);
     }

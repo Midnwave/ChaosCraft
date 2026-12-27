@@ -130,7 +130,7 @@ public final class PsychicStorms {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(strikeLoc) <= 4) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -178,7 +178,7 @@ public final class PsychicStorms {
                     if (isExempt(player)) continue;
                     double dist = player.getLocation().distance(center);
                     if (Math.abs(dist - radius) < 1.5) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(0.5);
                         push.setY(0.2);
@@ -231,7 +231,7 @@ public final class PsychicStorms {
                     for (Player player : w.getPlayers()) {
                         if (isExempt(player)) continue;
                         if (player.getLocation().distanceSquared(dropLoc) <= 4) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                         }
                     }
@@ -405,9 +405,9 @@ public final class PsychicStorms {
                 }
             }
             if (ticksAlive % 10 == 0 && nearby.size() >= 2) {
-                nearby.get(0).damage(config.getDamage());
+                config.hurt(nearby.get(0), config.getDamage());
                 nearby.get(0).setNoDamageTicks(0);
-                nearby.get(1).damage(config.getDamage());
+                config.hurt(nearby.get(1), config.getDamage());
                 nearby.get(1).setNoDamageTicks(0);
             }
             if (ticksAlive % 15 == 0) {
@@ -452,7 +452,7 @@ public final class PsychicStorms {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 64) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         Vector push = player.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.8);
                         push.setY(0.6);
@@ -626,7 +626,7 @@ public final class PsychicStorms {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(strike) <= 4) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -734,7 +734,7 @@ public final class PsychicStorms {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(center) <= 36) {
-                        player.damage(config.getImpactDamage());
+                        config.hurt(player, config.getImpactDamage());
                         player.setNoDamageTicks(0);
                         player.setVelocity(player.getVelocity().add(new Vector(0, 1.0, 0)));
                     }

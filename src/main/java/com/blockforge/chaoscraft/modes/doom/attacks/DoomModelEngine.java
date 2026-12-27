@@ -67,7 +67,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 36) {
-                        p.damage(config.getDamage() * 0.5); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.5); p.setNoDamageTicks(0);
                     }
                 }
                 getCenter().getWorld().spawnParticle(Particle.FLAME, getCenter().clone().add(0, 1, 0), 15, 2, 0.5, 2, 0.03);
@@ -100,7 +100,7 @@ public final class DoomModelEngine {
                     double dx = p.getLocation().getX() - getCenter().getX();
                     double dz = p.getLocation().getZ() - getCenter().getZ();
                     if (dx * dx + dz * dz <= 25) { // 5 block XZ radius
-                        p.damage(config.getDamage() * 0.4); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.4); p.setNoDamageTicks(0);
                     }
                 }
                 getCenter().getWorld().spawnParticle(Particle.FLAME, getCenter().clone().add(0, 6, 0), 20, 1, 2, 1, 0.05);
@@ -132,7 +132,7 @@ public final class DoomModelEngine {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     double dx = Math.abs(p.getLocation().getX() - getCenter().getX());
                     if (dx <= 2 && p.getLocation().distanceSquared(getCenter()) <= 100) {
-                        p.damage(config.getDamage() * 0.3); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.3); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -166,7 +166,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 64) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -200,11 +200,11 @@ public final class DoomModelEngine {
                     double dist = p.getLocation().distanceSquared(getCenter());
                     // Inside ring = damage
                     if (dist <= 49 && dist >= 16) {
-                        p.damage(config.getDamage() * 0.4); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.4); p.setNoDamageTicks(0);
                     }
                     // Center sigil = more damage
                     if (dist < 9) {
-                        p.damage(config.getDamage() * 0.6); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.6); p.setNoDamageTicks(0);
                     }
                 }
                 DisplayBuilder.particleRing(getCenter().clone().add(0, 0.5, 0), 5.0, Particle.FLAME, 20, null);
@@ -238,7 +238,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 100) {
-                        p.damage(config.getDamage()); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage()); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -267,7 +267,7 @@ public final class DoomModelEngine {
             Player target = findNearestPlayer(getCenter(), 15);
             if (target != null && tick % 10 == 0) {
                 if (target.getLocation().distanceSquared(getCenter()) <= 16) {
-                    target.damage(config.getDamage()); target.setNoDamageTicks(0);
+                    config.hurt(target, config.getDamage()); target.setNoDamageTicks(0);
                     DisplayBuilder.playSound(getCenter(), Sound.ENTITY_PLAYER_HURT, 0.8f, 0.5f);
                 }
             }
@@ -299,7 +299,7 @@ public final class DoomModelEngine {
                     double dx = Math.abs(p.getLocation().getX() - getCenter().getX());
                     double dz = p.getLocation().getZ() - getCenter().getZ();
                     if (dx <= 3 && dz >= 0 && dz <= 15) {
-                        p.damage(config.getDamage() * 0.3); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.3); p.setNoDamageTicks(0);
                     }
                 }
                 getCenter().getWorld().spawnParticle(Particle.FLAME,
@@ -332,7 +332,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 9) {
-                        p.damage(config.getDamage() * 0.6); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.6); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -341,7 +341,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 25) {
-                        p.damage(config.getDamage() * 0.2); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.2); p.setNoDamageTicks(0);
                     }
                 }
                 getCenter().getWorld().spawnParticle(Particle.FLAME, getCenter().clone().add(0, 3, 0), 10, 0.5, 2, 0.5, 0.02);
@@ -373,7 +373,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 36) {
-                        p.damage(config.getDamage() * 0.3); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.3); p.setNoDamageTicks(0);
                     }
                 }
             }
@@ -383,7 +383,7 @@ public final class DoomModelEngine {
                 for (Player p : getCenter().getWorld().getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL) continue;
                     if (p.getLocation().distanceSquared(getCenter()) <= 49) {
-                        p.damage(config.getDamage() * 0.5); p.setNoDamageTicks(0);
+                        config.hurt(p, config.getDamage() * 0.5); p.setNoDamageTicks(0);
                     }
                 }
             }

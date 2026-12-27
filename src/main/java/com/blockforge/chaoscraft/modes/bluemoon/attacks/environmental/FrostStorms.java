@@ -228,7 +228,7 @@ public final class FrostStorms {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(spikeLoc) <= 9) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setVelocity(p.getVelocity().add(new Vector(0, 0.4, 0)));
                     }
                 }
@@ -307,7 +307,7 @@ public final class FrostStorms {
                     double pAngle = Math.atan2(dz, dx);
                     double angleDiff = Math.abs(normalizeAngle(pAngle - currentAngle));
                     if (angleDiff <= coneHalfAngle) {
-                        p.damage(config.getDamage() * 0.5);
+                        config.hurt(p, config.getDamage() * 0.5);
                         // Push away from source
                         Vector push = pLoc.toVector().subtract(source.toVector()).normalize().multiply(0.3);
                         push.setY(0.1);
@@ -538,7 +538,7 @@ public final class FrostStorms {
                             + (pLoc.getZ() - wallCenter.getZ()) * perpZ;
                     if (Math.abs(forwardDist) <= 2.0 && Math.abs(sideDist) <= 6.0
                             && pLoc.getY() - wallCenter.getY() < 3.5 && pLoc.getY() - wallCenter.getY() > -1) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setVelocity(p.getVelocity().add(new Vector(dirX * 0.4, 0.1, dirZ * 0.4)));
                     }
                 }
@@ -628,7 +628,7 @@ public final class FrostStorms {
 
                 // Damage every 20 ticks
                 if (ticksAlive % 20 == 0) {
-                    p.damage(config.getHitDamage("hit"));
+                    config.hurt(p, config.getHitDamage("hit"));
                 }
             }
         }
@@ -769,7 +769,7 @@ public final class FrostStorms {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(hitLoc) <= 4) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                     }
                 }
             }
@@ -840,7 +840,7 @@ public final class FrostStorms {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(center) <= 400) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                     }
                 }
             }
@@ -919,7 +919,7 @@ public final class FrostStorms {
                 for (Player p : w.getPlayers()) {
                     if (isExempt(p)) continue;
                     if (p.getLocation().distanceSquared(cloudCenter) <= 25) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                     }
                 }
                 DisplayBuilder.playSound(cloudCenter, Sound.ENTITY_SNOW_GOLEM_AMBIENT, 0.4f, 0.7f);
@@ -1006,7 +1006,7 @@ public final class FrostStorms {
                         double beamAngle = rotationOffset + (Math.PI * 2 * beam) / BEAM_COUNT;
                         double angleDiff = Math.abs(normalizeAngle(pAngle - beamAngle));
                         if (angleDiff < 0.25) { // ~14 degrees tolerance
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             // Push outward
                             Vector push = new Vector(Math.cos(pAngle) * 0.4, 0.2, Math.sin(pAngle) * 0.4);
                             p.setVelocity(p.getVelocity().add(push));

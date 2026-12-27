@@ -3,9 +3,13 @@ package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
 import com.blockforge.chaoscraft.api.rig.*;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * A post rises between two chained players with a low arm on one side and a high arm on the other,
- * so one must jump just as the other sneaks. Alone, you are chained to the post itself.
+ * A post rises between two chained players with a low arm on one side and a high arm on the other, so
+ * one must jump just as the other sneaks. Alone, you are chained to the post itself. The arms speed up,
+ * and clunk to a stop before swinging back the other way.
  */
 public class ChainGang extends DodgeScript {
     /** Low enough that the jump lasts longer than the arm takes to pass. */
@@ -13,10 +17,16 @@ public class ChainGang extends DodgeScript {
     private static final float HIGH_Y = 1.9f;
     /** How far from the post there is comfortable time to jump. */
     private static final float ROOM = 3f;
+    private static final float NEAR = 2.6f;
+    private static final int REST = 14;
 
     private Bone post, low, high, link;
     private final Vector3f hub = new Vector3f();
-    private float arm, start, turn;
+    private float arm;
+    private float[] angles;
+    /** Ticks on which the arms are stopped to turn round. Stopped arms cannot hurt. */
+    private boolean[] stopped;
+    private final List<Integer> flips = new ArrayList<>();
 
     @Override
     protected void build() {
@@ -25,10 +35,8 @@ public class ChainGang extends DodgeScript {
         else hub.set(5, 0, 0);
         hub.y = 0;
         float apart = stage.target.distanceXZ(hub.x, hub.z);
-        arm = Math.max(7, apart + 3) * stage.size();
-        turn = (stage.random.nextBoolean() ? 1 : -1) * 0.07f * stage.speed();
-        double mine = Math.atan2(stage.target.pos.x - hub.x, stage.target.pos.z - hub.z);
-        start = (float) mine - turn * 22;
+        arm = Math.max(8, apart + 3) * stage.size();
+        swing();
 
         post = bone();
         post.add(Part.box("polished_blackstone_bricks", 0, 1.3f, 0, 0.9f, 2.6f, 0.9f).ghost());
@@ -39,8 +47,33 @@ public class ChainGang extends DodgeScript {
         }
         low = arm(LOW_Y, "orange_concrete");
         high = arm(HIGH_Y, "purple_concrete");
-        link = bone();
-        link.add(Part.box("iron_chain[axis=z]", 0, 0, 0, 0.8f, 0.8f, 1f).ghost());
+        link = bone().add(Part.box("iron_chain[axis=z]", 0, 0, 0, 0.8f, 0.8f, 1f).ghost());
+        rail(fence(0));
+    }
+
+    /** Works out the whole swing up front, so the coach can see a reversal coming. */
+    private void swing() {
+        float direction = stage.random.nextBoolean() ? 1 : -1;
+        float step = 0.065f * stage.speed();
+        double mine = Math.atan2(stage.target.pos.x - hub.x, stage.target.pos.z - hub.z);
+        float current = (float) mine - direction * step * 22;
+        int warn = stage.warn();
+        int flip = warn + 40 + stage.random.nextInt(20);
+        int resting = 0;
+        angles = new float[duration() + 8];
+        stopped = new boolean[angles.length];
+        for (int t = 0; t < angles.length; t++) {
+            if (t == flip && flips.size() < Math.round(stage.option("reversals"))) {
+                direction = -direction;
+                flips.add(t);
+                resting = REST;
+                flip = t + 40 + stage.random.nextInt(24);
+            }
+            angles[t] = current;
+            stopped[t] = resting > 0;
+            if (resting > 0) resting--;
+            else if (t >= warn) current += direction * step * (1 + 0.35f * clamp01((t - warn) / (float) active()));
+        }
     }
 
     private Bone arm(float y, String colour) {
@@ -55,12 +88,17 @@ public class ChainGang extends DodgeScript {
         return bone;
     }
 
+    @Override
+    public Fence fence(int t) {
+        return t < stage.warn() + active() ? Fence.ring(hub.x, hub.z, NEAR, arm - 0.3f) : null;
+    }
+
     private int active() {
         return Math.round(stage.option("active-ticks"));
     }
 
     private float angleAt(int t) {
-        return start + turn * Math.max(0, t - stage.warn());
+        return angles[Math.max(0, Math.min(angles.length - 1, t))];
     }
 
     @Override
@@ -77,7 +115,7 @@ public class ChainGang extends DodgeScript {
         boolean live = t >= warn && t < warn + active();
         Frame.State a = f.bone(low).at(hub.x, 0, hub.z).rotY(angle).scale(1, 1, Math.max(0.02f, grow));
         Frame.State b = f.bone(high).at(hub.x, 0, hub.z).rotY(angle + Math.PI).scale(1, 1, Math.max(0.02f, grow));
-        if (live) {
+        if (live && !stopped[t]) {
             a.danger();
             b.danger();
         }
@@ -92,6 +130,10 @@ public class ChainGang extends DodgeScript {
         chain.scale(1, 1, length);
         if (t >= warn + active() || length < 0.1f) chain.hide();
 
+        for (int flip : flips) {
+            if (t == flip) f.sound("block.iron_door.close", hub.x, 1, hub.z, 3f, 0.6f);
+            if (t == flip + REST - 6) f.sound("block.lever.click", hub.x, 1, hub.z, 3f, 0.6f);
+        }
         if (t == 0) f.sound("block.chain.place", hub.x, 1, hub.z, 3f, 0.6f);
         if (t == warn) f.sound("item.trident.riptide_1", hub.x, 1, hub.z, 2f, 0.7f);
         if (live && t % 8 == 0) f.sound("entity.player.attack.sweep", hub.x, 1, hub.z, 2f, 0.5f);
@@ -115,7 +157,7 @@ public class ChainGang extends DodgeScript {
             double reach = Math.atan2(0.62, distance);
             // Also one tick back: the arm is checked along the whole way it moved since then
             for (int ahead = -1; ahead <= 3 && !jump && !sneak; ahead++) {
-                if (t + ahead < stage.warn()) continue;
+                if (t + ahead < stage.warn() || stopped[Math.max(0, Math.min(stopped.length - 1, t + ahead))]) continue;
                 float angle = angleAt(t + ahead);
                 if (Math.abs(wrap(angle + Math.PI - mine)) <= reach) sneak = true;
                 else if (ahead > 0 && Math.abs(wrap(angle - mine)) <= reach) jump = true;

@@ -494,7 +494,7 @@ public final class CorruptionEnvironmental {
                 // Manual extra damage for escalating bursts
                 double dmg = burstIndex == 0 ? config.getHitDamage("burst-1") : burstIndex == 1 ? config.getHitDamage("burst-2") : config.getHitDamage("burst-3");
                 for (Player p : getNearbyTargets(getCenter(), radius)) {
-                    p.damage(dmg);
+                    config.hurt(p, dmg);
                     p.setNoDamageTicks(0);
                 }
             }
@@ -625,7 +625,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), config.getDamageRadius(), 1.0, 50, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(config.getHitDamage("hit"));
+                    config.hurt(p, config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                     Vector fling = p.getLocation().toVector().subtract(getCenter().toVector()).normalize().multiply(1.0).setY(0.6);
                     p.setVelocity(fling);
@@ -896,7 +896,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), config.getDamageRadius(), 2.0, 40, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.7f);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(config.getHitDamage("hit"));
+                    config.hurt(p, config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                     Vector kb = p.getLocation().toVector().subtract(getCenter().toVector()).normalize().multiply(0.8).setY(0.4);
                     p.setVelocity(kb);
@@ -1340,7 +1340,7 @@ public final class CorruptionEnvironmental {
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.5f);
                 spawnRing(w, getCenter(), config.getDamageRadius(), 1.0, 40, DUST_GREEN);
                 for (Player p : getNearbyTargets(getCenter(), config.getDamageRadius())) {
-                    p.damage(config.getHitDamage("hit"));
+                    config.hurt(p, config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                 }
             }
@@ -1421,7 +1421,7 @@ public final class CorruptionEnvironmental {
                                 10, 0.3, 0.8, 0.3, 0, DUST_PURPLE);
                         // Damage if player is still near their old position
                         if (p.getLocation().distanceSquared(old) <= config.getDamageRadius() * config.getDamageRadius()) {
-                            p.damage(config.getDamage());
+                            config.hurt(p, config.getDamage());
                             p.setNoDamageTicks(0);
                             DisplayBuilder.playSound(old, Sound.ENTITY_VEX_HURT, 0.6f, 0.5f);
                         }
@@ -1593,7 +1593,7 @@ public final class CorruptionEnvironmental {
                     boolean inRing = dist >= radius - ringWidth && dist <= radius + ringWidth;
                     boolean onGround = p.isOnGround();
                     if (inRing && onGround) {
-                        p.damage(config.getHitDamage("hit"));
+                        config.hurt(p, config.getHitDamage("hit"));
                         p.setNoDamageTicks(0);
                         p.setVelocity(p.getVelocity().add(new Vector(0, 0.4, 0)));
                     }
@@ -1644,7 +1644,7 @@ public final class CorruptionEnvironmental {
                 spawnRing(w, getCenter(), 3, 1.0, 30, DUST_MAGENTA);
                 DisplayBuilder.playSound(getCenter(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.0f);
                 for (Player p : getNearbyTargets(getCenter(), 4.0)) {
-                    p.damage(config.getHitDamage("hit"));
+                    config.hurt(p, config.getHitDamage("hit"));
                     p.setNoDamageTicks(0);
                 }
             }

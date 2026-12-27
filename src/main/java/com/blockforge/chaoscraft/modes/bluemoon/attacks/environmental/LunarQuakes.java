@@ -170,7 +170,7 @@ public final class LunarQuakes {
                     if (Math.abs(projection) <= length / 2) {
                         double perpDist = Math.abs(dx * fissureDirZ - dz * fissureDirX);
                         if (perpDist <= 2.0) {
-                            player.damage(config.getDamage());
+                            config.hurt(player, config.getDamage());
                             player.setNoDamageTicks(0);
                         }
                     }
@@ -400,7 +400,7 @@ public final class LunarQuakes {
                 double ringDiff = Math.abs(dist - waveRadius);
                 // Only damage if on the ring (within 1.5 blocks) and on the ground
                 if (ringDiff <= 1.5 && ploc.getY() - center.getY() < 1.0) {
-                    player.damage(config.getDamage());
+                    config.hurt(player, config.getDamage());
                     player.setNoDamageTicks(0);
                 }
             }
@@ -472,7 +472,7 @@ public final class LunarQuakes {
                 for (Player player : w.getPlayers()) {
                     if (isExempt(player)) continue;
                     if (player.getLocation().distanceSquared(delayedCenter) <= 36) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                         player.setVelocity(player.getVelocity().add(new Vector(
                                 (RNG.nextDouble() - 0.5) * 0.3, 0.4, (RNG.nextDouble() - 0.5) * 0.3)));
@@ -580,7 +580,7 @@ public final class LunarQuakes {
                     double projection = dx * splitDirX + dz * splitDirZ;
                     double perpDist = Math.abs(dx * perpX + dz * perpZ);
                     if (Math.abs(projection) <= length && perpDist <= gapWidth) {
-                        player.damage(config.getDamage());
+                        config.hurt(player, config.getDamage());
                         player.setNoDamageTicks(0);
                     }
                 }
@@ -751,7 +751,7 @@ public final class LunarQuakes {
                 double perpDist = Math.abs(dx * perpX + dz * perpZ);
                 if (Math.abs(projection - wavePosition) <= 2.0 && perpDist <= 8.0
                         && ploc.getY() - center.getY() < 1.0) {
-                    player.damage(config.getDamage());
+                    config.hurt(player, config.getDamage());
                     player.setNoDamageTicks(0);
                     player.setVelocity(player.getVelocity().add(
                             new Vector((RNG.nextDouble() - 0.5) * 0.15, 0.15, (RNG.nextDouble() - 0.5) * 0.15)));
@@ -1006,7 +1006,7 @@ public final class LunarQuakes {
             for (Player player : w.getPlayers()) {
                 if (isExempt(player)) continue;
                 if (player.getLocation().distanceSquared(center) <= radius * radius) {
-                    player.damage(damage);
+                    config.hurt(player, damage);
                     player.setNoDamageTicks(0);
                     player.setVelocity(player.getVelocity().add(new Vector(0, 0.3, 0)));
                 }

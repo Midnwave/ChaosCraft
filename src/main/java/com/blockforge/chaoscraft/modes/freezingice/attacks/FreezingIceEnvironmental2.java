@@ -832,7 +832,7 @@ public final class FreezingIceEnvironmental2 {
                     if (axis < 0.3 || axis > damageFront) continue;
                     double curW = 0.4 + (axis / damageFront) * damageWidth;
                     if (Math.abs(perp) <= curW) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1259,7 +1259,7 @@ public final class FreezingIceEnvironmental2 {
                     double axis = dx * cosA + dz * sinA;
                     double perp = dx * pCosA + dz * pSinA;
                     if (Math.abs(axis - slideOff) <= 1.2 && Math.abs(perp) <= 4.0) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1482,7 +1482,7 @@ public final class FreezingIceEnvironmental2 {
                     double axis = dx * cosA + dz * sinA;
                     double perp = dx * pCosA + dz * pSinA;
                     if (Math.abs(axis - slideOff) <= 0.8 && Math.abs(perp) <= 3.5) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -1691,7 +1691,7 @@ public final class FreezingIceEnvironmental2 {
                     double axis = dx * cosA + dz * sinA;
                     double perp = dx * pCosA + dz * pSinA;
                     if (Math.abs(axis - sweepOff) <= 1.5 && Math.abs(perp) <= 7.5) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }
@@ -2094,7 +2094,7 @@ public final class FreezingIceEnvironmental2 {
                 for (Player p : w.getPlayers()) {
                     if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
                     if (p.getLocation().distanceSquared(c) <= r2) {
-                        p.damage(config.getDamage());
+                        config.hurt(p, config.getDamage());
                         p.setNoDamageTicks(0);
                     }
                 }

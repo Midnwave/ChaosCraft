@@ -3,12 +3,15 @@ package com.blockforge.chaoscraft.modes.chain.attacks.dodge;
 import com.blockforge.chaoscraft.api.rig.*;
 import org.joml.Vector3f;
 
-/** A huge iron doughnut hangs over you and drops. The only roof you want is its hole. */
+/**
+ * A huge iron doughnut hangs over you and drops, ringed by a chain so you cannot run out from under it.
+ * The only roof you want is its hole. Each drop gives less warning than the last.
+ */
 public class TorusPress extends DodgeScript {
     private static final int AROUND = 22;
     private static final int TUBE = 6;
-    private static final int FALL = 10;
-    private static final int REST = 18;
+    private static final int FALL = 8;
+    private static final int REST = 14;
     private static final float HANG = 13;
 
     private Bone torus, footprint, hole, chains;
@@ -17,8 +20,8 @@ public class TorusPress extends DodgeScript {
 
     @Override
     protected void build() {
-        major = 4.2f * stage.size();
-        minor = 1.3f * stage.size();
+        major = 4.0f * stage.size();
+        minor = 1.7f * stage.size();
         torus = bone();
         String[] blocks = {"iron_block", "iron_block", "polished_deepslate", "netherite_block", "polished_deepslate", "iron_block"};
         for (int k = 0; k < TUBE; k++) {
@@ -45,39 +48,57 @@ public class TorusPress extends DodgeScript {
                     new Vector3f(cos(a) * major * 0.4f, 9, sin(a) * major * 0.4f), 0.22f));
         }
         chains.parts.forEach(Part::ghost);
+        rail(Fence.circle(0, 0, yard()));
+    }
+
+    private float yard() {
+        return major + minor - 0.6f;
+    }
+
+    @Override
+    public Fence fence(int t) {
+        return t < startOf(presses()) ? Fence.circle(centre.x, centre.z, yard()) : null;
     }
 
     private int presses() {
         return Math.round(stage.option("presses"));
     }
 
-    private int cycle() {
-        return stage.warn() + FALL + REST;
+    private int warnFor(int press) {
+        return Math.max(14, Math.round(stage.warn() * (press == 0 ? 1 : press == 1 ? 0.75f : 0.65f)));
+    }
+
+    private int startOf(int press) {
+        int at = 0;
+        for (int i = 0; i < press; i++) at += warnFor(i) + FALL + REST;
+        return at;
     }
 
     @Override
     public int duration() {
-        return presses() * cycle() + 8;
+        return startOf(presses()) + 8;
     }
 
     /** Places the next drop so that standing still is under the iron, a few steps from the hole. */
     private void aim(Actor at, boolean first) {
         double a = first ? 0 : stage.random.nextDouble() * Math.PI * 2;
-        centre.set(at.pos.x + (float) Math.sin(a) * major, 0, at.pos.z + (float) Math.cos(a) * major);
+        float away = major + 0.6f;
+        centre.set(at.pos.x + (float) Math.sin(a) * away, 0, at.pos.z + (float) Math.cos(a) * away);
     }
 
     @Override
     protected void frame(int t, Frame f) {
-        int press = Math.min(presses() - 1, t / cycle());
-        int tick = t - press * cycle();
-        int warn = stage.warn();
+        int press = 0;
+        while (press + 1 < presses() && t >= startOf(press + 1)) press++;
+        int tick = t - startOf(press);
+        int warn = warnFor(press);
         if (tick == 0) {
             aim(stage.target, press == 0);
             f.sound("block.chain.place", centre.x, 6, centre.z, 3f, 0.5f);
         }
         float fall = clamp01((tick - warn) / (float) FALL);
         float y = HANG * (1 - fall * fall);
-        boolean gone = t >= presses() * cycle();
+        boolean gone = t >= startOf(presses());
 
         Frame.State body = f.bone(torus).at(centre.x, y, centre.z).rotY(t * 0.01);
         Frame.State marks = f.bone(footprint).at(centre.x, 0, centre.z);
