@@ -46,6 +46,8 @@ final class MobsApi {
         YamlConfiguration yaml = file.exists() ? ModeFiles.load(file) : new YamlConfiguration();
         boolean supported = yaml.contains("mob-spawning");
         result.addProperty("supported", supported);
+        result.addProperty("damageScale",
+                com.blockforge.chaoscraft.api.difficulty.Difficulty.damage(mode.getName()));
         if (!supported) return result;
 
         boolean chainMode = mode.getName().equals("chain");

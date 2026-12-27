@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -100,9 +101,22 @@ public class DoomDamageHandler implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onEntityDamage(EntityDamageEvent event) {
         if (!active) return;
-        if (!config.isLavaDamageEnabled()) return;
-        if (event.getCause() != EntityDamageEvent.DamageCause.LAVA) return;
         if (!(event.getEntity() instanceof Player player)) return;
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        double scale = Difficulty.damage("doom");
+        // On a setting where nothing may hurt, neither does the lava or catching fire from it
+        if (scale <= 0 && (cause == EntityDamageEvent.DamageCause.LAVA
+                || cause == EntityDamageEvent.DamageCause.FIRE
+                || cause == EntityDamageEvent.DamageCause.FIRE_TICK)) {
+            event.setCancelled(true);
+            player.setFireTicks(0);
+            return;
+        }
+        if (cause != EntityDamageEvent.DamageCause.LAVA) return;
+        if (!config.isLavaDamageEnabled()) {
+            event.setDamage(event.getDamage() * scale);
+            return;
+        }
 
         // Check if player is exempt
         var modeManager = plugin.getModeManager();
@@ -122,7 +136,7 @@ public class DoomDamageHandler implements Listener {
         if (lavaDamageCooldowns.containsKey(uuid)) return;
 
         // Apply custom damage
-        double damage = config.getLavaDamagePerTick();
+        double damage = config.getLavaDamagePerTick() * scale;
         player.damage(damage);
         player.setNoDamageTicks(0); // Allow rapid damage from other sources
 

@@ -216,7 +216,7 @@ public class SeerOrbManager implements Listener {
         // Half the breaker's current health (min 0.5 hearts = 1.0 health)
         double currentHealth = breaker.getHealth();
         double newHealth = Math.max(1.0, currentHealth / config.getOrbBreakHealthDivisor());
-        breaker.setHealth(newHealth);
+        if (com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("seer") > 0) breaker.setHealth(newHealth);
 
         // Knockback the breaker backward
         Vector knockback = breaker.getLocation().getDirection().multiply(-1).normalize()

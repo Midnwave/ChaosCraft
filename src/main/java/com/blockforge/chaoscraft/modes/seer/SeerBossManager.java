@@ -614,7 +614,8 @@ public class SeerBossManager {
             // Only damages players within beam range AND within beam line radius
             // Respects absorption but bypasses armor — no screen shake
             double beamRange = config.getBossBeamRange();
-            double beamDamage = config.getBossBeamDamagePerTick();
+            double beamDamage = config.getBossBeamDamagePerTick()
+                    * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("seer");
             int beamDamageInterval = config.getBossBeamDamageInterval();
             if (beamDamageInterval > 0 && gameTime % beamDamageInterval == 0) {
                 for (Player p : world.getPlayers()) {

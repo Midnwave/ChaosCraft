@@ -5,7 +5,7 @@ package com.blockforge.chaoscraft.api.difficulty;
  * settings, so 1 (or the default) always means "exactly what the mode's files say".
  */
 public enum Knob {
-    DAMAGE("damage", "Damage", "How hard every attack hits.", 0, 5, 1, Scope.ALL, Kind.MULTIPLIER),
+    DAMAGE("damage", "Damage", "How hard attacks, mobs and hazards hit.", 0, 5, 1, Scope.ALL, Kind.MULTIPLIER),
     FLAT_DAMAGE("flat-damage", "Flat damage",
             "Scales every attack that deals a set amount. Raise it when players have lots of health.",
             0.1, 10, 1, Scope.ALL, Kind.MULTIPLIER),
@@ -20,7 +20,7 @@ public enum Knob {
             "How often environmental attacks and arena events are picked.", 0, 3, 1, Scope.ALL, Kind.MULTIPLIER),
     MIX_MODELS("mix-models", "Model share", "How often ModelEngine attacks are picked.",
             0, 3, 1, Scope.ALL, Kind.MULTIPLIER),
-    HARMLESS("harmless", "No damage", "Attacks play out but never hurt.", 0, 1, 0, Scope.ALL, Kind.SWITCH),
+    HARMLESS("harmless", "No damage", "Attacks, mobs and hazards never hurt.", 0, 1, 0, Scope.ALL, Kind.SWITCH),
 
     WARNING("warning", "Warning time", "How long you see an attack coming.",
             0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),

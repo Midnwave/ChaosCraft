@@ -339,7 +339,9 @@ public class CorruptionEngine {
                 double distance = fb.entity.getLocation().distance(playerLoc);
                 if (distance <= PROXIMITY_RADIUS) {
                     // Deal corruption damage
-                    player.damage(config.getProximityDamage());
+                    double harm = config.getProximityDamage()
+                            * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("corruption");
+                    if (harm > 0) player.damage(harm);
 
                     // Apply Darkness effect (40 ticks = 2 seconds)
                     player.addPotionEffect(new PotionEffect(

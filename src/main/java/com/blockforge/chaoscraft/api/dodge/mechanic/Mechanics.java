@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.api.dodge.mechanic;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
+import com.blockforge.chaoscraft.api.dodge.ModeDamage;
 import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
@@ -160,7 +161,9 @@ public final class Mechanics {
             announce(player, "You go up in flames!");
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1.2f, 0.6f);
             player.getWorld().spawnParticle(Particle.FLAME, player.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.08);
-            player.setFireTicks(Math.max(player.getFireTicks(), 60));
+            if (!ModeDamage.harmless(director.modeName(), director.settings())) {
+                player.setFireTicks(Math.max(player.getFireTicks(), 60));
+            }
             hurt(player, "burned up in the doom");
         }
 

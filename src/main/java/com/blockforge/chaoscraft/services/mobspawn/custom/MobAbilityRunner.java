@@ -13,6 +13,7 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -46,10 +47,13 @@ public final class MobAbilityRunner implements Listener {
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
-    /** Starts looking after a mob. {@code spared} names the players it must leave alone. */
-    public void adopt(LivingEntity entity, CustomMob mob, Predicate<Player> spared) {
+    /**
+     * Starts looking after a mob. {@code spared} names the players it must leave alone,
+     * {@code strength} is what its ability damage is multiplied by at the time of a hit.
+     */
+    public void adopt(LivingEntity entity, CustomMob mob, Predicate<Player> spared, DoubleSupplier strength) {
         if (mob.abilities().isEmpty()) return;
-        brains.put(entity.getUniqueId(), new Brain(entity.getUniqueId(), mob, spared));
+        brains.put(entity.getUniqueId(), new Brain(entity.getUniqueId(), mob, spared, strength));
     }
 
     public void forget(UUID id) {
@@ -128,6 +132,7 @@ public final class MobAbilityRunner implements Listener {
         final UUID id;
         final CustomMob mob;
         final Predicate<Player> spared;
+        final DoubleSupplier strength;
         final Map<MobAbility, Long> readyAt = new EnumMap<>(MobAbility.class);
         final List<Patch> patches = new ArrayList<>();
         final List<UUID> helpers = new ArrayList<>();
@@ -139,10 +144,11 @@ public final class MobAbilityRunner implements Listener {
         boolean enraged;
         boolean shielded;
 
-        Brain(UUID id, CustomMob mob, Predicate<Player> spared) {
+        Brain(UUID id, CustomMob mob, Predicate<Player> spared, DoubleSupplier strength) {
             this.id = id;
             this.mob = mob;
             this.spared = spared;
+            this.strength = strength;
         }
 
         void tick(LivingEntity self) {
@@ -296,7 +302,8 @@ public final class MobAbilityRunner implements Listener {
 
         private boolean hurt(Player player, double share, String how) {
             String name = mob.name().replaceAll("&[0-9a-fk-orA-FK-OR]", "");
-            return plugin.getChaosDamage().hurtFlat(player, mob.abilityDamage() * share, 1.0, how + " " + name);
+            return plugin.getChaosDamage().hurtFlat(player,
+                    mob.abilityDamage() * share * strength.getAsDouble(), 1.0, how + " " + name);
         }
 
         // ── The abilities ────────────────────────────────────────────

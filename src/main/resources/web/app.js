@@ -551,7 +551,7 @@
       const newStyle = group('dodge').some(k => k.applies);
       root.replaceChildren(
         h('div', { class: 'section-title' }, h('h2', { text: 'Presets' }),
-          h('p', { text: 'One click. They sit on top of the mode\'s own files and never overwrite them.' }),
+          h('p', { text: 'One click. They change attacks, mobs and hazards, and never overwrite the mode\'s own files.' }),
           h('div', { class: 'right' }, h('button', { class: 'btn small', onclick: savePrompt }, 'Save current as preset'))),
         h('div', { class: 'presets' + stagger }, data.presets.map(presetCard)),
         h('div', { class: 'section-title' }, h('h2', { text: 'Fine tune' }), h('p', { text: 'Changes apply at once.' })),
@@ -576,12 +576,23 @@
     return wrap;
   }
 
-  function fieldInputs(modeId, attack) {
+  function fieldInputs(modeId, attack, inGame) {
     const boxes = attack.fields.map(field => {
       const input = h('input', {
         type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: tidy(field.value),
         title: `${tidy(field.min)} to ${tidy(field.max)}`
       });
+      // What a damage number does in the game once the difficulty is on it
+      const note = inGame && (field.only || field.percentLabel) ? h('small', { class: 'ingame' }) : null;
+      const tell = () => {
+        if (!note) return;
+        const percent = (field.only || attack.damageMode) === 'percent';
+        const scale = percent ? inGame.percent : inGame.amount;
+        const hit = percent ? Math.min(field.value * scale, inGame.cap) : field.value * scale;
+        note.textContent = scale
+          ? `In game on ${mode().presetName}: ${tidy(Math.round(hit * 10) / 10)}${percent ? '% of health' : ' half hearts'}`
+          : `In game on ${mode().presetName}: no damage`;
+      };
       input.addEventListener('change', async () => {
         input.classList.remove('saved', 'failed');
         void input.offsetWidth;
@@ -590,6 +601,7 @@
           if (input.value === '') throw new Error('That needs a number');
           await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: field.name, value });
           field.value = value;
+          tell();
           input.classList.add('saved');
         } catch (error) {
           input.value = tidy(field.value);
@@ -598,8 +610,9 @@
         }
       });
       const label = h('label', { text: field.label });
-      const box = h('div', { class: 'field' }, label, input);
-      return { field, label, box };
+      const box = h('div', { class: 'field' }, label, input, note);
+      tell();
+      return { field, label, box, tell };
     });
     if (!attack.damageMode) return boxes.map(b => b.box);
 
@@ -619,9 +632,10 @@
     // Only the numbers that count in the chosen way are shown
     const show = () => {
       choices.forEach(c => c.button.classList.toggle('on', c.mode === attack.damageMode));
-      boxes.forEach(({ field, label, box }) => {
+      boxes.forEach(({ field, label, box, tell }) => {
         box.hidden = Boolean(field.only) && field.only !== attack.damageMode;
         label.textContent = attack.damageMode === 'percent' && field.percentLabel ? field.percentLabel : field.label;
+        tell();
       });
     };
     show();
@@ -664,7 +678,7 @@
       let node;
       const fields = h('div', { class: 'fields' });
       const tune = h('button', { class: 'btn small', onclick: () => {
-        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack));
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame));
         node.classList.toggle('open');
       } }, 'Tune');
       node = h('div', { class: 'panel attack' + (attack.enabled ? '' : ' disabled'), style: `--i:${i}` },
@@ -689,7 +703,7 @@
         icon('chev', 'chev'), h('strong', { text: attack.name, title: attack.howTo || attack.id }),
         h('small', { text: TYPES[attack.type] || attack.type }), enableSwitch(id, attack, () => node));
       const toggle = () => {
-        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack));
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame));
         node.classList.toggle('open');
       };
       header.addEventListener('click', toggle);
@@ -1135,7 +1149,12 @@
     function draw(animate) {
       views = [];
       const stagger = animate ? ' stagger' : '';
+      const scale = data.damageScale;
+      const note = scale === 1 ? null : h('div', { class: 'panel empty', text: scale
+        ? `On ${mode().presetName}, these mobs hit ×${tidy(Math.round(scale * 100) / 100)} as hard as set below.`
+        : `On ${mode().presetName}, mobs do no damage.` });
       root.replaceChildren(
+        ...(note ? [note] : []),
         spawningCard(),
         h('div', { class: 'section-title' }, h('h2', { text: 'Mobs in this mode' }),
           h('p', { text: data.active ? `${data.alive} alive right now. Changes apply to this round.` : 'Changes apply from the next round.' }),

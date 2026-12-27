@@ -165,7 +165,9 @@ public class FrostbiteTracker implements Listener {
      * to a plain {@link Player#damage(double)} call on older API.
      */
     private void applyFreezeDamage(Player player) {
-        double dmg = config.getFrostbiteDamageAt100();
+        double dmg = config.getFrostbiteDamageAt100()
+                * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("freezingice");
+        if (dmg <= 0) return;
         boolean ignoresArmor = config.isFrostbiteDamageIgnoresArmor();
         try {
             Class<?> dsBuilder = Class.forName("org.bukkit.damage.DamageSource");

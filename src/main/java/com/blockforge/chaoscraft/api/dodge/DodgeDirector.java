@@ -355,7 +355,7 @@ public class DodgeDirector implements RigHost {
 
     /** Now and then, something more on top of a threat that leaves your feet free to deal with it. */
     private void overlay() {
-        if (knob(Knob.MIX_DISPLAY) <= 0 || find(Role.OVERLAY) != null) return;
+        if (find(Role.OVERLAY) != null) return;
         for (Running run : running) {
             if (run.role() != Role.THREAT || tick - run.startedAt() < 40 || !leavesRoom(run.attack().spec())) continue;
             if (!offered.add(run.attack())) continue;
@@ -414,7 +414,6 @@ public class DodgeDirector implements RigHost {
     }
 
     private void threat(List<Player> players) {
-        if (knob(Knob.MIX_DISPLAY) <= 0) return;
         int wanted = Math.max(1, (int) Math.ceil(players.size() * settings.threatsPerPlayer() * knob(Knob.AT_ONCE)));
         long threats = running.stream().filter(r -> r.role() == Role.THREAT).count();
         if (threats >= wanted) return;
@@ -571,7 +570,7 @@ public class DodgeDirector implements RigHost {
             if (used + knownBlocks.getOrDefault(rig.getId(), 250) > budget && used > 0) continue;
             if (rig.spec().kind() == DodgeSpec.Kind.MODEL && !rig.ready()) continue;
             double weight = rig.getConfig().getChance() * (rig.getId().equals(justHad) ? 0.2 : 1)
-                    * Math.max(0, weight(rig.spec(), target));
+                    * mix(rig.spec()) * Math.max(0, weight(rig.spec(), target));
             if (weight <= 0) continue;
             options.add(rig);
             weights.add(weight);
@@ -583,6 +582,16 @@ public class DodgeDirector implements RigHost {
             if (roll <= 0) return options.get(i);
         }
         return null;
+    }
+
+    /** The difficulty's mix: more or less of one set of attacks among the others. */
+    private double mix(DodgeSpec spec) {
+        return switch (spec.category()) {
+            case BLOCK_DISPLAY -> knob(Knob.MIX_DISPLAY);
+            case ENVIRONMENTAL -> knob(Knob.MIX_ENVIRONMENT);
+            case MODEL_ENGINE -> knob(Knob.MIX_MODELS);
+            case DODGE, UNIQUE -> 1;
+        };
     }
 
     private int allowedTier() {

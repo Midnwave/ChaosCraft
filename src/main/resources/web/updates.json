@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Difficulty presets now change everything that hurts",
+      "changes": [
+        "Presets and 'No damage' now also change mob hits, lava and fire in Doom, the cold, the corruption, and boss beams and lasers.",
+        "The attack mix sliders (block displays, environmental, models) now change how often those attacks show up.",
+        "Each attack's damage field shows what it really does in game on the current preset.",
+        "Removed the hit radius slider in modes where it did nothing."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Panel: attack previews show the right block colours",
       "changes": [
         "Attack previews knew the colours of only 43 kinds of block, so most attacks outside Chain showed in made-up colours. Every block the attacks use now has its own colour.",

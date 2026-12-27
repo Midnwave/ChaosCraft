@@ -6,6 +6,7 @@ import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.difficulty.*;
+import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
@@ -191,6 +192,8 @@ final class PanelApi {
         Set<AttackType> types = EnumSet.noneOf(AttackType.class);
         AttackRegistry registry = mode.getAttackRegistry();
         if (registry != null) registry.getAll().forEach(a -> types.add(a.getType()));
+        // Only older attacks have a damage circle to widen; a mode without any has no use for it
+        boolean circles = registry != null && registry.getAll().stream().anyMatch(a -> !(a instanceof RigAttack));
 
         JsonObject result = new JsonObject();
         result.addProperty("id", id);
@@ -199,6 +202,7 @@ final class PanelApi {
         Profile now = Difficulty.of(id);
         JsonArray knobs = new JsonArray();
         for (Knob knob : Knob.values()) {
+            if (knob == Knob.RADIUS && !circles) continue;
             JsonObject k = new JsonObject();
             k.addProperty("key", knob.key());
             k.addProperty("label", knob.label());
@@ -275,6 +279,24 @@ final class PanelApi {
         }
         JsonObject result = new JsonObject();
         result.add("attacks", list);
+        result.add("inGame", inGame(mode));
+        return result;
+    }
+
+    /**
+     * What an attack's damage numbers turn into in the game right now: the mode's own
+     * multiplier and the chosen difficulty on top. The files keep the plain numbers.
+     */
+    private JsonObject inGame(AbstractMode mode) {
+        String id = mode.getName();
+        DirectorSettings own = mode instanceof DodgeMode dodge ? dodge.getDirector().settings() : null;
+        double multiplier = own == null ? 1 : own.damageMultiplier();
+        if (own != null && own.harmless()) multiplier = 0;
+        JsonObject result = new JsonObject();
+        result.addProperty("amount", multiplier * Difficulty.flatDamage(id));
+        result.addProperty("percent", multiplier * Difficulty.damage(id));
+        result.addProperty("cap", own == null ? 100
+                : Math.min(100, own.maxPercentPerHit() * Difficulty.of(id).get(Knob.HIT_CAP)));
         return result;
     }
 

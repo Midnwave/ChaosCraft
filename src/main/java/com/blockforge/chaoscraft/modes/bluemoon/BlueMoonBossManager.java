@@ -912,7 +912,8 @@ public class BlueMoonBossManager {
         if (beam.damageIntervalCounter >= config.getSuperLaserDamageInterval()) {
             beam.damageIntervalCounter = 0;
             double hitRadius = config.getSuperLaserBeamHitRadius();
-            double damage = config.getSuperLaserDamage() * config.getSuperLaserBeamMultiplier();
+            double damage = config.getSuperLaserDamage() * config.getSuperLaserBeamMultiplier()
+                    * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("bluemoon");
 
             for (Player p : world.getPlayers()) {
                 if (p.getGameMode() != GameMode.SURVIVAL || p.isInvulnerable()) continue;
@@ -922,7 +923,7 @@ public class BlueMoonBossManager {
                 if (distToBeam <= hitRadius) {
                     double projLen = projectOntoLine(pLoc.toVector(), bossLoc.toVector(), targetLoc.toVector());
                     if (projLen >= -1.0 && projLen <= beamLen + 1.0) {
-                        p.damage(damage);
+                        if (damage > 0) p.damage(damage);
                     }
                 }
             }
@@ -1111,7 +1112,9 @@ public class BlueMoonBossManager {
 
                     // Deal damage on interval
                     if (tornado.damageIntervalCounter >= config.getTornadoDamageInterval()) {
-                        p.damage(config.getTornadoDamage());
+                        double harm = config.getTornadoDamage()
+                                * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("bluemoon");
+                        if (harm > 0) p.damage(harm);
                     }
                 }
             }

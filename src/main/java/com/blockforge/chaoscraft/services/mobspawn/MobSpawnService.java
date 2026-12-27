@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.services.mobspawn;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMob;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMobSpawner;
@@ -260,6 +261,34 @@ public class MobSpawnService implements Listener {
         event.setDamage(damage * abilities.meleeBoost(attacker));
     }
 
+    /**
+     * The chosen difficulty reaches mobs too: whatever a mode's mob does to a player is
+     * scaled by the damage knob, or stopped when nothing may hurt. Runs after the mob's
+     * own damage has been set.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onModeMobHit(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player)) return;
+        Entity from = event.getDamager();
+        if (from instanceof Projectile shot && shot.getShooter() instanceof Entity shooter) from = shooter;
+        String mode = from instanceof Player ? null : modeOf(from);
+        if (mode == null) return;
+        double scale = Difficulty.damage(mode);
+        if (scale <= 0) event.setCancelled(true);
+        else if (scale != 1) event.setDamage(event.getDamage() * scale);
+    }
+
+    /** The mode a mob belongs to: one tracked here, or one a mode tagged itself. */
+    private String modeOf(Entity entity) {
+        String mode = entityToSession.get(entity.getUniqueId());
+        if (mode != null) return mode;
+        for (String tag : entity.getScoreboardTags()) {
+            if (tag.equals("fluffy:managed")) return "fluffy";
+            if (tag.startsWith("cc:")) return tag.substring(3);
+        }
+        return null;
+    }
+
     // ========================
     // Spawning logic
     // ========================
@@ -300,7 +329,9 @@ public class MobSpawnService implements Listener {
         if (resolved.rules().damage() > 0) meleeDamage.put(uuid, resolved.rules().damage());
         else if (own != null) meleeDamage.put(uuid, own.damage() * resolved.getDamageMultiplier());
 
-        if (own != null && spawned instanceof LivingEntity living) abilities.adopt(living, own, spared(modeName));
+        if (own != null && spawned instanceof LivingEntity living) {
+            abilities.adopt(living, own, spared(modeName), () -> Difficulty.damage(modeName));
+        }
     }
 
     private void track(String modeName, UUID uuid) {
