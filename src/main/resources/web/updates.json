@@ -2,6 +2,20 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Every mode now has its own status, like Chain's shackles",
+      "changes": [
+        "Corruption: Infection takes part of your health bar, and a Purging Light clears it",
+        "Blue Moon: Moonsickness weakens gravity until the moon takes you, and a Moonwell clears it",
+        "Doom: Scorch brands make later hits hurt more, and a Quenching Basin clears them",
+        "Devil's Dream: Dread brings heartbeats and darkness, and a Night Light clears it",
+        "Fluffy: Hiccups hop you off the floor, and a Water Bowl clears them",
+        "Tutorial: a gold star for each attack you get through, with a treat at five",
+        "Chain and Freezing Ice keep their shackles and frostbite",
+        "Each can be tuned or switched off in the mode's settings, under 'mechanic'"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Chain: 8 new bosses and 9 new environmental attacks",
       "changes": [
         "8 new bosses with their own models: Ironhorn the Siege Ram, The Crucible Smith, The Hollow Magistrate, Widow of the Cells, The Gibbet Crow, The Iron Matron, The Chained Gargoyle and The Clockwork Headsman",

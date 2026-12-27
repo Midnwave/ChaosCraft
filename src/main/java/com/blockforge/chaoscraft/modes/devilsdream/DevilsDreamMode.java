@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.dodge.DodgeMode;
@@ -60,6 +61,7 @@ public class DevilsDreamMode extends AbstractMode implements Listener, DodgeMode
 
     private void registerAllAttacks() {
         director.register(DevilsDreamCatalog.ALL, "modes/devilsdream/attacks");
+        director.setMechanic(new Mechanics.Dread(plugin, director), "modes/devilsdream/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[DevilsDream] Registered " + attackRegistry.size() + " attacks.");
     }

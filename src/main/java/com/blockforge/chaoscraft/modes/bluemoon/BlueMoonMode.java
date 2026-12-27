@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
@@ -56,6 +57,7 @@ public class BlueMoonMode extends AbstractMode implements DodgeMode {
 
     private void registerAllAttacks() {
         director.register(BlueMoonCatalog.ALL, "modes/bluemoon/attacks");
+        director.setMechanic(new Mechanics.Moonsickness(plugin, director), "modes/bluemoon/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[BlueMoon] Registered " + attackRegistry.size() + " attacks.");
     }

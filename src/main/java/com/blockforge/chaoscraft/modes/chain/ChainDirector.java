@@ -90,4 +90,16 @@ public final class ChainDirector extends DodgeDirector {
         shackles.release(player);
     }
 
+    /** An attack can clip shackles on by name, or take one off with a negative amount. */
+    @Override
+    public void affect(Player player, String key, double value) {
+        if (!key.equals("shackles")) return;
+        if (value < 0) shackles.release(player);
+        else if (!ChainDamage.harmless(config)) shackles.add(player, ChainDamage.shackles((int) Math.round(value), random));
+    }
+
+    @Override
+    public int stacks(Player player) {
+        return shackles.count(player);
+    }
 }

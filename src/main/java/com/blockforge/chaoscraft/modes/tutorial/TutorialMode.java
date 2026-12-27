@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.tutorial;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
@@ -60,6 +61,7 @@ public class TutorialMode extends AbstractMode implements DodgeMode {
 
     private void registerAllAttacks() {
         director.register(TutorialCatalog.ALL, "modes/tutorial/attacks");
+        director.setMechanic(new Mechanics.GoldStars(plugin, director), "modes/tutorial/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Tutorial] Registered " + attackRegistry.size() + " attacks.");
     }

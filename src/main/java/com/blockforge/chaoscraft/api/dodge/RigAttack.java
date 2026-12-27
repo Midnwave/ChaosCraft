@@ -201,6 +201,12 @@ public final class RigAttack extends AbstractAttack {
                 Player player = Bukkit.getPlayer(actor.id);
                 if (player != null) host.release(player);
             }
+
+            @Override
+            public int stacks(Actor actor) {
+                Player player = Bukkit.getPlayer(actor.id);
+                return player == null ? 0 : host.stacks(player);
+            }
         };
         if (target != null) involved.add(target.getUniqueId());
         for (Player other : aimed) {

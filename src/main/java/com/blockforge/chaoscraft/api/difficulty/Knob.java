@@ -30,7 +30,7 @@ public enum Knob {
             0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     ARMOR("armor", "Armour strength", "How much armour and protection soften hits.",
             0, 2, 1, Scope.DODGE, Kind.MULTIPLIER),
-    SHACKLES("shackles", "Shackles", "Shackles per hit: 0 turns them off.",
+    SHACKLES("shackles", "Status per hit", "Shackles in Chain, the mode's own status elsewhere: 0 turns it off.",
             0, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     MAX_TIER("max-tier", "Hardest attacks", "1 easy only, 2 up to medium, 3 everything.",
             1, 3, 3, Scope.DODGE, Kind.WHOLE),

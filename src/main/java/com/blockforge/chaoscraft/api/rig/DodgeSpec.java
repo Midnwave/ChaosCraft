@@ -64,7 +64,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
         if (!harmless) {
             put(options, option("damage", damage, 0, 100000, "Damage per hit, half hearts (amount mode)"));
             put(options, option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of health (percent mode)"));
-            put(options, option("shackles", 1, 0, 3, "Shackles added per hit (Chain mode)"));
+            put(options, option("shackles", 1, 0, 3, "Shackles or status stacks added per hit"));
         }
         if (kind == Kind.MODEL) {
             put(options, option("health", 500, 20, 200000, "Boss health for one player, half hearts"));

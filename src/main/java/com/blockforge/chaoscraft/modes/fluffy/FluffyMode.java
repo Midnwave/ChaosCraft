@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.fluffy;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
@@ -70,6 +71,7 @@ public class FluffyMode extends AbstractMode implements DodgeMode {
 
     private void registerAllAttacks() {
         director.register(FluffyCatalog.ALL, "modes/fluffy/attacks");
+        director.setMechanic(new Mechanics.Hiccups(plugin, director), "modes/fluffy/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Fluffy] Registered " + attackRegistry.size() + " attacks.");
     }

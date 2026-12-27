@@ -18,8 +18,13 @@ public interface RigHost {
     /** A player who can be hurt was touched. */
     void hit(Player player, RigAttack attack);
 
-    /** Take one shackle off a player. */
+    /** Take one shackle, or one stack of the mode's status, off a player. */
     void release(Player player);
+
+    /** How many stacks of the mode's status a player carries. */
+    default int stacks(Player player) {
+        return 0;
+    }
 
     /** Whether to show players how to dodge. */
     boolean coaching();

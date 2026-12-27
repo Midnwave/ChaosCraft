@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -24,6 +25,10 @@ public final class DirectorSettings {
     private final File file;
     private final Defaults defaults;
     private FileConfiguration loaded;
+    /** Settings something else (a mode's status mechanic) keeps in the same file. */
+    private final List<Declared> declared = new ArrayList<>();
+
+    private record Declared(String path, Object value, String comment) {}
 
     /** Settings that live in a configuration the mode already loads itself. */
     public DirectorSettings(Supplier<FileConfiguration> source) {
@@ -92,7 +97,21 @@ public final class DirectorSettings {
                 "In percent mode, no single hit takes more than this share of max health.");
         added |= add(c, "effects.update-ticks", 1, "Ticks between movement updates: 1 is smoothest, 2 is lighter.");
         added |= add(c, "effects.particle-amount", 1.0, "Share of attack particles shown: 0 to 3.");
+        for (Declared extra : declared) added |= add(c, extra.path(), extra.value(), extra.comment());
         return added;
+    }
+
+    /** Adds a setting to the file. It appears there on the next {@link #reload}. */
+    public void declare(String path, Object value, String comment) {
+        declared.add(new Declared(path, value, comment));
+    }
+
+    public boolean flag(String path, boolean otherwise) {
+        return config().getBoolean(path, otherwise);
+    }
+
+    public double number(String path, double otherwise) {
+        return config().getDouble(path, otherwise);
     }
 
     private static boolean add(FileConfiguration c, String path, Object value, String comment) {

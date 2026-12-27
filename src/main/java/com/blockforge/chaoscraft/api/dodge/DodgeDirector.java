@@ -5,7 +5,9 @@ import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.api.dodge.mechanic.StatusMechanic;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -47,6 +49,9 @@ public class DodgeDirector implements RigHost {
     /** Threats that have already had their chance of an extra attack on top. */
     private final Set<RigAttack> offered = new HashSet<>();
     private Plan plan;
+    private StatusMechanic mechanic;
+    /** Who each running attack has touched, so the mechanic knows who got through it. */
+    private final Map<RigAttack, Set<UUID>> struck = new HashMap<>();
     private boolean active;
     protected int tick;
     private int roundTicks = 1;
@@ -94,6 +99,30 @@ public class DodgeDirector implements RigHost {
 
     public DirectorSettings settings() {
         return settings;
+    }
+
+    /** Ticks since the round started. */
+    public int now() {
+        return tick;
+    }
+
+    /** Whether attacks and their effects may be aimed at this player. */
+    public boolean targetable(Player player) {
+        return canTarget(player);
+    }
+
+    /** Gives the mode a status of its own, with the shrine that takes it off. */
+    public void setMechanic(StatusMechanic mechanic, String path) {
+        this.mechanic = mechanic;
+        CleanseShrine.Look shrine = mechanic.shrineLook();
+        if (shrine != null) {
+            register(List.of(CleanseShrine.spec(shrine,
+                    "Stand in it to shake off one stack of " + mechanic.name().toLowerCase(Locale.ROOT) + ".")), path);
+        }
+    }
+
+    public StatusMechanic mechanic() {
+        return mechanic;
     }
 
     // ---- Hooks for modes ----
@@ -162,6 +191,8 @@ public class DodgeDirector implements RigHost {
         clear();
         offered.clear();
         cooldownUntil.clear();
+        struck.clear();
+        if (mechanic != null) mechanic.clear();
     }
 
     /** Ends every running attack. */
@@ -213,6 +244,7 @@ public class DodgeDirector implements RigHost {
         List<Player> players = here.getPlayers().stream().filter(this::canTarget).toList();
         if (players.isEmpty()) return;
         extras(players);
+        if (mechanic != null) mechanic.seek(players);
         overlay();
         boolean bossDue = settings.bosses() && knob(Knob.MIX_MODELS) > 0
                 && tick >= nextBoss && find(Role.BOSS) == null && find(Role.ARENA) == null;
@@ -273,7 +305,22 @@ public class DodgeDirector implements RigHost {
             if (run.role() == Role.ARENA) nextArena = tick + arenaInterval();
             if (run.role() == Role.BOSS) nextBoss = tick + bossInterval();
         }
-        ended.forEach(this::finished);
+        for (RigAttack attack : ended) {
+            report(attack);
+            finished(attack);
+        }
+    }
+
+    /** Tells the mechanic who got through an attack untouched, then forgets the attack. */
+    private void report(RigAttack attack) {
+        Set<UUID> touched = struck.remove(attack);
+        if (mechanic == null) return;
+        mechanic.ended(attack);
+        if (attack.spec().harmless()) return;
+        for (UUID id : attack.involved()) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null && (touched == null || !touched.contains(id))) mechanic.survived(player);
+        }
     }
 
     private int breathingGap() {
@@ -653,6 +700,7 @@ public class DodgeDirector implements RigHost {
     @Override
     public void hit(Player player, RigAttack attack) {
         DodgeSpec spec = attack.spec();
+        struck.computeIfAbsent(attack, key -> new HashSet<>()).add(player.getUniqueId());
         player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1, 0), 14, 0.3, 0.5, 0.3, 0,
                 new Particle.DustOptions(Color.fromRGB(200, 40, 30), 1.3f));
         if (ModeDamage.harmless(modeName(), settings)) {
@@ -660,16 +708,32 @@ public class DodgeDirector implements RigHost {
             return;
         }
         boolean percent = attack.getConfig().isPercentDamage();
+        double worse = mechanic == null ? 1 : mechanic.damageTaken(player);
         boolean landed = ModeDamage.hurt(plugin, modeName(), settings, player, percent,
-                (percent ? attack.damagePercent() : attack.damageAmount()) * settings.damageMultiplier(),
+                (percent ? attack.damagePercent() : attack.damageAmount()) * settings.damageMultiplier() * worse,
                 "was caught by the " + spec.name());
         if (!landed || player.isDead()) return;
         player.sendActionBar(Component.text("Hit by the " + spec.name() + ". " + spec.howTo(), NamedTextColor.RED));
         afterHit(player, attack);
+        if (mechanic != null) mechanic.onHit(player, mechanic.perHit(attack.shacklesPerHit()));
     }
 
     @Override
     public void release(Player player) {
+        if (mechanic != null) mechanic.cleanse(player);
+    }
+
+    /** An attack gives the mode's status by name, or takes it off with a negative amount. */
+    @Override
+    public void affect(Player player, String key, double value) {
+        if (mechanic == null || !key.equals(mechanic.id())) return;
+        if (value < 0) mechanic.cleanse(player);
+        else mechanic.add(player, mechanic.perHit((int) Math.round(value)));
+    }
+
+    @Override
+    public int stacks(Player player) {
+        return mechanic == null ? 0 : mechanic.stacks(player);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.corruption;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.dodge.DodgeMode;
@@ -71,6 +72,7 @@ public class CorruptionMode extends AbstractMode implements DodgeMode {
      */
     private void registerAllAttacks() {
         director.register(CorruptionCatalog.ALL, "modes/corruption/attacks");
+        director.setMechanic(new Mechanics.Infection(plugin, director), "modes/corruption/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Corruption] Registered " + attackRegistry.size() + " attacks.");
     }

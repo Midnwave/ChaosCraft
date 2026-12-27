@@ -49,7 +49,7 @@ public record Preset(String id, String name, String description, Profile profile
                 DAMAGE, 1.15, FLAT_DAMAGE, 1.5, ARMOR, 0.6, WARNING, 0.95);
         add(list, "dodge_school", "Dodge School", "Light hits with tips, to get good at dodging.",
                 DAMAGE, 0.4, COACHING, 1, WARNING, 1.2, PACE, 0.85, AT_ONCE, 0.5);
-        add(list, "shackle_frenzy", "Shackle Frenzy", "Every hit chains you. Find the key shrines.",
+        add(list, "shackle_frenzy", "Shackle Frenzy", "Every hit chains or marks you twice over. Find the shrines.",
                 SHACKLES, 2, DAMAGE, 0.6, PACE, 1.2);
         add(list, "giants", "Giants", "Huge, slow attacks.",
                 SIZE, 1.5, RADIUS, 1.5, SPEED, 0.8, WARNING, 1.3, AT_ONCE, 0.75, BLOCK_LIMIT, 1.4);

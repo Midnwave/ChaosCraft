@@ -36,6 +36,9 @@ public class Stage {
     public float speed() { return option("speed"); }
     public float size() { return option("size"); }
 
-    /** Takes one shackle off a player. */
+    /** Takes one shackle, or one stack of the mode's status, off a player. */
     public void release(Actor actor) {}
+
+    /** How many stacks of the mode's status a player carries. */
+    public int stacks(Actor actor) { return 0; }
 }

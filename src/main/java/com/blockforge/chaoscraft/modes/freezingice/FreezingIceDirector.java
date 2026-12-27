@@ -30,6 +30,13 @@ public final class FreezingIceDirector extends DodgeDirector {
         if (key.equals("frostbite")) chill(player, (int) Math.round(value));
     }
 
+    /** For attacks that care how cold someone is: their frostbite percent. */
+    @Override
+    public int stacks(Player player) {
+        FrostbiteTracker frostbite = ice.getFrostbiteTracker();
+        return frostbite == null ? 0 : frostbite.getFrostbite(player);
+    }
+
     private void chill(Player player, int percent) {
         FrostbiteTracker frostbite = ice.getFrostbiteTracker();
         if (frostbite != null) frostbite.setFrostbite(player, frostbite.getFrostbite(player) + percent);

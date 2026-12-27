@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.mechanic.Mechanics;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
@@ -61,6 +62,7 @@ public class DoomMode extends AbstractMode implements DodgeMode {
 
     private void registerAllAttacks() {
         director.register(DoomCatalog.ALL, "modes/doom/attacks");
+        director.setMechanic(new Mechanics.Scorch(plugin, director), "modes/doom/attacks");
         attackRegistry.reloadConfigs();
         plugin.getLogger().info("[Doom] Registered " + attackRegistry.size() + " attacks.");
     }
