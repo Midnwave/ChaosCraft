@@ -2,12 +2,107 @@ package com.blockforge.chaoscraft.modes.bluemoon.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
-import java.util.ArrayList;
 import java.util.List;
 
-/** Environmental set pieces for everyone nearby. */
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static java.util.Set.of;
+
+/** Environmental attacks: set pieces for everyone nearby. */
 final class BlueMoonArena {
     private BlueMoonArena() {}
 
-    static final List<DodgeSpec> LIST = new ArrayList<>();
+    static final List<DodgeSpec> LIST = List.of(
+            DodgeSpec.of("shatterfall", "Shatterfall", ARENA, 3, of(REPOSITION, COVER), false,
+                    "Get out from under the falling moon pieces, then hide behind one when the core flares.",
+                    40, 130, 35, Shatterfall::new,
+                    option("flares", 3, 2, 6, "Times the core flares"),
+                    option("flare-ticks", 70, 56, 120, "Ticks between flares")),
+            DodgeSpec.of("undertow", "Undertow", ARENA, 2, of(KEEP_MOVING, JUMP, REPOSITION), false,
+                    "The tide drags you to the frost fangs. Walk against it, round the floes and over the breakers.",
+                    40, 80, 22, Undertow::new,
+                    option("active-ticks", 260, 140, 500, "Ticks the tide runs"),
+                    option("breaker-ticks", 52, 40, 90, "Ticks between breakers")),
+            DodgeSpec.of("star_count", "Star Count", ARENA, 2, of(REPOSITION), false,
+                    "Stand in the wedge holding as many stars as the moon wears. Two moons mean add them.",
+                    40, 120, 30, StarCount::new,
+                    option("rounds", 5, 2, 10, "Numbers shown"),
+                    option("round-ticks", 58, 48, 100, "Ticks to count and move each time")),
+            DodgeSpec.of("aurora_brush", "Aurora Brush", ARENA, 2, of(KEEP_MOVING), false,
+                    "The aurora paints frost that stays. Keep walking and never let the paint close you in.",
+                    35, 55, 16, AuroraBrush::new,
+                    option("active-ticks", 300, 160, 600, "Ticks the brushes paint"),
+                    option("turn-ticks", 44, 36, 70, "Ticks a brush runs before turning")),
+            DodgeSpec.of("henge_fall", "Falling Henge", ARENA, 2, of(REPOSITION), false,
+                    "Watch which standing stone leans and where its shadow points, and step out of its path.",
+                    30, 130, 32, HengeFall::new,
+                    option("single-falls", 5, 2, 10, "Stones that fall one at a time first"),
+                    option("gap-ticks", 26, 20, 50, "Ticks between falling stones")),
+            DodgeSpec.of("grinding_orrery", "Grinding Orrery", ARENA, 3, of(KEEP_MOVING, REPOSITION), false,
+                    "Weave between the rolling moons, and watch for the whole machine winding in on its middle.",
+                    40, 90, 24, GrindingOrrery::new,
+                    option("active-ticks", 300, 160, 600, "Ticks it grinds"),
+                    option("wind-ticks", 120, 90, 200, "Ticks between windings toward the middle")),
+            DodgeSpec.of("event_horizon", "Event Horizon", ARENA, 2, of(KEEP_MOVING, JUMP, REPOSITION), false,
+                    "Run against the black hole's pull and the spiralling wreckage, then jump the ring it bursts into.",
+                    35, 90, 25, EventHorizon::new,
+                    option("openings", 3, 1, 6, "Times it opens"),
+                    option("pull-ticks", 100, 80, 160, "Ticks it pulls before bursting")),
+            DodgeSpec.of("snowflake", "The Great Snowflake", ARENA, 2, of(REPOSITION), false,
+                    "Stand in the open wedges as the flake grows limb by limb, and again when it all shatters.",
+                    35, 100, 26, Snowflake::new,
+                    option("flakes", 3, 2, 6, "Snowflakes grown"),
+                    option("limb-ticks", 16, 12, 28, "Ticks between each ring of limbs")),
+            DodgeSpec.of("waking_eye", "The Waking Eye", ARENA, 2, of(STAND_STILL, REPOSITION), false,
+                    "Dodge falling stars while the moon sleeps. When its eye opens, do not move at all.",
+                    30, 90, 25, WakingEye::new,
+                    option("wakings", 5, 3, 10, "Times it stirs"),
+                    option("open-ticks", 34, 20, 50, "Ticks the eye stays open")),
+            DodgeSpec.of("cometway", "The Comet Road", ARENA, 3, of(REPOSITION, KEEP_MOVING), false,
+                    "Cross five lanes of comets through their gaps before the nova wall behind reaches you.",
+                    35, 100, 26, Cometway::new,
+                    option("wall-speed", 1, 0.6, 1.5, "How fast the nova wall creeps"),
+                    option("comet-speed", 1, 0.7, 1.3, "How fast the comets stream")),
+            DodgeSpec.of("snow_devils", "Snow Devils", ARENA, 2, of(KEEP_MOVING, JUMP, REPOSITION), false,
+                    "Keep ahead of the hunting tornadoes and jump the ice rings they fling each time they turn.",
+                    35, 80, 22, SnowDevils::new,
+                    option("active-ticks", 300, 180, 600, "Ticks they hunt"),
+                    option("turn-ticks", 48, 40, 80, "Ticks a tornado runs before turning")),
+            DodgeSpec.of("meteor_season", "Meteor Season", ARENA, 1, of(AREA, REPOSITION), false,
+                    "Stay out of the growing shadows and off the craters. Run far from the great one.",
+                    30, 110, 30, MeteorSeason::new,
+                    option("meteors", 30, 14, 60, "Small meteors before the great one"),
+                    option("rain-ticks", 7, 5, 14, "Ticks between small meteors")),
+            DodgeSpec.of("saturn_waves", "Saturn's Rings", ARENA, 3, of(JUMP, SNEAK, REPOSITION), false,
+                    "Each ring is tilted: get to its low side and jump, or its high side and duck. Never the middle.",
+                    40, 105, 28, SaturnWaves::new,
+                    option("rings", 5, 3, 10, "Rings shed"),
+                    option("ring-ticks", 52, 44, 90, "Ticks between rings")),
+            DodgeSpec.of("ghost_armada", "Ghost Armada", ARENA, 2, of(REPOSITION, JUMP), false,
+                    "Stay clear of the sailing hulls, leave the lines their guns mark, and jump the low shot.",
+                    30, 100, 26, GhostArmada::new,
+                    option("ships", 4, 2, 8, "Ships that sail through"),
+                    option("gap-ticks", 56, 44, 100, "Ticks between ships")),
+            DodgeSpec.of("constellation", "Constellations", ARENA, 2, of(REPOSITION), false,
+                    "Stars join into a picture on the floor, then it burns. Stand inside the shapes, off the lines.",
+                    35, 100, 26, Constellation::new,
+                    option("pictures", 3, 2, 6, "Pictures drawn"),
+                    option("hold-ticks", 26, 16, 60, "Ticks between pictures")),
+            // Boss moves: only fired when the floating Blue Moon asks for one
+            DodgeSpec.of("crescent_executioner", "The Executioner's Crescent", ARENA, 4, of(JUMP, SNEAK, REPOSITION), false,
+                    "Jump the low sweeps, duck the high ones, then stand clear of the falling edge.",
+                    40, 130, 34, CrescentExecutioner::new,
+                    option("strokes", 4, 2, 8, "Single sweeps before the blades cross"),
+                    option("pause-ticks", 22, 16, 44, "Ticks between sweeps")),
+            DodgeSpec.of("moon_hands", "Hands of the Moon", ARENA, 4, of(JUMP, REPOSITION), false,
+                    "Jump the raking hand, get out from between a clap, and run from the shadow of a slam.",
+                    32, 120, 32, MoonHands::new,
+                    option("blows", 8, 4, 16, "Blows struck"),
+                    option("rest-ticks", 26, 20, 50, "Ticks between blows")),
+            DodgeSpec.of("heaven_collapse", "Heaven Collapses", ARENA, 4, of(KEEP_MOVING, REPOSITION), false,
+                    "The sky falls slice by slice. Move into slices that have already fallen.",
+                    40, 140, 36, HeavenCollapse::new,
+                    option("rounds", 2, 1, 4, "Times round the sky"),
+                    option("slice-ticks", 11, 9, 20, "Ticks between slices falling")));
 }

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "New Blue Moon attacks",
+      "changes": [
+        "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
+        "6 new moves for the floating moon's own fight.",
+        "Moons, comets and stars: meteor seasons, falling henges, an aurora brush and a tide leviathan."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Doom attacks",
       "changes": [
         "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",
