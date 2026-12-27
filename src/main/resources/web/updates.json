@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Doom: 8 new bosses",
+      "changes": [
+        "Eight new Doom bosses with their own animated models: Crustback the Scoria Crab, Gritmaw the Coal Mole, the Kiln Tortoise, the Brimstone Bombardier, the Tinderhorn Stag, the Three-Throated Cinder, the Obsidian Mantis and Old Bellows.",
+        "Players need the updated resource pack to see the new models."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Blue Moon: 8 new bosses",
       "changes": [
         "Eight new Blue Moon bosses with their own animated models: Orlo the Orbit Juggler, Old Brine the Tide Walrus, the Pale Ray, the Crater Pangolin, Hollowrock, the Nautilus Oracle, Duskmane the Eclipse Lion and the Moonstrider.",

@@ -1,0 +1,109 @@
+{
+ "model": "cc_do_tinder_stag",
+ "animations": {
+  "idle": {
+   "length": 2.8,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.1,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.7,
+     "name": "roar",
+     "x": 0,
+     "y": 4.0,
+     "z": 1.8
+    }
+   ]
+  },
+  "charge": {
+   "length": 3.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.1,
+     "name": "whoosh",
+     "x": 0,
+     "y": 2.0,
+     "z": 2.0
+    }
+   ]
+  },
+  "sweep": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "whoosh",
+     "x": 0,
+     "y": 1.0,
+     "z": 2.5
+    }
+   ]
+  },
+  "kindle": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "clang",
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    }
+   ]
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "clang",
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    }
+   ]
+  },
+  "stunned": {
+   "length": 1.8,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.6,
+     "name": "clang",
+     "x": 0,
+     "y": 0.3,
+     "z": 0
+    }
+   ]
+  }
+ }
+}

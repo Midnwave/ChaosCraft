@@ -1,0 +1,123 @@
+{
+ "model": "cc_do_bombardier",
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 0.8,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "roar",
+     "x": 0,
+     "y": 1.5,
+     "z": 1.8
+    }
+   ]
+  },
+  "gore": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "whoosh",
+     "x": 0,
+     "y": 1.6,
+     "z": 2.4
+    }
+   ]
+  },
+  "spray": {
+   "length": 3.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "whoosh",
+     "x": 0,
+     "y": 1.5,
+     "z": -1.5
+    }
+   ]
+  },
+  "mortar": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.9,
+     "name": "clang",
+     "x": 0,
+     "y": 2.5,
+     "z": -1.8
+    }
+   ]
+  },
+  "dive": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 2.0,
+     "name": "clang",
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    }
+   ]
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "clang",
+     "x": 0,
+     "y": 1.0,
+     "z": -1.0
+    }
+   ]
+  },
+  "stunned": {
+   "length": 1.8,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.6,
+     "name": "clang",
+     "x": 0,
+     "y": 0.3,
+     "z": 0
+    }
+   ]
+  }
+ }
+}
