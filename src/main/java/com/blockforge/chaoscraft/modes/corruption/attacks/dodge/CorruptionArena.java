@@ -33,8 +33,8 @@ final class CorruptionArena {
             DodgeSpec.of("garbage_collector", "Garbage Collector", ARENA, 2, Set.of(KEEP_MOVING, JUMP), false,
                     "Never stop moving, jump the sweeping arms, and get out from under the dumped bales.",
                     32, 60, 16, GarbageCollector::new,
-                    option("beams", 2, 1, 3, "Sweeping arms"),
-                    option("active-ticks", 220, 100, 500, "How long it collects"),
+                    option("beams", 2, 2, 3, "Sweeping arms"),
+                    option("active-ticks", 220, 160, 500, "How long it collects"),
                     option("dump-ticks", 40, 30, 90, "Time between bales")),
             DodgeSpec.of("link_protocol", "Link Protocol", ARENA, 2, Set.of(TEAM, REPOSITION), false,
                     "SYNC: stand by your partner or your glitch copy. SPLIT: get far from them. Step off the mines too.",
@@ -74,7 +74,7 @@ final class CorruptionArena {
             DodgeSpec.of("page_fold", "Page Fold", ARENA, 2, Set.of(REPOSITION), false,
                     "Half the floor folds up. Watch which way it falls, then get out from under it.",
                     34, 130, 30, PageFold::new,
-                    option("folds", 5, 2, 9, "Times it folds"),
+                    option("folds", 5, 3, 9, "Times it folds"),
                     option("hang-ticks", 14, 8, 40, "How long the page hangs upright")),
             DodgeSpec.of("glitch_serpent", "Glitch Serpent", ARENA, 2, Set.of(JUMP, REPOSITION), false,
                     "Jump the dragging belly, walk under the arches, keep away from the spines.",
@@ -89,6 +89,6 @@ final class CorruptionArena {
             DodgeSpec.of("echo_slam", "Echo Slam", ARENA, 3, Set.of(REPOSITION), false,
                     "Dodge the ringed slams and remember them: they repeat mirrored through the middle, unmarked.",
                     30, 100, 26, EchoSlam::new,
-                    option("volleys", 3, 1, 6, "Volleys"),
+                    option("volleys", 3, 2, 6, "Volleys"),
                     option("slams", 4, 2, 7, "Slams in a volley")));
 }

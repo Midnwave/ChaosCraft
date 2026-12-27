@@ -40,7 +40,7 @@ final class CorruptionBosses {
                     28, 80, 22, RecursionKnight::new,
                     option("health", 700, 20, 200000, "Boss health for one player, half hearts"),
                     option("hitbox", 4, 1, 12, "Height of the part players can hit, blocks"),
-                    option("attacks", 8, 3, 16, "Attacks before it falls"),
+                    option("attacks", 8, 5, 16, "Attacks before it falls"),
                     option("walk-speed", 0.18, 0.08, 0.3, "Blocks it walks per tick")),
             DodgeSpec.of("tearwalker", "The Tearwalker", MODEL, 2, Set.of(REPOSITION, JUMP), false,
                     "Run on when it appears behind you, leave its landing, dodge the cross and then its turn.",
