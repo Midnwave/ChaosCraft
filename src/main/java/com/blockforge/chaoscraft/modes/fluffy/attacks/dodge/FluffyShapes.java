@@ -7,20 +7,20 @@ import org.joml.Vector3f;
 import java.util.List;
 
 /** The cute things this mode is built from. Everything here is for looks only (ghost blocks). */
-final class FluffyShapes {
+public final class FluffyShapes {
     private FluffyShapes() {}
 
-    static Part box(String block, float x, float y, float z, float sx, float sy, float sz) {
+    public static Part box(String block, float x, float y, float z, float sx, float sy, float sz) {
         return Part.box(block, x, y, z, sx, sy, sz).ghost();
     }
 
-    static Bone add(Bone bone, String block, float x, float y, float z, float sx, float sy, float sz) {
+    public static Bone add(Bone bone, String block, float x, float y, float z, float sx, float sy, float sz) {
         bone.add(box(block, x, y, z, sx, sy, sz));
         return bone;
     }
 
     /** Adds parts moved by an offset, all ghosts. */
-    static Bone at(Bone bone, List<Part> parts, float x, float y, float z) {
+    public static Bone at(Bone bone, List<Part> parts, float x, float y, float z) {
         for (Part part : parts) {
             part.center.add(x, y, z);
             bone.add(part.ghost());
@@ -29,7 +29,7 @@ final class FluffyShapes {
     }
 
     /** Turns a group of parts about the middle of their own space. */
-    static List<Part> turn(List<Part> parts, Quaternionf by) {
+    public static List<Part> turn(List<Part> parts, Quaternionf by) {
         for (Part part : parts) {
             by.transform(part.center);
             part.rot.premul(by);
@@ -37,34 +37,34 @@ final class FluffyShapes {
         return parts;
     }
 
-    static List<Part> turnX(List<Part> parts, double angle) {
+    public static List<Part> turnX(List<Part> parts, double angle) {
         return turn(parts, new Quaternionf().rotateX((float) angle));
     }
 
-    static List<Part> turnZ(List<Part> parts, double angle) {
+    public static List<Part> turnZ(List<Part> parts, double angle) {
         return turn(parts, new Quaternionf().rotateZ((float) angle));
     }
 
-    static List<Part> turnY(List<Part> parts, double angle) {
+    public static List<Part> turnY(List<Part> parts, double angle) {
         return turn(parts, new Quaternionf().rotateY((float) angle));
     }
 
-    static Bone ball(Bone bone, String block, float x, float y, float z, float r) {
+    public static Bone ball(Bone bone, String block, float x, float y, float z, float r) {
         return at(bone, Shapes.orb(block, r), x, y, z);
     }
 
     /** A flat round slab of a given radius. */
-    static Bone disc(Bone bone, String block, float x, float y, float z, float r, float thick) {
+    public static Bone disc(Bone bone, String block, float x, float y, float z, float r, float thick) {
         return at(bone, Shapes.disc(block, r, thick, 0, 5), x, y, z);
     }
 
-    static Bone ring(Bone bone, String block, float x, float y, float z, float r, int segments, float width,
+    public static Bone ring(Bone bone, String block, float x, float y, float z, float r, int segments, float width,
                      float height) {
         return at(bone, Shapes.ring(block, r, segments, width, height, 0), x, y, z);
     }
 
     /** A cat's paw lying flat, claws toward +z. About 2.6 wide at size 1. */
-    static void paw(Bone b, float s, String fur, String pad) {
+    public static void paw(Bone b, float s, String fur, String pad) {
         add(b, fur, 0, 0.6f * s, -0.2f * s, 2.3f * s, 1.0f * s, 1.9f * s);
         add(b, fur, 0, 1.25f * s, -0.45f * s, 1.7f * s, 0.55f * s, 1.3f * s);
         add(b, pad, 0, 0.08f * s, -0.25f * s, 1.3f * s, 0.16f * s, 1.0f * s);
@@ -78,7 +78,7 @@ final class FluffyShapes {
     }
 
     /** A teddy bear head facing +z. */
-    static void teddyHead(Bone b, float y, float r, String fur, String muzzle) {
+    public static void teddyHead(Bone b, float y, float r, String fur, String muzzle) {
         ball(b, fur, 0, y, 0, r);
         for (int side = -1; side <= 1; side += 2) {
             ball(b, fur, side * 0.72f * r, y + 0.78f * r, 0, 0.36f * r);
@@ -92,7 +92,7 @@ final class FluffyShapes {
     }
 
     /** A cat head facing +z, with pointed ears and whiskers. */
-    static void catHead(Bone b, float y, float r, String fur, String inner, String eye) {
+    public static void catHead(Bone b, float y, float r, String fur, String inner, String eye) {
         ball(b, fur, 0, y, 0, r);
         for (int side = -1; side <= 1; side += 2) {
             add(b, fur, side * 0.6f * r, y + 0.86f * r, 0, 0.55f * r, 0.35f * r, 0.3f * r);
@@ -109,7 +109,7 @@ final class FluffyShapes {
     }
 
     /** A dog head facing +z, floppy ears and tongue. */
-    static void dogHead(Bone b, float y, float r, String fur, String ear) {
+    public static void dogHead(Bone b, float y, float r, String fur, String ear) {
         ball(b, fur, 0, y, 0, r);
         for (int side = -1; side <= 1; side += 2) {
             b.add(box(ear, side * 0.98f * r, y + 0.05f * r, -0.05f * r, 0.28f * r, 1.1f * r, 0.6f * r)
@@ -123,7 +123,7 @@ final class FluffyShapes {
     }
 
     /** A ball of yarn with loose loops round it. */
-    static void yarnBall(Bone b, float y, float r, String wool, String strand) {
+    public static void yarnBall(Bone b, float y, float r, String wool, String strand) {
         ball(b, wool, 0, y, 0, r * 0.95f);
         double[][] tilts = {{1.1, 0}, {-0.7, 0.9}, {0.3, -1.2}};
         for (double[] tilt : tilts) {
@@ -134,7 +134,7 @@ final class FluffyShapes {
     }
 
     /** A rubber duck facing +z, about 2 blocks long at size 1. */
-    static void duck(Bone b, float s) {
+    public static void duck(Bone b, float s) {
         add(b, "yellow_concrete", 0, 0.6f * s, -0.1f * s, 1.3f * s, 0.85f * s, 1.6f * s);
         add(b, "yellow_wool", 0, 0.55f * s, -0.1f * s, 1.5f * s, 0.6f * s, 1.3f * s);
         ball(b, "yellow_concrete", 0, 1.45f * s, 0.45f * s, 0.55f * s);
@@ -148,7 +148,7 @@ final class FluffyShapes {
     }
 
     /** A plush bunny facing +z, about 1.4 tall at size 1. */
-    static void bunny(Bone b, float s, String fur) {
+    public static void bunny(Bone b, float s, String fur) {
         add(b, fur, 0, 0.42f * s, -0.1f * s, 0.7f * s, 0.62f * s, 0.85f * s);
         add(b, fur, 0, 0.88f * s, 0.3f * s, 0.58f * s, 0.54f * s, 0.54f * s);
         ball(b, "white_wool", 0, 0.5f * s, -0.62f * s, 0.2f * s);
@@ -163,7 +163,7 @@ final class FluffyShapes {
     }
 
     /** A wrapped present; the lid is separate so it can open (pass lid = null to build it shut). */
-    static void gift(Bone b, Bone lid, float s, String wrap, String ribbon) {
+    public static void gift(Bone b, Bone lid, float s, String wrap, String ribbon) {
         add(b, wrap, 0, s / 2, 0, s, s, s);
         add(b, ribbon, 0, s / 2, 0, s * 1.04f, s * 1.02f, s * 0.2f);
         add(b, ribbon, 0, s / 2, 0, s * 0.2f, s * 1.02f, s * 1.04f);
@@ -178,7 +178,7 @@ final class FluffyShapes {
     }
 
     /** A puffy pillow lying flat. */
-    static void pillow(Bone b, float y, float w, float d, String cloth, String trim) {
+    public static void pillow(Bone b, float y, float w, float d, String cloth, String trim) {
         add(b, cloth, 0, y, 0, w, 0.5f, d);
         add(b, cloth, 0, y, 0, w * 0.72f, 0.8f, d * 0.72f);
         add(b, trim, 0, y, 0, w * 1.02f, 0.14f, d * 1.02f);
@@ -190,7 +190,7 @@ final class FluffyShapes {
     }
 
     /** A candy cane post with its hook, standing at a spot. */
-    static void candyCane(Bone b, float x, float z, float h, float thick) {
+    public static void candyCane(Bone b, float x, float z, float h, float thick) {
         int bands = Math.max(3, Math.round(h / 0.45f));
         for (int i = 0; i < bands; i++) {
             add(b, i % 2 == 0 ? "red_concrete" : "white_concrete", x, (i + 0.5f) * h / bands, z, thick, h / bands,
@@ -201,7 +201,7 @@ final class FluffyShapes {
     }
 
     /** A round fence of candy canes and pink yarn, the edge of a play yard. */
-    static void candyFence(Bone b, float radius) {
+    public static void candyFence(Bone b, float radius) {
         int posts = Math.max(8, Math.round((float) (2 * Math.PI) * radius / 3.4f));
         Vector3f last = null;
         for (int i = 0; i <= posts; i++) {
@@ -215,7 +215,7 @@ final class FluffyShapes {
     }
 
     /** The same for a rectangular yard. */
-    static void candyFenceBox(Bone b, float halfX, float halfZ) {
+    public static void candyFenceBox(Bone b, float halfX, float halfZ) {
         List<Vector3f> corners = List.of(new Vector3f(-halfX, 0, -halfZ), new Vector3f(halfX, 0, -halfZ),
                 new Vector3f(halfX, 0, halfZ), new Vector3f(-halfX, 0, halfZ));
         for (int side = 0; side < 4; side++) {
@@ -232,7 +232,7 @@ final class FluffyShapes {
     }
 
     /** Glowing dots of confetti in candy colours. */
-    static void confetti(Frame f, float x, float y, float z, float spread, int each) {
+    public static void confetti(Frame f, float x, float y, float z, float spread, int each) {
         int[] colours = {0xFF4F9A, 0xFFD23F, 0x4FC3FF, 0x7CFF6B, 0xC77DFF};
         for (int colour : colours) f.dust(colour, x, y, z, each, spread, 1.3f);
     }

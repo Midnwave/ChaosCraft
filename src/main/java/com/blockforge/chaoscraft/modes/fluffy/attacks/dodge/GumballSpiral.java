@@ -13,7 +13,8 @@ public class GumballSpiral extends DodgeScript {
     private static final float MX = 0, MZ = 6;
     private static final float MUZZLE = 1.8f;
     private static final float REACH = 11;
-    private static final float STEP = 0.24f;
+    // Small enough that the gumballs of one arm leave no slot to stand in, even at the fence
+    private static final float STEP = 0.15f;
 
     private Bone machine, globe, fence, inner;
     private Bone[] balls;
@@ -28,8 +29,9 @@ public class GumballSpiral extends DodgeScript {
         speed = Math.min(0.24f, 0.17f * stage.speed());
         base = (float) (stage.random.nextDouble() * Math.PI * 2);
         count = active / every;
-        turnA = count / 3;
-        turnB = 2 * count / 3;
+        // Unequal swings, so even a short spray with three arms sweeps the whole floor
+        turnA = count * 9 / 20;
+        turnB = count * 13 / 20;
         machine = bone();
         FluffyShapes.add(machine, "red_concrete", 0, 1.0f, 0, 2.4f, 2.0f, 2.4f);
         FluffyShapes.add(machine, "gold_block", 0, 2.15f, 0, 2.8f, 0.3f, 2.8f);

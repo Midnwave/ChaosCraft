@@ -132,18 +132,18 @@ public class CandyFactory extends ZoneScript {
     public Coach coach(int t, Actor me) {
         List<Hit>[] ahead = new List[34];
         for (int k = 0; k < ahead.length; k++) ahead[k] = danger(t + k);
-        float[] offsets = {0, -1.2f, 1.2f, -2.5f, 2.5f, -4, 4};
+        float[] offsets = {0, -1.2f, 1.2f, -2.5f, 2.5f, -4, 4, -6, 6};
         float bestX = me.pos.x, bestZ = me.pos.z, best = -1;
         for (float dz : offsets) {
-            for (float cx = -4.5f; cx <= 4.5f; cx += 0.75f) {
-                float cz = Math.max(-HALF_Z + 0.5f, Math.min(HALF_Z - 0.5f, me.pos.z + dz));
+            for (float cx = -4.5f; cx <= 4.5f; cx += 0.5f) {
+                float cz = Math.max(-HALF_Z + 0.2f, Math.min(HALF_Z - 0.2f, me.pos.z + dz));
                 float x = me.pos.x, z = me.pos.z;
                 int clear = 0;
                 for (; clear < ahead.length; clear++) {
                     float toX = cx - x, toZ = cz - z, far = (float) Math.hypot(toX, toZ);
-                    if (far > 0.216f) {
-                        x += toX / far * 0.216f;
-                        z += toZ / far * 0.216f;
+                    if (far > Sim.SPRINT) {
+                        x += toX / far * Sim.SPRINT;
+                        z += toZ / far * Sim.SPRINT;
                         // The belt underfoot adds its own drift
                         int lane = (int) Math.floor((x + HALF_X) / 2.5f);
                         if (lane >= 0 && lane < 4) z += way(lane, t + clear) * 0.05f;
@@ -161,7 +161,7 @@ public class CandyFactory extends ZoneScript {
                 }
             }
         }
-        return Coach.go(bestX, bestZ, "Weave through!");
+        return Coach.run(bestX, bestZ, "Weave through!");
     }
 
     private static boolean touched(List<Hit> hits, float x, float z) {

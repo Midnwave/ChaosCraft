@@ -288,10 +288,15 @@ abstract class FluffyBoss extends ZoneScript {
         f.bone(fence).at(0, -1.4f * (1 - smooth(t / 12f)), 0);
     }
 
+    /** The coach's reading of the zones; a boss that shoves people may want more room than usual. */
+    protected Coach read(int t, Actor me) {
+        return super.coach(t, me);
+    }
+
     /** While being dragged, standing on a safe spot means leaning against the pull to stay there. */
     @Override
     public Coach coach(int t, Actor me) {
-        Coach coach = super.coach(t, me);
+        Coach coach = read(t, me);
         Act act = moving(t);
         if (act == null || !drags(act)) {
             anchors.remove(me);

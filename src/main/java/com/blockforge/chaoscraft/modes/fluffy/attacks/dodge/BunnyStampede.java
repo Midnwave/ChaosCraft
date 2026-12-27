@@ -190,7 +190,8 @@ public class BunnyStampede extends ZoneScript {
             // The first rank that has not gone past yet: stand in its gap
             if (!Float.isNaN(z) && (z - me.pos.z) * wave.way > 0.9f) continue;
             if (Float.isNaN(z) && t > wave.from) continue;
-            return Coach.go(column(wave.gap), me.pos.z, "Find the gap");
+            return Math.abs(column(wave.gap) - me.pos.x) > 1.5f ? Coach.run(column(wave.gap), me.pos.z, "Find the gap")
+                    : Coach.go(column(wave.gap), me.pos.z, "Find the gap");
         }
         return Coach.NONE;
     }

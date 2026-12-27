@@ -222,7 +222,6 @@ public class ChooChooCover extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         float mine = (float) Math.atan2(me.pos.x - DX, me.pos.z - DZ);
-        float radius = (float) Math.hypot(me.pos.x - DX, me.pos.z - DZ);
         int shot = current(t);
         // Head for where the boxcar will be shortly, round the ring rather than across it
         int ahead = shot < squirts ? Math.max(0, Math.min(8, first + shot * every - t)) : 0;
@@ -231,11 +230,16 @@ public class ChooChooCover extends DodgeScript {
         float next = mine + Math.max(-0.35f, Math.min(0.35f, diff));
         float x = DX + sin(next) * STAND, z = DZ + cos(next) * STAND;
         Coach go = Math.abs(diff) > 0.3f ? Coach.run(x, z, "Behind the train!") : Coach.go(x, z, "Behind the train!");
+        // Hop a soap bar that would meet you in the next few ticks of the walk
+        float dx = x - me.pos.x, dz = z - me.pos.z, far = (float) Math.hypot(dx, dz);
+        float walk = far < 0.01f ? 0 : Math.abs(omega) * STAND / far;
         for (int i = 0; i < squirts; i++) {
-            if (t < soapFrom[i]) continue;
-            float off = (float) Math.atan2(Math.sin(soapAngle[i] - mine), Math.cos(soapAngle[i] - mine));
-            float gap = radius - soapRadius(t, i);
-            if (Math.abs(off) * radius < 1.3f && gap > 0.5f && gap < 1.7f) return go.andJump();
+            for (int k = 0; k <= 2; k++) {
+                if (t + k < soapFrom[i] || t + k - soapFrom[i] > 30) continue;
+                float out = soapRadius(t + k, i);
+                if (Math.hypot(me.pos.x + dx * walk * k - DX - sin(soapAngle[i]) * out,
+                        me.pos.z + dz * walk * k - DZ - cos(soapAngle[i]) * out) < 1) return go.andJump();
+            }
         }
         return go;
     }

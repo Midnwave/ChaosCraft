@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.fluffy.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.*;
+import com.blockforge.chaoscraft.modes.fluffy.attacks.kit.Rehearsal;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ public class ToyVacuum extends DodgeScript {
     private Bone[] bunnies, lunges;
     private final List<Path> rolls = new ArrayList<>();
     private final List<Path> snaps = new ArrayList<>();
-    private Dodger dodger;
+    private Rehearsal rehearsal;
     private int every, end;
     private float size;
 
@@ -113,6 +114,22 @@ public class ToyVacuum extends DodgeScript {
             int into = t - path.start() - READY;
             if (into >= 0 && into < 8) {
                 hits.add(new Hit.Lane(path.fromX(), path.fromZ(), path.toX(), path.toZ(), 1.5f * size, 0, 3));
+            }
+        }
+        return hits;
+    }
+
+    /** The dangers with room to spare, for the tug of the suction. */
+    private List<Hit> wary(int t) {
+        List<Hit> hits = new ArrayList<>();
+        for (Hit hit : zones(t)) {
+            if (hit instanceof Hit.Circle c) {
+                float room = c.radius() > 1 ? 0.8f : 0.2f;
+                hits.add(new Hit.Circle(c.x(), c.z(), c.radius() + room, c.yMin(), c.yMax()));
+            } else if (hit instanceof Hit.Lane l) {
+                hits.add(new Hit.Lane(l.x1(), l.z1(), l.x2(), l.z2(), l.width() + 0.7f, l.yMin(), l.yMax()));
+            } else {
+                hits.add(hit);
             }
         }
         return hits;
@@ -237,8 +254,8 @@ public class ToyVacuum extends DodgeScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        if (dodger == null) dodger = new Dodger(this::zones, 24);
-        Coach coach = dodger.coach(t, me, fence(t));
+        if (rehearsal == null) rehearsal = new Rehearsal(this::wary);
+        Coach coach = rehearsal.coach(t, me, fence(t));
         if (coach.x() != null) return coach;
         float[] n = nozzle(t);
         float dx = me.pos.x - n[0], dz = me.pos.z - n[1];

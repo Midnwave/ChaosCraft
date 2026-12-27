@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Fluffy: 30 new attacks",
+      "changes": [
+        "15 new block display attacks, including Kitten Tennis, Burst Teddy, Balloon Poodle and Double Dutch",
+        "15 new environmental attacks, including Blanket Fort, Candy Cannons, Candyfloss Twister and Popcorn Pan",
+        "15 of the new ones give you a job to do instead of only dodging",
+        "Gumball Spiral is tighter: you can no longer stand between two gumballs and never be hit",
+        "Domino Snake, Candy Glutton, Inchworm Gate and Ready or Not no longer offer settings low enough to just run or luck through them"
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Blue Moon: 30 new attacks",
       "changes": [
         "15 new block display attacks, including The Stargazer, Drowned Carillon, Comet Ballista and Ribs of the Star Whale",

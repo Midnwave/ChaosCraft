@@ -354,6 +354,20 @@ public class SharkBoss extends FluffyBoss {
         return act.kind == PLUG;
     }
 
+    private Dodger roomy;
+
+    /** The plughole shoves people a hand's width at a time, so the dodge keeps that much to spare. */
+    @Override
+    protected Coach read(int t, Actor me) {
+        Act act = moving(t);
+        if (act == null || act.kind != PLUG) return super.read(t, me);
+        if (roomy == null) {
+            roomy = new Dodger(k -> at(k).stream().map(hit -> hit instanceof Hit.Circle c
+                    ? new Hit.Circle(c.x(), c.z(), c.radius() + 0.15f, c.yMin(), c.yMax()) : hit).toList(), 30);
+        }
+        return roomy.coach(t, me, fence(t));
+    }
+
     @Override
     protected void draw(int t, Frame f) {
         Act act = moving(t);

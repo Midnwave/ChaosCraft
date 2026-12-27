@@ -27,7 +27,7 @@ final class FluffyBosses {
                 DodgeSpec.of("candy_glutton", "The Candy Glutton", MODEL, 3, Set.of(REPOSITION, SNEAK, JUMP), false,
                         "Leave its fists and belly, duck the high swat, hop the stomps and get beside the sweet spew.",
                         34, 120, 32, GluttonBoss::new,
-                        option("moves", 6, 3, 12, "Moves before it gives up"),
+                        option("moves", 6, 4, 12, "Moves before it gives up"),
                         option("health", 900, 20, 200000, "Boss health for one player, half hearts"),
                         option("hitbox", 4, 1, 12, "Height of the part players can hit, blocks")),
                 DodgeSpec.of("mega_mittens", "Mega Mittens", MODEL, 2, Set.of(REPOSITION, JUMP, STAND_STILL), false,

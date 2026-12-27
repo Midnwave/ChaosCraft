@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.fluffy.attacks.dodge;
 
 import com.blockforge.chaoscraft.api.rig.*;
+import com.blockforge.chaoscraft.modes.fluffy.attacks.kit.Rehearsal;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public class LollipopTimber extends ZoneScript {
 
     private Bone[] sticks, heads;
     private Bone fence;
+    private Rehearsal rehearsal;
     private final List<Fall> falls = new ArrayList<>();
     private int count, made, next;
     private float size, offset;
@@ -115,6 +117,13 @@ public class LollipopTimber extends ZoneScript {
 
     private float rollSpeed() {
         return Math.max(0.28f, Math.min(0.4f, 0.3f * stage.speed()));
+    }
+
+    /** Two sticks can roll at once, so each way out is rehearsed before it is taken. */
+    @Override
+    public Coach coach(int t, Actor me) {
+        if (rehearsal == null) rehearsal = new Rehearsal(this::at);
+        return rehearsal.coach(t, me, fence(t));
     }
 
     @Override

@@ -50,7 +50,7 @@ final class FluffyBlocks {
                 DodgeSpec.of("domino_snake", "Domino Snake", BLOCK, 2, Set.of(REPOSITION, JUMP), false,
                         "Dominoes topple in a spiral, spring back and topple again at you. Get off the line, hop the spring.",
                         32, 80, 22, DominoSnake::new,
-                        option("snakes", 1, 0, 3, "Extra snakes after the spiral")),
+                        option("snakes", 1, 1, 3, "Extra snakes after the spiral")),
                 DodgeSpec.of("yoyo_tricks", "Yo-Yo Tricks", BLOCK, 2, Set.of(JUMP, REPOSITION), false,
                         "A yo-yo does its tricks on you. Read each one: step out, or jump the string.",
                         30, 80, 22, YoYoTricks::new,
