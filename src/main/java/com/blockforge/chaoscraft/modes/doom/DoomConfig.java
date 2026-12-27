@@ -95,6 +95,8 @@ public class DoomConfig {
         if (!config.contains("lava-rise.ticks-per-rise")) { config.set("lava-rise.ticks-per-rise", 20); needsSave = true; }
         if (!config.contains("lava-rise.rise-interval-ticks")) { config.set("lava-rise.rise-interval-ticks", 20); needsSave = true; }
         if (!config.contains("lava-rise.rise-amount")) { config.set("lava-rise.rise-amount", 1); needsSave = true; }
+        if (!config.contains("lava-rise.smooth-chunks")) { config.set("lava-rise.smooth-chunks", 2); needsSave = true; }
+        if (!config.contains("lava-rise.far-chunks-per-tick")) { config.set("lava-rise.far-chunks-per-tick", 2); needsSave = true; }
         if (!config.contains("lava-rise.cleanup-on-end")) { config.set("lava-rise.cleanup-on-end", true); needsSave = true; }
         if (!config.contains("lava-rise.cleanup-blocks-per-tick")) { config.set("lava-rise.cleanup-blocks-per-tick", 50000); needsSave = true; }
         if (!config.contains("lava-rise.cleanup-max-changes-per-tick")) { config.set("lava-rise.cleanup-max-changes-per-tick", 16384); needsSave = true; }
@@ -221,6 +223,8 @@ public class DoomConfig {
     public int getTicksPerRise() { return config.getInt("lava-rise.ticks-per-rise", 20); }
     public int getRiseIntervalTicks() { return config.getInt("lava-rise.rise-interval-ticks", 20); }
     public int getRiseAmount() { return config.getInt("lava-rise.rise-amount", 1); }
+    public int getSmoothChunks() { return config.getInt("lava-rise.smooth-chunks", 2); }
+    public int getFarChunksPerTick() { return config.getInt("lava-rise.far-chunks-per-tick", 2); }
     public boolean isCleanupOnEnd() { return config.getBoolean("lava-rise.cleanup-on-end", true); }
     public int getCleanupBlocksPerTick() { return config.getInt("lava-rise.cleanup-blocks-per-tick", 5000); }
     public int getCleanupMaxChangesPerTick() { return config.getInt("lava-rise.cleanup-max-changes-per-tick", 16384); }
@@ -348,6 +352,16 @@ public class DoomConfig {
         defaults.setComments("lava-rise.rise-amount", List.of(
                 "How many Y levels to advance when the current layer is FULLY filled.",
                 "1 = one block layer per interval. 2 = two layers (faster rise)."));
+        defaults.set("lava-rise.smooth-chunks", 2);
+        defaults.setComments("lava-rise.smooth-chunks", List.of(
+                "How many chunks around each player see the lava rise block by block.",
+                "Further away it is sent a whole chunk at a time, which costs players' games",
+                "far less. Higher looks smoother in the distance but lowers FPS.",
+                "-1 = block by block everywhere."));
+        defaults.set("lava-rise.far-chunks-per-tick", 2);
+        defaults.setComments("lava-rise.far-chunks-per-tick", List.of(
+                "How many of the far chunks are sent again each tick. More keeps distant lava",
+                "closer to where it really is; fewer is easier on players' games."));
         defaults.set("lava-rise.cleanup-on-end", true);
         defaults.setComments("lava-rise.cleanup-on-end", List.of(
                 "Whether to remove the lava the mode placed when it ends. Lava that was",

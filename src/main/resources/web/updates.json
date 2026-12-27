@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Doom: the rising lava no longer freezes your game",
+      "changes": [
+        "Only the lava near you rises block by block. Further out it arrives a few chunks at a time, so it may rise in small steps there.",
+        "New Doom settings lava-rise.smooth-chunks and lava-rise.far-chunks-per-tick."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Start any attack by command",
       "changes": [
         "New command for ops: /cc attack <mode> <attack or random> [player].",

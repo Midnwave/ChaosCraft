@@ -9,9 +9,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.entity.Player;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -43,8 +45,11 @@ import java.util.function.Predicate;
  *       but new lava gets no scheduled fluid tick of its own. (Lava flow is
  *       cancelled by {@link DoomDamageHandler}, so those ticks did nothing
  *       visible.)</li>
- *   <li>Clients are told through {@code sendBlockUpdated}, which the server
- *       collects into one packet per chunk section per tick.</li>
+ *   <li>Players are told block by block only about the chunks around them
+ *       ({@code sendBlockUpdated}, which the server collects into one packet per
+ *       chunk section per tick). Chunks further off are sent again whole, a few a
+ *       tick, so a player's game never has to light them itself (see
+ *       {@link StaleChunks}).</li>
  *   <li>The chunk and section are looked up once per run of up to 16 blocks.</li>
  *   <li>Cleanup goes straight to the recorded blocks.</li>
  * </ul>
@@ -88,6 +93,12 @@ public class DoomLavaRise {
     // What this round has turned into lava, and earlier records still being cleared
     private LavaLedger placed = new LavaLedger();
     private final List<Cleanup> clearing = new ArrayList<>();
+    // Chunks changed without players being told yet
+    private final StaleChunks stale = new StaleChunks();
+
+    // Chunks sent again because a player has come near, and per tick while clearing up
+    private static final int CLOSE_CHUNKS_PER_TICK = 6;
+    private static final int CLEANUP_CHUNKS_PER_TICK = 3;
     private String recordWorld = "";
 
     // The copy of the record on disk
@@ -208,6 +219,12 @@ public class DoomLavaRise {
     public void tick() {
         if (!active) return;
 
+        World world = arena.getArenaWorld();
+        if (world != null) {
+            stale.viewers(viewers(world), config.getSmoothChunks());
+            resend(world, CLOSE_CHUNKS_PER_TICK, Math.max(1, config.getFarChunksPerTick()));
+        }
+
         if (++ticksSinceSave >= SAVE_EVERY_TICKS && unsaved) {
             writeRecord();
         }
@@ -282,6 +299,26 @@ public class DoomLavaRise {
         }
     }
 
+    /** The chunks that players who are playing stand in. */
+    private static List<StaleChunks.Spot> viewers(World world) {
+        List<StaleChunks.Spot> spots = new ArrayList<>();
+        for (Player player : world.getPlayers()) {
+            if (player.getGameMode() == GameMode.SPECTATOR) continue;
+            spots.add(new StaleChunks.Spot(player.getLocation().getBlockX() >> 4,
+                    player.getLocation().getBlockZ() >> 4));
+        }
+        return spots;
+    }
+
+    /** Sends whole chunks whose changes players have not been told about. */
+    @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
+    private void resend(World world, int close, int others) {
+        if (stale.isEmpty()) return;
+        for (StaleChunks.Spot spot : stale.due(close, others)) {
+            world.refreshChunk(spot.x(), spot.z());
+        }
+    }
+
     /**
      * Turn the air in a run along X into lava and record it. The run must not
      * cross a chunk border. Returns how many blocks were changed.
@@ -293,23 +330,27 @@ public class DoomLavaRise {
         if (!section.maybeHas(IS_AIR)) return 0; // nothing in this section to fill
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        boolean tell = stale.watched(x >> 4, z >> 4);
         int changed = 0;
         for (int i = 0; i < length; i++) {
             BlockState existing = section.getBlockState((x + i) & 15, y & 15, z & 15);
             if (existing.isAir()) {
-                replace(level, chunk, pos.set(x + i, y, z), existing, NMS_LAVA);
+                replace(level, chunk, pos.set(x + i, y, z), existing, NMS_LAVA, tell);
                 placed.add(x + i, y, z);
                 changed++;
             }
         }
-        if (changed > 0) unsaved = true;
+        if (changed > 0) {
+            unsaved = true;
+            if (!tell) stale.mark(x >> 4, z >> 4);
+        }
         return changed;
     }
 
     private static void replace(ServerLevel level, LevelChunk chunk, BlockPos pos,
-                                BlockState from, BlockState to) {
+                                BlockState from, BlockState to, boolean tell) {
         chunk.setBlockState(pos, to, WRITE_FLAGS);
-        level.sendBlockUpdated(pos, from, to, Block.UPDATE_CLIENTS);
+        if (tell) level.sendBlockUpdated(pos, from, to, Block.UPDATE_CLIENTS);
     }
 
     /**
@@ -390,7 +431,11 @@ public class DoomLavaRise {
         Cleanup job = new Cleanup(world, ledger);
         clearing.add(job);
 
-        Runnable finishNow = () -> job.run(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
+        Runnable finishNow = () -> {
+            job.run(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
+            World cleared = Bukkit.getWorld(world);
+            if (cleared != null) resend(cleared, 0, Integer.MAX_VALUE);
+        };
         if (!plugin.isEnabled()) {
             finishNow.run();
             return;
@@ -399,11 +444,19 @@ public class DoomLavaRise {
         writeRecord();
         var pending = plugin.getModeManager().getPendingCleanups();
         pending.add(finishNow);
+        boolean[] cleared = {false};
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
-            if (job.run(positionsPerTick, changesPerTick, nanosPerTick)) {
-                task.cancel();
+            World at = Bukkit.getWorld(world);
+            // A new round sends its own chunks, and these go out with them
+            if (at != null && !active) {
+                stale.viewers(viewers(at), config.getSmoothChunks());
+                resend(at, CLOSE_CHUNKS_PER_TICK, CLEANUP_CHUNKS_PER_TICK);
+            }
+            if (!cleared[0] && job.run(positionsPerTick, changesPerTick, nanosPerTick)) {
+                cleared[0] = true;
                 pending.remove(finishNow);
             }
+            if (cleared[0] && (active || at == null || stale.isEmpty())) task.cancel();
         }, 0L, 1L);
     }
 
@@ -459,7 +512,10 @@ public class DoomLavaRise {
                         if (IS_LAVA.test(existing)) {
                             pos.set(recorded.chunkX << 4 | x, recorded.sectionY << 4 | y,
                                     recorded.chunkZ << 4 | z);
-                            replace(level, chunk, pos, existing, NMS_AIR);
+                            // Never block by block: taking lava away costs a game more than adding it
+                            boolean tell = config.getSmoothChunks() < 0;
+                            replace(level, chunk, pos, existing, NMS_AIR, tell);
+                            if (!tell) stale.mark(recorded.chunkX, recorded.chunkZ);
                             changed++;
                         }
                         // Reading the clock costs more than a block, so only now and then

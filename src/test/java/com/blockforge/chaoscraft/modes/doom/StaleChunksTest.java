@@ -1,0 +1,53 @@
+package com.blockforge.chaoscraft.modes.doom;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static com.blockforge.chaoscraft.modes.doom.StaleChunks.Spot;
+import static org.junit.jupiter.api.Assertions.*;
+
+class StaleChunksTest {
+
+    @Test
+    void onlyChunksAroundAPlayerAreToldBlockByBlock() {
+        StaleChunks stale = new StaleChunks();
+        stale.viewers(List.of(new Spot(10, -4)), 2);
+        assertTrue(stale.watched(10, -4));
+        assertTrue(stale.watched(12, -6));
+        assertFalse(stale.watched(13, -4));
+        assertFalse(stale.watched(10, -1));
+
+        stale.viewers(List.of(), 2);
+        assertFalse(stale.watched(10, -4), "nobody there to watch it");
+
+        stale.viewers(List.of(), -1);
+        assertTrue(stale.watched(500, 500), "switched off: everything is told");
+    }
+
+    @Test
+    void theRestAreSentLongestWaitingFirstAndOnlyOnce() {
+        StaleChunks stale = new StaleChunks();
+        stale.viewers(List.of(), 2);
+        stale.mark(1, 1);
+        stale.mark(2, 2);
+        stale.mark(1, 1);
+        stale.mark(3, 3);
+
+        assertEquals(List.of(new Spot(1, 1), new Spot(2, 2)), stale.due(6, 2));
+        assertEquals(List.of(new Spot(3, 3)), stale.due(6, 2));
+        assertTrue(stale.isEmpty());
+    }
+
+    @Test
+    void aChunkSomeoneComesNearIsSentBeforeItsTurn() {
+        StaleChunks stale = new StaleChunks();
+        stale.viewers(List.of(), 1);
+        stale.mark(0, 0);
+        stale.mark(5, 5);
+        stale.mark(9, 9);
+
+        stale.viewers(List.of(new Spot(9, 8)), 1);
+        assertEquals(List.of(new Spot(9, 9), new Spot(0, 0)), stale.due(6, 1));
+    }
+}
