@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Doom: 30 unique attacks",
+      "changes": [
+        "Thirty new Doom attacks about heat and scorch brands: water towers, floodgates, a dam to plug, the slag crawler, the ferryman's toll, the devil's bargain, mirage wells and more.",
+        "Brands matter: some attacks hunt the most branded player or grow with them, and doing well takes brands off."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Corruption: 30 unique attacks",
       "changes": [
         "Thirty new computer-themed Corruption attacks: captcha, ransomware, phishing, the logic bomb, the zip bomb, bubble sort, defrag, the Trojan horse, Ctrl+Alt+Del and more.",
