@@ -68,6 +68,7 @@ public class MirrorImage extends DodgeScript {
         }
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     private Bone piston(float sx, float sz, String face) {

@@ -89,7 +89,7 @@ public final class Sim {
                 }
             }
         }
-        hold(script.fence(tick));
+        if (script.holds()) hold(script.fence(tick));
     }
 
     /** How a run went. */

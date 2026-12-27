@@ -52,6 +52,7 @@ public class LogicGate extends DodgeScript {
         }
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     @Override

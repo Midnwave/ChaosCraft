@@ -24,6 +24,10 @@ public final class TutorialCatalog {
                 com.blockforge.chaoscraft.modes.tutorial.attacks.scenery.TutorialScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.tutorial.attacks.unique.TutorialUnique.LIST));
-        return List.copyOf(all);
+        // Only the puzzles keep players in: find the safe spot, or get through the gap
+        return DodgeSpec.holding(all,
+                "falling_schoolhouse", "giant_hopscotch", "colour_class", "cake_time", "seesaw_swap",
+                "storm_drill", "memory_exam", "spelling_bee", "rolling_shelves", "assault_course",
+                "sports_fireworks", "shrine_tour", "no_copying", "walk_the_stage");
     }
 }

@@ -14,7 +14,7 @@ public final class Extremes {
 
     /** Knobs every attack has; the presets already scale these and are checked on their own. */
     private static final Set<String> COMMON = Set.of("warning-ticks", "speed", "size", "damage", "damage-percent",
-            "shackles", "health", "hitbox");
+            "shackles", "health", "hitbox", "hold");
 
     /** Problems by "id [setting]". Empty when every allowed setting works. */
     public static List<String> check(DodgeSpec spec, Checks.Lists lists) {

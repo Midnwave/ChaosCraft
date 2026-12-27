@@ -11,8 +11,8 @@ import java.util.*;
 
 /**
  * The promises every dodge attack makes, checked with stand-in players: stand still and it gets you,
- * do the right thing after a moment to notice and it does not, running off is no way out, and it only
- * uses blocks, sounds, particles and model animations that exist. Used by the tests, and on its own
+ * do the right thing after a moment to notice and it does not, running off is no way out of the ones
+ * that hold players in, and it only uses blocks, sounds, particles and model animations that exist. Used by the tests, and on its own
  * from the command line:
  *
  * <pre>java -cp ... com.blockforge.chaoscraft.api.rig.Checks fully.qualified.Catalog [id ...]</pre>
@@ -129,7 +129,9 @@ public final class Checks {
                 standingStill(spec, depth, problems);
                 dodging(spec, depth, problems);
                 presets(spec, depth, problems);
-                if (!spec.moves().contains(DodgeSpec.Move.AREA) && !spec.moves().contains(DodgeSpec.Move.STAND_STILL)) {
+                // Only attacks that hold players promise that running off is no way out
+                if (spec.defaults().getOrDefault("hold", 0.0) >= 0.5 && !spec.moves().contains(DodgeSpec.Move.AREA)
+                        && !spec.moves().contains(DodgeSpec.Move.STAND_STILL)) {
                     runningAway(spec, depth, problems);
                 }
             }

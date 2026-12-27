@@ -36,6 +36,12 @@ public class Stage {
     public float speed() { return option("speed"); }
     public float size() { return option("size"); }
 
+    /** Whether this attack keeps its players inside its area. Only puzzles do, unless someone switches it. */
+    public boolean holds() {
+        Double value = options.get("hold");
+        return value != null && value >= 0.5;
+    }
+
     /** Takes one shackle, or one stack of the mode's status, off a player. */
     public void release(Actor actor) {}
 

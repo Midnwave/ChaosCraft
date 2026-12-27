@@ -20,6 +20,7 @@ abstract class Planned extends ZoneScript {
         yard = shape;
         border = bone();
         Glitch.border(border, shape);
+        boundary(border);
     }
 
     /** These zones hurt from tick {@code from} for {@code length} ticks. */

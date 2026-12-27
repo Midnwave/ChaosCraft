@@ -12,6 +12,8 @@ public abstract class DodgeScript {
     protected Stage stage;
     private final List<Bone> bones = new ArrayList<>();
     private Bone rail;
+    /** Other scenery that marks the edge of the held area. */
+    private final List<Bone> boundaries = new ArrayList<>(2);
 
     public final void init(Stage stage) {
         this.stage = stage;
@@ -31,8 +33,12 @@ public abstract class DodgeScript {
     public final Frame frame(int tick) {
         Frame frame = new Frame(bones.size());
         frame(tick, frame);
+        boolean holds = holds();
+        if (!holds) {
+            for (Bone bone : boundaries) frame.bone(bone).hide();
+        }
         if (rail != null) {
-            Fence fence = fence(tick);
+            Fence fence = holds ? fence(tick) : null;
             Frame.State state = frame.bone(rail);
             if (fence == null) state.hide();
             else {
@@ -61,7 +67,20 @@ public abstract class DodgeScript {
     public void onStrike(String id, Actor by) {
     }
 
-    /** The floor this attack holds its players to during a tick, or null to let them roam. */
+    /**
+     * True when players cannot simply walk away. Otherwise {@link #fence} is only the area the attack
+     * plays out in: nothing drags them back, and its edge is not drawn.
+     */
+    public final boolean holds() {
+        return stage.holds();
+    }
+
+    /** Marks scenery that draws the edge players are held to, so it only shows when they are. */
+    protected final void boundary(Bone bone) {
+        boundaries.add(bone);
+    }
+
+    /** The floor this attack plays out on during a tick, or null for no particular patch. */
     public Fence fence(int tick) {
         return null;
     }

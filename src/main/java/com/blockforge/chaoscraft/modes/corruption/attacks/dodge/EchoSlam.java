@@ -54,6 +54,7 @@ public class EchoSlam extends DodgeScript {
         Glitch.hoop(pivot, "cyan_concrete", 0.8f, 10, 0.14f, 0.07f);
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     @Override

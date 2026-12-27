@@ -497,9 +497,9 @@ public class PadlockHeart extends ChainBossScript {
         if (!act.kind.equals("lock") || lock == null || t < act.go) return super.coach(t, me);
         if (lock.opened >= 0) return new Coach(null, null, false, false, false, "It's open: hit the heart!");
         int c = lock.order[lock.progress];
-        Vector3f key = lock.keys[c];
-        Coach coach = Coach.go(key.x, key.z, "Punch the " + NAMES[c] + " key").striking("key" + c);
-        float dx = key.x - me.pos.x, dz = key.z - me.pos.z;
+        Vector3f way = around(me.pos, lock.keys[c]);
+        Coach coach = Coach.go(way.x, way.z, "Punch the " + NAMES[c] + " key").striking("key" + c);
+        float dx = way.x - me.pos.x, dz = way.z - me.pos.z;
         float far = (float) Math.hypot(dx, dz);
         Actor probe = new Actor(me.id);
         for (int k = 1; k <= 2 && me.air <= 0.001f; k++) {
@@ -510,5 +510,20 @@ public class PadlockHeart extends ChainBossScript {
             }
         }
         return coach;
+    }
+
+    /** Where to head so the walk goes round the middle, where the pulses start, rather than through it. */
+    private static Vector3f around(Vector3f from, Vector3f to) {
+        float dx = to.x - from.x, dz = to.z - from.z;
+        float length = dx * dx + dz * dz;
+        float along = length < 1e-4f ? 0
+                : clamp01(((MIDDLE.x - from.x) * dx + (MIDDLE.z - from.z) * dz) / length);
+        float nearX = from.x + dx * along - MIDDLE.x, nearZ = from.z + dz * along - MIDDLE.z;
+        float clear = INNER + 0.3f;
+        if (nearX * nearX + nearZ * nearZ >= clear * clear) return to;
+        float mine = (float) Math.atan2(from.x - MIDDLE.x, from.z - MIDDLE.z);
+        float turn = wrap((float) Math.atan2(to.x - MIDDLE.x, to.z - MIDDLE.z) - mine);
+        float next = mine + Math.copySign(Math.min(Math.abs(turn), 0.8f), turn);
+        return new Vector3f(MIDDLE.x + sin(next) * (INNER + 1), 0, MIDDLE.z + cos(next) * (INNER + 1));
     }
 }

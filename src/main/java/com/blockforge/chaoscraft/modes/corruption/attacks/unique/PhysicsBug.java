@@ -43,6 +43,7 @@ public class PhysicsBug extends DodgeScript {
         }
         Bone border = bone();
         Sys.border(border, Fence.box(0, 0, HALF, HALF));
+        boundary(border);
     }
 
     private static float x(int i) {

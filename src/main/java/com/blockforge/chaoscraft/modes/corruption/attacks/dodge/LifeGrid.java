@@ -37,6 +37,7 @@ public class LifeGrid extends DodgeScript {
         seed();
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     private static float middle(int i) {

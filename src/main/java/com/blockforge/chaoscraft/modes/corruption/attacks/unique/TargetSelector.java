@@ -38,6 +38,7 @@ public class TargetSelector extends DodgeScript {
         eye.add(Sys.box("red_concrete", 0, 0, 0.12f, 0.36f, 0.36f, 0.08f));
         Bone border = bone();
         Sys.border(border, Fence.circle(BX, BZ, 10));
+        boundary(border);
     }
 
     @Override

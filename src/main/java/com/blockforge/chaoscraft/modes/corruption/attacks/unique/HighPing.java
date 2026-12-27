@@ -62,6 +62,7 @@ public class HighPing extends DodgeScript {
         }
         Bone border = bone();
         Sys.border(border, Fence.box(0, 0, HALF, HALF));
+        boundary(border);
     }
 
     /** Where a pass really is after k ticks, as a point along its way. */

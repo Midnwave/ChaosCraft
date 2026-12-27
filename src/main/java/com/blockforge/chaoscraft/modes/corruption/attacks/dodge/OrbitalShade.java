@@ -61,6 +61,7 @@ public class OrbitalShade extends DodgeScript {
         Glitch.hoop(iris, "magenta_concrete", 1.9f, 20, 0.22f, 0);
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     private int ticks(float n) {

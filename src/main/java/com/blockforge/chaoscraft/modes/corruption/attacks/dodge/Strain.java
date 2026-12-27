@@ -142,6 +142,7 @@ abstract class Strain extends ZoneScript {
         pools();
         border = bone();
         Glitch.border(border, Fence.circle(0, 0, YARD));
+        boundary(border);
         dress();
     }
 

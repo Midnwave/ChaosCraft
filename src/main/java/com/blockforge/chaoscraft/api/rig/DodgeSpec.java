@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.rig;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,23 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
     public static List<DodgeSpec> in(Category category, List<DodgeSpec> specs) {
         return specs.stream().map(spec -> new DodgeSpec(spec.id, spec.name, spec.kind, spec.tier, spec.moves,
                 spec.harmless, spec.howTo, spec.options, spec.script, category)).toList();
+    }
+
+    /**
+     * The same attacks, with the named ones keeping players inside their area: the puzzles, where the
+     * point is to find the safe spot and walking off would skip it.
+     */
+    public static List<DodgeSpec> holding(List<DodgeSpec> specs, String... ids) {
+        Set<String> left = new HashSet<>(List.of(ids));
+        List<DodgeSpec> result = specs.stream().map(spec -> {
+            if (!left.remove(spec.id)) return spec;
+            List<Option> options = spec.options.stream().map(option -> option.name().equals("hold")
+                    ? new Option("hold", 1, option.min(), option.max(), option.label()) : option).toList();
+            return new DodgeSpec(spec.id, spec.name, spec.kind, spec.tier, spec.moves, spec.harmless, spec.howTo,
+                    options, spec.script, spec.category);
+        }).toList();
+        if (!left.isEmpty()) throw new IllegalArgumentException("No attack to hold players with called " + left);
+        return result;
     }
 
     /**
@@ -65,6 +83,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
             put(options, option("damage", damage, 0, 100000, "Damage per hit, half hearts (amount mode)"));
             put(options, option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of health (percent mode)"));
             put(options, option("shackles", 1, 0, 3, "Shackles or status stacks added per hit"));
+            put(options, option("hold", 0, 0, 1, "Keeps players inside its area (1 = yes, 0 = no)"));
         }
         if (kind == Kind.MODEL) {
             put(options, option("health", 500, 20, 200000, "Boss health for one player, half hearts"));

@@ -70,6 +70,7 @@ public class BeepCodes extends DodgeScript {
         }
         Bone border = bone();
         Sys.border(border, Fence.circle(0, 0, 10));
+        boundary(border);
     }
 
     private int round() {

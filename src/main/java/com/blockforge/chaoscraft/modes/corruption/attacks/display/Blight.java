@@ -20,6 +20,7 @@ public abstract class Blight extends ZoneScript {
         yard = shape;
         border = bone();
         Rot.border(border, shape);
+        boundary(border);
     }
 
     /** These zones hurt from tick {@code from} for {@code length} ticks. */

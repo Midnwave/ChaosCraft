@@ -24,6 +24,12 @@ public final class DevilsDreamCatalog {
                 com.blockforge.chaoscraft.modes.devilsdream.attacks.scenery.DevilsDreamScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.devilsdream.attacks.unique.DevilsDreamUnique.LIST));
-        return List.copyOf(all);
+        // Only the puzzles keep players in: find the safe spot, or get through the gap
+        return DodgeSpec.holding(all,
+                "musical_thrones", "the_maw", "black_mirror", "devils_gambit", "teeth_rain",
+                "devils_roulette", "devils_coin", "pin_and_comb", "one_flash", "endless_hallway",
+                "ring_of_teeth", "dream_catcher", "bedtime_story", "funeral_train", "sign_the_contract",
+                "one_blanket", "nightmare_hopscotch", "sleepwalk_backwards", "go_back", "flooded_bedroom",
+                "crawling_wallpaper");
     }
 }

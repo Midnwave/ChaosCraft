@@ -303,7 +303,7 @@ public final class RigAttack extends AbstractAttack {
 
     /** The chain: players this attack is for cannot simply walk away from it. */
     private void holdIn(int tick) {
-        Fence fence = spec.harmless() ? null : script.fence(tick);
+        Fence fence = spec.harmless() || !script.holds() ? null : script.fence(tick);
         if (fence == null) return;
         for (UUID id : involved) {
             Player player = Bukkit.getPlayer(id);

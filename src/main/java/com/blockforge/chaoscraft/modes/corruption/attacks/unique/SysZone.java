@@ -17,6 +17,7 @@ abstract class SysZone extends ZoneScript {
         yard = shape;
         border = bone();
         Sys.border(border, shape);
+        boundary(border);
     }
 
     /** These zones hurt from tick {@code from} for {@code length} ticks. */

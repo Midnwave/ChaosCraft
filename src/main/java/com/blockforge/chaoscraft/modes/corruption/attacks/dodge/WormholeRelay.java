@@ -66,6 +66,7 @@ public class WormholeRelay extends DodgeScript {
         core.add(Glitch.box("obsidian", 0, 0.4f, 0, 0.6f, 0.8f, 0.6f));
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     @Override

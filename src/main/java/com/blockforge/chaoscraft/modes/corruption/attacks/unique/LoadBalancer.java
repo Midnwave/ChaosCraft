@@ -46,6 +46,7 @@ public class LoadBalancer extends DodgeScript {
         }
         Bone border = bone();
         Sys.border(border, Fence.circle(0, 0, 12));
+        boundary(border);
     }
 
     @Override

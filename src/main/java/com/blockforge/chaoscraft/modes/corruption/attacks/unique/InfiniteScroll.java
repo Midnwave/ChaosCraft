@@ -92,6 +92,7 @@ public class InfiniteScroll extends DodgeScript {
         }
         Bone border = bone();
         Sys.border(border, Fence.box(0, 0, HX, HZ));
+        boundary(border);
     }
 
     private float z(int i, int t) {

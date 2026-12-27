@@ -54,6 +54,7 @@ public class SharedPointer extends DodgeScript {
         Sys.outline(green, "lime_concrete", 0.9f, 0.9f, 0.16f, 0.09f);
         Bone border = bone();
         Sys.border(border, Fence.circle(0, 0, YARD));
+        boundary(border);
     }
 
     private int strike(int v) {

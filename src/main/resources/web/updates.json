@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Only puzzles fence you in",
+      "changes": [
+        "Attacks now put chains or walls around you only when walking away would let you skip what they ask, like picking the green square or getting through the gap in a moving wall.",
+        "Bosses and other attacks let you leave, and nothing in Blue Moon holds you.",
+        "Each attack has a new \"hold\" setting (1 = keeps you in, 0 = no)."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Difficulty presets now change everything that hurts",
       "changes": [
         "Presets and 'No damage' now also change mob hits, lava and fire in Doom, the cold, the corruption, and boss beams and lasers.",

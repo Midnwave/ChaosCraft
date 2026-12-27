@@ -176,6 +176,13 @@ public final class DodgeCatalog {
                 com.blockforge.chaoscraft.modes.chain.attacks.scenery.ChainScenery.LIST));
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.chain.attacks.unique.ChainUnique.LIST));
-        return List.copyOf(all);
+        // Only the puzzles keep players in: find the safe spot, or get through the gap
+        return DodgeSpec.holding(all,
+                "gallows_wheel", "torus_press", "tumbling_die", "rust_tide", "furnace_vents",
+                "lattice_wall", "unfolding_pyramid", "crushing_walls", "scales_of_judgement", "branding_irons",
+                "wardens_memory", "jailbreak", "mirror_prisoner", "shell_game", "lights_out",
+                "great_chain", "pendulum_court", "lying_doors", "ramming_bars", "mind_the_bar",
+                "iron_downpour", "one_cell_each", "sentence_cells", "wardens_hospitality", "marionette",
+                "rock_breakers", "toll_gate", "which_chain");
     }
 }

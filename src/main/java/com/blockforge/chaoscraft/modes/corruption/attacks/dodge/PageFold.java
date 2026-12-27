@@ -51,6 +51,7 @@ public class PageFold extends DodgeScript {
         }
         border = bone();
         Glitch.border(border, fence(0));
+        boundary(border);
     }
 
     private int ticks(float n) {
