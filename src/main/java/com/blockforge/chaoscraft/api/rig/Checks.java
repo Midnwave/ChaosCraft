@@ -251,6 +251,8 @@ public final class Checks {
             if (frame.warnings.size() > 40) bad.add("over 40 warning outlines in one tick");
             if (frame.hits.size() > 200) bad.add("over 200 hit zones in one tick");
             if (frame.targets.size() > 6) bad.add("over 6 targets at once");
+            if (frame.props.size() > Frame.MOST_PROPS) bad.add("over " + Frame.MOST_PROPS + " props at once");
+            for (Frame.Prop prop : frame.props) checkProp(prop.what(), lists, bad);
             for (Frame.Ground ground : frame.grounds) checkBlock(ground.block(), lists, bad);
             for (Frame.Summon summon : frame.summons) {
                 if (!summon.mob().matches("(mythicmobs|vanilla|custom):[A-Za-z0-9_\\-]+")) {
@@ -296,6 +298,14 @@ public final class Checks {
             }
         }
         problems.addAll(bad);
+    }
+
+    private static void checkProp(String what, Lists lists, Set<String> bad) {
+        boolean ok = what.equals("end_crystal")
+                || what.startsWith("mob:") && Frame.PROP_MOBS.contains(what.substring(4))
+                || what.matches("item:[a-z0-9_]+") && (lists.blocks().isEmpty()
+                || lists.blocks().contains(what.substring(5).toUpperCase(Locale.ROOT)));
+        if (!ok) bad.add("unknown prop " + what);
     }
 
     private static void checkBlock(String block, Lists lists, Set<String> bad) {

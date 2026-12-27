@@ -167,6 +167,14 @@ public final class DodgeCatalog {
         all.addAll(ChainBlocks.LIST);
         all.addAll(ChainArena.LIST);
         all.addAll(ChainBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.chain.attacks.reflex.ChainReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.chain.attacks.display.ChainDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.chain.attacks.scenery.ChainScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.chain.attacks.unique.ChainUnique.LIST));
         return List.copyOf(all);
     }
 }

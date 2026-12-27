@@ -16,6 +16,14 @@ public final class FluffyCatalog {
         all.addAll(FluffyBlocks.LIST);
         all.addAll(FluffyArena.LIST);
         all.addAll(FluffyBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.fluffy.attacks.reflex.FluffyReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.fluffy.attacks.display.FluffyDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.fluffy.attacks.scenery.FluffyScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.fluffy.attacks.unique.FluffyUnique.LIST));
         return List.copyOf(all);
     }
 }

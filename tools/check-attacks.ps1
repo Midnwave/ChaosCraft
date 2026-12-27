@@ -3,6 +3,7 @@
 #   tools\check-attacks.ps1 -Mode doom                     every attack of the mode
 #   tools\check-attacks.ps1 -Mode doom -Only magma_bellows,ash_wheel
 #   tools\check-attacks.ps1 -Mode doom -Quick              fewer random layouts, for while you work
+#   tools\check-attacks.ps1 -Mode doom -Extremes           every own setting at its lowest and highest
 #
 # Only the attack framework and that mode's attacks are compiled, so half-written
 # attacks in other modes do not get in the way.
@@ -11,7 +12,9 @@ param(
     [ValidateSet('chain', 'bluemoon', 'corruption', 'devilsdream', 'doom', 'fluffy', 'freezingice', 'tutorial')]
     [string]$Mode,
     [string[]]$Only,
-    [switch]$Quick
+    [switch]$Quick,
+    # Each attack's own settings at their lowest and highest
+    [switch]$Extremes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,7 +37,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $base = Join-Path $root 'src\main\java\com\blockforge\chaoscraft'
 $sources = @(Get-ChildItem (Join-Path $base 'api\rig') -Filter *.java)
 $sources += 'Knob', 'Preset', 'Profile' | ForEach-Object { Get-Item (Join-Path $base "api\difficulty\$_.java") }
-$sources += Get-ChildItem (Join-Path $base "modes\$Mode\attacks\dodge") -Filter *.java
+$sources += Get-ChildItem (Join-Path $base "modes\$Mode\attacks") -Filter *.java -Recurse
 $list = Join-Path $out 'sources.txt'
 [IO.File]::WriteAllLines($list, [string[]]($sources | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' }))
 
@@ -48,7 +51,8 @@ $catalog = @{
 }[$Mode]
 $arguments = @('-cp', ((Join-Path $out 'classes') + ';' + $joml.FullName), "-Dcc.lists=$(Join-Path $root 'tools\lists')")
 if ($Quick) { $arguments += '-Dcc.quick=true' }
-$arguments += 'com.blockforge.chaoscraft.api.rig.Checks', "com.blockforge.chaoscraft.modes.$Mode.attacks.dodge.$catalog"
+$tool = if ($Extremes) { 'Extremes' } else { 'Checks' }
+$arguments += "com.blockforge.chaoscraft.api.rig.$tool", "com.blockforge.chaoscraft.modes.$Mode.attacks.dodge.$catalog"
 # -Only a,b arrives as one string when the script is run with -File
 if ($Only) { $arguments += $Only -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
 & (Join-Path $java 'bin\java.exe') @arguments

@@ -328,12 +328,13 @@ public class DodgeDirector implements RigHost {
         }
     }
 
-    /** Can something be thrown in on top? Not when it asks you to stand in one place or look one way. */
+    /** Moves that leave your feet free to deal with something else at the same time. */
+    private static final Set<DodgeSpec.Move> FREE_FEET = EnumSet.of(DodgeSpec.Move.JUMP, DodgeSpec.Move.SNEAK,
+            DodgeSpec.Move.KEEP_MOVING, DodgeSpec.Move.TEAM, DodgeSpec.Move.AREA);
+
+    /** Can something be thrown in on top? Not when it asks you to be in a place, look a way or do a job. */
     private static boolean leavesRoom(DodgeSpec spec) {
-        Set<DodgeSpec.Move> moves = spec.moves();
-        return !spec.harmless() && !moves.contains(DodgeSpec.Move.REPOSITION) && !moves.contains(DodgeSpec.Move.COVER)
-                && !moves.contains(DodgeSpec.Move.STAND_STILL) && !moves.contains(DodgeSpec.Move.LOOK_AWAY)
-                && !moves.contains(DodgeSpec.Move.WATCH) && !moves.contains(DodgeSpec.Move.STRIKE);
+        return !spec.harmless() && FREE_FEET.containsAll(spec.moves());
     }
 
     private void arena(List<Player> players) {

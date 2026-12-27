@@ -97,7 +97,18 @@ public final class RigSelfTest {
             }
         }
         for (int tick = 0; tick < script.duration(); tick++) {
-            for (Frame.Cue cue : script.frame(tick).cues) {
+            Frame frame = script.frame(tick);
+            for (Frame.Prop prop : frame.props) {
+                String what = prop.what();
+                if (what.startsWith("item:")) {
+                    Material material = Material.matchMaterial(what.substring(5));
+                    if (material == null || !material.isItem()) bad.add("prop " + what);
+                } else if (what.startsWith("mob:") ? !Frame.PROP_MOBS.contains(what.substring(4))
+                        : !what.equals("end_crystal")) {
+                    bad.add("prop " + what);
+                }
+            }
+            for (Frame.Cue cue : frame.cues) {
                 if (cue.kind() == Frame.Cue.Kind.SOUND) {
                     NamespacedKey key = NamespacedKey.fromString(cue.key());
                     if (key == null || Registry.SOUNDS.get(key) == null) bad.add("sound " + cue.key());

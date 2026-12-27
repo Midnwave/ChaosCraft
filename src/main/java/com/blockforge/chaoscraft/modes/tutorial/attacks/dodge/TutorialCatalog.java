@@ -16,6 +16,14 @@ public final class TutorialCatalog {
         all.addAll(TutorialBlocks.LIST);
         all.addAll(TutorialArena.LIST);
         all.addAll(TutorialBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.tutorial.attacks.reflex.TutorialReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.tutorial.attacks.display.TutorialDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.tutorial.attacks.scenery.TutorialScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.tutorial.attacks.unique.TutorialUnique.LIST));
         return List.copyOf(all);
     }
 }

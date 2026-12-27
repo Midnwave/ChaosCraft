@@ -13,11 +13,20 @@ import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -71,6 +80,7 @@ public final class RigAttack extends AbstractAttack {
     private final Map<Location, Integer> floors = new LinkedHashMap<>();
     private final Map<Entity, Integer> mobs = new LinkedHashMap<>();
     private final Map<String, Target> targets = new HashMap<>();
+    private final Map<String, Entity> props = new HashMap<>();
 
     private static final class Target {
         Interaction entity;
@@ -355,6 +365,91 @@ public final class RigAttack extends AbstractAttack {
             if (t.entity != null) t.entity.remove();
         });
         targets.clear();
+        props.values().forEach(Entity::remove);
+        props.clear();
+    }
+
+    // ---- Props: real things shown for effect ----
+
+    private void props(List<Frame.Prop> wanted) {
+        if (wanted.isEmpty() && props.isEmpty()) return;
+        Set<String> kept = new HashSet<>();
+        for (Frame.Prop prop : wanted) {
+            Location at = toWorld(prop.x(), prop.y(), prop.z());
+            at.setYaw((float) -Math.toDegrees(heading + prop.yaw()));
+            float size = Math.max(0.1f, Math.min(6, prop.scale()));
+            Entity live = props.get(prop.id());
+            if (live == null || !live.isValid()) {
+                live = spawnProp(prop.what(), at);
+                if (live == null) continue;
+                props.put(prop.id(), live);
+                spawnedEntities.add(live);
+            } else {
+                live.teleport(at);
+            }
+            resize(live, size);
+            kept.add(prop.id());
+        }
+        props.entrySet().removeIf(entry -> {
+            if (kept.contains(entry.getKey())) return false;
+            entry.getValue().remove();
+            return true;
+        });
+    }
+
+    private Entity spawnProp(String what, Location at) {
+        java.util.function.Consumer<Entity> plain = entity -> {
+            entity.setPersistent(false);
+            entity.setInvulnerable(true);
+            entity.setSilent(true);
+            entity.setGravity(false);
+            entity.addScoreboardTag(BossListener.PROP);
+            entity.addScoreboardTag(TAG);
+            entity.addScoreboardTag("chaoscraft_display");
+            entity.addScoreboardTag("cc:" + config.getModeName());
+        };
+        World world = at.getWorld();
+        if (what.startsWith("item:")) {
+            Material material = Material.matchMaterial(what.substring(5));
+            if (material == null || !material.isItem()) return null;
+            return world.spawn(at, ItemDisplay.class, display -> {
+                plain.accept(display);
+                display.setItemStack(new ItemStack(material));
+                display.setBillboard(Display.Billboard.CENTER);
+                display.setBrightness(new Display.Brightness(15, 15));
+                display.setTeleportDuration(2);
+            });
+        }
+        if (what.equals("end_crystal")) {
+            return world.spawn(at, EnderCrystal.class, crystal -> {
+                plain.accept(crystal);
+                crystal.setShowingBottom(false);
+            });
+        }
+        if (!what.startsWith("mob:") || !Frame.PROP_MOBS.contains(what.substring(4))) return null;
+        EntityType type = EntityType.valueOf(what.substring(4).toUpperCase(Locale.ROOT));
+        @SuppressWarnings("unchecked")
+        Class<Entity> kind = (Class<Entity>) type.getEntityClass();
+        return world.spawn(at, kind, entity -> {
+            plain.accept(entity);
+            if (entity instanceof LivingEntity living) {
+                living.setAI(false);
+                living.setCollidable(false);
+                living.setRemoveWhenFarAway(true);
+            }
+        });
+    }
+
+    private static void resize(Entity entity, float size) {
+        if (entity instanceof ItemDisplay display) {
+            if (display.getTransformation().getScale().x != size) {
+                display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                        new Vector3f(size, size, size), new Quaternionf()));
+            }
+        } else if (entity instanceof LivingEntity living) {
+            AttributeInstance scale = living.getAttribute(Attribute.SCALE);
+            if (scale != null && scale.getBaseValue() != size) scale.setBaseValue(size);
+        }
     }
 
     // ---- Players ----
@@ -481,6 +576,7 @@ public final class RigAttack extends AbstractAttack {
         for (Frame.Ground ground : frame.grounds) fakeFloor(ground, tick);
         for (Frame.Summon summon : frame.summons) summon(summon, tick);
         targets(frame.targets);
+        props(frame.props);
 
         for (Actor actor : step.touched()) {
             Player player = Bukkit.getPlayer(actor.id);

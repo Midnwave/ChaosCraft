@@ -251,6 +251,7 @@ final class PanelApi {
                     DodgeSpec spec = rig.spec();
                     a.addProperty("name", spec.name());
                     a.addProperty("dodge", true);
+                    a.addProperty("category", spec.category().name());
                     a.addProperty("howTo", spec.howTo());
                     a.addProperty("tier", spec.tier());
                     a.addProperty("harmless", spec.harmless());

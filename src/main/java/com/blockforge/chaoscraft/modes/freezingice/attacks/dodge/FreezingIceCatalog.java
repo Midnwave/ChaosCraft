@@ -16,6 +16,14 @@ public final class FreezingIceCatalog {
         all.addAll(FreezingIceBlocks.LIST);
         all.addAll(FreezingIceArena.LIST);
         all.addAll(FreezingIceBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.freezingice.attacks.reflex.FreezingIceReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.freezingice.attacks.display.FreezingIceDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.freezingice.attacks.scenery.FreezingIceScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.freezingice.attacks.unique.FreezingIceUnique.LIST));
         return List.copyOf(all);
     }
 }

@@ -16,6 +16,14 @@ public final class DevilsDreamCatalog {
         all.addAll(DevilsDreamBlocks.LIST);
         all.addAll(DevilsDreamArena.LIST);
         all.addAll(DevilsDreamBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.devilsdream.attacks.reflex.DevilsDreamReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.devilsdream.attacks.display.DevilsDreamDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.devilsdream.attacks.scenery.DevilsDreamScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.devilsdream.attacks.unique.DevilsDreamUnique.LIST));
         return List.copyOf(all);
     }
 }

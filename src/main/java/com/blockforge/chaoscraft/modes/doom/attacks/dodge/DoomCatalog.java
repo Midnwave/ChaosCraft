@@ -16,6 +16,14 @@ public final class DoomCatalog {
         all.addAll(DoomBlocks.LIST);
         all.addAll(DoomArena.LIST);
         all.addAll(DoomBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.doom.attacks.reflex.DoomReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.doom.attacks.display.DoomDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.doom.attacks.scenery.DoomScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.doom.attacks.unique.DoomUnique.LIST));
         return List.copyOf(all);
     }
 }

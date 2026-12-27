@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.api.dodge;
 
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -7,9 +8,47 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 
-/** Turns hits on a boss's unseen mob into damage to the boss. Nothing else can hurt it. */
+/**
+ * Turns hits on a boss's unseen mob into damage to the boss; nothing else can hurt it. Also keeps the
+ * things attacks show for effect from being hurt, used or changed.
+ */
 public final class BossListener implements Listener {
+    /** Scoreboard tag on those things. */
+    public static final String PROP = "cc_prop";
+
+    private static boolean prop(Entity entity) {
+        return entity.getScoreboardTags().contains(PROP);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPropHurt(EntityDamageEvent event) {
+        if (prop(event.getEntity())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPropUse(PlayerInteractEntityEvent event) {
+        if (prop(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPropUseAt(PlayerInteractAtEntityEvent event) {
+        if (prop(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPropDress(PlayerArmorStandManipulateEvent event) {
+        if (prop(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPropShear(PlayerShearEntityEvent event) {
+        if (prop(event.getEntity())) event.setCancelled(true);
+    }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {

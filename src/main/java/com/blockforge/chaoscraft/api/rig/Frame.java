@@ -62,6 +62,21 @@ public final class Frame {
     /** Something players can punch this tick; the script hears of it through onStrike. */
     public record Target(String id, float x, float y, float z, float radius) {}
 
+    /**
+     * A real thing from the game, for show: "item:fire_charge" (any item), "mob:blaze" (one of
+     * {@link #PROP_MOBS}, frozen and harmless) or "end_crystal". It is wherever the script puts it, never
+     * hurts by itself, drops nothing and is gone as soon as the script stops naming it.
+     */
+    public record Prop(String id, String what, float x, float y, float z, float yaw, float scale) {}
+
+    /** Creatures that stay put and do nothing on their own when frozen. */
+    public static final java.util.Set<String> PROP_MOBS = java.util.Set.of("blaze", "vex", "allay", "bee", "bat",
+            "phantom", "ghast", "breeze", "iron_golem", "wolf", "cat", "rabbit", "fox", "parrot", "frog",
+            "axolotl", "sheep", "panda", "armor_stand");
+
+    /** Most props one attack may show at once. */
+    public static final int MOST_PROPS = 40;
+
     private final State[] states;
     /** Null when there is nothing but blocks, or the figure is not on stage yet. */
     public Figure figure;
@@ -73,6 +88,11 @@ public final class Frame {
     public final List<Ground> grounds = new ArrayList<>();
     public final List<Summon> summons = new ArrayList<>();
     public final List<Target> targets = new ArrayList<>();
+    public final List<Prop> props = new ArrayList<>();
+
+    public void prop(String id, String what, float x, float y, float z, float yaw, float scale) {
+        props.add(new Prop(id, what, x, y, z, yaw, scale));
+    }
 
     public Frame(int bones) {
         states = new State[bones];

@@ -8,22 +8,39 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * The description of one dodge attack: what it is called, how it is beaten and what can be tuned.
+ * The description of one attack: what it is called, how it is beaten and what can be tuned.
  *
- * @param tier 1 easy, 2 medium, 3 hard. 4 is never picked at random: the mode asks for it by name.
+ * @param tier     1 easy, 2 medium, 3 hard. 4 is never picked at random: the mode asks for it by name.
+ * @param category which of the owner's five sets it counts toward
  */
 public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> moves, boolean harmless,
-                        String howTo, List<Option> options, Supplier<DodgeScript> script) {
+                        String howTo, List<Option> options, Supplier<DodgeScript> script, Category category) {
 
     /** A structure aimed at someone, a set piece for the whole arena, or a ModelEngine boss. */
     public enum Kind { BLOCK, ARENA, MODEL }
 
     /**
+     * The five sets every mode is filled with. DODGE asks for a particular move, BLOCK_DISPLAY is a big
+     * structure that strikes, ENVIRONMENTAL turns the arena against you, MODEL_ENGINE is a creature,
+     * and UNIQUE is something only that mode could have.
+     */
+    public enum Category { BLOCK_DISPLAY, DODGE, ENVIRONMENTAL, MODEL_ENGINE, UNIQUE }
+
+    /** The same attacks, counted in another category. */
+    public static List<DodgeSpec> in(Category category, List<DodgeSpec> specs) {
+        return specs.stream().map(spec -> new DodgeSpec(spec.id, spec.name, spec.kind, spec.tier, spec.moves,
+                spec.harmless, spec.howTo, spec.options, spec.script, category)).toList();
+    }
+
+    /**
      * What an attack asks of the player, so two that contradict each other are not sent together.
      * AREA marks a simple "do not stand there" attack that walking or running away also beats.
+     * STRIKE onwards, apart from AREA, are jobs to get done: break it, punch something back, gather,
+     * carry, hold a spot, group up, spread out, lure it, find the real one, or do things in order.
      */
     public enum Move {
-        JUMP, SNEAK, REPOSITION, KEEP_MOVING, COVER, TEAM, STAND_STILL, LOOK_AWAY, WATCH, STRIKE, AREA
+        JUMP, SNEAK, REPOSITION, KEEP_MOVING, COVER, TEAM, STAND_STILL, LOOK_AWAY, WATCH, STRIKE, AREA,
+        REFLECT, GATHER, CARRY, HOLD, HUDDLE, SCATTER, LURE, UNMASK, ORDER
     }
 
     /** A tunable number with safe limits. */
@@ -55,7 +72,11 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
         }
         for (Option extra : own) put(options, extra);
         return new DodgeSpec(id, name, kind, tier, moves, harmless, howTo, List.copyOf(new ArrayList<>(options.values())),
-                script);
+                script, switch (kind) {
+                    case BLOCK -> Category.BLOCK_DISPLAY;
+                    case ARENA -> Category.ENVIRONMENTAL;
+                    case MODEL -> Category.MODEL_ENGINE;
+                });
     }
 
     private static void put(Map<String, Option> options, Option option) {

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Five attack sets and new ways to play",
+      "changes": [
+        "The attack list now shows five sets with their own counts: Block display, Dodge, Environmental, ModelEngine and Unique.",
+        "Ten new ways to beat an attack are built in for the next batches: break it, punch a shot back, gather, carry, hold a spot, group up, spread out, lure it, find the real one, or hit things in order. No attack uses them yet.",
+        "Attacks can now fly real things around, such as fire charges and frozen creatures. They drop nothing and do no damage by themselves."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Blue Moon attacks",
       "changes": [
         "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",

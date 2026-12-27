@@ -16,6 +16,14 @@ public final class CorruptionCatalog {
         all.addAll(CorruptionBlocks.LIST);
         all.addAll(CorruptionArena.LIST);
         all.addAll(CorruptionBosses.LIST);
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.DODGE,
+                com.blockforge.chaoscraft.modes.corruption.attacks.reflex.CorruptionReflex.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.BLOCK_DISPLAY,
+                com.blockforge.chaoscraft.modes.corruption.attacks.display.CorruptionDisplays.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.ENVIRONMENTAL,
+                com.blockforge.chaoscraft.modes.corruption.attacks.scenery.CorruptionScenery.LIST));
+        all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
+                com.blockforge.chaoscraft.modes.corruption.attacks.unique.CorruptionUnique.LIST));
         return List.copyOf(all);
     }
 }

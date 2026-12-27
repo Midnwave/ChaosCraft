@@ -6,7 +6,10 @@
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
     STAND_STILL: ['Freeze', '#9fd4ff'], LOOK_AWAY: ['Look away', '#b06bff'], WATCH: ['Keep watching', '#e8e2d0'],
-    STRIKE: ['Hit it', '#ffd84a'], AREA: ['Get out', '#ff7a5c']
+    STRIKE: ['Smash it', '#ffd84a'], AREA: ['Get out', '#ff7a5c'],
+    REFLECT: ['Hit it back', '#ff9f43'], GATHER: ['Gather', '#7ee0c3'], CARRY: ['Carry it', '#e0b07e'],
+    HOLD: ['Hold the spot', '#8fb8ff'], HUDDLE: ['Group up', '#ff8fc8'], SCATTER: ['Spread out', '#c3f06a'],
+    LURE: ['Lure it', '#d98cff'], UNMASK: ['Find the real one', '#f2f2f2'], ORDER: ['In order', '#6fe3ff']
   };
   const TYPES = {
     BLOCK_DISPLAY: 'Block display', ENVIRONMENTAL: 'Environmental', MODEL_ENGINE: 'ModelEngine', BOSS: 'Boss'
@@ -645,8 +648,10 @@
     const id = at.mode;
     const data = await api('attacks?mode=' + id);
     const all = data.attacks;
-    const hasDodge = all.some(a => a.dodge);
-    let filter = hasDodge ? 'dodge' : 'all';
+    const sets = { BLOCK_DISPLAY: 'Block display', DODGE: 'Dodge', ENVIRONMENTAL: 'Environmental',
+      MODEL_ENGINE: 'ModelEngine', UNIQUE: 'Unique' };
+    const group = a => a.category || a.type;
+    let filter = 'all';
     let term = '';
     let limit = 60;
 
@@ -697,7 +702,7 @@
     }
 
     function list(animate) {
-      const found = all.filter(a => (filter === 'all' || (filter === 'dodge' ? a.dodge : a.type === filter))
+      const found = all.filter(a => (filter === 'all' || group(a) === filter)
         && (!term || a.name.toLowerCase().includes(term) || a.id.includes(term)));
       const fresh = found.filter(a => a.dodge);
       const others = found.filter(a => !a.dodge);
@@ -717,9 +722,10 @@
     }
 
     const choices = [['all', 'All']];
-    if (hasDodge) choices.push(['dodge', 'New dodge attacks']);
-    for (const [type, label] of Object.entries(TYPES)) {
-      if (all.some(a => a.type === type)) choices.push([type, label]);
+    for (const [key, label] of Object.entries(Object.assign({}, sets, { BOSS: 'Boss' }))) {
+      const total = all.filter(a => group(a) === key && !a.harmless).length;
+      // All five sets are always listed, so an empty one can be seen
+      if (total || key in sets) choices.push([key, `${label} ${total}`]);
     }
     const filters = h('div', { class: 'filters' }, choices.map(([key, label]) =>
       h('button', { class: key === filter ? 'on' : null, onclick: e => {
