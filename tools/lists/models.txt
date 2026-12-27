@@ -611,3 +611,7 @@ wendigo_heart: idle_ground idle land
 wide_player_projectile: idle
 wither_storm.1.1: left_head_look_right left_head_look_up left_head_look_down left_head_look_left center_head_look_right center_head_look_left center_head_look_up center_head_look_down right_head_look_right right_head_look_left right_head_look_up right_head_look_down idle_loop
 zombie_brute: idle walk run decay_swing_left revenant_smash bear death
+cc_iron_angler: idle spawn cast sweep_right sweep_left lure net death
+cc_winch_golem: idle walk spawn charge flail haul death
+cc_padlock_heart: idle spawn beat throw click shock open opened close death
+cc_bell_warden: idle glide spawn toll_low toll_high silence resonate peal death

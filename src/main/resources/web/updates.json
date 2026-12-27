@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Four new Chain bosses",
+      "changes": [
+        "Iron Angler, Winch Golem, Padlock Heart and Bell Warden, each with a new animated model.",
+        "All four can be hit and killed."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "30 more Chain attacks",
       "changes": [
         "15 new block display attacks and 15 new environmental ones, including the mirror prisoner, the orbit cage and lantern light.",

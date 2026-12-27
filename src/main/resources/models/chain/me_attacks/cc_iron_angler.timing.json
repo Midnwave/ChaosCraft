@@ -1,0 +1,330 @@
+{
+ "model": "cc_iron_angler",
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.2,
+     "name": "bubble",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "at": 1.45,
+     "name": "roar",
+     "x": 0,
+     "y": 4.0,
+     "z": 0
+    }
+   ]
+  },
+  "cast": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [
+    {
+     "type": "circle",
+     "from": 1.5,
+     "to": 1.65,
+     "x": 0,
+     "z": 9.0,
+     "r": 1.6,
+     "yMin": 0.0,
+     "yMax": 1.8
+    },
+    {
+     "type": "circle",
+     "from": 1.65,
+     "to": 2.0,
+     "x": 0,
+     "z": 9.0,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.8
+    },
+    {
+     "type": "circle",
+     "from": 2.0,
+     "to": 2.1,
+     "x": 0,
+     "z": 8.59,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.1,
+     "to": 2.2,
+     "x": 0,
+     "z": 7.78,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.2,
+     "to": 2.3,
+     "x": 0,
+     "z": 6.97,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.3,
+     "to": 2.4,
+     "x": 0,
+     "z": 6.16,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.4,
+     "to": 2.5,
+     "x": 0,
+     "z": 5.34,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.5,
+     "to": 2.6,
+     "x": 0,
+     "z": 4.53,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.6,
+     "to": 2.7,
+     "x": 0,
+     "z": 3.72,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    },
+    {
+     "type": "circle",
+     "from": 2.7,
+     "to": 2.8,
+     "x": 0,
+     "z": 2.91,
+     "r": 0.95,
+     "yMin": 0.0,
+     "yMax": 1.6
+    }
+   ],
+   "cues": [
+    {
+     "at": 1.15,
+     "name": "whip",
+     "x": 0,
+     "y": 4.0,
+     "z": 1.0
+    },
+    {
+     "at": 1.5,
+     "name": "splash",
+     "x": 0,
+     "y": 0,
+     "z": 9.0
+    }
+   ]
+  },
+  "sweep_right": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 1.4,
+     "rMax": 5.0,
+     "yMin": 1.7,
+     "yMax": 2.2,
+     "angleFrom": 140.0,
+     "angleTo": -140.0,
+     "sweep": true
+    },
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 5.6,
+     "rMax": 6.8,
+     "yMin": 0.3,
+     "yMax": 2.2,
+     "angleFrom": 140.0,
+     "angleTo": -140.0,
+     "sweep": true
+    },
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 7.5,
+     "rMax": 10.2,
+     "yMin": 0.0,
+     "yMax": 0.55,
+     "angleFrom": 140.0,
+     "angleTo": -140.0,
+     "sweep": true
+    }
+   ],
+   "cues": [
+    {
+     "at": 1.5,
+     "name": "whoosh",
+     "x": 0,
+     "y": 1.5,
+     "z": 4.0
+    }
+   ]
+  },
+  "sweep_left": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 1.4,
+     "rMax": 5.0,
+     "yMin": 1.7,
+     "yMax": 2.2,
+     "angleFrom": -140.0,
+     "angleTo": 140.0,
+     "sweep": true
+    },
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 5.6,
+     "rMax": 6.8,
+     "yMin": 0.3,
+     "yMax": 2.2,
+     "angleFrom": -140.0,
+     "angleTo": 140.0,
+     "sweep": true
+    },
+    {
+     "type": "sector",
+     "from": 1.5,
+     "to": 2.9,
+     "x": 0,
+     "z": 0,
+     "rMin": 7.5,
+     "rMax": 10.2,
+     "yMin": 0.0,
+     "yMax": 0.55,
+     "angleFrom": -140.0,
+     "angleTo": 140.0,
+     "sweep": true
+    }
+   ],
+   "cues": [
+    {
+     "at": 1.5,
+     "name": "whoosh",
+     "x": 0,
+     "y": 1.5,
+     "z": 4.0
+    }
+   ]
+  },
+  "lure": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.6,
+     "name": "flash",
+     "x": 0.0,
+     "y": 6.845,
+     "z": -0.1
+    },
+    {
+     "at": 2.7,
+     "name": "flash",
+     "x": 0.0,
+     "y": 6.899,
+     "z": -0.642
+    }
+   ]
+  },
+  "net": {
+   "length": 4.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.35,
+     "name": "throw",
+     "x": 0,
+     "y": 4.0,
+     "z": 2.0
+    },
+    {
+     "at": 2.2,
+     "name": "haul",
+     "x": 0,
+     "y": 2.0,
+     "z": 0
+    }
+   ]
+  },
+  "death": {
+   "length": 2.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.3,
+     "name": "roar",
+     "x": 0,
+     "y": 4.0,
+     "z": 0
+    },
+    {
+     "at": 1.55,
+     "name": "clang",
+     "x": 0.6,
+     "y": 0.5,
+     "z": 1.9
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "model": "cc_bell_warden",
+ "animations": {
+  "idle": {
+   "length": 3.2,
+   "loop": true,
+   "hits": []
+  },
+  "glide": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.3,
+     "name": "bell",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "at": 1.6,
+     "name": "bell",
+     "x": 0,
+     "y": 2.0,
+     "z": 1.3
+    }
+   ]
+  },
+  "toll_low": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "toll_low",
+     "x": 0,
+     "y": 2.0,
+     "z": 1.3
+    }
+   ]
+  },
+  "toll_high": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "toll_high",
+     "x": 0,
+     "y": 3.0,
+     "z": 1.3
+    }
+   ]
+  },
+  "silence": {
+   "length": 2.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.3,
+     "name": "hush",
+     "x": 0,
+     "y": 4.6,
+     "z": 0.8
+    }
+   ]
+  },
+  "resonate": {
+   "length": 1.3,
+   "loop": true,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.65,
+     "name": "toll_low",
+     "x": 0,
+     "y": 2.0,
+     "z": 1.3
+    }
+   ]
+  },
+  "peal": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.8,
+     "name": "chime",
+     "x": 0,
+     "y": 4.5,
+     "z": 0
+    },
+    {
+     "at": 1.2,
+     "name": "chime",
+     "x": 0,
+     "y": 4.5,
+     "z": 0
+    },
+    {
+     "at": 1.6,
+     "name": "chime",
+     "x": 0,
+     "y": 4.5,
+     "z": 0
+    },
+    {
+     "at": 2.0,
+     "name": "chime",
+     "x": 0,
+     "y": 4.5,
+     "z": 0
+    }
+   ]
+  },
+  "death": {
+   "length": 2.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.25,
+     "name": "bell",
+     "x": 0,
+     "y": 4.0,
+     "z": 0
+    },
+    {
+     "at": 1.25,
+     "name": "clang",
+     "x": 0,
+     "y": 1.0,
+     "z": 1.5
+    }
+   ]
+  }
+ }
+}
