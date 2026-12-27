@@ -1,0 +1,82 @@
+{
+ "model": "cc_fl_owl",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "hoot": {
+   "length": 3.5,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "hoot",
+     "x": 0,
+     "y": 3,
+     "z": 1
+    }
+   ]
+  },
+  "swoop": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "glare": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.6,
+     "name": "flash",
+     "x": 0,
+     "y": 3.4,
+     "z": 1
+    }
+   ]
+  },
+  "channel": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "clang",
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   ]
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

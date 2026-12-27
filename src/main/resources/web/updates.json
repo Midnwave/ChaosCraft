@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Fluffy: 8 new bosses",
+      "changes": [
+        "Eight new Fluffy bosses with their own animated models: Professor Plumpernickel, Lord Fancyfeathers, Captain Pebblepaws, Biscuit the Bandit, Snoozy Marmalade, Auntie Boxhop, Baroness Nibbles and Duchess Fluffernoodle.",
+        "Players need the updated resource pack to see the new models."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Doom: 8 new bosses",
       "changes": [
         "Eight new Doom bosses with their own animated models: Crustback the Scoria Crab, Gritmaw the Coal Mole, the Kiln Tortoise, the Brimstone Bombardier, the Tinderhorn Stag, the Three-Throated Cinder, the Obsidian Mantis and Old Bellows.",

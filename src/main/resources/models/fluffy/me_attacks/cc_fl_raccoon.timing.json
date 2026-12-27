@@ -1,0 +1,78 @@
+{
+ "model": "cc_fl_raccoon",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "lid": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "throw",
+     "x": 0,
+     "y": 1.2,
+     "z": -1
+    }
+   ]
+  },
+  "sack": {
+   "length": 2.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "thud",
+     "x": 0,
+     "y": 0.2,
+     "z": -2.4
+    }
+   ]
+  },
+  "listen": {
+   "length": 3.2,
+   "loop": false,
+   "hits": []
+  },
+  "vanish": {
+   "length": 1.4,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

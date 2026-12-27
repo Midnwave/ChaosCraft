@@ -1,0 +1,98 @@
+{
+ "model": "cc_fl_alpaca",
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.85,
+     "name": "hum",
+     "x": 0,
+     "y": 4.5,
+     "z": -1
+    }
+   ]
+  },
+  "spit": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "spit",
+     "x": 0,
+     "y": 3.4,
+     "z": -1.6
+    }
+   ]
+  },
+  "noodle": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "bonk",
+     "x": 0,
+     "y": 0.4,
+     "z": -3
+    },
+    {
+     "at": 2.2,
+     "name": "sweep",
+     "x": 0,
+     "y": 0.4,
+     "z": -3
+    }
+   ]
+  },
+  "shake": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.0,
+     "name": "shake",
+     "x": 0,
+     "y": 2.4,
+     "z": 0
+    }
+   ]
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.6,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

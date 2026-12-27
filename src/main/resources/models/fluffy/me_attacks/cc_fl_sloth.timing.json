@@ -1,0 +1,98 @@
+{
+ "model": "cc_fl_sloth",
+ "animations": {
+  "idle": {
+   "length": 4.0,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.6,
+     "name": "yawn",
+     "x": 0,
+     "y": 3.2,
+     "z": -0.5
+    }
+   ]
+  },
+  "swipe": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "whoosh",
+     "x": 0,
+     "y": 2.4,
+     "z": -2
+    },
+    {
+     "at": 2.2,
+     "name": "drag",
+     "x": 0,
+     "y": 0.3,
+     "z": -2
+    }
+   ]
+  },
+  "yawn": {
+   "length": 3.6,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 0.8,
+     "name": "yawn",
+     "x": 0,
+     "y": 3.2,
+     "z": -0.8
+    }
+   ]
+  },
+  "dream": {
+   "length": 3.0,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "fling",
+     "x": 0,
+     "y": 2.6,
+     "z": -2
+    }
+   ]
+  },
+  "channel": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.6,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 2.0,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.8,
+   "loop": false,
+   "hits": []
+  }
+ }
+}
