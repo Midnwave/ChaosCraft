@@ -158,11 +158,12 @@ final class UnderTheBed extends DreamScript {
                     float[] spot = spots[i][k];
                     if (into < 0) {
                         float grow = smooth((t - startOf(i)) / (float) lead());
-                        put(f, lumps[k], spot[0], 0, spot[1]).scale(stage.size(), grow * (1 + 0.25f * sin(t * 0.9)), stage.size());
+                        put(f, lumps[k], spot[0], 0, spot[1])
+                                .scale(stage.size(), grow * (1 + 0.25f * sin(t * 0.9)), stage.size()).visible = true;
                         if (t % 8 == k * 2) f.sound("block.sculk_sensor.clicking", spot[0], 0.3f, spot[1], 2, 0.5f);
                     } else {
                         float up = into < 8 ? 1 : 1 - (into - 8) / 6f;
-                        put(f, heads[k], spot[0], -2 * (1 - up), spot[1]).scale(stage.size());
+                        put(f, heads[k], spot[0], -2 * (1 - up), spot[1]).scale(stage.size()).visible = true;
                         if (into == 0) {
                             f.sound("block.wool.break", spot[0], 0.5f, spot[1], 3, 0.6f);
                             f.sound("entity.wither_skeleton.ambient", spot[0], 1, spot[1], 2, 0.6f);

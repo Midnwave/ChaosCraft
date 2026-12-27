@@ -35,8 +35,12 @@ public abstract class DodgeScript {
             Fence fence = fence(tick);
             Frame.State state = frame.bone(rail);
             if (fence == null) state.hide();
-            // It rises out of the floor as the attack arrives
-            else state.at(fence.x(), -1.5f * (1 - smooth(tick / 10f)), fence.z());
+            else {
+                // Shown even if the script hid all of its blocks before posing them
+                state.visible = true;
+                // It rises out of the floor as the attack arrives
+                state.at(fence.x(), -1.5f * (1 - smooth(tick / 10f)), fence.z());
+            }
         }
         return frame;
     }

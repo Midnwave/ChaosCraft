@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Invisible blocks fixed",
+      "changes": [
+        "Some shockwaves and warning bulges in Devil's Dream could hit without ever appearing. They show now.",
+        "The chain fence was invisible during the Devil's Dream boss fights.",
+        "Missing claw marks in Fluffy and a missing flicking finger in Tutorial now appear."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "New Freezing Ice attacks",
       "changes": [
         "37 new attacks: 15 block display, 15 environmental and 7 bosses you can hit and kill.",

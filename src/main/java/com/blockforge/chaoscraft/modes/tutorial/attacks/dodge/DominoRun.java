@@ -138,7 +138,9 @@ class DominoRun extends Lesson {
             if (t >= tips[r] - 14) {
                 // A giant finger lines up and flicks the first one
                 float reach = t < tips[r] ? -0.7f - 0.6f * smooth((t - tips[r] + 14) / 10f) : -0.25f;
-                f.bone(finger).at(first[0] + sin(first[2]) * reach, TALL * 0.8f, first[1] + cos(first[2]) * reach)
+                Frame.State flick = f.bone(finger);
+                flick.visible = true;
+                flick.at(first[0] + sin(first[2]) * reach, TALL * 0.8f, first[1] + cos(first[2]) * reach)
                         .rotY(first[2]);
             }
             if (t == locks[r] + 2) f.sound("block.note_block.xylophone", first[0], 1, first[1], 2f, 0.8f);

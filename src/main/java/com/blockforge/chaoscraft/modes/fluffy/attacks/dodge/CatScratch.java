@@ -157,7 +157,11 @@ public class CatScratch extends ZoneScript {
             for (int c = -1; c <= 1; c++) {
                 float x = rake.from()[0] + rake.dir()[1] * c * spacing;
                 float z = rake.from()[1] - rake.dir()[0] * c * spacing;
-                if (along > 0.1f) f.bone(gashes[p][c + 1]).at(x, 0.1f, z).rotY(heading).scale(1, 1, along);
+                if (along > 0.1f) {
+                    Frame.State gash = f.bone(gashes[p][c + 1]);
+                    gash.visible = true;
+                    gash.at(x, 0.1f, z).rotY(heading).scale(1, 1, along);
+                }
                 if (t < rake.start()) {
                     f.warn(new Hit.Lane(x, z, x + rake.dir()[0] * REACH, z + rake.dir()[1] * REACH,
                             0.6f * stage.size(), 0, 2.4f), 0xFF3355);

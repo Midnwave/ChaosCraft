@@ -279,7 +279,9 @@ abstract class DreamScript extends ZoneScript {
         float length = Math.abs(step) * radius * 1.1f;
         for (int i = 0; i < segments.length; i++) {
             float a = from + step * (i + 0.5f);
-            f.bone(segments[i]).at(x + sin(a) * radius, y, z + cos(a) * radius).rotY(a + PI / 2).scale(1, 1, length);
+            Frame.State segment = f.bone(segments[i]);
+            segment.visible = true;
+            segment.at(x + sin(a) * radius, y, z + cos(a) * radius).rotY(a + PI / 2).scale(1, 1, length);
         }
     }
 
