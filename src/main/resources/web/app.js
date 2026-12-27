@@ -18,6 +18,12 @@
     summary: 'The textures, sounds and models players download when they join. ChaosCraft sends them in order, and hosts the ones that are files on your server.'
   };
 
+  const UPDATES_PAGE = {
+    id: 'updates', title: 'Updates', color: '#f0cb4c',
+    summary: 'What has changed in ChaosCraft, newest first. It lists what is in the build your server is running.'
+  };
+  const PAGES = { packs: PACKS_PAGE, updates: UPDATES_PAGE };
+
   const ICONS = {
     chain: 'M10 14a4 4 0 0 1 0-5.6l2.4-2.4a4 4 0 0 1 5.6 5.6l-1.4 1.4M14 10a4 4 0 0 1 0 5.6L11.6 18A4 4 0 0 1 6 12.4L7.4 11',
     rot: 'M12 3l7 5-2.6 11H7.6L5 8zM12 3v9l-4.4 7M12 12l7-4',
@@ -33,6 +39,7 @@
     play: 'M7 5l12 7-12 7z',
     pause: 'M8 5v14M16 5v14',
     restart: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 3.5V8H9',
+    log: 'M12 7.5V12l3 2M3.8 12a8.2 8.2 0 1 0 2.5-5.9M4.5 3.5v4h4',
     dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1'
   };
 
@@ -154,6 +161,7 @@
     buildRail();
     route();
     poller = setInterval(refreshState, 15000);
+    api('updates').then(data => badge(unseen(data.updates.length))).catch(() => { /* only the badge is missing */ });
   }
 
   async function refreshState() {
@@ -187,6 +195,8 @@
     });
     nav.append(h('a', { class: 'mode-link apart', href: '#/packs', 'data-mode': 'packs', style: `--i:${info.modes.length};--tint:${PACKS_PAGE.color}` },
       icon('pack'), h('span', { class: 'label' }, h('strong', { text: PACKS_PAGE.title }), h('small', { text: 'What players download' }))));
+    nav.append(h('a', { class: 'mode-link', href: '#/updates', 'data-mode': 'updates', style: `--i:${info.modes.length + 1};--tint:${UPDATES_PAGE.color}` },
+      icon('log'), h('span', { class: 'label' }, h('strong', { text: UPDATES_PAGE.title }), h('small', { text: 'What has changed' }))));
   }
 
   function railStatus(node, m) {
@@ -198,15 +208,15 @@
     const [, wantedMode, wantedTab] = location.hash.split('/');
     const before = at.mode + '/' + at.tab;
     const fallback = info.modes.find(m => m.active) || info.modes.find(m => m.id === 'chain') || info.modes[0];
-    at.mode = wantedMode === 'packs' || info.modes.some(m => m.id === wantedMode) ? wantedMode : fallback.id;
+    at.mode = PAGES[wantedMode] || info.modes.some(m => m.id === wantedMode) ? wantedMode : fallback.id;
     at.tab = TABS.includes(wantedTab) ? wantedTab : 'overview';
     if (before !== at.mode + '/' + at.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
     render(before.split('/')[0] !== at.mode);
   }
 
   function render(newMode) {
-    const m = at.mode === 'packs' ? PACKS_PAGE : mode();
-    $('.tabs').hidden = m === PACKS_PAGE;
+    const m = PAGES[at.mode] || mode();
+    $('.tabs').hidden = Boolean(PAGES[at.mode]);
     document.documentElement.style.setProperty('--accent', m.color);
     document.title = `${m.title} · ChaosCraft`;
 
@@ -244,7 +254,7 @@
   function drawChips() {
     const box = $('#hero .chips');
     const m = mode();
-    if (!box || !m) return; // the packs page has none
+    if (!box || !m) return; // the packs and updates pages have none
     box.replaceChildren(
       m.active ? h('span', { class: 'chip accent' }, h('span', { class: 'live', text: 'Running now' })) : h('span', { class: 'chip' }, 'Not running'),
       h('span', { class: 'chip accent' }, 'Difficulty ', h('b', { text: m.presetName })),
@@ -258,7 +268,8 @@
     const view = $('#view');
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
-      const builder = at.mode === 'packs' ? packs : { overview, difficulty, attacks, mobs, settings }[at.tab];
+      const builder = at.mode === 'packs' ? packs : at.mode === 'updates' ? updates
+        : { overview, difficulty, attacks, mobs, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -1389,6 +1400,43 @@
 
     draw();
     return page;
+  }
+
+  // ---------- Updates ----------
+
+  const SEEN = 'cc-updates-seen';
+
+  /** Entries added since this browser last opened the page. */
+  function unseen(total) {
+    let seen = null;
+    try { seen = localStorage.getItem(SEEN); } catch { /* private windows keep nothing */ }
+    // The first visit marks only the newest, not the whole history
+    return Math.max(0, total - (seen === null ? total - 1 : Number(seen) || 0));
+  }
+
+  function badge(count) {
+    const link = $('.mode-link[data-mode="updates"]');
+    if (!link) return;
+    link.querySelector('.badge')?.remove();
+    if (count) link.append(h('em', { class: 'badge', title: `${count} new`, text: String(count) }));
+  }
+
+  async function updates() {
+    const data = await api('updates');
+    const fresh = unseen(data.updates.length);
+    try { localStorage.setItem(SEEN, String(data.updates.length)); } catch { /* shows as new again */ }
+    badge(0);
+    if (!data.updates.length) return h('div', { class: 'panel empty', text: 'Nothing has been written down yet.' });
+
+    const day = date => new Date(date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    return h('ol', { class: 'log stagger' }, data.updates.map((update, i) =>
+      h('li', { class: i < fresh ? 'fresh' : null, style: `--i:${i}` },
+        h('article', { class: 'panel' },
+          h('header', null,
+            h('h3', { text: update.title }),
+            i < fresh ? h('span', { class: 'new', text: 'New' }) : null,
+            h('time', { datetime: update.date, text: day(update.date) })),
+          h('ul', null, update.changes.map(change => h('li', { text: change })))))));
   }
 
   // ---------- Windows over the page ----------

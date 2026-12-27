@@ -86,6 +86,7 @@ final class PanelApi {
                 }
                 case "mob-catalog" -> request.json(onMain(mobs::catalog));
                 case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
+                case "updates" -> request.json(updates());
                 default -> throw new WebServer.Refused(404, "Not found");
             }
             return;
@@ -641,6 +642,20 @@ final class PanelApi {
             out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
         }
         return out.toString();
+    }
+
+    /** The update log ships inside the jar, so it always matches the build that is running. */
+    private JsonObject updates() {
+        try (InputStream in = getClass().getResourceAsStream("/web/updates.json")) {
+            if (in != null) {
+                return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("[Panel] Could not read the update log: " + e.getMessage());
+        }
+        JsonObject empty = new JsonObject();
+        empty.add("updates", new JsonArray());
+        return empty;
     }
 
     private JsonObject readModeInfo() {

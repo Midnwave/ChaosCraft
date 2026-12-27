@@ -1,0 +1,79 @@
+{
+  "updates": [
+    {
+      "date": "2026-12-27",
+      "title": "Updates page",
+      "changes": [
+        "The panel now has this page, with what changed in every update."
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "title": "Checks for new attacks",
+      "changes": [
+        "Behind the scenes: every new attack can be tested on its own, to prove it can be dodged and cannot be walked away from.",
+        "Listed the creature models on the server so new bosses can use them."
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "title": "One attack system for every mode",
+      "changes": [
+        "Every mode now sends attacks the way Chain mode does: a warning first, then a dodge that takes skill.",
+        "ModelEngine bosses can be hit and killed.",
+        "All the old attacks were removed. New ones for each mode are being made and arrive in later updates."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Twelve more Chain attacks",
+      "changes": [
+        "Added Prism Lighthouse, Moon Bowler, Lattice Wall, Unfolding Pyramid, Binary Spheres, Hourglass Dome, Jailer's Shadow, Iron Jellyfish, Footprint Fuse, Pendulum Court, Helix Tunnel and Crushing Walls.",
+        "Some attacks now react to where you look and whether you move."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Set up mobs from the panel",
+      "changes": [
+        "New Mobs tab: choose which mobs a mode spawns, how often, and their health and damage.",
+        "Make your own mobs with gear, a model and abilities.",
+        "Chain mode mobs are much tougher: 900 to 3000 health."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Chain attacks you cannot walk away from",
+      "changes": [
+        "Every Chain attack holds you in its arena, so you have to dodge it.",
+        "Each attack can do a set amount of damage or a share of your health."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Chain mode rebuilt, web panel and resource packs",
+      "changes": [
+        "20 new Chain attacks, including three bosses with new models.",
+        "This web panel: settings, 24 difficulty presets, 3D attack previews and Try it on me.",
+        "ChaosCraft now sends the resource packs to players itself."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Fixes",
+      "changes": [
+        "The title screen keeps your inventory safe.",
+        "Ending a mode cleans up properly, even if the server stops in the middle.",
+        "Seer mode's attacks all work.",
+        "Removed Calamity and Chaotic Determination, to be redone later."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Moved to Paper 26.1.2",
+      "changes": [
+        "ChaosCraft runs on Paper 26.1.2 and Java 25."
+      ]
+    }
+  ]
+}
