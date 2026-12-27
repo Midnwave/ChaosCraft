@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Corruption: 8 new bosses",
+      "changes": [
+        "Eight new Corruption bosses with their own animated models: the Static Moth, the Tube Hermit, the Surge Octopus, the Decontaminator, the Blight Peacock, the Rack Ox, the Switchboard and the Forked Daemon.",
+        "Each has a job that calls off its big blast and leaves it stunned."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Devil's Dream: 8 new bosses",
       "changes": [
         "Eight new Devil's Dream bosses with their own animated models: what lives in the wardrobe, the Dream Glutton, the Tooth Collector, the Night Porter, the owl that never blinks, the Unmade Bed, the Wick Stag and the Sleepwalker.",

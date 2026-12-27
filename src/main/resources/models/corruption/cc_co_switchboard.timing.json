@@ -1,0 +1,97 @@
+{
+ "model": "cc_co_switchboard",
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "hits": []
+  },
+  "walk": {
+   "length": 1.2,
+   "loop": true,
+   "hits": []
+  },
+  "spawn": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  },
+  "lines": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.4,
+     "name": "slam",
+     "x": 0,
+     "y": 0,
+     "z": 2.0
+    }
+   ]
+  },
+  "ring": {
+   "length": 2.8,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.2,
+     "name": "ring",
+     "x": 0,
+     "y": 3.0,
+     "z": 0
+    }
+   ]
+  },
+  "coil": {
+   "length": 3.2,
+   "loop": false,
+   "hits": [],
+   "cues": [
+    {
+     "at": 1.4,
+     "name": "lash",
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   ]
+  },
+  "flash_r": {
+   "length": 0.7,
+   "loop": false,
+   "hits": []
+  },
+  "flash_g": {
+   "length": 0.7,
+   "loop": false,
+   "hits": []
+  },
+  "flash_b": {
+   "length": 0.7,
+   "loop": false,
+   "hits": []
+  },
+  "channel": {
+   "length": 1.6,
+   "loop": true,
+   "hits": []
+  },
+  "blast": {
+   "length": 1.5,
+   "loop": false,
+   "hits": []
+  },
+  "stunned": {
+   "length": 1.8,
+   "loop": true,
+   "hits": []
+  },
+  "death": {
+   "length": 2.4,
+   "loop": false,
+   "hits": []
+  }
+ }
+}
