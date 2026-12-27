@@ -544,13 +544,10 @@ public class DodgeDirector implements RigHost {
 
     private void announce(Player player, DodgeSpec spec) {
         player.playSound(player.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.4f);
+        if (!coaching()) return;
         Component name = Component.text(spec.name(), NamedTextColor.GOLD);
-        if (coaching()) {
-            player.showTitle(Title.title(name, Component.text(spec.howTo(), NamedTextColor.GRAY),
-                    Title.Times.times(Duration.ofMillis(100), Duration.ofSeconds(2), Duration.ofMillis(300))));
-        } else {
-            player.sendActionBar(name);
-        }
+        player.showTitle(Title.title(name, Component.text(spec.howTo(), NamedTextColor.GRAY),
+                Title.Times.times(Duration.ofMillis(100), Duration.ofSeconds(2), Duration.ofMillis(300))));
     }
 
     // ---- Choosing ----
@@ -713,7 +710,9 @@ public class DodgeDirector implements RigHost {
         player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1, 0), 14, 0.3, 0.5, 0.3, 0,
                 new Particle.DustOptions(Color.fromRGB(200, 40, 30), 1.3f));
         if (ModeDamage.harmless(modeName(), settings)) {
-            player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
+            if (coaching()) {
+                player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
+            }
             return;
         }
         boolean percent = attack.getConfig().isPercentDamage();
@@ -722,7 +721,9 @@ public class DodgeDirector implements RigHost {
                 (percent ? attack.damagePercent() : attack.damageAmount()) * settings.damageMultiplier() * worse,
                 "was caught by the " + spec.name());
         if (!landed || player.isDead()) return;
-        player.sendActionBar(Component.text("Hit by the " + spec.name() + ". " + spec.howTo(), NamedTextColor.RED));
+        if (coaching()) {
+            player.sendActionBar(Component.text("Hit by the " + spec.name() + ". " + spec.howTo(), NamedTextColor.RED));
+        }
         afterHit(player, attack);
         if (mechanic != null) mechanic.onHit(player, mechanic.perHit(attack.shacklesPerHit()));
     }

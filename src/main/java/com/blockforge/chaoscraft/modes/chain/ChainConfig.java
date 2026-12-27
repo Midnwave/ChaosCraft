@@ -177,7 +177,7 @@ public class ChainConfig {
         added |= add("dodge.speed-multiplier", 1.0, "Faster (above 1) or slower attacks.");
         added |= add("dodge.size-multiplier", 1.0, "Bigger or smaller attacks.");
         added |= add("dodge.damage-multiplier", 1.0, "Scales every hit.");
-        added |= add("dodge.coaching", false, "Tell players how to dodge while it happens.");
+        added |= add("dodge.coaching", false, "Show on-screen messages: attack names, how to dodge, hits and statuses.");
         added |= add("dodge.harmless", false, "No damage at all: for showing attacks off.");
 
         added |= add("damage.armor-weight", 0.5,

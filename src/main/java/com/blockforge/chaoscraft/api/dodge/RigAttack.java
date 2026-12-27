@@ -24,6 +24,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
@@ -74,6 +75,8 @@ public final class RigAttack extends AbstractAttack {
     private final Set<UUID> held = new HashSet<>();
     private ModelHost model;
     private BossFight boss;
+    /** The floating words of a puzzle, when the attack has one. */
+    private TextDisplay sign;
     private boolean dying;
     private boolean broken;
 
@@ -276,7 +279,7 @@ public final class RigAttack extends AbstractAttack {
         for (UUID id : boss.fighters()) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) continue;
-            player.showTitle(Title.title(Component.empty(), name));
+            if (host.coaching()) player.showTitle(Title.title(Component.empty(), name));
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
         }
         host.slain(this, boss.fighters());
@@ -333,7 +336,9 @@ public final class RigAttack extends AbstractAttack {
             player.setVelocity(new Vector(back.x, Math.min(0, player.getVelocity().getY()), back.z));
             if (tick % 6 == 0) {
                 player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_HIT, 1f, 0.7f);
-                player.sendActionBar(Component.text("The chain holds you in", NamedTextColor.RED));
+                if (host.coaching()) {
+                    player.sendActionBar(Component.text("The chain holds you in", NamedTextColor.RED));
+                }
             }
         }
     }
@@ -356,7 +361,9 @@ public final class RigAttack extends AbstractAttack {
             if (wasHit.contains(id)) continue;
             Player player = Bukkit.getPlayer(id);
             if (player == null || isExempt(player)) continue;
-            player.sendActionBar(Component.text("Dodged the " + spec.name() + "!", NamedTextColor.GREEN));
+            if (host.coaching()) {
+                player.sendActionBar(Component.text("Dodged the " + spec.name() + "!", NamedTextColor.GREEN));
+            }
             player.playSound(player.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.6f);
         }
     }
@@ -551,10 +558,15 @@ public final class RigAttack extends AbstractAttack {
         Frame frame = step.frame();
         for (Frame.Cue cue : frame.cues) {
             if (cue.kind() == Frame.Cue.Kind.NOTICE) {
-                notice(cue.key(), cue.color());
+                if (host.coaching()) notice(cue.key(), cue.color());
                 continue;
             }
             Location at = toWorld(cue.x(), cue.y(), cue.z());
+            if (cue.kind() == Frame.Cue.Kind.SIGN) {
+                sign(at, cue.key(), cue.color());
+                if (host.coaching()) notice(cue.key(), cue.color());
+                continue;
+            }
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
                 String sound = Effects.sound(cue.key());
                 if (sound != null) world.playSound(at, sound, SoundCategory.HOSTILE, cue.volume(), cue.pitch());
@@ -591,7 +603,10 @@ public final class RigAttack extends AbstractAttack {
             if (player == null || spec.harmless()) continue;
             wasHit.add(actor.id);
             if (isExempt(player)) {
-                player.sendActionBar(Component.text("The " + spec.name() + " would have hit you", NamedTextColor.GOLD));
+                if (host.coaching()) {
+                    player.sendActionBar(Component.text("The " + spec.name() + " would have hit you",
+                            NamedTextColor.GOLD));
+                }
             } else {
                 host.hit(player, this);
             }
@@ -743,6 +758,24 @@ public final class RigAttack extends AbstractAttack {
             target.entity.getWorld().spawnParticle(Particle.CRIT, target.entity.getLocation().add(0, 0.5, 0), 12,
                     0.3, 0.3, 0.3, 0.1, null, true);
         }
+    }
+
+    private void sign(Location at, String text, int colour) {
+        if (sign == null || !sign.isValid()) {
+            sign = origin.getWorld().spawn(at, TextDisplay.class, entity -> {
+                entity.setPersistent(false);
+                entity.setBillboard(Display.Billboard.CENTER);
+                entity.setSeeThrough(true);
+                entity.setBrightness(new Display.Brightness(15, 15));
+                entity.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                        new Vector3f(2.5f, 2.5f, 2.5f), new Quaternionf()));
+                entity.addScoreboardTag(TAG);
+                entity.addScoreboardTag("chaoscraft_display");
+                entity.addScoreboardTag("cc:" + config.getModeName());
+            });
+            spawnedEntities.add(sign);
+        }
+        sign.text(Component.text(text, TextColor.color(colour)));
     }
 
     private void notice(String text, int colour) {

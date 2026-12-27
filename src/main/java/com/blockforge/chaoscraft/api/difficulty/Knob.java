@@ -35,7 +35,7 @@ public enum Knob {
     MAX_TIER("max-tier", "Hardest attacks", "1 easy only, 2 up to medium, 3 everything.",
             1, 3, 3, Scope.DODGE, Kind.WHOLE),
     RAMP("ramp", "Build up over the round", "Start gently and get harder.", 0, 1, 1, Scope.DODGE, Kind.SWITCH),
-    COACHING("coaching", "Coaching", "Tell players how to dodge while it happens.",
+    COACHING("coaching", "Coaching", "Show on-screen messages: attack names, how to dodge, hits and statuses.",
             0, 1, 0, Scope.DODGE, Kind.SWITCH),
     PARTICLES("particles", "Particles", "How many attack particles are shown.",
             0, 2, 1, Scope.DODGE, Kind.MULTIPLIER),

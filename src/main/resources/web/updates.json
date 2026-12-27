@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Coaching off means no on-screen messages",
+      "changes": [
+        "With Coaching off, attacks, statuses, shackles, tutorial steps and end-of-round results put nothing on the action bar, title or subtitle. Chat messages still arrive.",
+        "Rogue Command shows its typed command as floating text in the world, since you need it to solve the puzzle."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Only puzzles fence you in",
       "changes": [
         "Attacks now put chains or walls around you only when walking away would let you skip what they ask, like picking the green square or getting through the gap in a moving wall.",

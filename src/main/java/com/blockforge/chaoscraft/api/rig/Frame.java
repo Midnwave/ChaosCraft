@@ -29,7 +29,7 @@ public final class Frame {
     /** A sound or particle burst, in the attack's own coordinates. */
     public record Cue(Kind kind, String key, float x, float y, float z, int count, float spread,
                       float volume, float pitch, int color) {
-        public enum Kind { SOUND, PARTICLE, DUST, NOTICE, LIGHTNING }
+        public enum Kind { SOUND, PARTICLE, DUST, NOTICE, LIGHTNING, SIGN }
     }
 
     /**
@@ -123,6 +123,14 @@ public final class Frame {
     /** Words put in front of the players the attack is for, for something they must not miss. */
     public void notice(String text, int rgb) {
         cues.add(new Cue(Cue.Kind.NOTICE, text, 0, 0, 0, 1, 0, 0, 0, rgb));
+    }
+
+    /**
+     * Words that are part of the puzzle itself, floating in the world. Unlike a notice they are there
+     * whether or not coaching is on: without them nobody could know what to do.
+     */
+    public void sign(String text, float y, int rgb) {
+        cues.add(new Cue(Cue.Kind.SIGN, text, 0, y, 0, 1, 0, 0, 0, rgb));
     }
 
     public void dust(int rgb, float x, float y, float z, int count, float spread, float size) {

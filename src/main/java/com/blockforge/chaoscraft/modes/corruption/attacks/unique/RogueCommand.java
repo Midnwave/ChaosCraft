@@ -118,7 +118,7 @@ public class RogueCommand extends SysZone {
         for (int i = 0; i < count; i++) {
             if (t == asks[i]) {
                 issue(i, t);
-                f.notice(TYPED[kind[i]], kind[i] == NEAR || kind[i] == FAR ? Sys.BAD : Sys.GOLD);
+                f.sign(TYPED[kind[i]], 6.8f, kind[i] == NEAR || kind[i] == FAR ? Sys.BAD : Sys.GOLD);
                 f.sound("block.note_block.bit", 0, 3, 0, 3f, 0.8f + kind[i] * 0.15f);
                 f.sound("block.lever.click", 0, 3, 0, 3f, 1.4f);
             }

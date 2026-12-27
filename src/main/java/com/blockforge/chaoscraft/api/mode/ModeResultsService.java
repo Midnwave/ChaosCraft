@@ -1,5 +1,8 @@
 package com.blockforge.chaoscraft.api.mode;
 
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -86,8 +89,8 @@ public class ModeResultsService {
 
             boolean survived = mode.hasSurvived(player);
 
-            // Title
-            showResultTitle(player, survived);
+            // Title, only for modes that show messages; the chat summary below always comes
+            if (coaching(mode)) showResultTitle(player, survived);
 
             // Sound
             String soundId = survived ? survivedSound : diedSound;
@@ -103,6 +106,11 @@ public class ModeResultsService {
         }
 
         sessionPlayers.clear();
+    }
+
+    private static boolean coaching(AbstractMode mode) {
+        return mode instanceof DodgeMode dodge ? dodge.getDirector().coaching()
+                : Difficulty.of(mode.getName()).on(Knob.COACHING);
     }
 
     /**

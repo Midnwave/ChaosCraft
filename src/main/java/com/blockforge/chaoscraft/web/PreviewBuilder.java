@@ -139,8 +139,11 @@ public final class PreviewBuilder {
             }
             JsonArray dots = new JsonArray();
             for (Frame.Cue cue : step.frame().cues) {
-                if (cue.kind() == Frame.Cue.Kind.NOTICE) tip = cue.key();
-                if (cue.kind() == Frame.Cue.Kind.SOUND || cue.kind() == Frame.Cue.Kind.NOTICE) continue;
+                if (cue.kind() == Frame.Cue.Kind.NOTICE || cue.kind() == Frame.Cue.Kind.SIGN) {
+                    tip = cue.key();
+                    continue;
+                }
+                if (cue.kind() == Frame.Cue.Kind.SOUND) continue;
                 int colour = cue.kind() == Frame.Cue.Kind.DUST ? cue.color() : particleColour(cue.key());
                 JsonArray dot = numbers(cue.x(), cue.y(), cue.z(), Math.min(2, cue.spread()));
                 dot.add(colour);
