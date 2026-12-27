@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Devil's Dream: 30 unique attacks",
+      "changes": [
+        "Thirty new dream attacks: false awakening, the corner of your eye, still knocking, eyes shut, pretend to sleep, count backwards, sleepwalk backwards and more.",
+        "Dread matters: a frightened player gets a harder version, mistakes add dread and surviving takes it away."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Doom: 30 unique attacks",
       "changes": [
         "Thirty new Doom attacks about heat and scorch brands: water towers, floodgates, a dam to plug, the slag crawler, the ferryman's toll, the devil's bargain, mirage wells and more.",
