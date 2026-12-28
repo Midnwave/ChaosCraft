@@ -47,8 +47,9 @@ class DaybreakConfigTest {
 
     @Test
     void theMusicForPreparingIsOverWhenTheSongBegins() {
-        // It is 3:20 long
-        assertEquals(200, SunSetting.PREPARE.field().fallback() - SunSetting.INTRO.field().fallback());
+        // It is 3:20 long, with an intro before the countdown, and the song's own intro is the end of the countdown
+        assertEquals(200, SunSetting.OPENING.field().fallback() + SunSetting.PREPARE.field().fallback()
+                - SunSetting.INTRO.field().fallback());
     }
 
     @Test

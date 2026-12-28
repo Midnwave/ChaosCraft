@@ -32,7 +32,7 @@ class SunTimesTest {
         for (int prepare : new int[]{300, 1200, 4000, 72000}) {
             SunTimes times = new SunTimes(prepare, 240, 11400, 1200, 23100, 12900);
             assertTrue(times.nightSpeed() > 0 && times.nightSpeed() <= 2, prepare + " ticks");
-            assertTrue(times.nightTime(prepare) >= 18000, "dark at the start");
+            assertTrue(times.nightTime(prepare + 240) >= 18000, "dark at the start, also with the music's intro before it");
             assertTrue(times.nightTime(0) < 23100, "still dark at the end");
         }
     }

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 12: preparing begins after the intro",
+      "changes": [
+        "The music while preparing has a 12 second intro too: it gets dark and the music starts, and when the intro is over the red title, the countdown, the kit and the crates come",
+        "So the countdown is 3:20 again. Its last 12 seconds are the intro of the song",
+        "How long that first intro is can be set on the Sun tab"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 11: the music",
       "changes": [
         "Daybreak has its music: one track while preparing, and the song of the day right after it",

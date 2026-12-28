@@ -13,9 +13,11 @@ import static com.blockforge.chaoscraft.web.BossFields.Kind.*;
  * and what it may be. The file and the panel are both made from this list.
  */
 public enum SunSetting {
+    OPENING(Group.ROUND, "song.prepare-intro-seconds", "Intro of the music while preparing (seconds)",
+            "The music plays this long in the dark before the warning, the countdown and the crates.",
+            NUMBER, 0, 120, 12),
     PREPARE(Group.ROUND, "prepare.seconds", "Time to prepare (seconds)",
-            "How long players have to build before the sun comes up. The music for it lasts 3:20, and the last"
-                    + " 12 seconds are the intro of the song.", WHOLE, 15, 3600, 212),
+            "How long players have to build before the sun comes up, counted from the warning on.", WHOLE, 15, 3600, 200),
     LENGTH(Group.ROUND, "timer.default-seconds", "Time to survive (seconds)",
             "From sunrise to sunset. This is what the timer counts down.", WHOLE, 60, 3600, 570),
     FLASH(Group.ROUND, "timer-hud.flash-threshold-seconds", "Timer flashes red at (seconds left)",

@@ -99,6 +99,8 @@ public final class DaybreakMode extends AbstractMode {
     /** How much of the drawn sun is behind clouds, 0 to 1. */
     private double veil;
     private SunTimes times;
+    /** What is left of the music's intro, before preparing begins. */
+    private int openingLeft;
     private int prepareLeft;
     private boolean sunUp;
     private int sinceSunrise;
@@ -133,6 +135,7 @@ public final class DaybreakMode extends AbstractMode {
     public void onStarting() {
         if (rehearsal != null) rehearsal.stop("a round has started");
         times = SunTimes.of(config);
+        openingLeft = config.ticks(SunSetting.OPENING);
         prepareLeft = times.prepare();
         sunUp = false;
         sinceSunrise = 0;
@@ -156,7 +159,13 @@ public final class DaybreakMode extends AbstractMode {
         supplies.begin();
         // The song takes over from it
         plugin.getMusicManager().playNow(config.text(Text.PREPARE_SONG));
+        if (openingLeft == 0) beginPreparing();
+    }
+
+    /** The intro of the music is over: from now on the time to prepare counts. */
+    private void beginPreparing() {
         for (Player player : players()) {
+            if (player == standIn) continue;
             warn(player);
             supplies.kit(player);
         }
@@ -201,6 +210,11 @@ public final class DaybreakMode extends AbstractMode {
     public void onStart() {
         if (world == null) return;
         prepareLeft = 0;
+        if (openingLeft > 0) {
+            // The start commands did not wait that long
+            openingLeft = 0;
+            beginPreparing();
+        }
         sunUp = true;
         if (!songPlayed) playSong();
         for (Player player : players()) {
@@ -247,9 +261,15 @@ public final class DaybreakMode extends AbstractMode {
     }
 
     private void prepare() {
-        if (prepareLeft > 0) prepareLeft--;
-        sky.follow(config.on(SunSetting.MOVE_SUN) ? times.nightTime(prepareLeft) : times.nightTime(times.prepare()),
+        boolean opening = openingLeft > 0;
+        if (opening) openingLeft--;
+        else if (prepareLeft > 0) prepareLeft--;
+        sky.follow(config.on(SunSetting.MOVE_SUN) ? times.nightTime(prepareLeft + openingLeft) : times.nightTime(times.prepare()),
                 config.on(SunSetting.MOVE_SUN) && prepareLeft > 0 ? times.nightSpeed() : 0);
+        if (opening) {
+            if (openingLeft == 0) beginPreparing();
+            return;
+        }
         if (!songPlayed && times.songBy(prepareLeft)) {
             playSong();
             // The horizon begins to glow
@@ -456,6 +476,8 @@ public final class DaybreakMode extends AbstractMode {
     @Override
     public void onPlayerReady(Player player) {
         if (world == null || !player.getWorld().equals(world)) return;
+        // During the intro there is nothing to tell yet; they get it with everyone else
+        if (isPreparing() && openingLeft > 0) return;
         if (isPreparing()) warn(player);
         else meter.spare(player, config.ticks(SunSetting.LATE_GRACE));
         supplies.kit(player);
@@ -535,7 +557,7 @@ public final class DaybreakMode extends AbstractMode {
 
     /** Ticks until the sun comes up; 0 once it has. */
     public int prepareLeft() {
-        return isPreparing() ? prepareLeft : 0;
+        return isPreparing() ? openingLeft + prepareLeft : 0;
     }
 
     /** Ticks since the sun came up, by the mode timer. */
@@ -574,6 +596,10 @@ public final class DaybreakMode extends AbstractMode {
     void skipTo(Part part) {
         if (isPreparing()) {
             prepareLeft = Math.min(prepareLeft, part == Part.PREPARE ? times.intro() : 1);
+            if (openingLeft > 0) {
+                openingLeft = 0;
+                beginPreparing();
+            }
             plugin.getModeManager().hurryStart(prepareLeft);
         }
         if (part == Part.NOON) jumpTo = times.length() / 2;
