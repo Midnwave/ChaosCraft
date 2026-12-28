@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the sun attacks more often",
+      "changes": [
+        "A new sun attack now comes 5 seconds after the last one instead of 14, and two can go on at once. That is about three times as many.",
+        "The first one comes 12 seconds after sunrise instead of 25.",
+        "All three numbers are on the Sun tab under Attacks of the sun. If you had already changed one, yours stays."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: eleven new sun attacks",
       "changes": [
         "The sun now has 20 attacks. Each new one needs its own answer, and every number is on the Attacks tab.",

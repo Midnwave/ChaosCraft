@@ -94,6 +94,28 @@ class DaybreakConfigTest {
     }
 
     @Test
+    void anOlderFileGetsMoreAttacksUnlessStaffPickedTheirOwn() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        file.set("config-version", 2);
+        file.set(SunSetting.ATTACK_PAUSE.path(), 14.0);
+        file.set(SunSetting.ATTACKS_MOST.path(), 1);
+        file.set(SunSetting.ATTACK_FIRST.path(), 40.0);
+        assertTrue(DaybreakConfig.renew(file));
+        assertEquals(SunSetting.ATTACK_PAUSE.field().fallback(), file.getDouble(SunSetting.ATTACK_PAUSE.path()));
+        assertEquals(SunSetting.ATTACKS_MOST.field().fallback(), file.getInt(SunSetting.ATTACKS_MOST.path()));
+        assertEquals(40, file.getDouble(SunSetting.ATTACK_FIRST.path()), "what staff picked stays");
+
+        // Only once: whoever wants it as it was can have it
+        file.set(SunSetting.ATTACK_PAUSE.path(), 14.0);
+        assertFalse(DaybreakConfig.renew(file));
+        assertEquals(14, file.getDouble(SunSetting.ATTACK_PAUSE.path()));
+        for (SunSetting setting : DaybreakConfig.AT_FIRST.keySet()) {
+            assertNotEquals(DaybreakConfig.AT_FIRST.get(setting), setting.field().fallback(), setting.path());
+        }
+    }
+
+    @Test
     void theMusicForPreparingIsOverWhenTheSongBegins() {
         // It is 3:20 long, with an intro before the countdown, and the song's own intro is the end of the countdown
         assertEquals(200, SunSetting.OPENING.field().fallback() + SunSetting.PREPARE.field().fallback()

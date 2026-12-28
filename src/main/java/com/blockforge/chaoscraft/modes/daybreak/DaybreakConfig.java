@@ -63,6 +63,12 @@ public final class DaybreakConfig {
     /** As the first version wrote them: whoever came in while preparing saw two timers for a second. */
     private static final List<String> OLD_READY = List.of(READY.get(0), READY.get(1), READY.get(3));
 
+    private static final String VERSION = "config-version";
+    private static final int NEWEST = 3;
+    /** What these were in the first version of the file. Where nobody has changed them, they become what is usual now. */
+    static final Map<SunSetting, Double> AT_FIRST = Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0,
+            SunSetting.ATTACKS_MOST, 1.0);
+
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
     private SunBlocks blocks;
@@ -78,7 +84,7 @@ public final class DaybreakConfig {
     /** Picks up what the file says now, after {@link ModeConfig} has read it. */
     public void load() {
         FileConfiguration yaml = file.get();
-        boolean added = false;
+        boolean added = renew(yaml);
         for (SunSetting setting : SunSetting.values()) {
             if (!yaml.contains(setting.path())) {
                 setting.write(yaml);
@@ -87,7 +93,6 @@ public final class DaybreakConfig {
             values[setting.ordinal()] = setting.read(yaml);
         }
         added |= words(yaml);
-        added |= renew(yaml);
         if (!yaml.isConfigurationSection(SunBlocks.SECTION)) added = true;
         blocks = new SunBlocks(SunBlocks.read(yaml), number(SunSetting.OTHER_BLOCKS));
         for (SupplyTable.Of of : SupplyTable.Of.values()) {
@@ -109,16 +114,25 @@ public final class DaybreakConfig {
         return added;
     }
 
-    /** Brings commands up to date that nobody has changed since they were written. */
+    /** Brings an older file up to date: commands and numbers that nobody has changed since they were written. */
     static boolean renew(FileConfiguration yaml) {
-        if (!yaml.getStringList("on-player-ready-commands").equals(OLD_READY)) return false;
-        yaml.set("on-player-ready-commands", READY);
+        boolean changed = false;
+        if (yaml.getStringList("on-player-ready-commands").equals(OLD_READY)) {
+            yaml.set("on-player-ready-commands", READY);
+            changed = true;
+        }
+        if (yaml.getInt(VERSION, 1) >= NEWEST) return changed;
+        AT_FIRST.forEach((setting, was) -> {
+            if (yaml.contains(setting.path()) && yaml.getDouble(setting.path()) == was) setting.write(yaml);
+        });
+        yaml.set(VERSION, NEWEST);
         return true;
     }
 
     /** What a new file has that differs from the other modes. */
     static void fill(FileConfiguration yaml) {
         for (SunSetting setting : SunSetting.values()) setting.write(yaml);
+        yaml.set(VERSION, NEWEST);
 
         Map<String, Object> own = new LinkedHashMap<>();
         own.put("timer.max-seconds", 3600);
