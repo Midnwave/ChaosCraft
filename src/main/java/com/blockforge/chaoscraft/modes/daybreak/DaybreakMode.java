@@ -60,6 +60,9 @@ public final class DaybreakMode extends AbstractMode {
     private Land land;
     private SunHeat heat;
     private HeatMeter meter;
+    private Scorch scorch;
+    private UnderLava lava;
+    private LandGuard guard;
     private Healing healing;
     private SunTimes times;
     private int prepareLeft;
@@ -128,6 +131,9 @@ public final class DaybreakMode extends AbstractMode {
         }
         heat = new SunHeat(land);
         meter = new HeatMeter(plugin, config, heat);
+        scorch = new Scorch(land);
+        lava = new UnderLava(land);
+        guard = new LandGuard(plugin, config, land);
         return true;
     }
 
@@ -227,7 +233,16 @@ public final class DaybreakMode extends AbstractMode {
             heat.tick(way, strength * config.number(SunSetting.BURN_SPEED) * Difficulty.of(NAME).get(Knob.PACE),
                     () -> watchers(targets), rules);
         }
-        meter.tick(targets, world.getPlayers(), way, strength);
+        meter.tick(targets, world.getPlayers(), way, strength,
+                player -> config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
+        int most = config.whole(SunSetting.MOST);
+        scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
+                config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0, most);
+        if (config.on(SunSetting.LAVA)) {
+            lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), config.whole(SunSetting.LAVA_BELOW),
+                    elapsed() / config.ticks(SunSetting.LAVA_RISE), most);
+            if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
+        }
     }
 
     /** How strong the sun is: 1 at sunrise and sunset and the most at noon. 0 when it cannot be seen. */
@@ -260,8 +275,9 @@ public final class DaybreakMode extends AbstractMode {
             cleanupStep("player heat", meter::end);
             cleanupStep("land", () -> {
                 land.record().close();
+                // Nothing may flow or fall until all of it is back
                 healing = new Healing(plugin, land.world, land.record().changes(), land.built(), recordFile(),
-                        config.whole(SunSetting.HEAL_BLOCKS)).start();
+                        config.whole(SunSetting.HEAL_BLOCKS), guard::stop).start();
             });
         }
         land = null;
@@ -403,6 +419,10 @@ public final class DaybreakMode extends AbstractMode {
 
     SunHeat heat() {
         return heat;
+    }
+
+    UnderLava lava() {
+        return lava;
     }
 
     HeatMeter meter() {

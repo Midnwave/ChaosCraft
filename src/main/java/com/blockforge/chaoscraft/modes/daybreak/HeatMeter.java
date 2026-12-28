@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 
 /**
  * How hot the sun has made each player, 0 to 100. It rises in the sun and falls in the shade; the edges
@@ -76,11 +77,12 @@ final class HeatMeter {
      *
      * @param targets who can burn
      * @param all     everyone who is here; whoever cannot burn cools down at once
+     * @param warmth  what else warms someone, in points a second
      */
-    void tick(Collection<Player> targets, Collection<Player> all, Vector way, double strength) {
+    void tick(Collection<Player> targets, Collection<Player> all, Vector way, double strength, ToDoubleFunction<Player> warmth) {
         age++;
         if (age % EVERY == 0) {
-            for (Player player : targets) warm(player, way, strength);
+            for (Player player : targets) warm(player, way, strength, warmth.applyAsDouble(player));
             for (Player player : all) {
                 if (!targets.contains(player)) leave(player, bodies.remove(player.getUniqueId()));
             }
@@ -94,14 +96,16 @@ final class HeatMeter {
         }
     }
 
-    private void warm(Player player, Vector way, double strength) {
+    private void warm(Player player, Vector way, double strength, double warmth) {
         Body body = body(player);
         body.light = strength > 0 && age >= body.safeUntil ? light(player, way) : 0;
         double seconds = EVERY / 20.0;
-        if (config.on(SunSetting.PLAYERS_HEAT) && body.light > 0) {
-            add(body, 100 * seconds * body.light * strength / config.number(SunSetting.HEAT_SECONDS));
+        if (!config.on(SunSetting.PLAYERS_HEAT)) {
+            body.heat = 0;
+        } else if (body.light > 0) {
+            add(body, seconds * (100 * body.light * strength / config.number(SunSetting.HEAT_SECONDS) + warmth));
         } else {
-            add(body, -100 * seconds / config.number(SunSetting.COOL_SECONDS));
+            add(body, seconds * (warmth - 100 / config.number(SunSetting.COOL_SECONDS)));
         }
         if (body.heat < 100) body.burning = 0;
         show(player, body);

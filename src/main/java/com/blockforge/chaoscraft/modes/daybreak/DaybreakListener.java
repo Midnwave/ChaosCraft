@@ -10,6 +10,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 
 /** What is different in the world while Daybreak runs. Only registered for as long as it does. */
 final class DaybreakListener implements Listener {
@@ -48,6 +49,13 @@ final class DaybreakListener implements Listener {
         if (!onOurLand(block)) return;
         mode.heat().map().forget(block.getX(), block.getY(), block.getZ());
         mode.land().playerBroke(block.getX(), block.getY(), block.getZ());
+    }
+
+    /** Water someone poured is theirs, so it does not come back at the end. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPour(PlayerBucketEmptyEvent event) {
+        Block block = event.getBlock();
+        if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
     }
 
     private boolean onOurLand(Block block) {

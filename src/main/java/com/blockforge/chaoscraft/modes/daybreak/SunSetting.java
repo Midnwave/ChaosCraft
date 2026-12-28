@@ -77,13 +77,38 @@ public enum SunSetting {
             "For each layer.", SHARE, 0, 1, 0.6),
     RED_EDGES(Group.PLAYERS, "player-heat.red-edges", "Red edges of the screen", "The hotter, the redder.", true),
     LATE_GRACE(Group.PLAYERS, "player-heat.late-grace-seconds", "Safe after coming in late (seconds)",
-            "So nobody burns before they have looked around.", NUMBER, 0, 300, 15);
+            "So nobody burns before they have looked around.", NUMBER, 0, 300, 15),
+
+    SCORCH(Group.LAND, "land.scorch", "Grass, plants and trees burn",
+            "Grass turns to dirt, trees catch fire and are left as black trunks.", true),
+    SCORCH_CHUNKS(Group.LAND, "land.reach-chunks", "How far around players (chunks)", "", WHOLE, 1, 10, 4),
+    SCORCH_SECONDS(Group.LAND, "land.scorch-seconds", "It takes this long (seconds)", "", NUMBER, 5, 1800, 75),
+    DRY(Group.LAND, "land.water-dries", "Open water dries up", "Lakes and the sea sink until they are gone.", true),
+    DRY_SPEED(Group.LAND, "land.water-speed", "Water sinks (blocks a second)", "", NUMBER, 0.1, 10, 1),
+    MOST(Group.LAND, "land.most-changes", "At most this many blocks change",
+            "Then the land and the lava stop, so a round never costs too much memory. What players built still burns.",
+            WHOLE, 1000, 3_000_000, 500_000),
+
+    LAVA(Group.LAVA, "lava.enabled", "Lava rises under the ground",
+            "It fills caves and cellars around every player and never comes up to the surface.", true),
+    LAVA_BELOW(Group.LAVA, "lava.blocks-below-ground", "It stops this far under the ground (blocks)",
+            "Under the lowest ground nearby, so also not beside a cliff.", WHOLE, 2, 60, 6),
+    LAVA_CHUNKS(Group.LAVA, "lava.chunks-around-players", "Around each player (chunks wide)", "4 = 4 by 4 chunks.",
+            WHOLE, 1, 10, 4),
+    LAVA_RISE(Group.LAVA, "lava.rise-seconds", "It takes this long to come up (seconds)", "", NUMBER, 5, 3600, 180),
+    LAVA_DAMAGE(Group.LAVA, "lava.damage", "Damage in the lava", "Half hearts twice a second, before armor.",
+            DAMAGE, 0, 100_000, 4),
+    LAVA_WARMTH(Group.LAVA, "lava.warmth", "Heat right above it (points a second)",
+            "Players are full at 100. It is felt up to 8 blocks above the lava, so deep cellars get hot.",
+            NUMBER, 0, 200, 14);
 
     private static final class Group {
         static final String ROUND = "The round";
         static final String SKY = "The sky";
         static final String BLOCKS = "Blocks in the sun";
         static final String PLAYERS = "Players in the sun";
+        static final String LAND = "The land";
+        static final String LAVA = "Lava below";
     }
 
     private final BossFields.Field field;

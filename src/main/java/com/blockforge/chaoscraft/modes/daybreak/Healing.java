@@ -39,6 +39,7 @@ final class Healing {
     private final List<Change> changes;
     private final Set<Long> built;
     private final int perTick;
+    private final Runnable whenDone;
     private final Runnable finishNow = this::finish;
     private BukkitTask task;
     private int next;
@@ -49,7 +50,9 @@ final class Healing {
      * @param built what players put down and should stay
      * @param file  where the record is, deleted when all is done
      */
-    Healing(ChaosCraftPlugin plugin, World world, Collection<Change> changes, Set<Long> built, Path file, int perTick) {
+    Healing(ChaosCraftPlugin plugin, World world, Collection<Change> changes, Set<Long> built, Path file, int perTick,
+            Runnable whenDone) {
+        this.whenDone = whenDone;
         this.plugin = plugin;
         this.world = world;
         this.level = ((CraftWorld) world).getHandle();
@@ -135,6 +138,7 @@ final class Healing {
         done = true;
         if (task != null) task.cancel();
         plugin.getModeManager().getPendingCleanups().remove(finishNow);
+        whenDone.run();
         try {
             Files.deleteIfExists(file);
         } catch (IOException e) {
@@ -159,7 +163,7 @@ final class Healing {
             // Who built what is not known any more: what does not look like the sun's work is left alone
             Set<Long> others = new java.util.HashSet<>();
             for (Change change : left.changes()) others.add(change.place);
-            return new Healing(plugin, world, left.changes(), others, file, perTick).start();
+            return new Healing(plugin, world, left.changes(), others, file, perTick, () -> {}).start();
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
             try {

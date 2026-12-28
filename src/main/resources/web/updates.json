@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 4: the land dies",
+      "changes": [
+        "Grass turns to dirt, plants burn away, and trees catch fire, lose their leaves and are left as black trunks.",
+        "Lakes and the sea sink until they are gone.",
+        "Lava comes up from deep down in the first three minutes and fills caves and cellars in 4 by 4 chunks around every player. It stops 6 blocks under the lowest ground nearby, so it never shows in the open, also not on a mountain or beside a cliff. It follows the players and drains behind them.",
+        "Whoever digs deep gets lava from below as well, and a cellar right above it gets hot.",
+        "While Daybreak runs nothing flows, grows, spreads or falls by itself. Pets, villagers and farm animals are safe from its lava and fire.",
+        "Everything is put back afterwards. Doom and Daybreak now share the code that keeps chunk updates light."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 3: the sun burns",
       "changes": [
         "Only what the sun can see burns: the east wall in the morning, the roof at noon, the west wall in the evening. Blocks show real cracks and then turn to ash. Nothing drops.",
