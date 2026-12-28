@@ -22,6 +22,10 @@ public final class DaybreakConfig {
                         + " plugins/ChaosCraft/sounds/daybreak.ogg, which the server sends to players itself."),
         TITLE("prepare.title-text", "<red><bold>Prepare for Daybreak...",
                 "The warning when preparing begins. Colors go in like <red> or <#FF8800>."),
+        LAST_LIGHT("last-minute.lamps-color", "#FF4430", "The color of every light in the last minute, like #FF4430."),
+        LAST_TINT("last-minute.world-color", "#FF9A80", "The color everything else is tinted with in the last minute."),
+        LAST_FOG("last-minute.fog-color", "#B02410", "The color of the fog and the low sky in the last minute."),
+        LAST_GLOW("last-minute.glow-color", "#FF1E0A", "The glow over the horizon in the last minute."),
         COUNTDOWN("prepare.countdown-text", "<gold>Daybreak in <white><time>",
                 "The action bar while preparing. <time> is what is left, like 3:20.");
 

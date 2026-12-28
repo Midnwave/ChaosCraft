@@ -81,6 +81,7 @@ public final class DaybreakMode extends AbstractMode {
     private ShadeBreaks breaks;
     private final AttackRegistry attacks;
     private SunDirector director;
+    private LastMinute last;
     /** How long the false night has been going on, or -1. */
     private int nightFor = -1;
     /** The world's time when it began. */
@@ -179,6 +180,7 @@ public final class DaybreakMode extends AbstractMode {
         statues = new AshStatues(plugin);
         director = new SunDirector(this, attacks);
         director.rest(config.ticks(SunSetting.ATTACK_FIRST));
+        last = new LastMinute(this);
         nightFor = -1;
         return true;
     }
@@ -220,7 +222,7 @@ public final class DaybreakMode extends AbstractMode {
         }
         // Until the song begins it is still far under the ground
         if (!sunUp && !songPlayed) return;
-        double size = 40 + 35 * Math.sin(Math.PI * elapsed() / times.length());
+        double size = (40 + 35 * Math.sin(Math.PI * elapsed() / times.length())) * last.size();
         if (sunUp) size *= 1 + 1.6 * Math.exp(-sinceSunrise / 14.0);
         veil = Math.clamp(veil + (sky.isCloudy() ? 0.025 : -0.025), 0, 1);
         if (veil == 1) {
@@ -230,7 +232,7 @@ public final class DaybreakMode extends AbstractMode {
         size *= 1 - veil;
         var packs = plugin.getPackService();
         face.follow(players().stream().filter(player -> packs.loaded(player, SunPack.NAME)).toList(),
-                sky.angle(), size * config.number(SunSetting.SUN_SIZE), SunFace.Look.SUN);
+                sky.angle(), size * config.number(SunSetting.SUN_SIZE), last.look());
     }
 
     private void prepare() {
@@ -284,6 +286,7 @@ public final class DaybreakMode extends AbstractMode {
         }
         if (timer.isPaused()) return;
         shade();
+        last.tick(times.lastShare(elapsed()), targets(), times.last());
         shine();
     }
 
@@ -326,13 +329,14 @@ public final class DaybreakMode extends AbstractMode {
         meter.tick(targets, world.getPlayers(), way, strength, player -> company.warmth(player)
                 + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
         company.tick(targets, way, strength > 0);
-        director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS), config.ticks(SunSetting.ATTACK_PAUSE),
-                config.whole(SunSetting.ATTACKS_MOST));
+        boolean late = last.part() != LastMinute.Part.BEFORE;
+        director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS) && last.part() != LastMinute.Part.FLASH,
+                config.ticks(SunSetting.ATTACK_PAUSE) / (late ? 2 : 1), config.whole(SunSetting.ATTACKS_MOST) + (late ? 1 : 0));
         int most = config.whole(SunSetting.MOST);
         scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0, most);
         if (config.on(SunSetting.LAVA)) {
-            lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), config.whole(SunSetting.LAVA_BELOW),
+            lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
                     elapsed() / config.ticks(SunSetting.LAVA_RISE), most);
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
@@ -342,7 +346,7 @@ public final class DaybreakMode extends AbstractMode {
     double strength() {
         if (!sunUp || breakNow >= 0 || nightFor >= 0 || sky.isCloudy() || elapsed() >= times.length()) return 0;
         double high = Math.sin(Math.PI * elapsed() / times.length());
-        return 1 + (config.number(SunSetting.NOON) - 1) * high * high;
+        return last.strength(1 + (config.number(SunSetting.NOON) - 1) * high * high);
     }
 
     private List<HeatMap.Watcher> watchers(List<Player> targets) {
@@ -364,6 +368,7 @@ public final class DaybreakMode extends AbstractMode {
         cleanupStep("sky", sky::end);
         cleanupStep("drawn sun", face::end);
         if (land != null) {
+            if (elapsed() >= times.length() - 20) cleanupStep("sunset", this::sunset);
             cleanupStep("attacks", director::end);
             cleanupStep("cracks", heat::end);
             cleanupStep("player heat", meter::end);
@@ -383,6 +388,16 @@ public final class DaybreakMode extends AbstractMode {
         cleanupStep("action bar", () -> players().forEach(p -> p.sendActionBar(Component.empty())));
         world = null;
         sunUp = false;
+        last = null;
+    }
+
+    /** It is over: what was on fire goes out with a hiss. */
+    private void sunset() {
+        for (Player player : targets()) {
+            player.playSound(player, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.AMBIENT, 1f, 0.5f);
+            player.playSound(player, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.AMBIENT, 1f, 0.6f);
+            player.spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.3, 0), 60, 4, 0.4, 4, 0.02);
+        }
     }
 
     // ---- Players ----
@@ -513,7 +528,7 @@ public final class DaybreakMode extends AbstractMode {
             plugin.getModeManager().hurryStart(prepareLeft);
         }
         if (part == Part.NOON) jumpTo = times.length() / 2;
-        if (part == Part.LAST_MINUTE) jumpTo = Math.min(times.length(), 1260);
+        if (part == Part.LAST_MINUTE) jumpTo = Math.min(times.length(), times.last() + 60);
     }
 
     // ---- How it looks ----
@@ -524,6 +539,15 @@ public final class DaybreakMode extends AbstractMode {
             // The night is as dark as any, until the song says the sun is near
             if (tint == ModeTint.WORLD) return null;
             if (tint == ModeTint.SUNSET && !songPlayed) return null;
+        }
+        if (last != null && last.part() != LastMinute.Part.BEFORE && super.color(tint) != null) {
+            String red = config.text(switch (tint) {
+                case LIGHT -> Text.LAST_LIGHT;
+                case WORLD -> Text.LAST_TINT;
+                case FOG -> Text.LAST_FOG;
+                case SUNSET -> Text.LAST_GLOW;
+            });
+            if (ModeTint.isColor(red)) return red;
         }
         return super.color(tint);
     }
@@ -591,6 +615,10 @@ public final class DaybreakMode extends AbstractMode {
 
     SunDirector director() {
         return director;
+    }
+
+    LastMinute last() {
+        return last;
     }
 
     ChaosCraftPlugin plugin() {

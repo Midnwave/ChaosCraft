@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** When the song starts, and where the sun is over a round. */
 class SunTimesTest {
-    private static final SunTimes USUAL = new SunTimes(4000, 240, 11400, 23100, 12900);
+    private static final SunTimes USUAL = new SunTimes(4000, 240, 11400, 1200, 23100, 12900);
 
     @Test
     void theIntroOfTheSongIsOverExactlyAtSunrise() {
@@ -30,7 +30,7 @@ class SunTimesTest {
     @Test
     void theNightNeverRushesAndEndsBeforeSunrise() {
         for (int prepare : new int[]{300, 1200, 4000, 72000}) {
-            SunTimes times = new SunTimes(prepare, 240, 11400, 23100, 12900);
+            SunTimes times = new SunTimes(prepare, 240, 11400, 1200, 23100, 12900);
             assertTrue(times.nightSpeed() > 0 && times.nightSpeed() <= 2, prepare + " ticks");
             assertTrue(times.nightTime(prepare) >= 18000, "dark at the start");
             assertTrue(times.nightTime(0) < 23100, "still dark at the end");

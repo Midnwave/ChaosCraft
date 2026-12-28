@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 7: the last minute",
+      "changes": [
+        "At 8:30 the sky, the fog and every lamp turn red, and the sun opens into an eye that blinks",
+        "Ten seconds later it burns through the weakest wall of every shelter at the same time. The wall can be repaired while it burns",
+        "Then the lava climbs from 6 to 3 blocks under the ground, and rockets rain without a break while the ash clouds shrink and run away",
+        "At 9:20 everything goes silent. Five seconds later one last flash burns whoever the sun can see",
+        "Its length, its strength, the wall, the lava, the rockets, the flash and its colors are all settings, and it can be turned off"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 6: the sun attacks",
       "changes": [
         "Nine attacks that come from the sun itself, each with its own answer instead of a dodge",

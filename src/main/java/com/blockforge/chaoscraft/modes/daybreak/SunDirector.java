@@ -107,7 +107,33 @@ final class SunDirector {
     }
 
     /**
-     * Makes an attack now, for trying it out or for the last minute.
+     * Lets rockets come without a break on every group of players.
+     *
+     * @param gap  ticks between two of them
+     * @param left for so many ticks
+     */
+    void rain(List<Player> targets, int gap, int left) {
+        List<Player> free = new ArrayList<>(targets);
+        while (!free.isEmpty()) {
+            Player target = free.get((int) (Math.random() * free.size()));
+            Location at = target.getLocation();
+            free.removeIf(player -> player.getLocation().distanceSquared(at) < GROUP * GROUP);
+            if (active.stream().anyMatch(attack -> attack instanceof SunRockets && attack.isActive()
+                    && attack.getCenter().distanceSquared(at) < GROUP * GROUP * 2)) continue;
+            SunRockets rockets = new SunRockets(mode);
+            rockets.getConfig().copyFrom(registry.get(1, AttackType.ENVIRONMENTAL, rockets.getId()).getConfig());
+            // One target for a few seconds, then somebody else has their turn
+            rockets.getConfig().setOption("rockets", Math.clamp(Math.min(left, 100) / Math.max(1, gap), 1, 60));
+            rockets.getConfig().setOption("gap-ticks", gap);
+            rockets.getConfig().setOption("warning-ticks", 0);
+            rockets.spawn(at, target);
+            active.add(rockets);
+            made++;
+        }
+    }
+
+    /**
+     * Makes an attack now, for trying it out.
      *
      * @return null when it worked, or why not
      */

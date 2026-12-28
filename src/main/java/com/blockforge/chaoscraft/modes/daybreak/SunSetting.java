@@ -138,6 +138,24 @@ public enum SunSetting {
     SICK_WARMTH(Group.HARDER, "sickness.warmth", "Heat for those near them (points a second)", "", NUMBER, 0, 200, 14),
     SICK_CURE(Group.HARDER, "sickness.cure-seconds", "Alone in the shade until cured (seconds)", "", NUMBER, 1, 600, 15),
 
+    LAST(Group.LAST, "last-minute.enabled", "The last minute is the worst",
+            "The sky turns red and the sun opens into an eye. Then walls burn, the lava climbs, rockets rain, and after a"
+                    + " moment of silence one last flash burns whoever it can see.", true),
+    LAST_SECONDS(Group.LAST, "last-minute.seconds", "How long it is (seconds)", "Everything in it is spread over this time.",
+            NUMBER, 12, 600, 60),
+    LAST_STRENGTH(Group.LAST, "last-minute.strength", "Strength of the sun", "Against 1 at sunrise. For blocks and players.",
+            NUMBER, 1, 20, 3),
+    LAST_WALLS(Group.LAST, "last-minute.walls", "It burns the weakest wall of every shelter", "All at the same time.", true),
+    LAST_WALL_SECONDS(Group.LAST, "last-minute.wall-seconds", "Until it is through (seconds)",
+            "Players can repair the wall in that time.", NUMBER, 1, 120, 9),
+    LAST_LAVA(Group.LAST, "last-minute.lava-below-ground", "The lava climbs to (blocks under the ground)", "",
+            WHOLE, 1, 60, 3),
+    LAST_ROCKETS(Group.LAST, "last-minute.rocket-ticks", "Rockets come every",
+            "On each group of players, without a break.", TICKS, 1, 200, 10),
+    LAST_CLOUDS(Group.LAST, "last-minute.cloud-size", "Ash clouds shrink to", "And they run from players.", SHARE, 0, 1, 0.45),
+    LAST_FLASH(Group.LAST, "last-minute.flash-damage", "Damage of the last flash",
+            "Half hearts, before armor, for everyone the sun can see. They are on fire as well.", DAMAGE, 0, 100_000, 24),
+
     SCORCH(Group.LAND, "land.scorch", "Grass, plants and trees burn",
             "Grass turns to dirt, trees catch fire and are left as black trunks.", true),
     SCORCH_CHUNKS(Group.LAND, "land.reach-chunks", "How far around players (chunks)", "", WHOLE, 1, 10, 4),
@@ -170,6 +188,7 @@ public enum SunSetting {
         static final String SUPPLIES = "Supplies";
         static final String ATTACKS = "Attacks of the sun";
         static final String HARDER = "Harder to survive";
+        static final String LAST = "The last minute";
         static final String LAND = "The land";
         static final String LAVA = "Lava below";
     }

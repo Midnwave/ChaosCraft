@@ -172,7 +172,7 @@ public final class ModeFiles {
     }
 
     private static String typeOf(String path, Object value) {
-        if (COLORS.contains(path) && value instanceof String) return "color";
+        if (value instanceof String text && (COLORS.contains(path) || path.endsWith("-color") && ModeTint.isColor(text))) return "color";
         if (CHOICES.containsKey(path) && value instanceof String) return "choice";
         if (value instanceof Boolean) return "boolean";
         if (value instanceof Integer || value instanceof Long) return "whole";
