@@ -47,6 +47,9 @@ final class HeatMap {
 
         /** Is there a cloud in front of the sun on this line? */
         boolean cloudy(double p, int z);
+
+        /** Is there nothing but sky over this place? */
+        boolean open(int x, int y, int z);
     }
 
     /** Hears what becomes of the blocks. */
@@ -66,15 +69,23 @@ final class HeatMap {
      * @param heal    seconds until the cracks of a block in the shade are gone
      * @param around  blocks around each player where blocks burn
      * @param ground  the land burns too when it is in front of someone
+     * @param cover   through this many blocks of land it finds them
+     * @param rush    seconds a block of land lasts when there are many more behind it, so that a mountain is no way out
      */
-    record Rules(double repeat, double fastest, double heal, int around, boolean ground) {}
+    record Rules(double repeat, double fastest, double heal, int around, boolean ground, double cover, double rush) {}
 
-    /** How far towards the sun hills and towers give shade. */
-    static final int REACH = 64;
-    /** Land this close in front of a player, and this near to the line to them, is their cover. */
-    private static final double COVER = 24, COVER_WIDTH = 3;
+    /** How far towards the sun hills and towers give shade. Who is deeper in the land than this is safe from it. */
+    static final int REACH = 96;
+    /** Land this near to the line from the sun to a player is their cover. */
+    private static final double COVER_WIDTH = 3;
+    /** So many layers of land in front of someone last as long as any other block. What is before them does not. */
+    static final int THICK = 8;
+    /** A ray gets through this many blocks of thick land in one pass at most. */
+    private static final int RUSHES = 24;
     /** Lines this near to the middle of someone would hit them. Only there does it matter how many layers there are. */
     private static final double BODY_WIDTH = 1.5;
+    /** The tunnel through thick land is wider than that, or the sun would have moved on before it is done. */
+    private static final double TUNNEL_WIDTH = 2.5;
 
     /** A block that is warming up or cooling down. */
     static final class Hot {
@@ -215,8 +226,10 @@ final class HeatMap {
         double p = ray.p + shift;
         if (world.cloudy(p, ray.z)) return;
         Line line = new Line(p * sunY + ray.from * sunX, -p * sunX + ray.from * sunY, sunX, sunY);
-        double length = ray.from - ray.to;
-        for (; line.gone <= length; line.step()) {
+        // As far as it looks there is only land: the sun does not get in here
+        if (!world.open(line.x, line.y, ray.z)) return;
+        double length = ray.from - ray.to, time = seconds;
+        for (int blocks = 0; line.gone <= length; line.step()) {
             Stuff stuff = world.at(line.x, line.y, ray.z);
             if (stuff == null) continue;
             if (stuff.keeps) {
@@ -227,59 +240,70 @@ final class HeatMap {
                     continue;
                 }
             }
-            hit(line, ray, stuff);
-            return;
+            time = hit(line, ray, stuff, time);
+            if (time <= 0 || ++blocks >= RUSHES) return;
         }
     }
 
-    private void hit(Line line, Ray ray, Stuff stuff) {
+    /** @return how much of the time is left for what is behind it, which is only so in thick land */
+    private double hit(Line line, Ray ray, Stuff stuff, double time) {
         int x = line.x, y = line.y, z = ray.z;
         long place = pack(x, y, z);
-        if (stuff.seconds == Double.POSITIVE_INFINITY || !lit.add(place)) return;
+        if (stuff.seconds == Double.POSITIVE_INFINITY || !lit.add(place)) return 0;
         double t = ray.from - line.gone;
         // Whoever comes first behind it
         Watcher behind = null;
         double depth = 0;
         for (Watcher watcher : covers.getOrDefault(key(ray.p, z), List.of())) {
             double at = along(watcher.x, watcher.y);
-            if (at > t + 0.5 || t - at > COVER || behind != null && at <= depth) continue;
+            if (at > t + 0.5 || t - at > rules.cover || behind != null && at <= depth) continue;
             behind = watcher;
             depth = at;
         }
-        boolean burns = behind != null && rules.ground || world.placed(x, y, z) || world.doomed(x, y, z);
-        if (!burns) return;
+        boolean placed = world.placed(x, y, z);
+        boolean burns = behind != null && rules.ground || placed || world.doomed(x, y, z);
+        if (!burns) return 0;
 
         // Seen from the side a flat roof is a pile of the same block too, but it is not in anyone's way
-        boolean inTheWay = behind != null && Math.abs(ray.p + shift - across(behind.x, behind.y, sunX, sunY)) <= BODY_WIDTH
-                && Math.abs(z + 0.5 - behind.z) <= BODY_WIDTH;
-        int same = inTheWay ? same(line, ray, stuff, ray.from - depth) : 0;
-        double lasts = Math.max(rules.fastest, stuff.seconds * Math.pow(rules.repeat, same));
+        double beside = behind == null ? 99 : Math.abs(ray.p + shift - across(behind.x, behind.y, sunX, sunY));
+        boolean near = behind != null && beside <= TUNNEL_WIDTH && Math.abs(z + 0.5 - behind.z) <= BODY_WIDTH;
+        boolean inTheWay = near && beside <= BODY_WIDTH;
+        if (near) count(line.copy(), ray, stuff, ray.from - depth);
+        double lasts = Math.max(rules.fastest, stuff.seconds * Math.pow(rules.repeat, inTheWay ? same : 0));
+        boolean rushed = near && !placed && !stuff.keeps && all > THICK && rules.rush < lasts;
+        if (rushed) lasts = rules.rush;
+        double speed = strength * (behind == null ? 1 : behind.speed);
         Hot block = hot.computeIfAbsent(place, k -> new Hot(x, y, z, ++ids));
         block.pass = pass;
-        block.heat += seconds * strength * (behind == null ? 1 : behind.speed) / lasts;
-        if (block.heat < 1) return;
+        double needs = (1 - block.heat) * lasts / speed;
+        block.heat += time * speed / lasts;
+        if (block.heat < 1) return 0;
         if (stuff.keeps) {
             block.heat = 1;
             block.through = true;
-            return;
+            return 0;
         }
         hot.remove(place);
         fate.burned(x, y, z, stuff);
+        return rushed ? time - needs : 0;
     }
 
+    /** What {@link #count} found: how many blocks of the same kind there are, and how many of any kind. */
+    private int same, all;
+
     /**
-     * How many more blocks of this kind there are up to the person behind it, also with other blocks
-     * and gaps in between.
+     * Counts the blocks up to the person behind this one, also with gaps in between.
      *
      * @param until how far along the ray the person is
      */
-    private int same(Line line, Ray ray, Stuff stuff, double until) {
-        int count = 0;
+    private void count(Line line, Ray ray, Stuff stuff, double until) {
+        same = all = 0;
         for (line.step(); line.gone <= until; line.step()) {
             Stuff next = world.at(line.x, line.y, ray.z);
-            if (next != null && next.kind.equals(stuff.kind)) count++;
+            if (next == null) continue;
+            all++;
+            if (next.kind.equals(stuff.kind)) same++;
         }
-        return count;
     }
 
     /** The block there is new, so it is cold. */
@@ -351,6 +375,21 @@ final class HeatMap {
             nextX = Math.abs(sunX) < 1e-9 ? Double.POSITIVE_INFINITY
                     : (stepX < 0 ? fromX - x : x + 1 - fromX) * perX;
             nextY = (fromY - y) * perY;
+        }
+
+        private Line(Line other) {
+            x = other.x;
+            y = other.y;
+            gone = other.gone;
+            perX = other.perX;
+            perY = other.perY;
+            stepX = other.stepX;
+            nextX = other.nextX;
+            nextY = other.nextY;
+        }
+
+        Line copy() {
+            return new Line(this);
         }
 
         void step() {

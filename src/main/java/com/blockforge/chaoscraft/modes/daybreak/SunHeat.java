@@ -117,6 +117,7 @@ final class SunHeat implements HeatMap.Fate {
         double far = Math.min(HeatMap.REACH, (roof(x, way, slice) + 1 - y) / way.getY());
         if (far <= 0) return 1;
         HeatMap.Line line = new HeatMap.Line(x + way.getX() * far, y + way.getY() * far, way.getX(), way.getY());
+        if (!land.open(line.x, line.y, slice)) return 0;
         int endX = (int) Math.floor(x), endY = (int) Math.floor(y);
         for (; line.gone < far && !(line.x == endX && line.y == endY); line.step()) {
             Stuff stuff = land.at(line.x, line.y, slice);
@@ -149,6 +150,39 @@ final class SunHeat implements HeatMap.Fate {
             return new Shade(line.x, line.y, slice, far - line.gone, stuff);
         }
         return null;
+    }
+
+    /** How many blocks of the land are between a spot and the sun; endless when it is further in than the sun gets. */
+    int landOver(double x, double y, double z, Vector way) {
+        if (way.getY() < 0.03) return 0;
+        int slice = (int) Math.floor(z);
+        double far = Math.min(HeatMap.REACH, (roof(x, way, slice) + 1 - y) / way.getY());
+        if (far <= 0) return 0;
+        HeatMap.Line line = new HeatMap.Line(x + way.getX() * far, y + way.getY() * far, way.getX(), way.getY());
+        if (!land.open(line.x, line.y, slice)) return Integer.MAX_VALUE;
+        int blocks = 0, endX = (int) Math.floor(x), endY = (int) Math.floor(y);
+        for (; line.gone < far && !(line.x == endX && line.y == endY); line.step()) {
+            if (land.at(line.x, line.y, slice) != null && !land.placed(line.x, line.y, slice)) blocks++;
+        }
+        return blocks;
+    }
+
+    /** Someone in a cave feels the sun coming through the mountain: it rumbles, and dust falls from the roof. */
+    void rumble(Player player, Vector way) {
+        Location middle = player.getLocation().add(0, player.getHeight() / 2, 0);
+        int over = landOver(middle.getX(), middle.getY(), middle.getZ(), way);
+        if (over <= HeatMap.THICK || over == Integer.MAX_VALUE) return;
+        float near = (float) Math.clamp(1.2 - over / 60.0, 0.3, 1);
+        player.playSound(middle.clone().add(way.clone().multiply(6)), Sound.BLOCK_DEEPSLATE_BREAK, SoundCategory.AMBIENT, near, 0.5f);
+        player.playSound(middle.clone().add(way.clone().multiply(8)), Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.AMBIENT, near * 0.35f, 0.5f);
+        for (int i = 0; i < 4; i++) {
+            Location at = middle.clone().add(Math.random() * 8 - 4, 0, Math.random() * 8 - 4);
+            for (int up = 0; up < 10 && at.getBlock().isPassable(); up++) at.add(0, 1, 0);
+            var roof = at.getBlock();
+            if (roof.isPassable()) continue;
+            at.setY(roof.getY() - 0.1);
+            player.spawnParticle(Particle.FALLING_DUST, at, 6, 0.4, 0, 0.4, 0, roof.getBlockData());
+        }
     }
 
     private int roof(double x, Vector way, int z) {

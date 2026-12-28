@@ -30,6 +30,7 @@ class SunAttacksTest {
             assertTrue(config.getCooldownTicks() > 0 && config.isEnabled() && config.getChance() > 0);
         }
         assertEquals(20, ids.size());
+        assertTrue(ids.containsAll(SunDirector.OUTSIDE), "the ones that are no use against someone in a cave");
         assertEquals(20, all.stream().map(attack -> attack.getConfig().getDesignType()).distinct().count(), "each has an answer of its own");
     }
 

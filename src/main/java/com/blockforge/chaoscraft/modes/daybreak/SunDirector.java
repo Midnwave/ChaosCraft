@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -24,6 +25,9 @@ final class SunDirector {
     /** Players this near to each other are one group. */
     private static final double GROUP = 40;
     private static final int LOOK_EVERY = 10;
+    /** These do something to a roof, a wall or what is in the open. Nobody deep in a mountain would notice them. */
+    static final Set<String> OUTSIDE = Set.of("sun_rockets", "drill_volley", "searching_beam", "bouncing_light", "sun_spear",
+            "ember_seeds", "solar_wind", "burning_lens", "heat_lightning", "second_sun", "glass_curse", "fallen_spark");
 
     private final DaybreakMode mode;
     private final AttackRegistry registry;
@@ -94,9 +98,11 @@ final class SunDirector {
     }
 
     private SunAttack pick(Player target) {
+        Location middle = SunAttack.middle(target);
+        boolean deep = mode.heat().landOver(middle.getX(), middle.getY(), middle.getZ(), mode.way()) > HeatMap.THICK;
         return (SunAttack) registry.selectRandom(1, AttackType.ENVIRONMENTAL, template -> {
             SunAttack attack = (SunAttack) template;
-            return resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
+            return !(deep && OUTSIDE.contains(attack.getId())) && resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
         });
     }
 

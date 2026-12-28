@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: caves high in a mountain are no longer safe",
+      "changes": [
+        "The sun now burns a tunnel through the mountain to whoever hides inside, through up to 96 blocks",
+        "Thick rock melts fast, and the last 8 layers in front of you last as long as before",
+        "You hear it coming: the mountain rumbles and dust falls from the roof of the cave",
+        "Players deep in a mountain only get attacks that can reach them there",
+        "New on the Sun tab: how much land it gets through (0 = caves are safe), and how long each block of thick land lasts"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the whole sea dries up, and the lava comes back",
       "changes": [
         "Water now dries up as far as you can see instead of stopping 3 chunks away in a wall of water",

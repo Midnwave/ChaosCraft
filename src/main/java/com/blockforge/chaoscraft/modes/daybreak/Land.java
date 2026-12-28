@@ -230,6 +230,12 @@ final class Land implements HeatMap.World {
         return shade.over(p, z);
     }
 
+    @Override
+    public boolean open(int x, int y, int z) {
+        // Where nothing is loaded nobody knows, so nothing is in the way
+        return chunk(x >> 4, z >> 4) == null || y > top(x, z);
+    }
+
     /** What drifts over the land and gives shade. */
     void shade(BiIntPredicate shade) {
         this.shade = shade;

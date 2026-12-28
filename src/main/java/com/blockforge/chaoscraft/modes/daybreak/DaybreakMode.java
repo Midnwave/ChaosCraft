@@ -362,7 +362,11 @@ public final class DaybreakMode extends AbstractMode {
         List<Player> targets = targets();
         if (config.on(SunSetting.BURN_BLOCKS)) {
             HeatMap.Rules rules = new HeatMap.Rules(config.number(SunSetting.SAME_BLOCK), config.number(SunSetting.FASTEST),
-                    config.number(SunSetting.HEAL), config.whole(SunSetting.AROUND), config.on(SunSetting.BURN_GROUND));
+                    config.number(SunSetting.HEAL), config.whole(SunSetting.AROUND), config.on(SunSetting.BURN_GROUND),
+                    config.number(SunSetting.CAVE_BLOCKS), config.number(SunSetting.CAVE_SECONDS));
+            if (strength > 0 && config.on(SunSetting.BURN_GROUND) && config.on(SunSetting.CAVE_BLOCKS) && sinceSunrise % 50 == 0) {
+                targets.forEach(player -> heat.rumble(player, way));
+            }
             heat.tick(way, strength * config.number(SunSetting.BURN_SPEED) * Difficulty.of(NAME).get(Knob.PACE),
                     () -> watchers(targets), rules);
         }

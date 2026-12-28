@@ -17,20 +17,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** What burns in the sun, and how long walls and roofs hold. */
 class HeatMapTest {
-    private static final Rules RULES = new Rules(0.6, 1.5, 20, 16, true);
+    private static final Rules RULES = new Rules(0.6, 1.5, 20, 16, true, 96, 0.2);
     private static final Stuff STONE = new Stuff("STONE", 15, false, false);
     private static final Stuff OBSIDIAN = new Stuff("OBSIDIAN", 75, false, false);
     private static final Stuff BEDROCK = new Stuff("BEDROCK", Double.POSITIVE_INFINITY, false, false);
     private static final Stuff CHEST = new Stuff("CHEST", 5, false, true);
 
     /** A small world made of a map, with everything in it placed by players unless it says so. */
-    private static final class Land implements HeatMap.World, HeatMap.Fate {
+    private static class Land implements HeatMap.World, HeatMap.Fate {
         final Map<Long, Stuff> blocks = new HashMap<>();
         final Set<Long> natural = new HashSet<>();
         final List<String> burned = new ArrayList<>();
         final Map<Long, Integer> cracks = new HashMap<>();
         final HeatMap heat = new HeatMap(this, this);
         boolean clouds;
+        /** Everything over this is sky. */
+        int top = 40;
 
         void put(int x, int y, int z, Stuff stuff) {
             blocks.put(HeatMap.pack(x, y, z), stuff);
@@ -79,7 +81,13 @@ class HeatMapTest {
 
         @Override
         public int highest(int chunkX, int chunkZ) {
-            return 40;
+            return top;
+        }
+
+        @Override
+        public boolean open(int x, int y, int z) {
+            for (int above = y; above <= top; above++) if (at(x, above, z) != null) return false;
+            return true;
         }
 
         @Override
@@ -173,6 +181,52 @@ class HeatMapTest {
         open.natural.addAll(open.blocks.keySet());
         for (int second = 0; second < 40; second++) open.second(0, 1, at(0.5, 1, 0.5));
         assertTrue(open.burned.isEmpty(), "the ground under someone is not in front of them");
+    }
+
+    /** A mountain with a small cave in it, and the sun moving on as it does in a round. */
+    private static int throughMountain(int thick, double from, double speed) {
+        Land land = new Land() {
+            @Override
+            public Stuff at(int x, int y, int z) {
+                if (y > top || y < -20 || burned(x, y, z)) return null;
+                return y >= 0 && y < 4 && Math.abs(x) < 4 && Math.abs(z) < 4 ? null : STONE;
+            }
+
+            private boolean burned(int x, int y, int z) {
+                return blocks.containsKey(HeatMap.pack(x, y, z));
+            }
+
+            @Override
+            public boolean placed(int x, int y, int z) {
+                return false;
+            }
+
+            @Override
+            public void burned(int x, int y, int z, Stuff stuff) {
+                blocks.put(HeatMap.pack(x, y, z), stuff);
+            }
+        };
+        land.top = 4 + thick;
+        for (int second = 1; second < 160; second++) {
+            double angle = from + second * 180.0 / 570;
+            land.second(angle, 1.5, new Watcher(0.5, 1, 0.5, speed));
+            Vector way = SunLine.toSun(angle);
+            HeatMap.Line line = new HeatMap.Line(0.5 + way.getX() * 96, 1 + way.getY() * 96, way.getX(), way.getY());
+            boolean dark = !land.open(line.x, line.y, 0);
+            for (; !dark && line.gone < 95.5; line.step()) dark = land.at(line.x, line.y, 0) != null;
+            if (!dark) return second;
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    @Test
+    void aCaveHighInAMountainIsNoWayOut() {
+        for (int thick : new int[]{12, 30, 45}) {
+            int seconds = throughMountain(thick, -25, 1.5);
+            assertTrue(seconds > 10 && seconds < 90, "through " + thick + " blocks in " + seconds + " seconds");
+        }
+        // The line starts in the rock itself when there is more of it than the sun gets through
+        assertEquals(Integer.MAX_VALUE, throughMountain(110, -25, 1.5));
     }
 
     @Test
