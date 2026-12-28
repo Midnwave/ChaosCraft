@@ -181,6 +181,8 @@ public final class DaybreakMode extends AbstractMode {
         // The last round has to be put right before the land burns again
         healNow();
         healing = null;
+        // Only there when that did not work
+        Healing.putAside(plugin, recordFile());
         try {
             WorldRecord record = new WorldRecord(recordFile(), world.getName(),
                     id -> BlockStateParser.serialize(Block.stateById(id)));
@@ -428,7 +430,7 @@ public final class DaybreakMode extends AbstractMode {
                 land.record().close();
                 // Nothing may flow or fall until all of it is back
                 leaving = land;
-                healing = new Healing(plugin, land.world, land.record().changes(), land.built(), recordFile(),
+                healing = new Healing(plugin, land.world, land.record().changes(), land.built(),
                         config.whole(SunSetting.HEAL_BLOCKS), () -> {
                             guard.stop();
                             leaving = null;

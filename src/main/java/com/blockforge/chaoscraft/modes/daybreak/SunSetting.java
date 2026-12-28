@@ -186,7 +186,8 @@ public enum SunSetting {
     DRY_SPEED(Group.LAND, "land.water-speed", "Water sinks (blocks a second)", "Near players. Further off it goes chunk by chunk.",
             NUMBER, 0.1, 10, 1),
     MOST(Group.LAND, "land.most-changes", "At most this many blocks change",
-            "Then plants and water are left alone, so a round never costs too much memory. The sea alone can be two million."
+            "Then plants and water are left alone. What they were is kept in a file on the server until it is all put back, about 17 MB"
+                    + " for a million blocks. The sea alone can be two million."
                     + " The lava still comes, and what players built still burns.",
             WHOLE, 1000, 10_000_000, 4_000_000),
 

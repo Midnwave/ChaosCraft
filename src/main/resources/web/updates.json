@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: burned blocks are remembered on disk, not in memory",
+      "changes": [
+        "What every block was before the sun got to it is now only kept in a file on the server's disk. A round with 3 million changed blocks needs about 20 MB of memory for it instead of about 90",
+        "The file is erased when the cleanup is done and the world is back, not when the round ends. After a crash it is still there and the world is repaired from it",
+        "The cleanup reads it a few chunks ahead in the background, so the server does not wait for the disk",
+        "When the disk is full the sun leaves blocks alone until there is room again, so nothing burns that could not be put back"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the sea does not drown animals when it comes back",
       "changes": [
         "Animals and pets that walked down to the dried sea floor are lifted to the surface when the water returns"

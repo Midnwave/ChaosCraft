@@ -4,6 +4,7 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Change;
 import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Changes;
 import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Chunk;
+import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Table;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,24 +26,34 @@ import org.bukkit.scheduler.BukkitTask;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
 
 /**
- * Puts the land back as it was, chunk by chunk and a part each tick, first where players are. When the server stops first, the
- * rest is done at once; when it crashes, the file is still there and it is done at the next start.
+ * Puts the land back as it was, chunk by chunk and a part each tick, first where players are. What a chunk was is read from
+ * the file just before its turn, and the file is erased when all of it is back. When the server stops first, the rest is done
+ * at once; when it crashes, the file is still there and it is done at the next start.
  */
 final class Healing {
     static final String FILE = "world-before.bin";
+    /** Chunks that are read before it is their turn, so the server never waits for the disk. */
+    private static final int AHEAD = 8;
 
     private final ChaosCraftPlugin plugin;
     private final World world;
     private final ServerLevel level;
-    private final Path file;
+    private final Changes changes;
     private final List<Chunk> chunks;
+    /** What the next chunks were, or nothing for one that could not be read. */
+    private final Queue<CompletableFuture<Table>> ahead = new ArrayDeque<>();
     private final Set<Long> built;
     private final int perTick;
     private final Runnable whenDone;
@@ -50,19 +61,19 @@ final class Healing {
     private BukkitTask task;
     private int next;
     private int healed;
+    private int unread;
     private boolean done;
 
     /**
-     * @param built what players put down and should stay, or null after a crash, when nobody knows that any more
-     * @param file  where the record is, deleted when all is done
+     * @param changes what to put back, erased when all is done
+     * @param built   what players put down and should stay, or null after a crash, when nobody knows that any more
      */
-    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, Path file, int perTick,
-            Runnable whenDone) {
+    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, int perTick, Runnable whenDone) {
         this.whenDone = whenDone;
         this.plugin = plugin;
         this.world = world;
         this.level = ((CraftWorld) world).getHandle();
-        this.file = file;
+        this.changes = changes;
         this.built = built == null ? null : new HashSet<>(built);
         this.perTick = Math.max(20, perTick);
         this.chunks = new ArrayList<>(changes.chunks());
@@ -103,12 +114,20 @@ final class Healing {
     @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
     private void work(int limit) {
         for (int count = 0; next < chunks.size() && count < limit; next++) {
+            readAhead();
+            // Unless there is no time left it comes back to this one when the disk is done with it
+            if (limit < Integer.MAX_VALUE && !ahead.element().isDone()) break;
+            Table table = ahead.remove().join();
+            if (table == null) {
+                unread++;
+                continue;
+            }
             // A chunk is sent again whole, so it is always finished in one go
             Chunk changed = chunks.get(next);
             LevelChunk chunk = level.getChunk(changed.x, changed.z);
             LongOpenHashSet back = new LongOpenHashSet();
-            for (Change change : changed.changes()) {
-                if (putBack(chunk, changed, change)) back.add(change.place());
+            for (Change change : table.changes()) {
+                if (putBack(chunk, table, change)) back.add(change.place());
             }
             count += changed.size();
             if (back.isEmpty()) continue;
@@ -119,13 +138,29 @@ final class Healing {
         if (next >= chunks.size()) end();
     }
 
-    private boolean putBack(LevelChunk chunk, Chunk changed, Change change) {
+    private void readAhead() {
+        while (ahead.size() < AHEAD && next + ahead.size() < chunks.size()) {
+            Chunk chunk = chunks.get(next + ahead.size());
+            ahead.add(CompletableFuture.supplyAsync(() -> read(chunk)));
+        }
+    }
+
+    private Table read(Chunk chunk) {
+        try {
+            return changes.read(chunk);
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "[Daybreak] Could not read what the chunk at " + (chunk.x << 4) + " " + (chunk.z << 4) + " was", e);
+            return null;
+        }
+    }
+
+    private boolean putBack(LevelChunk chunk, Table table, Change change) {
         long place = change.place();
         BlockPos pos = new BlockPos(HeatMap.unpackX(place), HeatMap.unpackY(place), HeatMap.unpackZ(place));
         BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before());
         if (now == before || now.hasBlockEntity()) return false;
         // Somebody built here since. After a crash that is whatever does not look like the sun's work
-        boolean theirs = built == null ? !changed.was(change, Block.getId(now)) : built.contains(place);
+        boolean theirs = built == null ? !table.was(change, Block.getId(now)) : built.contains(place);
         if (theirs && !now.isAir() && !now.liquid()) return false;
         chunk.setBlockState(pos, before, Land.FLAGS);
         healed++;
@@ -178,7 +213,13 @@ final class Healing {
         plugin.getModeManager().getPendingCleanups().remove(finishNow);
         whenDone.run();
         try {
-            Files.deleteIfExists(file);
+            if (unread == 0) {
+                changes.delete();
+            } else {
+                changes.close();
+                plugin.getLogger().severe("[Daybreak] " + unread + " chunks are not put back, as the disk could not be read. " + FILE
+                        + " is kept, and it is tried again at the next start of the server or of Daybreak.");
+            }
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not remove " + FILE + ": " + e.getMessage());
         }
@@ -195,18 +236,27 @@ final class Healing {
         try {
             WorldRecord.Left left = WorldRecord.read(file, Healing::stateOf);
             World world = Bukkit.getWorld(left.world());
-            if (world == null) return null;
+            if (world == null) {
+                left.changes().close();
+                return null;
+            }
             plugin.getLogger().info("[Daybreak] Putting back " + left.changes().size()
                     + " blocks of a round that did not get to its end.");
-            return new Healing(plugin, world, left.changes(), null, file, perTick, () -> {}).start();
+            return new Healing(plugin, world, left.changes(), null, perTick, () -> {}).start();
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
-            try {
-                Files.move(file, file.resolveSibling(FILE + ".broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException again) {
-                plugin.getLogger().warning("[Daybreak] Could not move it aside: " + again.getMessage());
-            }
+            putAside(plugin, file);
             return null;
+        }
+    }
+
+    /** Keeps a file that nothing can be done with, so that a new round does not write over it. */
+    static void putAside(ChaosCraftPlugin plugin, Path file) {
+        if (!Files.isRegularFile(file)) return;
+        try {
+            Files.move(file, file.resolveSibling(FILE + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            plugin.getLogger().warning("[Daybreak] Could not move " + FILE + " aside: " + e.getMessage());
         }
     }
 

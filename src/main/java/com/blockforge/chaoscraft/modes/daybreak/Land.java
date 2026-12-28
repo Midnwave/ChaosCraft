@@ -75,6 +75,8 @@ final class Land implements HeatMap.World {
     private BiIntPredicate shade = (p, z) -> false;
     private double doomed;
     private int age;
+    /** What changes cannot be written down, so nothing may: it could not be put back. */
+    private boolean stuck;
     private boolean complained;
 
     private LevelChunk last;
@@ -106,16 +108,14 @@ final class Land implements HeatMap.World {
     void flush() {
         try {
             record.flush();
+            stuck = false;
         } catch (IOException e) {
-            complain(e);
+            stuck = true;
+            if (complained) return;
+            complained = true;
+            log.warning("[Daybreak] Cannot write down what changes in the world. Is the disk full? The sun leaves all blocks alone until it works again: "
+                    + e.getMessage());
         }
-    }
-
-    private void complain(IOException e) {
-        if (complained) return;
-        complained = true;
-        log.warning("[Daybreak] Cannot write down what changes in the world, so a crash now could not be put right: "
-                + e.getMessage());
     }
 
     private static List<StaleChunks.Spot> viewers(World world) {
@@ -254,7 +254,7 @@ final class Land implements HeatMap.World {
 
     /** @return false when it is not loaded, has contents or already is that */
     boolean set(BlockPos pos, BlockState to, Tell tell) {
-        if (level.isOutsideBuildHeight(pos)) return false;
+        if (stuck || level.isOutsideBuildHeight(pos)) return false;
         LevelChunk chunk = chunk(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null) return false;
         BlockState from = chunk.getBlockState(pos);
@@ -289,7 +289,7 @@ final class Land implements HeatMap.World {
     /** Changes how a block stands, like a door that is blown open. It is still whose it was. */
     void swing(BlockPos pos, BlockState to) {
         BlockState from = state(pos.getX(), pos.getY(), pos.getZ());
-        if (from == null || from == to || from.hasBlockEntity()) return;
+        if (stuck || from == null || from == to || from.hasBlockEntity()) return;
         long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
         if (!placed.containsKey(place) || lent.contains(place)) note(place, null, from, to);
         write(chunk(pos.getX() >> 4, pos.getZ() >> 4), pos, from, to, Tell.BLOCK);
@@ -297,11 +297,7 @@ final class Land implements HeatMap.World {
 
     /** @param under what was there before a player put something down, or null when nobody did */
     private void note(long place, BlockState under, BlockState from, BlockState to) {
-        try {
-            record.changed(place, under == null ? null : Integer.valueOf(Block.getId(under)), Block.getId(from), Block.getId(to));
-        } catch (IOException e) {
-            complain(e);
-        }
+        record.changed(place, under == null ? null : Integer.valueOf(Block.getId(under)), Block.getId(from), Block.getId(to));
     }
 
     /** Turns a block to ash, with everything that hung on it or stood on it. */
@@ -364,7 +360,7 @@ final class Land implements HeatMap.World {
     void build(BlockPos pos, BlockState to) {
         LevelChunk chunk = level.isOutsideBuildHeight(pos) ? null : chunk(pos.getX() >> 4, pos.getZ() >> 4);
         BlockState from = chunk == null ? null : chunk.getBlockState(pos);
-        if (from == null || from.hasBlockEntity()) return;
+        if (stuck || from == null || from.hasBlockEntity()) return;
         long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
         if (from != to) {
             note(place, null, from, to);
