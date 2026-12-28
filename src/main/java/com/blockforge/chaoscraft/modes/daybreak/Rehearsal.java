@@ -56,7 +56,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private static final int LOAD_BY = 1200, SETTLE = 60;
     /** The land is loaded this many chunks further than the mode reaches, so there is room for a walk. */
     private static final int ROOM = 2;
-    private static final int ATTACK_EVERY = 220, TRIES = 8;
+    private static final int ATTACK_EVERY = 150, TRIES = 12;
     private static final int MEND_EVERY = 1200, ANSWER_EVERY = 15;
     private static final int HALF = 3, ROOF = 5;
     /** No animal or villager is this near to the house, if there is such a place. */
@@ -236,7 +236,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private void refill() {
         attacks.clear();
         // Those that need a roof come first, while there is one
-        attacks.addAll(List.of("drill_volley", "ember_seeds", "sun_spear", "solar_wind", "bouncing_light"));
+        attacks.addAll(List.of("hot_air", "drill_volley", "ember_seeds", "sun_spear", "glass_curse", "solar_wind", "bouncing_light"));
         for (String id : mode.getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL)) if (!attacks.contains(id)) attacks.add(id);
     }
 
@@ -298,7 +298,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
                 for (int dz = -HALF; dz <= HALF; dz++) {
                     BlockPos at = home.offset(dx, dy, dz);
                     BlockState want = part(dx, dy, dz), there = mode.land().state(at.getX(), at.getY(), at.getZ());
-                    if (there == null || there.hasBlockEntity() || there.getBlock() == want.getBlock()) continue;
+                    // A door that was blown open is shut again
+                    boolean same = there != null && (there == want || there.getBlock() == want.getBlock() && !want.hasProperty(BlockStateProperties.OPEN));
+                    if (there == null || there.hasBlockEntity() || same) continue;
                     if (want.isAir()) {
                         mode.land().set(at, Land.AIR, Land.Tell.CHUNK);
                         continue;
@@ -432,6 +434,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         } else if (tries.merge(id, 1, Integer::sum) < TRIES) {
             attacks.add(id);
             nextAttack = tick + 60;
+            // Some need a house that is whole
+            build();
         }
     }
 

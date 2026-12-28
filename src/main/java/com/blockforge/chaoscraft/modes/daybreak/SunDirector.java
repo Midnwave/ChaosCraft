@@ -44,7 +44,10 @@ final class SunDirector {
     /** One of each kind. */
     static List<SunAttack> all(DaybreakMode mode) {
         return List.of(new SunRockets(mode), new DrillVolley(mode), new SearchingBeam(mode), new BouncingLight(mode),
-                new SunSpear(mode), new EmberSeeds(mode), new SolarWind(mode), new FalseSunset(mode), new Mirage(mode));
+                new SunSpear(mode), new EmberSeeds(mode), new SolarWind(mode), new FalseSunset(mode), new Mirage(mode),
+                new ShadowThief(mode), new BurningLens(mode), new SteamVents(mode), new WhiteFlash(mode), new HeatLightning(mode),
+                new SecondSun(mode), new SunMark(mode), new MagneticStorm(mode), new HotAir(mode), new GlassCurse(mode),
+                new FallenSpark(mode));
     }
 
     /** Nothing new comes for this long. */

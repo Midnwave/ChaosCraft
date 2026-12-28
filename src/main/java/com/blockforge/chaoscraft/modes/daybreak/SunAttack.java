@@ -36,6 +36,8 @@ abstract class SunAttack extends AbstractAttack {
     static final String FILES = "modes/" + DaybreakMode.NAME + "/attacks";
     /** Not one of them runs longer than this, whatever happens. */
     private static final int LONGEST = 2400;
+    /** Players this near to the one it is after are in it with them. */
+    private static final double TOGETHER = 40;
     /** The tag on its fireworks: what they do is worked out here and not by the game. */
     static final String ROCKET = "chaoscraft_sun_rocket";
     static final Color GOLD = Color.fromRGB(0xFFC94A), FIRE = Color.fromRGB(0xFF7A1A), WHITE = Color.fromRGB(0xFFF6D8);
@@ -132,6 +134,18 @@ abstract class SunAttack extends AbstractAttack {
         return mode.way();
     }
 
+    /** Everyone it counts for: the one it is after and whoever is with them. */
+    protected final List<Player> near(Player target) {
+        Location at = target.getLocation();
+        return players().stream().filter(player -> player.getLocation().distanceSquared(at) < TOGETHER * TOGETHER).toList();
+    }
+
+    /** On the ground at an x and z, or on the roof when there is one. Null where no land is loaded. */
+    protected final Location ground(double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        return mode.land().chunk(bx >> 4, bz >> 4) == null ? null : new Location(world(), x, mode.land().ground(bx, bz) + 1, z);
+    }
+
     protected static Location middle(Player player) {
         return player.getLocation().add(0, player.getHeight() * 0.55, 0);
     }
@@ -201,6 +215,24 @@ abstract class SunAttack extends AbstractAttack {
         Location at = from.clone();
         var dust = new Particle.DustOptions(color, size);
         for (int i = 0; i <= dots; i++, at.add(step)) world().spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, dust, true);
+    }
+
+    /** A ring of dots on the ground, or wherever its middle is. */
+    protected final void ring(Location middle, double radius, Color color, float size) {
+        int dots = (int) Math.clamp(radius * 5, 10, 48);
+        double first = Math.random();
+        var dust = new Particle.DustOptions(color, size);
+        for (int i = 0; i < dots; i++) {
+            double angle = 2 * Math.PI * (i + first) / dots;
+            world().spawnParticle(Particle.DUST, middle.getX() + Math.cos(angle) * radius, middle.getY() + 0.15,
+                    middle.getZ() + Math.sin(angle) * radius, 1, 0, 0, 0, 0, dust, true);
+        }
+    }
+
+    /** A block of any size around its own middle, turned any way. */
+    protected static Transformation cube(double size, Quaternionf turn) {
+        Vector3f scale = new Vector3f((float) size);
+        return new Transformation(turn.transform(new Vector3f(scale).mul(-0.5f)), new Quaternionf(turn), scale, new Quaternionf());
     }
 
     /** A block that is stretched into a rod along a line, from {@code start} on. */

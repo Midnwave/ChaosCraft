@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: eleven new sun attacks",
+      "changes": [
+        "The sun now has 20 attacks. Each new one needs its own answer, and every number is on the Attacks tab.",
+        "Shadow Thief: your shadow runs off and shade no longer cools you until you catch it. Burning Lens: a hot spot creeps after you and bores in where you stand still.",
+        "Steam Vents: put a block on the vents in your floor before they blow. White Flash: turn your back on the sun. Heat Lightning: it strikes the highest thing near you, so put up a pole.",
+        "Second Sun: shade on the other side too. Sun Mark: carry it out from under your roof before it goes off. Magnetic Storm: take off metal armor and tools.",
+        "Hot Air: stay low, or open the door to let it out. Glass Curse: put blocks behind the ones that turn to glass. Fallen Spark: knock it away, it burns all within its ring every few ticks."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: choose how burning hurts",
       "changes": [
         "On the Sun tab, under Players in the sun, you can now pick whether burning takes raw damage or a % of max health.",

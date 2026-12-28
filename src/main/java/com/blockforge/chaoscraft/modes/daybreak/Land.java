@@ -262,6 +262,18 @@ final class Land implements HeatMap.World {
         }
     }
 
+    /** Makes something else out of a block. When a player had put it there it still counts as theirs, but goes at the end. */
+    boolean turn(BlockPos pos, BlockState to) {
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        BlockState under = placed.get(place);
+        if (!set(pos, to, Tell.BLOCK)) return false;
+        if (under != null) {
+            placed.put(place, under);
+            lent.add(place);
+        }
+        return true;
+    }
+
     /** Changes how a block stands, like a door that is blown open. It is still whose it was. */
     void swing(BlockPos pos, BlockState to) {
         BlockState from = state(pos.getX(), pos.getY(), pos.getZ());
