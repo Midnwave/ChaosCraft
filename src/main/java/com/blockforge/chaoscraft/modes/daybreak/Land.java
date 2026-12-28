@@ -1,0 +1,290 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.api.terrain.StaleChunks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.bukkit.GameMode;
+import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.entity.Player;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.logging.Logger;
+
+/**
+ * The world while Daybreak runs. Everything the mode does to blocks goes through here: it is written
+ * down in the {@link WorldRecord} so it can be put back, nothing drops, nothing next to it gets an
+ * update, and blocks with contents are never touched.
+ */
+final class Land implements HeatMap.World {
+    static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    /** No drops, no neighbour updates, no side effects at all. */
+    static final int FLAGS = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+
+    /** Chunks around each player that hear about each block at once; those further off are sent again whole. */
+    private static final int CLOSE_CHUNKS = 3;
+    private static final int RESEND_CLOSE = 4, RESEND_FAR = 1;
+    private static final int TOP_LASTS = 100;
+    /** Marks a block the sun shines through, as a map cannot tell null from not known yet. */
+    static final HeatMap.Stuff OPEN = new HeatMap.Stuff("", 0, false, false);
+
+    private record Top(int y, int until) {}
+
+    final World world;
+    final ServerLevel level;
+    private final WorldRecord record;
+    private final Logger log;
+    private final StaleChunks stale = new StaleChunks();
+    /** What players put down in this round and is still there. */
+    private final Set<Long> placed = new HashSet<>();
+    private final Supplier<SunBlocks> table;
+    private final Map<BlockState, HeatMap.Stuff> stuff = new IdentityHashMap<>();
+    private final Map<Long, Top> tops = new HashMap<>();
+    private final long seed = System.nanoTime();
+    private SunBlocks known;
+    private double doomed;
+    private int age;
+    private boolean complained;
+
+    private LevelChunk last;
+    private int lastX, lastZ;
+
+    Land(World world, WorldRecord record, Supplier<SunBlocks> table, Logger log) {
+        this.world = world;
+        this.level = ((CraftWorld) world).getHandle();
+        this.record = record;
+        this.table = table;
+        this.log = log;
+    }
+
+    /** Once a tick, before anything else is done to the land. */
+    void tick(double doomed) {
+        age++;
+        last = null;
+        this.doomed = doomed;
+        if (known != table.get()) {
+            known = table.get();
+            stuff.clear();
+        }
+        if (age % TOP_LASTS == 0) tops.values().removeIf(top -> top.until < age);
+        stale.viewers(viewers(world), CLOSE_CHUNKS);
+        resend(RESEND_CLOSE, RESEND_FAR);
+    }
+
+    /** Once a tick, after everything: what changed goes to disk, before the server saves the world. */
+    void flush() {
+        try {
+            record.flush();
+        } catch (IOException e) {
+            complain(e);
+        }
+    }
+
+    private void complain(IOException e) {
+        if (complained) return;
+        complained = true;
+        log.warning("[Daybreak] Cannot write down what changes in the world, so a crash now could not be put right: "
+                + e.getMessage());
+    }
+
+    private static List<StaleChunks.Spot> viewers(World world) {
+        List<StaleChunks.Spot> spots = new ArrayList<>();
+        for (Player player : world.getPlayers()) {
+            if (player.getGameMode() == GameMode.SPECTATOR) continue;
+            spots.add(new StaleChunks.Spot(player.getLocation().getBlockX() >> 4, player.getLocation().getBlockZ() >> 4));
+        }
+        return spots;
+    }
+
+    @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
+    private void resend(int close, int far) {
+        for (StaleChunks.Spot spot : stale.due(close, far)) world.refreshChunk(spot.x(), spot.z());
+    }
+
+    // ---- Reading ----
+
+    /** The chunk when it is loaded, or null. */
+    LevelChunk chunk(int chunkX, int chunkZ) {
+        if (last != null && lastX == chunkX && lastZ == chunkZ) return last;
+        LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+        if (chunk == null) return null;
+        last = chunk;
+        lastX = chunkX;
+        lastZ = chunkZ;
+        return chunk;
+    }
+
+    /** The block there, or null where nothing is loaded or the world ends. */
+    BlockState state(int x, int y, int z) {
+        if (level.isOutsideBuildHeight(y)) return null;
+        LevelChunk chunk = chunk(x >> 4, z >> 4);
+        return chunk == null ? null : chunk.getBlockState(x, y, z);
+    }
+
+    /** The highest block of this column that is not air, or the bottom of the world where nothing is loaded. */
+    int top(int x, int z) {
+        LevelChunk chunk = chunk(x >> 4, z >> 4);
+        return chunk == null ? level.getMinY() : chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+    }
+
+    @Override
+    public HeatMap.Stuff at(int x, int y, int z) {
+        BlockState state = state(x, y, z);
+        if (state == null || state.isAir()) return null;
+        HeatMap.Stuff what = stuff.get(state);
+        if (what == null) {
+            what = look(state, known);
+            stuff.put(state, what);
+        }
+        return what == OPEN ? null : what;
+    }
+
+    /** What a block is to the sun, by its shape and its row in the table; {@link #OPEN} when it gives no shade. */
+    static HeatMap.Stuff look(BlockState state, SunBlocks table) {
+        if (state.liquid() || state.is(BlockTags.BARS) || state.is(BlockTags.FENCES) || state.is(BlockTags.FENCE_GATES)
+                || state.is(BlockTags.CHAINS) || state.is(BlockTags.CLIMBABLE)) return OPEN;
+        if (state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN)) return OPEN;
+        VoxelShape shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        if (shape.isEmpty()) return OPEN;
+        int full = 0;
+        for (Direction.Axis axis : Direction.Axis.values()) {
+            if (shape.max(axis) - shape.min(axis) > 0.98) full++;
+        }
+        // A slab, a door or a pane is thin one way only; what is thinner lets the sun past it
+        if (full < 2) return OPEN;
+        String name = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().toUpperCase(Locale.ROOT);
+        SunBlocks.Row row = table.of(name);
+        boolean endless = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0;
+        return new HeatMap.Stuff(row.name(), endless ? Double.POSITIVE_INFINITY : row.seconds(),
+                name.contains("GLASS") && !name.contains("TINTED"), state.hasBlockEntity());
+    }
+
+    @Override
+    public boolean placed(int x, int y, int z) {
+        return placed.contains(HeatMap.pack(x, y, z));
+    }
+
+    @Override
+    public boolean doomed(int x, int y, int z) {
+        if (doomed <= 0) return false;
+        long mixed = (HeatMap.pack(x, y, z) ^ seed) * 0x9E3779B97F4A7C15L;
+        return (mixed >>> 40) / (double) (1 << 24) < doomed;
+    }
+
+    @Override
+    public int highest(int chunkX, int chunkZ) {
+        long key = HeatMap.pack(chunkX, 0, chunkZ);
+        Top top = tops.get(key);
+        if (top != null && top.until >= age) return top.y;
+        int highest = level.getMinY();
+        LevelChunk chunk = chunk(chunkX, chunkZ);
+        if (chunk != null) {
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    highest = Math.max(highest, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+                }
+            }
+        }
+        tops.put(key, new Top(highest, age + TOP_LASTS));
+        return highest;
+    }
+
+    @Override
+    public boolean cloudy(double p, int z) {
+        return false;
+    }
+
+    // ---- Changing ----
+
+    /** How players hear about a change: with the block itself, or when its chunk is sent again. */
+    enum Tell { BLOCK, CHUNK }
+
+    /** @return false when it is not loaded, has contents or already is that */
+    boolean set(BlockPos pos, BlockState to, Tell tell) {
+        if (level.isOutsideBuildHeight(pos)) return false;
+        LevelChunk chunk = chunk(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) return false;
+        BlockState from = chunk.getBlockState(pos);
+        if (from == to || from.hasBlockEntity()) return false;
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        // What a player put down in this round is theirs to lose
+        if (!placed.remove(place) || record.has(place)) note(place, from, to);
+        chunk.setBlockState(pos, to, FLAGS);
+        if (tell == Tell.BLOCK && stale.watched(pos.getX() >> 4, pos.getZ() >> 4)) {
+            level.sendBlockUpdated(pos, from, to, Block.UPDATE_CLIENTS);
+        } else {
+            stale.mark(pos.getX() >> 4, pos.getZ() >> 4);
+        }
+        return true;
+    }
+
+    private void note(long place, BlockState from, BlockState to) {
+        try {
+            record.changed(place, Block.getId(from), Block.getId(to));
+        } catch (IOException e) {
+            complain(e);
+        }
+    }
+
+    /** Turns a block to ash, with everything that hung on it or stood on it. */
+    boolean burn(BlockPos pos) {
+        if (!set(pos, AIR, Tell.BLOCK)) return false;
+        dropLoose(pos, 0);
+        return true;
+    }
+
+    private void dropLoose(BlockPos gone, int depth) {
+        if (depth > 24) return;
+        for (Direction side : Direction.values()) {
+            BlockPos at = gone.relative(side);
+            BlockState state = state(at.getX(), at.getY(), at.getZ());
+            if (state == null || state.isAir() || state.hasBlockEntity() || state.canSurvive(level, at)) continue;
+            if (set(at, AIR, Tell.BLOCK)) dropLoose(at, depth + 1);
+        }
+    }
+
+    // ---- What players do ----
+
+    /** A player put a block down. */
+    void playerPlaced(int x, int y, int z) {
+        placed.add(HeatMap.pack(x, y, z));
+    }
+
+    void playerBroke(int x, int y, int z) {
+        placed.remove(HeatMap.pack(x, y, z));
+    }
+
+    /** A block that is only lent for the round, from a crate or the kit: it goes away again at the end. */
+    void lent(BlockPos pos, BlockState before, BlockState now) {
+        note(HeatMap.pack(pos.getX(), pos.getY(), pos.getZ()), before, now);
+    }
+
+    /** What players built and is still there, so that putting the land back leaves it alone. */
+    Set<Long> built() {
+        return placed;
+    }
+
+    WorldRecord record() {
+        return record;
+    }
+}

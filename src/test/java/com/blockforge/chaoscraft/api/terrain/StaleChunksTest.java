@@ -1,10 +1,10 @@
-package com.blockforge.chaoscraft.modes.doom;
+package com.blockforge.chaoscraft.api.terrain;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static com.blockforge.chaoscraft.modes.doom.StaleChunks.Spot;
+import static com.blockforge.chaoscraft.api.terrain.StaleChunks.Spot;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StaleChunksTest {

@@ -1,0 +1,181 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Change;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Puts the land back as it was, chunk by chunk and a part each tick. When the server stops first, the
+ * rest is done at once; when it crashes, the file is still there and it is done at the next start.
+ */
+final class Healing {
+    static final String FILE = "world-before.bin";
+
+    private final ChaosCraftPlugin plugin;
+    private final World world;
+    private final ServerLevel level;
+    private final Path file;
+    private final List<Change> changes;
+    private final Set<Long> built;
+    private final int perTick;
+    private final Runnable finishNow = this::finish;
+    private BukkitTask task;
+    private int next;
+    private int healed;
+    private boolean done;
+
+    /**
+     * @param built what players put down and should stay
+     * @param file  where the record is, deleted when all is done
+     */
+    Healing(ChaosCraftPlugin plugin, World world, Collection<Change> changes, Set<Long> built, Path file, int perTick) {
+        this.plugin = plugin;
+        this.world = world;
+        this.level = ((CraftWorld) world).getHandle();
+        this.file = file;
+        this.built = Set.copyOf(built);
+        this.perTick = Math.max(20, perTick);
+        this.changes = new ArrayList<>(changes);
+        this.changes.sort(Comparator.<Change>comparingLong(change -> chunkOf(change.place)).thenComparingLong(change -> change.place));
+    }
+
+    private static long chunkOf(long place) {
+        return (long) (HeatMap.unpackX(place) >> 4) << 32 | (HeatMap.unpackZ(place) >> 4) & 0xFFFFFFFFL;
+    }
+
+    Healing start() {
+        if (!plugin.isEnabled()) {
+            finish();
+            return this;
+        }
+        plugin.getModeManager().getPendingCleanups().add(finishNow);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, () -> work(perTick), 1L, 1L);
+        return this;
+    }
+
+    boolean isDone() {
+        return done;
+    }
+
+    int healed() {
+        return healed;
+    }
+
+    /** Does everything that is left. */
+    void finish() {
+        while (!done) work(Integer.MAX_VALUE);
+    }
+
+    @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
+    private void work(int limit) {
+        for (int count = 0; next < changes.size() && count < limit; ) {
+            // A chunk is sent again whole, so it is always finished in one go
+            long place = chunkOf(changes.get(next).place);
+            int chunkX = (int) (place >> 32), chunkZ = (int) place;
+            LevelChunk chunk = level.getChunk(chunkX, chunkZ);
+            boolean changed = false;
+            for (; next < changes.size() && chunkOf(changes.get(next).place) == place; next++, count++) {
+                changed |= putBack(chunk, changes.get(next));
+            }
+            if (changed) world.refreshChunk(chunkX, chunkZ);
+        }
+        freePlayers();
+        if (next >= changes.size()) end();
+    }
+
+    private boolean putBack(LevelChunk chunk, Change change) {
+        BlockPos pos = new BlockPos(HeatMap.unpackX(change.place), HeatMap.unpackY(change.place), HeatMap.unpackZ(change.place));
+        BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before);
+        if (now == before || now.hasBlockEntity()) return false;
+        // Somebody built here since
+        if (built.contains(change.place) && Block.getId(now) != change.after && !now.isAir() && !now.liquid()) return false;
+        chunk.setBlockState(pos, before, Land.FLAGS);
+        healed++;
+        return true;
+    }
+
+    /** Nobody is left stuck in ground that came back. */
+    private void freePlayers() {
+        for (Player player : world.getPlayers()) {
+            if (player.getGameMode() == GameMode.SPECTATOR || player.isDead()) continue;
+            Location at = player.getLocation();
+            if (!stuck(at)) continue;
+            for (int up = 1; up < 40 && stuck(at); up++) at.add(0, 1, 0);
+            if (!stuck(at)) player.teleport(at);
+            else player.teleport(world.getHighestBlockAt(at).getLocation().add(0.5, 1, 0.5));
+        }
+    }
+
+    private static boolean stuck(Location feet) {
+        return feet.getBlock().getType().isOccluding() || feet.clone().add(0, 1, 0).getBlock().getType().isOccluding();
+    }
+
+    private void end() {
+        done = true;
+        if (task != null) task.cancel();
+        plugin.getModeManager().getPendingCleanups().remove(finishNow);
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            plugin.getLogger().warning("[Daybreak] Could not remove " + FILE + ": " + e.getMessage());
+        }
+        if (healed > 0) plugin.getLogger().info("[Daybreak] The world is as it was: " + healed + " blocks put back.");
+    }
+
+    /**
+     * Puts right what a round left behind that never got to its end.
+     *
+     * @return the work, or null when there is nothing to do or its world is not there yet
+     */
+    static Healing recover(ChaosCraftPlugin plugin, Path file, int perTick) {
+        if (!Files.isRegularFile(file)) return null;
+        try {
+            WorldRecord.Left left = WorldRecord.read(file, Healing::stateOf);
+            World world = Bukkit.getWorld(left.world());
+            if (world == null) return null;
+            plugin.getLogger().info("[Daybreak] Putting back " + left.changes().size()
+                    + " blocks of a round that did not get to its end.");
+            // Who built what is not known any more: what does not look like the sun's work is left alone
+            Set<Long> others = new java.util.HashSet<>();
+            for (Change change : left.changes()) others.add(change.place);
+            return new Healing(plugin, world, left.changes(), others, file, perTick).start();
+        } catch (IOException e) {
+            plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
+            try {
+                Files.move(file, file.resolveSibling(FILE + ".broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException again) {
+                plugin.getLogger().warning("[Daybreak] Could not move it aside: " + again.getMessage());
+            }
+            return null;
+        }
+    }
+
+    private static int stateOf(String words) {
+        try {
+            return Block.getId(((CraftBlockData) Bukkit.createBlockData(words)).getState());
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    }
+}

@@ -49,6 +49,7 @@ public final class DaybreakConfig {
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
+    private SunBlocks blocks;
 
     /** @param fresh the file was only just made, so nobody has picked anything in it yet */
     DaybreakConfig(ModeConfig file, boolean fresh) {
@@ -74,6 +75,8 @@ public final class DaybreakConfig {
             yaml.setComments(text.path, List.of(text.comment));
             added = true;
         }
+        if (!yaml.isConfigurationSection(SunBlocks.SECTION)) added = true;
+        blocks = new SunBlocks(SunBlocks.read(yaml), number(SunSetting.OTHER_BLOCKS));
         if (added) file.save();
     }
 
@@ -105,6 +108,11 @@ public final class DaybreakConfig {
         yaml.setComments("on-player-ready-commands", List.of(
                 "Commands for a player who comes in late, after they press Play on the title screen.",
                 "The wait is over at once when the sun is already up."));
+    }
+
+    /** How long each block lasts. A new one every time the file is read. */
+    SunBlocks blocks() {
+        return blocks;
     }
 
     public double number(SunSetting setting) {

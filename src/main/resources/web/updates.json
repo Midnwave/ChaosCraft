@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 3: the sun burns",
+      "changes": [
+        "Only what the sun can see burns: the east wall in the morning, the roof at noon, the west wall in the evening. Blocks show real cracks and then turn to ash. Nothing drops.",
+        "Every block has its own time in the sun, from 2 seconds for glass to 75 for obsidian. The table is in daybreak.yml.",
+        "The same block again behind itself counts less and less, so ten layers of obsidian hold about three minutes. Mixing blocks holds longer. Different colors or woods of one block count as the same.",
+        "The land and old bases burn too when someone hides under or behind them. Cracks heal in the shade.",
+        "Chests and other blocks with contents never break, but once hot they stop giving shade.",
+        "Players heat up in the sun: about 6 seconds in the morning, 3 at noon. The edges of the screen turn red, then they burn. Shade cools them.",
+        "Every changed block is written down and put back after the round, also after a crash."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 2: its look",
       "changes": [
         "Daybreak has its own timer bar with burning letters. Under it a little sun moves from east to west, and a thin bar will show how hot you are.",

@@ -1,0 +1,186 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import net.kyori.adventure.util.TriState;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.WorldBorder;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * How hot the sun has made each player, 0 to 100. It rises in the sun and falls in the shade; the edges
+ * of the screen turn red with it, and at 100 the player burns.
+ */
+final class HeatMeter {
+    private static final int EVERY = 5;
+    private static final int BURN_EVERY = 20;
+    /** Half the width of a world border nobody ever sees. */
+    private static final double BORDER = 29_999_984;
+    /** The edges are never fully red, so that players can still see where to run. */
+    private static final double REDDEST = 0.85;
+
+    private static final class Body {
+        private double heat;
+        private double light;
+        private int burning;
+        private double red;
+        private int safeUntil;
+        private boolean onFire;
+    }
+
+    private final ChaosCraftPlugin plugin;
+    private final DaybreakConfig config;
+    private final SunHeat sun;
+    private final Map<UUID, Body> bodies = new HashMap<>();
+    private int age;
+
+    HeatMeter(ChaosCraftPlugin plugin, DaybreakConfig config, SunHeat sun) {
+        this.plugin = plugin;
+        this.config = config;
+        this.sun = sun;
+    }
+
+    /** Gives someone who has just come in a moment before the sun counts. */
+    void spare(Player player, int ticks) {
+        body(player).safeUntil = age + ticks;
+    }
+
+    double of(Player player) {
+        Body body = player == null ? null : bodies.get(player.getUniqueId());
+        return body == null ? 0 : body.heat;
+    }
+
+    /** Is the sun shining on them right now? */
+    boolean inSun(Player player) {
+        Body body = bodies.get(player.getUniqueId());
+        return body != null && body.light > 0;
+    }
+
+    private Body body(Player player) {
+        return bodies.computeIfAbsent(player.getUniqueId(), id -> new Body());
+    }
+
+    /**
+     * One tick for everyone.
+     *
+     * @param targets who can burn
+     * @param all     everyone who is here; whoever cannot burn cools down at once
+     */
+    void tick(Collection<Player> targets, Collection<Player> all, Vector way, double strength) {
+        age++;
+        if (age % EVERY == 0) {
+            for (Player player : targets) warm(player, way, strength);
+            for (Player player : all) {
+                if (!targets.contains(player)) leave(player, bodies.remove(player.getUniqueId()));
+            }
+            for (Iterator<UUID> ids = bodies.keySet().iterator(); ids.hasNext(); ) {
+                if (Bukkit.getPlayer(ids.next()) == null) ids.remove();
+            }
+        }
+        for (Player player : targets) {
+            Body body = bodies.get(player.getUniqueId());
+            if (body != null && body.heat >= 100) burn(player, body, strength);
+        }
+    }
+
+    private void warm(Player player, Vector way, double strength) {
+        Body body = body(player);
+        body.light = strength > 0 && age >= body.safeUntil ? light(player, way) : 0;
+        double seconds = EVERY / 20.0;
+        if (config.on(SunSetting.PLAYERS_HEAT) && body.light > 0) {
+            add(body, 100 * seconds * body.light * strength / config.number(SunSetting.HEAT_SECONDS));
+        } else {
+            add(body, -100 * seconds / config.number(SunSetting.COOL_SECONDS));
+        }
+        if (body.heat < 100) body.burning = 0;
+        show(player, body);
+    }
+
+    private static void add(Body body, double heat) {
+        body.heat = Math.max(0, Math.min(100, body.heat + heat));
+    }
+
+    /** Warms or cools someone from outside the sun, such as by an attack. */
+    void add(Player player, double heat) {
+        add(body(player), heat);
+    }
+
+    /** How much of the sun is on them: on their feet, middle and head, so half a wall is half a shade. */
+    private double light(Player player, Vector way) {
+        Location feet = player.getLocation();
+        double glass = config.number(SunSetting.GLASS_SHARE), height = player.getHeight(), light = 0;
+        for (double share : new double[]{0.1, 0.5, 0.92}) {
+            light += sun.light(feet.getX(), feet.getY() + height * share, feet.getZ(), way, glass);
+        }
+        return light / 3;
+    }
+
+    private void burn(Player player, Body body, double strength) {
+        if (body.burning++ % BURN_EVERY != 0) return;
+        double damage = config.number(SunSetting.BURN_DAMAGE) * Difficulty.flatDamage(DaybreakMode.NAME)
+                * Math.max(1, Math.sqrt(strength));
+        plugin.getChaosDamage().hurtFlat(player, damage, config.number(SunSetting.BURN_ARMOR), "was burned away by the sun");
+        Location middle = player.getLocation().add(0, 1, 0);
+        player.getWorld().spawnParticle(Particle.FLAME, middle, 14, 0.3, 0.6, 0.3, 0.02);
+        player.getWorld().spawnParticle(Particle.LARGE_SMOKE, middle, 6, 0.3, 0.6, 0.3, 0.02);
+        player.getWorld().playSound(middle, Sound.ENTITY_PLAYER_HURT_ON_FIRE, SoundCategory.PLAYERS, 0.8f, 0.8f);
+    }
+
+    // ---- What it looks like ----
+
+    private void show(Player player, Body body) {
+        boolean fire = body.heat >= 100;
+        if (fire != body.onFire) {
+            body.onFire = fire;
+            player.setVisualFire(fire ? TriState.TRUE : TriState.NOT_SET);
+        }
+        // Skin begins to smoke before it burns
+        if (body.light > 0 && body.heat > 50) {
+            player.getWorld().spawnParticle(Particle.SMOKE, player.getLocation().add(0, 1.2, 0), 2, 0.25, 0.5, 0.25, 0.01);
+        }
+        double red = config.on(SunSetting.RED_EDGES) ? Math.round(body.heat / 4) * 4 / 100.0 * REDDEST : 0;
+        if (red == body.red) return;
+        body.red = red;
+        if (red == 0) {
+            player.setWorldBorder(null);
+            return;
+        }
+        // The game turns the edges red near a world border: this far off, with a warning this long
+        Location at = player.getLocation();
+        double off = BORDER - Math.max(Math.abs(at.getX()), Math.abs(at.getZ()));
+        WorldBorder border = player.getWorldBorder();
+        if (border == null) border = Bukkit.createWorldBorder();
+        border.setWarningDistance((int) Math.min(Integer.MAX_VALUE, off / (1 - red)));
+        player.setWorldBorder(border);
+    }
+
+    private static void leave(Player player, Body body) {
+        if (body == null) return;
+        if (body.red > 0) player.setWorldBorder(null);
+        if (body.onFire) player.setVisualFire(TriState.NOT_SET);
+    }
+
+    /** They died, so they begin cold again. */
+    void reset(Player player) {
+        leave(player, bodies.remove(player.getUniqueId()));
+    }
+
+    void end() {
+        for (var body : bodies.entrySet()) {
+            Player player = Bukkit.getPlayer(body.getKey());
+            if (player != null) leave(player, body.getValue());
+        }
+        bodies.clear();
+    }
+}

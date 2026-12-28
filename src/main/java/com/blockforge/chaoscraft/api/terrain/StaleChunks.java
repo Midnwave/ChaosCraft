@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.doom;
+package com.blockforge.chaoscraft.api.terrain;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -11,13 +11,13 @@ import java.util.Set;
  * types, so it can be tested on its own.
  *
  * <p>Telling a player's game about lava block by block makes it work out the lighting for every one
- * of them, which at the speed the arena fills brings it to a crawl. Only the chunks around players
+ * of them, which when a lot of it comes at once brings it to a crawl. Only the chunks around players
  * are told that way. The rest are sent again whole, lighting included, a few at a time.
  */
-final class StaleChunks {
+public final class StaleChunks {
 
     /** A chunk, by its chunk coordinates. */
-    record Spot(int x, int z) {}
+    public record Spot(int x, int z) {}
 
     private final Set<Spot> waiting = new LinkedHashSet<>();
     private List<Spot> viewers = List.of();
@@ -27,13 +27,13 @@ final class StaleChunks {
      * @param viewers the chunks players are standing in
      * @param reach   how many chunks around each of them get every block at once; below 0 everything does
      */
-    void viewers(List<Spot> viewers, int reach) {
+    public void viewers(List<Spot> viewers, int reach) {
         this.viewers = viewers;
         this.reach = reach;
     }
 
     /** True when changes in this chunk should be told block by block. */
-    boolean watched(int x, int z) {
+    public boolean watched(int x, int z) {
         if (reach < 0) return true;
         for (Spot viewer : viewers) {
             if (Math.abs(viewer.x() - x) <= reach && Math.abs(viewer.z() - z) <= reach) return true;
@@ -42,15 +42,15 @@ final class StaleChunks {
     }
 
     /** Notes a change that was not told. */
-    void mark(int x, int z) {
+    public void mark(int x, int z) {
         waiting.add(new Spot(x, z));
     }
 
-    boolean isEmpty() {
+    public boolean isEmpty() {
         return waiting.isEmpty();
     }
 
-    void clear() {
+    public void clear() {
         waiting.clear();
     }
 
@@ -61,7 +61,7 @@ final class StaleChunks {
      * @param close  most chunks to send because a player is near
      * @param others most chunks to send of the rest
      */
-    List<Spot> due(int close, int others) {
+    public List<Spot> due(int close, int others) {
         List<Spot> due = new ArrayList<>();
         // With everything told block by block there is nothing "close" to hurry for
         if (reach >= 0) {

@@ -47,7 +47,8 @@ public final class DaybreakCommand {
         } else {
             say(sender, "The sun is up for " + SunTimes.clock((long) mode.elapsed()) + " of "
                     + SunTimes.clock(mode.times().length()) + ", at " + Math.round(mode.sky().angle())
-                    + " degrees from its highest point.", NamedTextColor.YELLOW);
+                    + " degrees from its highest point. It has burned " + mode.heat().burned() + " blocks and changed "
+                    + mode.land().record().size() + ".", NamedTextColor.YELLOW);
         }
     }
 

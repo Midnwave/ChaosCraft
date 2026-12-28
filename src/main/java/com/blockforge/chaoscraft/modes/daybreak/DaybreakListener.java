@@ -1,9 +1,14 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Enemy;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 
 /** What is different in the world while Daybreak runs. Only registered for as long as it does. */
@@ -19,5 +24,33 @@ final class DaybreakListener implements Listener {
         if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) return;
         if (!(event.getEntity() instanceof Enemy) || !event.getLocation().getWorld().equals(mode.getSunWorld())) return;
         if (mode.getSunConfig().on(SunSetting.NO_MONSTERS)) event.setCancelled(true);
+    }
+
+    /** What players put down burns, and a new block is cold. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (event instanceof BlockMultiPlaceEvent several) {
+            for (BlockState replaced : several.getReplacedBlockStates()) placed(replaced.getBlock());
+        } else {
+            placed(event.getBlockPlaced());
+        }
+    }
+
+    private void placed(Block block) {
+        if (!onOurLand(block)) return;
+        mode.heat().map().forget(block.getX(), block.getY(), block.getZ());
+        mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        if (!onOurLand(block)) return;
+        mode.heat().map().forget(block.getX(), block.getY(), block.getZ());
+        mode.land().playerBroke(block.getX(), block.getY(), block.getZ());
+    }
+
+    private boolean onOurLand(Block block) {
+        return mode.land() != null && block.getWorld().equals(mode.getSunWorld());
     }
 }

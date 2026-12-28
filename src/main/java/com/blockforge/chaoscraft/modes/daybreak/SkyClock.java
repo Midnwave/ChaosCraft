@@ -89,6 +89,10 @@ final class SkyClock {
         if (world != null) clearWeather();
     }
 
+    boolean isCloudy() {
+        return cloudy;
+    }
+
     private void clearWeather() {
         if (world.hasStorm() != cloudy) world.setStorm(cloudy);
         if (world.isThundering()) world.setThundering(false);
@@ -107,6 +111,7 @@ final class SkyClock {
     void end() {
         if (world == null) return;
         world = null;
+        cloudy = false;
         recover();
     }
 

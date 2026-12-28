@@ -38,11 +38,52 @@ public enum SunSetting {
     DRAWN_SUN(Group.SKY, "sky.drawn-sun", "Its own burning sun",
             "A drawn sun in front of the normal one. Only players who have the daybreak resource pack see it.", true),
     SUN_SIZE(Group.SKY, "sky.sun-size", "Size of the drawn sun", "1 is a little bigger than the normal sun.",
-            NUMBER, 0.3, 5, 1);
+            NUMBER, 0.3, 5, 1),
+
+    BURN_BLOCKS(Group.BLOCKS, "sun.burns-blocks", "The sun burns blocks",
+            "Blocks it can see crack and turn to ash: what players built, and the land in front of them.", true),
+    BURN_SPEED(Group.BLOCKS, "sun.speed", "How fast blocks burn", "2 = twice as fast as the block table says.",
+            NUMBER, 0.1, 10, 1),
+    NOON(Group.BLOCKS, "sun.noon-strength", "Strength at noon", "Against 1 at sunrise and sunset. For blocks and players.",
+            NUMBER, 1, 10, 2),
+    OTHER_BLOCKS(Group.BLOCKS, "sun.other-blocks-seconds", "Blocks not in the table last (seconds)", "",
+            NUMBER, 0.5, 3600, 10),
+    SAME_BLOCK(Group.BLOCKS, "sun.same-block-share", "The same block again counts",
+            "Each further layer of the same block lasts this much of the one before. 100% = piling up one block works.",
+            SHARE, 0, 1, 0.6),
+    FASTEST(Group.BLOCKS, "sun.fastest-seconds", "No block is gone sooner than (seconds)",
+            "Also in a high pile of the same block.", NUMBER, 0.5, 60, 1.5),
+    HEAL(Group.BLOCKS, "sun.cracks-heal-seconds", "Cracks heal in the shade within (seconds)", "", NUMBER, 1, 600, 20),
+    AROUND(Group.BLOCKS, "sun.reach-blocks", "Blocks burn this near to a player", "In blocks. More costs the server more.",
+            WHOLE, 6, 32, 16),
+    BURN_GROUND(Group.BLOCKS, "sun.burns-cover", "Land and old bases burn too",
+            "When someone hides behind or under them, so digging in is no way out.", true),
+    DOOMED(Group.BLOCKS, "sun.doomed-share", "Land that cracks by itself",
+            "So many of the blocks on the surface crack and break, also with nobody near them.", SHARE, 0, 1, 0.03),
+    HEAL_BLOCKS(Group.BLOCKS, "world.heal-blocks-per-tick", "Blocks put back per tick",
+            "At the end, when the world becomes what it was.", WHOLE, 20, 20000, 800),
+
+    PLAYERS_HEAT(Group.PLAYERS, "player-heat.enabled", "The sun heats players",
+            "In the sun their heat rises, in the shade it falls. When it is full they burn.", true),
+    HEAT_SECONDS(Group.PLAYERS, "player-heat.seconds-to-burn", "In the sun until they burn (seconds)",
+            "In the morning. At noon it is as much faster as the sun is stronger.", NUMBER, 0.5, 600, 6),
+    COOL_SECONDS(Group.PLAYERS, "player-heat.seconds-to-cool", "In the shade until they are cool (seconds)",
+            "From completely hot.", NUMBER, 0.5, 600, 8),
+    BURN_DAMAGE(Group.PLAYERS, "player-heat.damage", "Damage each second while burning",
+            "Half hearts, before armor.", DAMAGE, 0, 100_000, 5),
+    BURN_ARMOR(Group.PLAYERS, "player-heat.armor-share", "How much armor helps against it",
+            "0% = not at all, 100% = as against any hit.", SHARE, 0, 1, 0.5),
+    GLASS_SHARE(Group.PLAYERS, "player-heat.through-glass", "Sun that gets through glass",
+            "For each layer.", SHARE, 0, 1, 0.6),
+    RED_EDGES(Group.PLAYERS, "player-heat.red-edges", "Red edges of the screen", "The hotter, the redder.", true),
+    LATE_GRACE(Group.PLAYERS, "player-heat.late-grace-seconds", "Safe after coming in late (seconds)",
+            "So nobody burns before they have looked around.", NUMBER, 0, 300, 15);
 
     private static final class Group {
         static final String ROUND = "The round";
         static final String SKY = "The sky";
+        static final String BLOCKS = "Blocks in the sun";
+        static final String PLAYERS = "Players in the sun";
     }
 
     private final BossFields.Field field;
