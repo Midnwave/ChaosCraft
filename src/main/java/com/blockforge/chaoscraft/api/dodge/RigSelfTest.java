@@ -15,9 +15,20 @@ import java.util.function.Consumer;
  * errors, unknown blocks, sounds or particles, and anything left behind. Run from the console.
  */
 public final class RigSelfTest {
+    /** Leaves out the fake players, which take minutes: {@code /cc modes <mode> selftest --quick}. */
+    public static final String QUICK = "--quick";
+
+    public static boolean isQuick(String[] args) {
+        return Arrays.stream(args).anyMatch(QUICK::equalsIgnoreCase);
+    }
+
     private RigSelfTest() {}
 
-    public static void run(ChaosCraftPlugin plugin, List<RigAttack> templates, World world, Consumer<String> report) {
+    /**
+     * @param quick only this. Otherwise {@link FairPlay} comes after it, with fake players who try every attack
+     */
+    public static void run(ChaosCraftPlugin plugin, String mode, List<RigAttack> templates, World world, boolean quick,
+                           Consumer<String> report) {
         // High above spawn, so nobody standing below is close enough to be part of it
         Location at = world.getSpawnLocation().clone();
         at.setY(world.getMaxHeight() - 30);
@@ -38,6 +49,7 @@ public final class RigSelfTest {
                     world.removePluginChunkTicket(chunkX, chunkZ, plugin);
                     report.accept(failed[0] == 0 ? "Self-test passed: every attack ran cleanly."
                             : "Self-test FAILED for " + failed[0] + " attack(s).");
+                    if (!quick) FairPlay.run(plugin, mode, templates, report);
                     return;
                 }
                 if (!test(remaining.next(), at, report)) failed[0]++;

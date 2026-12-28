@@ -1189,6 +1189,11 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             // Past the attack id comes a player name, which the server completes itself
             return modeArgs.length == 2 ? filterStartsWith(DodgeCommands.ids(dodge), modeArgs[1]) : null;
         }
+        if (!"chain".equals(modeName) && "selftest".equalsIgnoreCase(args[2])
+                && plugin.getModeManager().getMode(modeName) instanceof DodgeMode) {
+            return modeArgs.length == 2
+                    ? filterStartsWith(List.of(com.blockforge.chaoscraft.api.dodge.RigSelfTest.QUICK), modeArgs[1]) : List.of();
+        }
 
         return switch (modeName) {
             case "corruption" -> {

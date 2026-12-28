@@ -97,7 +97,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
             case "spawncat" -> handleSpawnCat(sender, args);
             case "chainattack" -> handleChainAttack(sender, args);
             case "try" -> handleTry(sender, args);
-            case "selftest" -> handleSelfTest(sender);
+            case "selftest" -> handleSelfTest(sender, RigSelfTest.isQuick(args));
             default -> { sendHelp(sender); yield true; }
         };
     }
@@ -139,7 +139,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private boolean handleSelfTest(CommandSender sender) {
+    private boolean handleSelfTest(CommandSender sender, boolean quick) {
         ChainMode mode = getMode();
         if (mode == null || mode.getChainWorld() == null) {
             sender.sendMessage(Component.text("Chain mode not available.", NamedTextColor.RED));
@@ -151,7 +151,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text(line, NamedTextColor.GRAY));
             if (sender instanceof Player) plugin.getLogger().info("[Chain] " + line);
         };
-        RigSelfTest.run(plugin, attacks, mode.getChainWorld(), report);
+        RigSelfTest.run(plugin, mode.getName(), attacks, mode.getChainWorld(), quick, report);
         // Away from the attacks' chunk, so each can let go of its own
         var mobsAt = mode.getChainWorld().getSpawnLocation().clone().add(64, 0, 0);
         mobsAt.setY(mode.getChainWorld().getMaxHeight() - 30);
@@ -874,6 +874,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
             if ("try".equals(sub)) {
                 return filterStartsWith(args[1], DodgeCatalog.ALL.stream().map(DodgeSpec::id).toList());
             }
+            if ("selftest".equals(sub)) return filterStartsWith(args[1], RigSelfTest.QUICK);
             if ("test".equals(sub) && mode != null) {
                 List<String> ids = new ArrayList<>();
                 ids.addAll(mode.getAttackRegistry().getIds(1, AttackType.BLOCK_DISPLAY));
@@ -946,7 +947,7 @@ public class ChainCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("=== Chain Commands ===", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("try <id> [player] — Throw a dodge attack at someone",
                 NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("selftest — Try every dodge attack and mob once and report problems",
+        sender.sendMessage(Component.text("selftest — Try every dodge attack and mob once, then have fake players play them. --quick leaves those out",
                 NamedTextColor.AQUA));
         sender.sendMessage(Component.text("status — Mode status", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("debug — Toggle debug mode", NamedTextColor.AQUA));

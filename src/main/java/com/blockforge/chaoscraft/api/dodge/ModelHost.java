@@ -7,6 +7,9 @@ import org.bukkit.entity.LivingEntity;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,6 +48,20 @@ final class ModelHost {
             return type("ModelEngineAPI").getMethod("getBlueprint", String.class).invoke(null, modelId) != null;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
+        }
+    }
+
+    /** The names of everything a blueprint can do, or null when there is no such blueprint. */
+    static Set<String> animations(String modelId) {
+        if (!canShow(modelId)) return null;
+        try {
+            Object blueprint = type("ModelEngineAPI").getMethod("getBlueprint", String.class).invoke(null, modelId);
+            Object animations = type("generator.blueprint.ModelBlueprint").getMethod("getAnimations").invoke(blueprint);
+            Set<String> names = new HashSet<>();
+            for (Object name : ((Map<?, ?>) animations).keySet()) names.add(String.valueOf(name));
+            return names;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
         }
     }
 

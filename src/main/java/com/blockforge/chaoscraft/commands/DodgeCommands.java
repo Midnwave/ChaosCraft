@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** {@code /cc attack} and {@code /cc modes <mode> try|selftest}: the same for every mode with dodge attacks. */
+/** {@code /cc attack} and {@code /cc modes <mode> try|selftest [--quick]}: the same for every mode with dodge attacks. */
 final class DodgeCommands {
 
     private DodgeCommands() {
@@ -112,7 +112,7 @@ final class DodgeCommands {
                 sender.sendMessage(Component.text("The " + modeName + " world is not loaded.", NamedTextColor.RED));
                 return;
             }
-            RigSelfTest.run(plugin, mode.getDirector().attacks(), world, line -> {
+            RigSelfTest.run(plugin, modeName, mode.getDirector().attacks(), world, RigSelfTest.isQuick(args), line -> {
                 sender.sendMessage(Component.text(line, NamedTextColor.GRAY));
                 if (sender instanceof Player) plugin.getLogger().info("[" + modeName + "] " + line);
             });

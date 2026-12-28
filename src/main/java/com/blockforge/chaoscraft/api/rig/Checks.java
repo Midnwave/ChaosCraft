@@ -384,6 +384,13 @@ public final class Checks {
                 }
             }
         });
+        together(specs).forEach((id, found) -> problems.computeIfAbsent(id, k -> new ArrayList<>()).addAll(found));
+        return problems;
+    }
+
+    /** What is wrong with a mode's attacks as a whole, by attack id. */
+    public static Map<String, List<String>> together(List<DodgeSpec> specs) {
+        Map<String, List<String>> problems = new TreeMap<>();
         Set<String> ids = new HashSet<>();
         for (DodgeSpec spec : specs) {
             if (!ids.add(spec.id())) {

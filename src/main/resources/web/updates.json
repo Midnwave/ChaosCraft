@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "The self-test plays with fake players",
+      "changes": [
+        "/cc modes <mode> selftest now also has fake players try every dodge attack, right on the server: standing still has to get them hit, the right move has to save them, and running off or hiding at the edge must not",
+        "It runs in the background and waits whenever the server is busy. For one mode it takes a few minutes",
+        "/cc modes <mode> selftest --quick leaves the fake players out and only checks that every attack runs",
+        "Daybreak's own self-test always has its fake player, as the sun needs somebody to come after"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 13: it finds its world",
       "changes": [
         "Fixed: Daybreak could not start on the server, because the name of its world and the setting for how fast the land is put back got in each other's way",

@@ -12,12 +12,15 @@
 #   server.ps1 mkdir /plugins/ChaosCraft/sounds      (makes a folder; fine when it is already there)
 #   server.ps1 rm /plugins/old.jar
 #   server.ps1 backup /plugins/ChaosCraft             (zips a folder on the server and downloads it)
+#   server.ps1 snapshots                              (the backups of the whole server that the host keeps)
+#   server.ps1 snapshot "before the new mode"         (asks the host for a new one)
+#   server.ps1 snapshot-restore <uuid>                (puts one back; the server has to be off)
 #   server.ps1 ports                                  (the addresses and ports the server has)
 #   server.ps1 port-add                               (asks the host for one more port)
 param(
     [Parameter(Position = 0)]
     [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'mkdir', 'rm', 'backup',
-        'ports', 'port-add')]
+        'snapshots', 'snapshot', 'snapshot-restore', 'ports', 'port-add')]
     [string]$Action = 'status',
     [Parameter(Position = 1)][string]$Arg1,
     [Parameter(Position = 2)][string]$Arg2,
@@ -194,6 +197,23 @@ switch ($Action) {
         $counts = @{ files = 0; skipped = 0 }
         Save-RemoteFolder $path $backupDir $counts
         "Saved $($counts.files) files from $path to $backupDir ($($counts.skipped) skipped)"
+    }
+    'snapshots' {
+        $most = (Invoke-Panel GET $server).attributes.feature_limits.backups
+        $all = @((Invoke-Panel GET "$server/backups").data.attributes | Where-Object { $_ })
+        "$($all.Count) of $most"
+        $all | Select-Object uuid, name, created_at, completed_at, is_successful, is_locked, @{ n = 'MB'; e = { [math]::Round($_.bytes / 1MB) } }
+    }
+    'snapshot' {
+        if (-not $Arg1) { throw 'snapshot needs a name' }
+        (Invoke-Panel POST "$server/backups" @{ name = $Arg1 }).attributes | Select-Object uuid, name, created_at
+    }
+    'snapshot-restore' {
+        if ($Arg1 -notmatch '^[0-9a-f-]{36}$') { throw 'snapshot-restore needs the uuid of a backup, see snapshots' }
+        if ((Invoke-Panel GET "$server/resources").attributes.current_state -ne 'offline') { throw 'Stop the server first' }
+        # Files made since the backup stay; everything that was in it is put back
+        Invoke-Panel POST "$server/backups/$Arg1/restore" @{ truncate = $false } | Out-Null
+        'The host is putting it back'
     }
     'ports' {
         # Every field, since hosts add their own (such as whether the port is filtered)

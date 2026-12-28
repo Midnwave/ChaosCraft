@@ -364,6 +364,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         // First, so no request arrives while things are being torn down
         if (webService != null) shutdownStep("web panel", () -> webService.stop());
         if (packService != null) shutdownStep("resource packs", () -> packService.stop());
+        shutdownStep("fair-play test", com.blockforge.chaoscraft.api.dodge.FairPlay::stop);
 
         // Safety: force-revert FreezingIce block-friction override in case
         // the server is stopping mid-mode. Idempotent if not applied.

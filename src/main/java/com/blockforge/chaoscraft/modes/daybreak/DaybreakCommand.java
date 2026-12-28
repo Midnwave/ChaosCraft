@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.dodge.RigSelfTest;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode.Part;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -48,6 +49,11 @@ public final class DaybreakCommand {
 
     private void selfTest(CommandSender sender, DaybreakMode mode, String[] args) {
         int[] at = null;
+        if (RigSelfTest.isQuick(args)) {
+            // Without its fake player there is nobody for the sun to come after
+            say(sender, "Daybreak always needs its fake player, and takes about a minute anyway.", NamedTextColor.GRAY);
+            args = Arrays.stream(args).filter(arg -> !RigSelfTest.QUICK.equalsIgnoreCase(arg)).toArray(String[]::new);
+        }
         if (args.length >= 3) {
             try {
                 at = new int[]{Integer.parseInt(args[1]), Integer.parseInt(args[2])};
