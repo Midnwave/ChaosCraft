@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 13: it finds its world",
+      "changes": [
+        "Fixed: Daybreak could not start on the server, because the name of its world and the setting for how fast the land is put back got in each other's way",
+        "That setting is now called healing.blocks-per-tick in daybreak.yml. A file that is already there fixes itself"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 12: preparing begins after the intro",
       "changes": [
         "The music while preparing has a 12 second intro too: it gets dark and the music starts, and when the intro is over the red title, the countdown, the kit and the crates come",

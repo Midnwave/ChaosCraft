@@ -32,8 +32,8 @@ public final class DaybreakConfig {
         COUNTDOWN("prepare.countdown-text", "<gold>Daybreak in <white><time>",
                 "The action bar while preparing. <time> is what is left, like 3:20.");
 
-        private final String path;
-        private final String usual;
+        final String path;
+        final String usual;
         private final String comment;
 
         Text(String path, String usual, String comment) {
@@ -78,12 +78,7 @@ public final class DaybreakConfig {
             }
             values[setting.ordinal()] = setting.read(yaml);
         }
-        for (Text text : Text.values()) {
-            if (yaml.contains(text.path)) continue;
-            yaml.set(text.path, text.usual);
-            yaml.setComments(text.path, List.of(text.comment));
-            added = true;
-        }
+        added |= words(yaml);
         if (!yaml.isConfigurationSection(SunBlocks.SECTION)) added = true;
         blocks = new SunBlocks(SunBlocks.read(yaml), number(SunSetting.OTHER_BLOCKS));
         for (SupplyTable.Of of : SupplyTable.Of.values()) {
@@ -91,6 +86,18 @@ public final class DaybreakConfig {
             supplies.put(of, new SupplyTable(SupplyTable.read(yaml, of)));
         }
         if (added) file.save();
+    }
+
+    /** Adds the words that are not there yet. A group of settings is no word, whatever its name. */
+    static boolean words(FileConfiguration yaml) {
+        boolean added = false;
+        for (Text text : Text.values()) {
+            if (yaml.contains(text.path) && !yaml.isConfigurationSection(text.path)) continue;
+            yaml.set(text.path, text.usual);
+            yaml.setComments(text.path, List.of(text.comment));
+            added = true;
+        }
+        return added;
     }
 
     /** What a new file has that differs from the other modes. */

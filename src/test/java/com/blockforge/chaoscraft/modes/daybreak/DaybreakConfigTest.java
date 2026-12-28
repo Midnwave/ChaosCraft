@@ -4,6 +4,7 @@ import com.blockforge.chaoscraft.web.BossFields;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +44,34 @@ class DaybreakConfigTest {
         assertEquals(3600, SunSetting.LENGTH.read(file));
         file.set(SunSetting.LENGTH.path(), -5);
         assertEquals(60, SunSetting.LENGTH.read(file));
+    }
+
+    /** "world" and "world.something" cannot both be settings: the one is then a group with the other in it. */
+    @Test
+    void noSettingIsTheGroupOfAnother() {
+        List<String> paths = new ArrayList<>();
+        for (SunSetting setting : SunSetting.values()) paths.add(setting.path());
+        for (DaybreakConfig.Text text : DaybreakConfig.Text.values()) paths.add(text.path);
+        paths.add(SunBlocks.SECTION);
+        for (SupplyTable.Of of : SupplyTable.Of.values()) paths.add(of.section);
+        for (String path : paths) {
+            assertEquals(1, paths.stream().filter(path::equals).count(), path + " is there twice");
+            for (String other : paths) assertFalse(other.startsWith(path + "."), other + " is inside " + path);
+        }
+    }
+
+    @Test
+    void everyWordIsReadBackAsItWasWritten() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        // As the first version wrote it
+        file.set("world.heal-blocks-per-tick", 800);
+        assertTrue(DaybreakConfig.words(file));
+        for (DaybreakConfig.Text text : DaybreakConfig.Text.values()) assertEquals(text.usual, file.getString(text.path), text.path);
+        assertEquals("", file.getString("world"), "empty means the main world");
+        file.set("world", "elsewhere");
+        assertFalse(DaybreakConfig.words(file), "nothing is missing any more");
+        assertEquals("elsewhere", file.getString("world"));
     }
 
     @Test

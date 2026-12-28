@@ -63,7 +63,7 @@ public enum SunSetting {
             "When someone hides behind or under them, so digging in is no way out.", true),
     DOOMED(Group.BLOCKS, "sun.doomed-share", "Land that cracks by itself",
             "So many of the blocks on the surface crack and break, also with nobody near them.", SHARE, 0, 1, 0.03),
-    HEAL_BLOCKS(Group.BLOCKS, "world.heal-blocks-per-tick", "Blocks put back per tick",
+    HEAL_BLOCKS(Group.BLOCKS, "healing.blocks-per-tick", "Blocks put back per tick",
             "At the end, when the world becomes what it was.", WHOLE, 20, 20000, 800),
 
     REPAIR(Group.BLOCKS, "sun.repair", "Cracked blocks can be repaired",
