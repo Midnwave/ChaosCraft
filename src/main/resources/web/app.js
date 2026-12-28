@@ -81,6 +81,8 @@
   }
 
   const pretty = text => text.replace(/[._-]+/g, ' ').replace(/^\w/, c => c.toUpperCase());
+  /** Words as they are, starting with a capital. */
+  const sentence = text => text.charAt(0).toUpperCase() + text.slice(1);
   const tidy = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
 
   // ---------- Talking to the server ----------
@@ -161,6 +163,15 @@
     $('#signin').hidden = true;
     $('#app').hidden = false;
     $('#who').textContent = info.who;
+    $('#debug').replaceChildren(switchFor(info.debug, async box => {
+      try {
+        info = await api('debug', { on: box.checked });
+        toast(info.debug ? 'Debug mode on: attacks are labelled in the game' : 'Debug mode off');
+      } catch (error) {
+        box.checked = !box.checked;
+        fail(error);
+      }
+    }, 'Debug mode'));
     buildRail();
     route();
     poller = setInterval(refreshState, 15000);
@@ -171,6 +182,7 @@
     if (document.hidden) return;
     try {
       info = await api('state');
+      $('#debug input').checked = info.debug;
       for (const m of info.modes) {
         const link = $(`.mode-link[data-mode="${m.id}"] small`);
         if (link) railStatus(link, m);
@@ -579,8 +591,34 @@
     return wrap;
   }
 
-  function fieldInputs(modeId, attack, inGame) {
+  /** Buttons for a setting that is one of a few words; the first word stands for 0. */
+  function wordButtons(words, chosen, pick) {
+    const buttons = words.map((word, i) => h('button', { onclick: async () => { if (await pick(i)) show(i); } }, sentence(word)));
+    const show = i => buttons.forEach((b, n) => b.classList.toggle('on', n === i));
+    show(chosen);
+    return h('div', { class: 'segments' }, buttons);
+  }
+
+  /** The inputs of one attack. told hears what the attack does in the game once something is saved. */
+  function fieldInputs(modeId, attack, inGame, told) {
+    const save = async (field, value) => {
+      const answer = await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: field.name, value });
+      field.value = value;
+      if (answer.facts) told?.(answer.facts);
+    };
+    const tried = (field, value) => save(field, value).then(() => true, error => { fail(error); return false; });
+
     const boxes = attack.fields.map(field => {
+      if (field.words) {
+        const label = h('span', { class: 'name', text: field.label });
+        const onOff = field.words.length === 2 && field.words[1] === 'on';
+        const box = onOff
+          ? h('div', { class: 'field wide toggle' }, label, switchFor(field.value >= 0.5, async box => {
+            if (!await tried(field, box.checked ? 1 : 0)) box.checked = !box.checked;
+          }, field.label))
+          : h('div', { class: 'field wide' }, label, wordButtons(field.words, Math.round(field.value), i => tried(field, i)));
+        return { field, label, box, tell: () => {} };
+      }
       const input = h('input', {
         type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: tidy(field.value),
         title: `${tidy(field.min)} to ${tidy(field.max)}`
@@ -602,8 +640,7 @@
         try {
           const value = Number(input.value);
           if (input.value === '') throw new Error('That needs a number');
-          await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: field.name, value });
-          field.value = value;
+          await save(field, value);
           tell();
           input.classList.add('saved');
         } catch (error) {
@@ -617,12 +654,19 @@
       tell();
       return { field, label, box, tell };
     });
-    if (!attack.damageMode) return boxes.map(b => b.box);
+    // What makes the attack what it is comes first, then the rest
+    const inOrder = () => {
+      const first = boxes.filter(b => b.field.first).map(b => b.box);
+      const rest = boxes.filter(b => !b.field.first).map(b => b.box);
+      return first.length ? [...first, h('h4', { class: 'wide', text: 'Everything else' }), ...rest] : rest;
+    };
+    if (!attack.damageMode) return inOrder();
 
     const choices = [['amount', 'Set amount'], ['percent', '% of health']].map(([mode, text]) => {
       const button = h('button', { onclick: async () => {
         try {
-          await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: 'damage-mode', value: mode });
+          const answer = await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: 'damage-mode', value: mode });
+          if (answer.facts) told?.(answer.facts);
           attack.damageMode = mode;
           show();
           toast(`${attack.name}: damage is ${mode === 'amount' ? 'a set amount' : 'a share of health'}`);
@@ -644,7 +688,7 @@
     show();
     const choice = h('div', { class: 'field wide' }, h('label', { text: 'Damage is' }),
       h('div', { class: 'segments' }, choices.map(c => c.button)));
-    return [choice, ...boxes.map(b => b.box)];
+    return [choice, ...inOrder()];
   }
 
   function enableSwitch(modeId, attack, node) {
@@ -661,13 +705,20 @@
     }, `Use ${attack.name}`);
   }
 
+  /** The mode-wide settings of simple attacks, in plain words. */
+  const SIMPLE = {
+    'director.simple-per-dodge': 'How many per dodge attack', 'simple.damage-multiplier': 'Damage',
+    'simple.radius-multiplier': 'Damage radius', 'simple.interval-multiplier': 'Ticks between hits',
+    'simple.duration-multiplier': 'How long they stay', 'simple.at-once': 'Most at once'
+  };
+
   async function attacks() {
     const id = at.mode;
     const data = await api('attacks?mode=' + id);
     const all = data.attacks;
     const sets = { BLOCK_DISPLAY: 'Block display', DODGE: 'Dodge', ENVIRONMENTAL: 'Environmental',
       MODEL_ENGINE: 'ModelEngine', UNIQUE: 'Unique',
-      CLASSIC: 'Classic' };
+      CLASSIC: 'Simple' };
     const group = a => a.category || a.type;
     let filter = 'all';
     let term = '';
@@ -681,13 +732,20 @@
     function card(attack, i) {
       let node;
       const fields = h('div', { class: 'fields' });
+      const facts = attack.facts ? h('ul', { class: 'facts' }) : null;
+      const tell = lines => {
+        attack.facts = lines;
+        facts.replaceChildren(...lines.map(line => h('li', { text: line })));
+      };
+      if (facts) tell(attack.facts);
       const tune = h('button', { class: 'btn small', onclick: () => {
-        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame));
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame, facts && tell));
         node.classList.toggle('open');
       } }, 'Tune');
       node = h('div', { class: 'panel attack' + (attack.enabled ? '' : ' disabled'), style: `--i:${i}` },
         h('header', null, h('h3', { text: attack.name }), enableSwitch(id, attack, () => node)),
         h('p', { text: attack.howTo }),
+        facts,
         h('div', { class: 'moves' },
           attack.moves.map(move => h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] })),
           attack.harmless ? h('span', { class: 'move', style: '--c:#f6cf3e', text: 'Helper' }) : null,
@@ -720,6 +778,7 @@
     }
 
     function list(animate) {
+      simple.hidden = filter !== 'CLASSIC';
       const found = all.filter(a => (filter === 'all' || group(a) === filter)
         && (!term || a.name.toLowerCase().includes(term) || a.id.includes(term)));
       const fresh = found.filter(a => a.dodge);
@@ -768,8 +827,33 @@
       over.style.setProperty('--my', e.clientY - box.top + 'px');
     });
 
+    // What counts for every simple attack of the mode at once, above their own cards
+    const simple = h('div', { class: 'panel simple-all', hidden: true });
+    const shared = all.some(a => a.category === 'CLASSIC')
+      ? (await api('settings?mode=' + id)).settings.filter(s => SIMPLE[s.path]) : [];
+    if (shared.length) {
+      let later;
+      const saved = setting => value => {
+        if (setting.value !== value) return; // still being chosen
+        clearTimeout(later);
+        later = setTimeout(async () => {
+          // The cards say what the attacks do with this on top
+          const fresh = await api('attacks?mode=' + id).catch(() => null);
+          if (!fresh) return;
+          const byId = new Map(fresh.attacks.map(a => [a.id, a.facts]));
+          for (const a of all) if (a.facts) a.facts = byId.get(a.id) || a.facts;
+          list(false);
+        }, 300);
+      };
+      simple.append(h('h3', { text: 'All simple attacks' }),
+        h('p', { text: 'Something appears, stays, and hurts everyone within its radius every so many ticks. These change all of them in this mode; Tune on a card changes just that one.' }),
+        h('div', { class: 'look-rows' }, shared.map(setting => h('div', { class: 'look-row' },
+          h('label', null, h('strong', { text: SIMPLE[setting.path] }), h('small', { text: setting.help })),
+          settingControl(id, setting, saved(setting))))));
+    }
+
     list(true);
-    return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), cards, rows, more);
+    return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), simple, cards, rows, more);
   }
 
   // ---------- Boss ----------
@@ -1318,7 +1402,8 @@
     });
     let slider = null;
     if (live && setting.max !== undefined) {
-      slider = h('input', { type: 'range', min: setting.min, max: setting.max, step: 1, value: setting.value, 'aria-label': setting.path });
+      const step = setting.type === 'whole' || setting.max - setting.min > 50 ? 1 : 0.1;
+      slider = h('input', { type: 'range', min: setting.min, max: setting.max, step, value: setting.value, 'aria-label': setting.path });
       const fill = () => slider.style.setProperty('--fill', (slider.value - setting.min) / (setting.max - setting.min) * 100 + '%');
       fill();
       slider.addEventListener('input', () => { fill(); input.value = slider.value; live(Number(slider.value)); });

@@ -142,8 +142,10 @@ code {
   100% { box-shadow: 0 0 0 9px rgba(106, 212, 138, 0); }
 }
 
-.rail-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 0; border-top: 1px solid var(--line); }
+.rail-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 0; border-top: 1px solid var(--line); }
 .rail-foot small { display: block; color: var(--faint); font-size: 11px; }
+.rail-foot .debug { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 8px; }
+.rail-foot .debug strong { font-weight: 600; }
 
 main { padding: 28px clamp(16px, 3.4vw, 48px) 80px; min-width: 0; max-width: 1320px; width: 100%; }
 
@@ -394,6 +396,12 @@ input[type="range"]:disabled { cursor: default; }
 .attack header { display: flex; align-items: center; gap: 10px; }
 .attack header h3 { flex: 1; font-size: 16.5px; }
 .attack p { color: var(--muted); font-size: 13px; min-height: 40px; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.facts li:first-child { font-weight: 600; color: var(--accent); }
+.simple-all { padding: 16px 18px 18px; margin-bottom: 16px; }
+.simple-all > p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.simple-all .look-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }
+.simple-all[hidden] { display: none; }
 .moves { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .move { font: 700 10.5px var(--display); letter-spacing: 0.09em; text-transform: uppercase; border-radius: 6px; padding: 2px 7px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .tier { margin-left: auto; display: flex; gap: 3px; }
@@ -418,7 +426,13 @@ input[type="range"]:disabled { cursor: default; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; padding: 6px 14px 16px; }
 .attack .fields { padding: 4px 0 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .field label { display: block; font-size: 11.8px; color: var(--faint); margin-bottom: 3px; }
-.field.wide { grid-column: 1 / -1; }
+.field.wide, .fields h4.wide { grid-column: 1 / -1; }
+.fields h4 { margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.field .name { display: block; font-size: 11.8px; color: var(--faint); margin-bottom: 3px; }
+.field.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.field.toggle .name { margin: 0; }
+.field .segments { max-width: 100%; }
+.field .segments button { font-size: 12px; padding: 4px 9px; }
 .field[hidden] { display: none; }
 .field input { width: 100%; }
 .field small.ingame { display: block; font-size: 11.3px; color: var(--muted); margin-top: 3px; }
@@ -676,9 +690,13 @@ input[type="range"]:disabled { cursor: default; }
   .mode-link { flex: none; }
   .mode-link.current { background: var(--soft); }
   .mode-link small { display: none; }
-  /* Only the sign-out button stays, beside the name of the panel */
-  .rail-foot { position: absolute; top: 16px; right: 12px; border: 0; padding: 0; }
+  /* Only the debug switch and the sign-out button stay, beside the name of the panel */
+  .rail-foot { position: absolute; top: 16px; right: 12px; border: 0; padding: 0; flex-wrap: nowrap; }
   .rail-foot > div { display: none; }
+  .rail-foot .debug { flex: none; padding: 0; gap: 7px; }
+  .rail-foot .debug small { display: none; }
+  .rail-foot .debug strong { font-size: 12px; }
+  .brand small { display: none; }
   .rail { position: relative; }
   .pack { flex-wrap: wrap; }
   .pack .about { flex-basis: calc(100% - 50px); }

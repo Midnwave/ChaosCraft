@@ -11,6 +11,7 @@ import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode;
 import com.blockforge.chaoscraft.modes.seer.SeerMode;
@@ -121,6 +122,7 @@ final class PanelApi {
             case "boss-setting" -> request.json(onMain(() -> setBoss(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
             case "try" -> request.json(onMain(() -> tryAttack(session, body)));
+            case "debug" -> request.json(onMain(() -> setDebug(session, body)));
             case "mob-spawning" -> request.json(onMain(() -> changeMobs(session, body, mobs::spawning, "changed the mob limits")));
             case "mob-add" -> request.json(onMain(() -> changeMobs(session, body, mobs::add, "added a mob")));
             case "mob-change" -> request.json(onMain(() -> changeMobs(session, body, mobs::change, "changed a mob")));
@@ -168,6 +170,7 @@ final class PanelApi {
         JsonObject result = new JsonObject();
         result.addProperty("who", session.who());
         result.addProperty("version", plugin.getDescription().getVersion());
+        result.addProperty("debug", plugin.isDebug());
         JsonArray players = new JsonArray();
         Bukkit.getOnlinePlayers().forEach(p -> players.add(p.getName()));
         result.add("players", players);
@@ -272,6 +275,7 @@ final class PanelApi {
                     a.addProperty("howTo", spec.howTo());
                     a.addProperty("tier", spec.tier());
                     a.addProperty("harmless", spec.harmless());
+                    if (rig.simple()) a.add("facts", facts(rig));
                     JsonArray moves = new JsonArray();
                     spec.moves().stream().sorted().forEach(m -> moves.add(m.name()));
                     a.add("moves", moves);
@@ -501,7 +505,22 @@ final class PanelApi {
         ModeFiles.setAttack(attack.getConfig().getConfigFile(plugin), id, name, value);
         registry.reloadConfigs();
         log(session, "set " + mode.getName() + " attack " + id + " " + name + " to " + value);
-        return new JsonObject();
+        JsonObject result = new JsonObject();
+        if (attack instanceof RigAttack rig && rig.simple()) result.add("facts", facts(rig));
+        return result;
+    }
+
+    /** What a simple attack does in the game right now, the same lines debug mode shows after its kind. */
+    private static JsonArray facts(RigAttack attack) {
+        JsonArray lines = new JsonArray();
+        attack.facts().stream().skip(1).forEach(lines::add);
+        return lines;
+    }
+
+    private JsonObject setDebug(PanelAuth.Session session, JsonObject body) {
+        plugin.setDebug(flag(body, "on"));
+        log(session, "turned debug mode " + (plugin.isDebug() ? "on" : "off"));
+        return state(session);
     }
 
     private JsonObject tryAttack(PanelAuth.Session session, JsonObject body) {
@@ -619,16 +638,17 @@ final class PanelApi {
 
     /**
      * A number of one attack that may be changed. {@code only} hides it unless the attack is in that
-     * damage mode; {@code percentLabel} renames it when the attack is in percent mode.
+     * damage mode; {@code percentLabel} renames it when the attack is in percent mode. {@code words}
+     * are what 0, 1, 2... stand for when it is a choice. {@code first} puts it above the others.
      */
     private record Field(String name, String label, double value, double min, double max, boolean whole,
-                         String only, String percentLabel) {
+                         String only, String percentLabel, List<String> words, boolean first) {
         Field(String name, String label, double value, double min, double max, boolean whole) {
-            this(name, label, value, min, max, whole, null, null);
+            this(name, label, value, min, max, whole, null, null, List.of(), false);
         }
 
         static Field damage(String name, String label, double value, String percentLabel) {
-            return new Field(name, label, value, 0, 100000, false, null, percentLabel);
+            return new Field(name, label, value, 0, 100000, false, null, percentLabel, List.of(), false);
         }
 
         JsonObject json() {
@@ -641,6 +661,12 @@ final class PanelApi {
             o.addProperty("whole", whole);
             if (only != null) o.addProperty("only", only);
             if (percentLabel != null) o.addProperty("percentLabel", percentLabel);
+            if (!words.isEmpty()) {
+                JsonArray list = new JsonArray();
+                words.forEach(list::add);
+                o.add("words", list);
+            }
+            if (first) o.addProperty("first", true);
             return o;
         }
     }
@@ -661,8 +687,9 @@ final class PanelApi {
                     pretty(name) + " damage", value, pretty(name) + " damage (% of health)")));
         }
         c.getOptions().forEach((name, option) -> fields.add(new Field("options." + name, option.label(),
-                option.value(), option.min(), option.max(), false,
-                name.equals("damage") ? "amount" : name.equals("damage-percent") ? "percent" : null, null)));
+                option.value(), option.min(), option.max(), !option.words().isEmpty(),
+                name.equals("damage") ? "amount" : name.equals("damage-percent") ? "percent" : null, null,
+                option.words(), c.getOptions().containsKey(Aura.RADIUS) && Aura.MAIN.contains(name))));
         return fields;
     }
 
@@ -736,7 +763,7 @@ final class PanelApi {
         return value.getAsDouble();
     }
 
-    private static String plain(double value) {
+    static String plain(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 

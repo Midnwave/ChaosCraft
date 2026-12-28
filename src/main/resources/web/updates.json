@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Switches and simple attack controls on the web panel",
+      "changes": [
+        "Settings that were 0 or 1, like the chain edge, are now on/off switches. What an attack does when you walk off is a choice of three buttons.",
+        "Every simple attack shows its damage, radius, ticks between hits and how long it stays right on its card, with those settings first.",
+        "New box on each mode: change all of its simple attacks at once.",
+        "Debug mode can be switched on and off from the panel."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Attacks keep up with players",
       "changes": [
         "Attacks and creatures that follow players now keep up with a sprint. A creature speeds up when you do, so running off no longer beats it.",

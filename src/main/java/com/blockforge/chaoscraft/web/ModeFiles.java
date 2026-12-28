@@ -27,11 +27,17 @@ public final class ModeFiles {
     public record Limits(double least, double most) {}
 
     /** Numbers that only make sense inside a range. */
-    private static final Map<String, Limits> LIMITS = Map.of(
-            "view-distance", new Limits(0, ModeConfig.MOST_VIEW),
-            "fog.distance", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG),
-            "fog.closest", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG),
-            "stars.brightness", new Limits(0, 100));
+    private static final Map<String, Limits> LIMITS = Map.ofEntries(
+            Map.entry("view-distance", new Limits(0, ModeConfig.MOST_VIEW)),
+            Map.entry("fog.distance", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG)),
+            Map.entry("fog.closest", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG)),
+            Map.entry("stars.brightness", new Limits(0, 100)),
+            Map.entry("director.simple-per-dodge", new Limits(0, 10)),
+            Map.entry("simple.damage-multiplier", new Limits(0, 10)),
+            Map.entry("simple.radius-multiplier", new Limits(0.2, 5)),
+            Map.entry("simple.interval-multiplier", new Limits(0.2, 5)),
+            Map.entry("simple.duration-multiplier", new Limits(0.2, 5)),
+            Map.entry("simple.at-once", new Limits(1, 12)));
 
     /** Text that has to be one of a few words. */
     private static final Map<String, List<String>> CHOICES = Map.of("fog.movement", ModeConfig.FOG_MOVEMENTS);
@@ -95,7 +101,7 @@ public final class ModeFiles {
                 if (d < 0 && ((Number) current).doubleValue() >= 0) return "That cannot be below zero";
                 Limits limits = limits(path);
                 if (limits != null && (d < limits.least() || d > limits.most())) {
-                    return "That needs to be " + (int) limits.least() + " to " + (int) limits.most();
+                    return "That needs to be " + PanelApi.plain(limits.least()) + " to " + PanelApi.plain(limits.most());
                 }
                 if (type.equals("whole")) {
                     if (d != Math.rint(d)) return "That needs a whole number";
