@@ -20,6 +20,9 @@ public final class DaybreakConfig {
         SONG("song.sound-id", "minecraft:chaoscraft.daybreak",
                 "The song. It starts song.intro-seconds before sunrise. Empty = no song. This one is the file"
                         + " plugins/ChaosCraft/sounds/daybreak.ogg, which the server sends to players itself."),
+        PREPARE_SONG("song.prepare-sound-id", "minecraft:chaoscraft.daybreakprepare",
+                "The music while preparing. It plays until the song begins. Empty = none. This one is the file"
+                        + " plugins/ChaosCraft/sounds/daybreakprepare.ogg."),
         TITLE("prepare.title-text", "<red><bold>Prepare for Daybreak...",
                 "The warning when preparing begins. Colors go in like <red> or <#FF8800>."),
         LAST_LIGHT("last-minute.lamps-color", "#FF4430", "The color of every light in the last minute, like #FF4430."),

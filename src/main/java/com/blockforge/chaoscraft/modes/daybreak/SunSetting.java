@@ -14,7 +14,8 @@ import static com.blockforge.chaoscraft.web.BossFields.Kind.*;
  */
 public enum SunSetting {
     PREPARE(Group.ROUND, "prepare.seconds", "Time to prepare (seconds)",
-            "How long players have to build before the sun comes up.", WHOLE, 15, 3600, 200),
+            "How long players have to build before the sun comes up. The music for it lasts 3:20, and the last"
+                    + " 12 seconds are the intro of the song.", WHOLE, 15, 3600, 212),
     LENGTH(Group.ROUND, "timer.default-seconds", "Time to survive (seconds)",
             "From sunrise to sunset. This is what the timer counts down.", WHOLE, 60, 3600, 570),
     FLASH(Group.ROUND, "timer-hud.flash-threshold-seconds", "Timer flashes red at (seconds left)",

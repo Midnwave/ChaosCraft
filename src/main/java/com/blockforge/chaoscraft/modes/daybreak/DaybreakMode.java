@@ -154,6 +154,8 @@ public final class DaybreakMode extends AbstractMode {
         Bukkit.getPluginManager().registerEvents(listener, plugin);
         sky.begin(world);
         supplies.begin();
+        // The song takes over from it
+        plugin.getMusicManager().playNow(config.text(Text.PREPARE_SONG));
         for (Player player : players()) {
             warn(player);
             supplies.kit(player);

@@ -1009,7 +1009,7 @@
   /** What is words or a color instead of a number. The file says what each one does. */
   const SUN_WORDS = {
     'prepare.title-text': 'Title when preparing begins', 'prepare.countdown-text': 'Countdown on the action bar',
-    'song.sound-id': 'Song', 'last-minute.lamps-color': 'Lamps in the last minute',
+    'song.sound-id': 'Song', 'song.prepare-sound-id': 'Music while preparing', 'last-minute.lamps-color': 'Lamps in the last minute',
     'last-minute.world-color': 'World in the last minute', 'last-minute.fog-color': 'Fog in the last minute',
     'last-minute.glow-color': 'Horizon in the last minute'
   };

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 11: the music",
+      "changes": [
+        "Daybreak has its music: one track while preparing, and the song of the day right after it",
+        "Preparing now takes 3:32 instead of 3:20, so the whole first track is heard and then the 12 second intro of the song, which ends as the sun comes up",
+        "Both can be changed or turned off on the Sun tab. The files are daybreakprepare.ogg and daybreak.ogg in the sounds folder of ChaosCraft on the server"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 10: fixes before the first test",
       "changes": [
         "Everything a player builds is kept at sunset, and what stood there before a burned block, like water or a slab, comes back",

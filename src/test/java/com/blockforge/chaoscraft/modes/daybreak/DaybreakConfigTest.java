@@ -46,6 +46,12 @@ class DaybreakConfigTest {
     }
 
     @Test
+    void theMusicForPreparingIsOverWhenTheSongBegins() {
+        // It is 3:20 long
+        assertEquals(200, SunSetting.PREPARE.field().fallback() - SunSetting.INTRO.field().fallback());
+    }
+
+    @Test
     void theStartCommandsTakeTheirTimesFromTheSettings() {
         YamlConfiguration file = new YamlConfiguration();
         DaybreakConfig.fill(file);
