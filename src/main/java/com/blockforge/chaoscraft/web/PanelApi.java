@@ -133,6 +133,7 @@ final class PanelApi {
             case "mob-spawning" -> request.json(onMain(() -> changeMobs(session, body, mobs::spawning, "changed the mob limits")));
             case "mob-add" -> request.json(onMain(() -> changeMobs(session, body, mobs::add, "added a mob")));
             case "mob-change" -> request.json(onMain(() -> changeMobs(session, body, mobs::change, "changed a mob")));
+            case "mob-change-all" -> request.json(onMain(() -> changeMobs(session, body, mobs::changeAll, "changed every mob")));
             case "mob-remove" -> request.json(onMain(() -> changeMobs(session, body, mobs::remove, "removed a mob")));
             case "mob-save" -> request.json(onMain(() -> saveMob(session, body)));
             case "mob-delete" -> request.json(onMain(() -> deleteMob(session, body)));
@@ -491,7 +492,6 @@ final class PanelApi {
         return result;
     }
 
-    /** What a simple attack does in the game right now, the same lines debug mode shows after its kind. */
     /** The value sent for one setting of an attack, refused when the attack cannot have it. */
     private static Object attackValue(AttackConfig config, String name, JsonObject body) {
         if (name.equals("damage-mode")) {
@@ -562,6 +562,7 @@ final class PanelApi {
         mode.getAttackRegistry().reloadConfigs();
     }
 
+    /** What a simple attack does in the game right now, the same lines debug mode shows after its kind. */
     private static JsonArray facts(RigAttack attack) {
         JsonArray lines = new JsonArray();
         attack.facts().stream().skip(1).forEach(lines::add);

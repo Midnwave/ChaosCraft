@@ -8,7 +8,6 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -159,25 +158,13 @@ public class FluffyRainSpawner {
             le.addScoreboardTag("fluffy:managed");
             le.addScoreboardTag("fluffy:falling");
 
-            // Apply multipliers (entry × global difficulty-multiplier)
-            double diffMult = 1.0;
-            try { diffMult = config.getDifficultyMultiplier(); } catch (Throwable ignored) {}
-            try {
-                var maxHpAttr = le.getAttribute(Attribute.MAX_HEALTH);
-                if (maxHpAttr != null) {
-                    double hpMult = entry.getHealthMultiplier() * diffMult;
-                    double newMax = maxHpAttr.getBaseValue() * hpMult;
-                    maxHpAttr.setBaseValue(newMax);
-                    le.setHealth(Math.min(le.getHealth() * hpMult, newMax));
-                }
-            } catch (Throwable ignored) {}
-            try {
-                var dmgAttr = le.getAttribute(Attribute.ATTACK_DAMAGE);
-                if (dmgAttr != null) {
-                    double dmgMult = entry.getDamageMultiplier() * diffMult;
-                    dmgAttr.setBaseValue(dmgAttr.getBaseValue() * dmgMult);
-                }
-            } catch (Throwable ignored) {}
+            // The numbers the mode's mob list has for it, and else its own times the
+            // entry's multipliers and the global difficulty-multiplier
+            if (plugin.getMobSpawnService() != null) {
+                double diffMult = config.getDifficultyMultiplier();
+                plugin.getMobSpawnService().shape("fluffy", le, new MobSpawnEntry(entry.getId(), entry.getType(),
+                        1, 1, 1, entry.getHealthMultiplier() * diffMult, entry.getDamageMultiplier() * diffMult));
+            }
 
             // Slight downward velocity to commit the fall
             le.setVelocity(new Vector(0, -0.1, 0));

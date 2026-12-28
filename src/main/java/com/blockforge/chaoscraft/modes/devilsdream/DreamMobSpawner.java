@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -113,6 +114,10 @@ public class DreamMobSpawner {
             if (mob != null) {
                 Entity entity = mob.getEntity().getBukkitEntity();
                 activeMobs.add(entity.getUniqueId());
+                if (entity instanceof org.bukkit.entity.LivingEntity living && plugin.getMobSpawnService() != null) {
+                    plugin.getMobSpawnService().shape("devilsdream", living, new MobSpawnEntry(preferredMob,
+                            MobSpawnEntry.MobType.MYTHICMOBS, 1, 1, 1, 1, 1));
+                }
                 plugin.debug("[DevilsDream] Spawned nightmare mob: " + preferredMob
                         + " near " + target.getName() + " (alive: " + activeMobs.size() + ")");
             }

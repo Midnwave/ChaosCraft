@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMob;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -24,10 +25,6 @@ final class MobFiles {
             Map.entry("weight", new Range(1, 1000, true)),
             Map.entry("min-count", new Range(1, 20, true)),
             Map.entry("max-count", new Range(1, 20, true)),
-            Map.entry("health", new Range(0, 100000, false)),
-            Map.entry("damage", new Range(0, 10000, false)),
-            Map.entry("health-multiplier", new Range(0.1, 100, false)),
-            Map.entry("damage-multiplier", new Range(0.1, 100, false)),
             Map.entry("max-alive", new Range(0, 200, true)),
             Map.entry("cooldown-seconds", new Range(0, 3600, true)),
             Map.entry("start-after-seconds", new Range(0, 3600, true)));
@@ -94,17 +91,40 @@ final class MobFiles {
     /**
      * @param index where the entry is in the list
      * @param id    what the page thinks is there, so a list changed meanwhile is not edited blindly
-     * @param field an entry field, or {@code chain.<name>} for its chain-attack block
+     * @param field an entry field, a {@link MobStat}, {@code chain.<name>} for its chain-attack block, or
+     *              {@code own} with the stat that goes back to what the mob has by itself
      */
     static String change(File file, int index, String id, String field, Object value) throws IOException {
         YamlConfiguration config = ModeFiles.load(file);
         List<Map<String, Object>> mobs = entries(config);
         Map<String, Object> mob = at(mobs, index, id);
         if (mob == null) return "The list has changed. Reload the page.";
+        String problem = change(mob, field, value);
+        return problem != null ? problem : save(config, file, mobs);
+    }
 
+    /** Changes one number for every mob in the list, or gives them all their own back. */
+    static String changeAll(File file, String field, Object value) throws IOException {
+        if (!field.equals("own") && MobStat.byId(field) == null) return "There is no setting called " + field;
+        YamlConfiguration config = ModeFiles.load(file);
+        List<Map<String, Object>> mobs = entries(config);
+        for (Map<String, Object> mob : mobs) {
+            String problem = change(mob, field, value);
+            if (problem != null) return problem;
+        }
+        return save(config, file, mobs);
+    }
+
+    private static String change(Map<String, Object> mob, String field, Object value) {
         if (field.equals("enabled")) {
             if (!(value instanceof Boolean)) return "That needs on or off";
             mob.put("enabled", value);
+        } else if (field.equals("own")) {
+            MobStat stat = MobStat.byId(String.valueOf(value));
+            if (stat == null) return "There is no setting called " + value;
+            mob.remove(stat.id());
+            // These two can also be changed by a multiplier, and its own means its own
+            if (stat == MobStat.HEALTH || stat == MobStat.DAMAGE) mob.put(stat.id() + "-multiplier", 1.0);
         } else if (field.startsWith("chain.")) {
             String key = field.substring("chain.".length());
             Map<String, Object> chain = new LinkedHashMap<>();
@@ -136,7 +156,8 @@ final class MobFiles {
             }
             mob.put("chain-attack", chain);
         } else {
-            Range range = ENTRY.get(field);
+            MobStat stat = MobStat.byId(field);
+            Range range = stat != null ? new Range(stat.min(), stat.max(), false) : ENTRY.get(field);
             if (range == null) return "There is no setting called " + field;
             String problem = check(value, range);
             if (problem != null) return problem;
@@ -150,7 +171,7 @@ final class MobFiles {
                 mob.put("min-count", wanted);
             }
         }
-        return save(config, file, mobs);
+        return null;
     }
 
     static String remove(File file, int index, String id) throws IOException {

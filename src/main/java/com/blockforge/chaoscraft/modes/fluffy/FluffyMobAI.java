@@ -871,7 +871,8 @@ public class FluffyMobAI implements Listener {
     }
 
     private Player resolveTarget(LivingEntity entity, FluffyMobState state) {
-        double range = config.getMobAiDetectionRange();
+        double range = com.blockforge.chaoscraft.services.mobspawn.MobSpawnService.tracking(entity,
+                config.getMobAiDetectionRange());
         Player nearest = null;
         double bestSq = range * range;
         for (Player p : entity.getWorld().getPlayers()) {

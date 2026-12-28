@@ -1031,7 +1031,7 @@
     let data = await api('mobs?mode=' + id);
     if (!data.supported) return h('div', { class: 'panel empty', text: 'This mode does not spawn mobs.' });
 
-    const root = h('div');
+    const root = h('div', { class: 'mob-page' });
     const open = new Set();
     let views = [];
     let catalog = null;
@@ -1043,7 +1043,7 @@
       try {
         data = await api(path, Object.assign({ mode: id }, body));
         if (rebuild) draw(false);
-        else views.forEach((view, i) => data.entries[i] && view(data.entries[i]));
+        else views.forEach(view => view());
         return true;
       } catch (error) {
         fail(error);
@@ -1117,6 +1117,80 @@
       ];
     }
 
+    /** What a number means in the game, or where it came from. */
+    const meaning = (number, value) => {
+      if (value == null) return [];
+      if (number.key === 'damage') return data.damageScale === 1 ? [] : [data.damageScale
+        ? `in game on ${mode().presetName}: ${tidy(Math.round(value * data.damageScale * 10) / 10)}` : `no damage on ${mode().presetName}`];
+      // A mob walks its speed squared times 43 blocks a second; a player walks 4.3 and sprints 5.6
+      if (number.key === 'speed') {
+        const pace = value * value * 43;
+        return [`about ${tidy(Math.round(pace * 10) / 10)} blocks/s, ${pace > 5.6 ? 'outruns a sprinting player'
+          : pace > 4.3 ? 'faster than walking, slower than sprinting' : 'slower than a walking player'}`];
+      }
+      return [];
+    };
+
+    /**
+     * One of a mob's own numbers: what counts now, what it is without this mode, and a way back to that.
+     * `save` and `reset` resolve to whether it worked.
+     */
+    function ownNumber(number, save, reset) {
+      const input = h('input', { type: 'number', min: number.min, max: number.max, step: 'any', title: `${tidy(number.min)} to ${tidy(number.max)}` });
+      const note = h('small', { class: 'ingame' });
+      const back = h('button', { class: 'back', type: 'button', onclick: async () => { if (await reset()) flash('saved'); } });
+      const flash = look => {
+        input.classList.remove('saved', 'failed');
+        void input.offsetWidth;
+        input.classList.add(look);
+      };
+      const show = now => {
+        number = now;
+        const several = now.span;
+        if (document.activeElement !== input || now.value != null) input.value = now.value == null ? '' : tidy(now.value);
+        input.placeholder = several ? 'Each its own' : now.value == null ? (now.every ? 'Their own' : 'Its own') : '';
+        const from = now.mythic ? 'MythicMobs' : 'normally';
+        note.textContent = several ? `Now ${tidy(several[0])} to ${tidy(several[1])}`
+          : [...meaning(now, now.value), now.set ? null : now.mythic ? 'from MythicMobs' : now.value == null ? null : now.every ? 'their own' : 'its own']
+            .filter(Boolean).join(' · ');
+        back.hidden = !now.set;
+        back.textContent = several || now.every ? 'Back to their own'
+          : now.own == null ? 'Back to its own' : `Back to ${tidy(now.own)} (${from})`;
+      };
+      input.addEventListener('change', async () => {
+        if (input.value === '') { show(number); return; }
+        if (await save(Number(input.value))) flash('saved');
+        else { show(number); flash('failed'); }
+      });
+      const node = h('div', { class: 'field' }, h('label', { text: number.label, title: number.help }), input, note, back);
+      show(number);
+      return { node, set: show };
+    }
+
+    /** The same number of every mob in the list as if they were one mob. */
+    function allNumbers() {
+      const entries = data.entries;
+      return entries[0].numbers.map((first, n) => {
+        const each = entries.map(e => e.numbers[n]);
+        const known = each.map(e => e.value).filter(v => v != null);
+        const same = known.length === each.length && known.every(v => v === known[0]);
+        return Object.assign({}, first, {
+          every: true, mythic: false, own: null, set: each.some(e => e.set), value: same ? known[0] : null,
+          span: same || !known.length ? null : [Math.min(...known), Math.max(...known)]
+        });
+      });
+    }
+
+    function allMobs() {
+      const all = (field, value) => send('mob-change-all', { field, value }, false);
+      const boxes = allNumbers().map(n => ownNumber(n, v => all(n.key, v), () => all('own', n.key)));
+      views.push(() => allNumbers().forEach((n, i) => boxes[i].set(n)));
+      return h('div', { class: 'panel simple-all' },
+        h('header', null, h('h3', { text: 'All mobs in this mode' })),
+        h('p', { text: `What you set here is written to all ${data.entries.length} of them, and counts instead of what MythicMobs or Minecraft gives them. Tune on a card changes just that one.` }),
+        h('div', { class: 'fields' }, boxes.map(b => b.node)));
+    }
+
     function mobCard(entry, i) {
       const key = entry.type + ':' + entry.id;
       let node;
@@ -1124,6 +1198,7 @@
       const share = h('span', { class: 'chip' });
       const summary = h('p');
       const boxes = {};
+      const numbers = {};
       const field = (name, label, min, max, step) => {
         boxes[name] = numberField(label, entry.values[name], min, max, v => change(name, v), step);
         return boxes[name].node;
@@ -1131,12 +1206,15 @@
       const update = now => {
         entry = now;
         for (const [name, box] of Object.entries(boxes)) box.set(now.values[name]);
+        for (const number of now.numbers) numbers[number.key]?.set(number);
         const v = now.values;
         share.textContent = v.enabled ? `${shareOf(now)}% of spawns` : 'Off';
-        const own = now.type === 'custom';
+        const has = Object.fromEntries(now.numbers.map(n => [n.key, n.value]));
         summary.textContent = [
-          v.health > 0 ? `${tidy(v.health)} health` : own ? `${tidy(now.ownHealth || 0)} health` : 'Its own health',
-          v.damage > 0 ? `hits for ${tidy(v.damage)}` : own ? `hits for ${tidy(now.ownDamage || 0)}` : 'its own damage',
+          has.health == null ? 'its own health' : `${tidy(has.health)} health`,
+          has.damage == null ? null : `hits for ${tidy(has.damage)}`,
+          has.speed == null ? null : `speed ${tidy(has.speed)}`,
+          has['follow-range'] == null ? null : `tracks ${tidy(has['follow-range'])} blocks`,
           v['max-alive'] > 0 ? `${v['max-alive']} alive at most` : null,
           v['cooldown-seconds'] > 0 ? `${v['cooldown-seconds']} s between` : null,
           v['start-after-seconds'] > 0 ? `from ${v['start-after-seconds']} s` : null
@@ -1169,18 +1247,16 @@
       const fields = h('div');
       const build = () => {
         if (fields.childElementCount) return;
+        for (const n of entry.numbers) numbers[n.key] = ownNumber(n, v => change(n.key, v), () => change('own', n.key));
         fields.append(
-          h('div', { class: 'fields' },
+          h('div', { class: 'fields' }, Object.values(numbers).map(n => n.node),
+            h('h4', { class: 'wide', text: 'Spawning' }),
             field('weight', 'How often it is picked', 1, 1000, 1),
-            field('health', 'Health (0 = its own)', 0, 100000),
-            field('damage', 'Melee damage (0 = its own)', 0, 10000),
             field('max-alive', 'Most alive (0 = no limit)', 0, 200, 1),
             field('cooldown-seconds', 'Wait between spawns (s)', 0, 3600, 1),
             field('start-after-seconds', 'Not before (s into the mode)', 0, 3600, 1),
             field('min-count', 'Fewest per spawn', 1, 20, 1),
-            field('max-count', 'Most per spawn', 1, 20, 1),
-            field('health-multiplier', 'Health × (if health is 0)', 0.1, 100),
-            field('damage-multiplier', 'Damage × (if damage is 0)', 0.1, 100)),
+            field('max-count', 'Most per spawn', 1, 20, 1)),
           ...(entry.chain ? chainFields(entry, change) : []));
       };
       const tune = h('button', { class: 'btn small primary', onclick: () => {
@@ -1204,7 +1280,7 @@
       player.hidden = data.players.length < 2;
       update(entry);
       if (open.has(key)) { build(); node.classList.add('open'); }
-      views[i] = update;
+      views.push(() => data.entries[i] && update(data.entries[i]));
       return node;
     }
 
@@ -1379,12 +1455,14 @@
       views = [];
       const stagger = animate ? ' stagger' : '';
       const scale = data.damageScale;
-      const note = scale === 1 ? null : h('div', { class: 'panel empty', text: scale
+      const note = scale === 1 ? null : h('div', { class: 'panel hint', text: scale
         ? `On ${mode().presetName}, these mobs hit ×${tidy(Math.round(scale * 100) / 100)} as hard as set below.`
         : `On ${mode().presetName}, mobs do no damage.` });
       root.replaceChildren(
         ...(note ? [note] : []),
         spawningCard(),
+        ...(data.note ? [h('div', { class: 'panel hint', text: data.note })] : []),
+        ...(data.entries.length > 1 ? [allMobs()] : []),
         h('div', { class: 'section-title' }, h('h2', { text: 'Mobs in this mode' }),
           h('p', { text: data.active ? `${data.alive} alive right now. Changes apply right away.` : 'Changes apply the next time this mode runs.' }),
           h('div', { class: 'right' }, h('button', { class: 'btn small primary', onclick: picker }, 'Add a mob'))),

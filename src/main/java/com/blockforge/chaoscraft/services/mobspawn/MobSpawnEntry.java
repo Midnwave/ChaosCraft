@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.services.mobspawn;
 import org.bukkit.entity.EntityType;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -18,8 +19,10 @@ import java.util.Map;
  *       weight: 10                 # Spawn weight (higher = more likely)
  *       min-count: 1              # Minimum mobs per spawn wave
  *       max-count: 3              # Maximum mobs per spawn wave
- *       health: 1500              # Exact max health. 0 or absent = the mob's own
- *       damage: 20                # Exact melee damage. 0 or absent = the mob's own
+ *       health: 1500              # These numbers count instead of the mob's own, which
+ *       damage: 20                # is what it has when they are left out: see MobStat
+ *       speed: 0.3
+ *       follow-range: 40
  *       health-multiplier: 1.0    # Used when health is not set
  *       damage-multiplier: 1.0    # Used when damage is not set
  *       max-alive: 3              # Most of this mob alive at once. 0 = no limit
@@ -31,11 +34,21 @@ import java.util.Map;
 public class MobSpawnEntry {
 
     /**
-     * Limits and exact numbers on top of the plain entry. A zero means "the mob's own" or "no limit".
+     * Limits and exact numbers on top of the plain entry. A limit of zero means there is none.
+     *
+     * @param stats the numbers that count instead of the mob's own
      */
-    public record Rules(boolean enabled, double health, double damage, int maxAlive, int cooldownSeconds,
-                        int startAfterSeconds) {
-        public static final Rules NONE = new Rules(true, 0, 0, 0, 0, 0);
+    public record Rules(boolean enabled, int maxAlive, int cooldownSeconds, int startAfterSeconds,
+                        Map<MobStat, Double> stats) {
+        public static final Rules NONE = new Rules(true, 0, 0, 0, Map.of());
+
+        public Rules {
+            stats = Map.copyOf(stats);
+        }
+
+        public Rules withStats(Map<MobStat, Double> other) {
+            return new Rules(enabled, maxAlive, cooldownSeconds, startAfterSeconds, other);
+        }
     }
 
     private final String id;
@@ -101,6 +114,26 @@ public class MobSpawnEntry {
         merged.putAll(chainAttack);
         return new MobSpawnEntry(id, type, weight, minCount, maxCount, healthMultiplier, damageMultiplier,
                 merged, rules);
+    }
+
+    /** This entry with other exact numbers. */
+    public MobSpawnEntry withStats(Map<MobStat, Double> stats) {
+        return new MobSpawnEntry(id, type, weight, minCount, maxCount, healthMultiplier, damageMultiplier,
+                chainAttack, rules.withStats(stats));
+    }
+
+    /**
+     * What this entry changes about a mob that has these numbers by itself: the ones it sets, and else its
+     * multipliers.
+     */
+    public Map<MobStat, Double> numbers(Map<MobStat, Double> own) {
+        Map<MobStat, Double> numbers = new EnumMap<>(MobStat.class);
+        Double health = own.get(MobStat.HEALTH);
+        Double damage = own.get(MobStat.DAMAGE);
+        if (health != null && healthMultiplier != 1) numbers.put(MobStat.HEALTH, health * healthMultiplier);
+        if (damage != null && damageMultiplier != 1) numbers.put(MobStat.DAMAGE, damage * damageMultiplier);
+        numbers.putAll(rules.stats());
+        return numbers;
     }
 
     /**

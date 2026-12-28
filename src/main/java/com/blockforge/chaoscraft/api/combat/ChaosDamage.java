@@ -44,6 +44,11 @@ public final class ChaosDamage implements Listener {
     private double takeAbsorption;
     private java.util.function.Consumer<Player> whenHit = player -> {};
 
+    /** Is a hit or a drain of ours being dealt right now? Its size is not for others to change. */
+    public boolean dealing() {
+        return hurting != null || draining != null;
+    }
+
     /** Told about everyone a hit or a drain landed on. */
     public void whenHit(java.util.function.Consumer<Player> listener) {
         whenHit = listener;

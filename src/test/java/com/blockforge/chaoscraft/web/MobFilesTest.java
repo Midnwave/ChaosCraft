@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.web;
 
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
+import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,7 +59,7 @@ class MobFilesTest {
         assertNull(MobFiles.change(file, 0, "ChainBrute", "chain.damage", 40.0));
 
         MobSpawnEntry mob = read(file).get(0);
-        assertEquals(3000, mob.rules().health());
+        assertEquals(3000, mob.rules().stats().get(MobStat.HEALTH));
         assertEquals(2, mob.rules().maxAlive());
         assertEquals(30, mob.rules().cooldownSeconds());
         assertFalse(mob.rules().enabled());
@@ -68,9 +69,60 @@ class MobFilesTest {
         assertTrue(Files.readString(file.toPath()).contains("# The mobs of this mode"));
     }
 
+    /** A zombie-like mob, as MythicMobs would have made it. */
+    private static final Map<MobStat, Double> OWN = Map.of(MobStat.HEALTH, 80.0, MobStat.DAMAGE, 16.0,
+            MobStat.SPEED, 0.22, MobStat.TRACKING, 20.0);
+
+    @Test
+    void whatIsSetCountsInsteadOfTheMobsOwn() throws IOException {
+        File file = file();
+        assertTrue(read(file).get(0).numbers(OWN).isEmpty(), "nothing set, so all of it is its own");
+
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "speed", 0.31));
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "follow-range", 60.0));
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "knockback-resistance", 0.0));
+        assertEquals(Map.of(MobStat.SPEED, 0.31, MobStat.TRACKING, 60.0, MobStat.KNOCKBACK_RESISTANCE, 0.0),
+                read(file).get(0).numbers(OWN));
+
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "own", "speed"));
+        assertNull(read(file).get(0).numbers(OWN).get(MobStat.SPEED));
+        assertEquals(60, read(file).get(0).numbers(OWN).get(MobStat.TRACKING));
+    }
+
+    @Test
+    void aMultiplierCountsUntilTheNumberItselfIsSet() throws IOException {
+        File file = file();
+        Files.writeString(file.toPath(), Files.readString(file.toPath())
+                .replace("health-multiplier: 1.0", "health-multiplier: 2.5"));
+        assertEquals(200, read(file).get(0).numbers(OWN).get(MobStat.HEALTH));
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "health", 90.0));
+        assertEquals(90, read(file).get(0).numbers(OWN).get(MobStat.HEALTH));
+        // Its own is what MythicMobs says, not that times something
+        assertNull(MobFiles.change(file, 0, "ChainBrute", "own", "health"));
+        assertTrue(read(file).get(0).numbers(OWN).isEmpty());
+    }
+
+    @Test
+    void oneNumberForEveryMob() throws IOException {
+        File file = file();
+        assertNull(MobFiles.add(file, "ZOMBIE", "vanilla"));
+        assertNull(MobFiles.changeAll(file, "damage", 12.0));
+        assertTrue(read(file).stream().allMatch(mob -> mob.rules().stats().equals(Map.of(MobStat.DAMAGE, 12.0))));
+        assertEquals("PULL", read(file).get(0).getChainAttack().get("effect"));
+
+        assertNotNull(MobFiles.changeAll(file, "damage", 0.0));
+        assertNotNull(MobFiles.changeAll(file, "weight", 5.0), "only their numbers");
+        assertNotNull(MobFiles.changeAll(file, "own", "weight"));
+
+        assertNull(MobFiles.changeAll(file, "own", "damage"));
+        assertTrue(read(file).stream().allMatch(mob -> mob.rules().stats().isEmpty()));
+    }
+
     @Test
     void outOfRangeAndUnknownAreRefused() throws IOException {
         File file = file();
+        assertNotNull(MobFiles.change(file, 0, "ChainBrute", "speed", 3.0));
+        assertNotNull(MobFiles.change(file, 0, "ChainBrute", "own", "run-command"));
         assertNotNull(MobFiles.change(file, 0, "ChainBrute", "health", -1.0));
         assertNotNull(MobFiles.change(file, 0, "ChainBrute", "weight", 2.5));
         assertNotNull(MobFiles.change(file, 0, "ChainBrute", "run-command", 1.0));

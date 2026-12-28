@@ -5,13 +5,16 @@ import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnService;
+import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMob;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -55,6 +58,12 @@ final class MobsApi {
         result.addProperty("active", mode.isActive());
         result.addProperty("alive", service().getActiveMobCount(mode.getName()));
 
+        if (yaml.getBoolean("rain-from-sky.enabled")) {
+            result.addProperty("note", "The mobs that rain from the sky use these numbers too. Where one is not set "
+                    + "here, they have " + plain(yaml.getDouble("difficulty-multiplier", 15)) + " times the health shown, bite for at least "
+                    + plain(yaml.getDouble("mob-ai.bite-damage-floor", 100)) + " and notice players from "
+                    + plain(yaml.getDouble("mob-ai.detection-range", 14)) + " blocks away.");
+        }
         MobSpawnConfig config = new MobSpawnConfig(yaml);
         JsonObject spawning = new JsonObject();
         spawning.addProperty("enabled", config.isEnabled());
@@ -110,19 +119,12 @@ final class MobsApi {
             values.addProperty("weight", entry.getWeight());
             values.addProperty("min-count", entry.getMinCount());
             values.addProperty("max-count", entry.getMaxCount());
-            values.addProperty("health", rules.health());
-            values.addProperty("damage", rules.damage());
-            values.addProperty("health-multiplier", entry.getHealthMultiplier());
-            values.addProperty("damage-multiplier", entry.getDamageMultiplier());
             values.addProperty("max-alive", rules.maxAlive());
             values.addProperty("cooldown-seconds", rules.cooldownSeconds());
             values.addProperty("start-after-seconds", rules.startAfterSeconds());
             o.add("values", values);
 
-            if (own != null) {
-                o.addProperty("ownHealth", own.health());
-                o.addProperty("ownDamage", own.damage());
-            }
+            o.add("numbers", numbers(entry, own));
             if (chainMode) {
                 o.add("chain", chainValues(yaml, own, maps.get(i)));
             }
@@ -135,6 +137,60 @@ final class MobsApi {
         result.add("players", players);
         result.add("custom", ownMobs());
         return result;
+    }
+
+    /** Every number of the mob: what counts in this mode, and what the mob has by itself. */
+    private JsonArray numbers(MobSpawnEntry entry, CustomMob mine) {
+        MobCatalog.Written written = entry.getType() == MobSpawnEntry.MobType.MYTHICMOBS
+                ? catalog.written(entry.getId()) : null;
+        Map<MobStat, Double> own = new EnumMap<>(MobStat.class);
+        EntityType creature = switch (entry.getType()) {
+            case VANILLA -> entry.resolveEntityType();
+            case CUSTOM -> mine == null ? null : mine.creature();
+            case MYTHICMOBS -> creature(written.creature());
+        };
+        if (creature != null && creature.hasDefaultAttributes()) {
+            for (MobStat stat : MobStat.values()) {
+                AttributeInstance attribute = creature.getDefaultAttributes().getAttribute(stat.attribute());
+                if (attribute != null) own.put(stat, attribute.getBaseValue());
+            }
+        }
+        if (mine != null) {
+            own.computeIfPresent(MobStat.SPEED, (stat, usual) -> usual * mine.speed());
+            own.computeIfPresent(MobStat.TRACKING, (stat, usual) -> Math.max(32, usual));
+            own.put(MobStat.HEALTH, mine.health());
+            own.put(MobStat.DAMAGE, mine.damage());
+            own.put(MobStat.KNOCKBACK_RESISTANCE, mine.knockbackResistance());
+        } else {
+            own.putAll(service().seen(entry));
+        }
+        if (written != null) own.putAll(written.numbers());
+
+        Map<MobStat, Double> changed = entry.numbers(own);
+        JsonArray list = new JsonArray();
+        for (MobStat stat : MobStat.values()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("key", stat.id());
+            o.addProperty("label", stat.label());
+            o.addProperty("help", stat.help());
+            o.addProperty("min", stat.min());
+            o.addProperty("max", stat.max());
+            o.addProperty("value", changed.getOrDefault(stat, own.get(stat)));
+            o.addProperty("own", own.get(stat));
+            o.addProperty("set", changed.containsKey(stat));
+            o.addProperty("mythic", written != null && written.numbers().containsKey(stat));
+            list.add(o);
+        }
+        return list;
+    }
+
+    /** MythicMobs has some kinds of its own, like BABY_ZOMBIE. */
+    private static EntityType creature(String name) {
+        try {
+            return EntityType.valueOf(name.toUpperCase(Locale.ROOT).replaceFirst("^BABY_", ""));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** What the mob's chain really does: its own settings over its mob's over the mode's. */
@@ -192,6 +248,12 @@ final class MobsApi {
     String change(AbstractMode mode, JsonObject body) throws IOException {
         String problem = MobFiles.change(file(mode), index(body), PanelApi.string(body, "id"),
                 PanelApi.string(body, "field"), plain(body.get("value")));
+        if (problem == null) plugin.reloadModeSettings(mode);
+        return problem;
+    }
+
+    String changeAll(AbstractMode mode, JsonObject body) throws IOException {
+        String problem = MobFiles.changeAll(file(mode), PanelApi.string(body, "field"), plain(body.get("value")));
         if (problem == null) plugin.reloadModeSettings(mode);
         return problem;
     }
@@ -286,6 +348,10 @@ final class MobsApi {
 
     private static int index(JsonObject body) {
         return (int) PanelApi.number(body, "index");
+    }
+
+    private static String plain(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 
     private static Object plain(JsonElement raw) {

@@ -557,9 +557,9 @@ public class ChaosCraftPlugin extends JavaPlugin {
         refreshMobSpawning(mode);
     }
 
-    /** Gives a running round the mob list and limits now in the mode's file. */
+    /** Gives a running mode, and the mobs already out, the mob list and limits now in the mode's file. */
     private void refreshMobSpawning(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
-        if (mobSpawnService == null || mobSpawnService.getSession(mode.getName()) == null) return;
+        if (mobSpawnService == null || !mobSpawnService.tracks(mode.getName())) return;
         java.io.File file = new java.io.File(mode.getModeConfig().getModeFolder(), mode.getName() + ".yml");
         mobSpawnService.update(mode.getName(), new com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig(
                 org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file)));

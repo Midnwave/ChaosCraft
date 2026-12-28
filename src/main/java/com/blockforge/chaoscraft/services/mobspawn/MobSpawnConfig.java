@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,14 +105,19 @@ public class MobSpawnConfig {
                 // Unknown keys are ignored. Empty/missing -> empty map (use defaults).
                 Map<String, Object> chainAttack = parseSubMap(map.get("chain-attack"));
 
+                Map<MobStat, Double> stats = new EnumMap<>(MobStat.class);
+                for (MobStat stat : MobStat.values()) {
+                    Double value = stat.read(map.get(stat.id()));
+                    if (value != null) stats.put(stat, value);
+                }
+
                 Object enabled = map.get("enabled");
                 MobSpawnEntry.Rules rules = new MobSpawnEntry.Rules(
                         !(enabled instanceof Boolean on) || on,
-                        number(map.get("health")),
-                        number(map.get("damage")),
                         (int) number(map.get("max-alive")),
                         (int) number(map.get("cooldown-seconds")),
-                        (int) number(map.get("start-after-seconds")));
+                        (int) number(map.get("start-after-seconds")),
+                        stats);
 
                 mobs.add(new MobSpawnEntry(id, type, weight, minCount, maxCount, healthMult, damageMult,
                         chainAttack, rules));
@@ -298,13 +304,20 @@ public class MobSpawnConfig {
                 "  weight          — spawn weight (higher = more likely to be chosen). Probability = weight / totalWeight",
                 "  min-count       — minimum mobs spawned per wave (always >= 1)",
                 "  max-count       — maximum mobs spawned per wave (always >= min-count)",
-                "  health          — exact max health in half hearts. 0 = the mob's own",
-                "  damage          — exact melee damage in half hearts, armour softens it. 0 = the mob's own",
-                "  health-multiplier — used when health is 0: times the mob's base max health (2.0 = double)",
-                "  damage-multiplier — used when damage is 0: times the mob's base attack damage",
+                "These count instead of what the mob has by itself (for a MythicMobs mob: in its MythicMobs file).",
+                "Leave one out and the mob keeps its own:",
+                "  health          — max health in half hearts",
+                "  damage          — what every hit it lands does, in half hearts. Armor softens it",
+                "  speed           — movement speed, as MythicMobs writes it. 0.23 = a zombie",
+                "  follow-range    — how far away it notices and follows players, in blocks",
+                "  armor           — armor points, 0 to 30",
+                "  knockback-resistance — 0 to 1. 1 = hits never push it back",
+                "  knockback       — how much further its hits throw players, 0 to 5",
+                "  health-multiplier — used when health is left out: times the mob's own health (2.0 = double)",
+                "  damage-multiplier — used when damage is left out: times the mob's own damage",
                 "  max-alive       — most of this mob alive at once. 0 = no limit",
                 "  cooldown-seconds — wait before this mob can be picked again",
-                "  start-after-seconds — not before this far into the round",
+                "  start-after-seconds — not before this far into the mode",
                 "  enabled         — false leaves it in the list without spawning it",
                 "Easiest to change on the web panel: /cc panel, then the Mobs tab.",
                 "",

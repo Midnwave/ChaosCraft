@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Every number of a mob on the panel",
+      "changes": [
+        "The Mobs tab now shows health, damage, speed, how far a mob tracks players, armor, knockback resistance and knockback, for MythicMobs, vanilla mobs and your own.",
+        "Each starts at what the MythicMobs file says, or what the creature normally has. Set one and it counts instead of that.",
+        "Damage counts for every hit of the mob: punches, arrows, blasts and MythicMobs skills. Armor still softens it.",
+        "A link under each number puts back what the mob has by itself.",
+        "A new box changes a number for all mobs in the mode at once.",
+        "In a running mode, mobs that are already out change right away."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "The simple attacks box sets real numbers",
       "changes": [
         "All simple attacks on the Attacks tab now shows every setting an attack has: damage, damage radius, ticks between hits, how long it stays, how fast it follows and the rest. What you type is written to all of them.",

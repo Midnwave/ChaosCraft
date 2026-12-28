@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.web;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMob;
 import com.blockforge.chaoscraft.services.mobspawn.custom.MobAbility;
 import com.google.gson.JsonArray;
@@ -75,6 +76,61 @@ final class MobCatalog {
         }
         found.sort(Comparator.comparing(Mythic::id, String.CASE_INSENSITIVE_ORDER));
         return found;
+    }
+
+    /**
+     * What the file of a MythicMobs mob says about it.
+     *
+     * @param creature the kind of creature it is, or an empty name
+     */
+    record Written(String creature, Map<MobStat, Double> numbers) {
+        private static final Written NOTHING = new Written("", Map.of());
+    }
+
+    Written written(String mythicId) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) return Written.NOTHING;
+        try {
+            Class<?> mob = Class.forName("io.lumine.mythic.api.mobs.MythicMob");
+            Class<?> config = Class.forName("io.lumine.mythic.api.config.MythicConfig");
+            Object instance = Class.forName("io.lumine.mythic.bukkit.MythicBukkit").getMethod("inst").invoke(null);
+            Object manager = instance.getClass().getMethod("getMobManager").invoke(instance);
+            Object found = manager.getClass().getMethod("getMythicMob", String.class).invoke(manager, mythicId);
+            Object type = found instanceof Optional<?> maybe ? maybe.orElse(null) : found;
+            if (type == null) return Written.NOTHING;
+
+            Map<MobStat, Double> numbers = new EnumMap<>(MobStat.class);
+            for (Map.Entry<MobStat, String> getter : Map.of(MobStat.HEALTH, "getHealth", MobStat.DAMAGE, "getDamage",
+                    MobStat.ARMOR, "getArmor").entrySet()) {
+                if (value(detail(mob.getMethod(getter.getValue()), type)) instanceof Number n && n.doubleValue() > 0) {
+                    numbers.put(getter.getKey(), n.doubleValue());
+                }
+            }
+            Object file = detail(mob.getMethod("getConfig"), type);
+            Method isSet = config.getMethod("isSet", String.class);
+            Method getString = config.getMethod("getString", String.class);
+            for (MobStat stat : MobStat.values()) {
+                for (String key : file == null || numbers.containsKey(stat) ? List.<String>of() : stat.mythicKeys()) {
+                    if (!Boolean.TRUE.equals(isSet.invoke(file, key))) continue;
+                    Double number = number(getString.invoke(file, key));
+                    if (number != null) numbers.putIfAbsent(stat, number);
+                }
+            }
+            Object creature = detail(mob.getMethod("getEntityTypeString"), type);
+            return new Written(creature == null ? "" : String.valueOf(creature), numbers);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("[Panel] Could not read the MythicMobs mob " + mythicId + ": " + e);
+            return Written.NOTHING;
+        }
+    }
+
+    /** A plain number; MythicMobs also takes ranges and placeholders there, which have no one value. */
+    private static Double number(Object written) {
+        try {
+            double number = Double.parseDouble(String.valueOf(written).strip());
+            return Double.isFinite(number) ? number : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     List<String> vanilla() {
