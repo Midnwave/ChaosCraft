@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Loads and manages a per-mode YAML config file from plugins/ChaosCraft/modes/{modeName}/
@@ -57,6 +58,10 @@ public class ModeConfig {
             addViewDistance(config);
             save();
         }
+        if (!config.contains(ModeTint.LIGHT.colorPath())) {
+            addColors(config);
+            save();
+        }
     }
 
     private static void addViewDistance(FileConfiguration to) {
@@ -65,6 +70,34 @@ public class ModeConfig {
                 "How far every player can see during this mode, in chunks: 1 to 32. 0 = the server's usual distance.",
                 "Players never see further than their own render distance setting.",
                 "Low numbers also hide mobs, bosses and attacks further off. High numbers are heavy on the server."));
+    }
+
+    /** Each mode's own light color and world tint. */
+    private static final Map<String, List<String>> COLORS = Map.of(
+            "bluemoon", List.of("#2E5BFF", "#7C9CFF"),
+            "doom", List.of("#FF3B14", "#FFB08A"),
+            "corruption", List.of("#A030FF", "#C9A0FF"),
+            "freezingice", List.of("#7FE3FF", "#CFF3FF"),
+            "devilsdream", List.of("#55E02A", "#B5E8A0"),
+            "fluffy", List.of("#FF7CC4", "#FFD9EC"),
+            "chain", List.of("#7C97B8", "#B4C2D6"),
+            "seer", List.of("#6A1FD0", "#B79AE8"));
+
+    private void addColors(FileConfiguration to) {
+        List<String> own = COLORS.get(modeName);
+        to.set(ModeTint.LIGHT.enabledPath(), own != null);
+        to.setComments(ModeTint.LIGHT.enabledPath(), List.of(
+                "Color every light source during this mode: torches, lava, glowstone, lamps and the rest.",
+                "Works straight away, also in the middle of a round."));
+        to.set(ModeTint.LIGHT.colorPath(), own == null ? "#FFD88C" : own.get(0));
+        to.setComments(ModeTint.LIGHT.colorPath(), List.of(
+                "The color of that light. It shows most a few blocks away; right next to a light it stays pale."));
+        to.set(ModeTint.WORLD.enabledPath(), own != null);
+        to.setComments(ModeTint.WORLD.enabledPath(), List.of(
+                "Tint everything else to match: sun and moon light, clouds, dark places and night vision."));
+        to.set(ModeTint.WORLD.colorPath(), own == null ? "#FFFFFF" : own.get(1));
+        to.setComments(ModeTint.WORLD.colorPath(), List.of(
+                "The color of that tint. Dark or strong colors make the whole world darker."));
     }
 
     public void save() {
@@ -157,6 +190,11 @@ public class ModeConfig {
         return Math.max(0, Math.min(MOST_VIEW, config.getInt("view-distance", 0)));
     }
 
+    /** The mode's color for this, like #3366FF, or null when it is off. */
+    public String getColor(ModeTint tint) {
+        return config.getBoolean(tint.enabledPath(), false) ? config.getString(tint.colorPath()) : null;
+    }
+
     public int getMaxEventsPerPlayer() {
         return config.getInt("max-events-per-player", 5);
     }
@@ -211,6 +249,7 @@ public class ModeConfig {
                 "Prevents staff from accidentally starting an excessively long session."));
 
         addViewDistance(defaults);
+        addColors(defaults);
 
         // ── Music ──────────────────────────────────────────────────────────────
         defaults.set("music.sound-id", "");

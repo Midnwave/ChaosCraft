@@ -1301,6 +1301,11 @@
       if (setting.type === 'boolean') {
         return h('div', { class: 'control' }, switchFor(setting.value, box => save(box, box.checked), setting.path));
       }
+      if (setting.type === 'color') {
+        const picker = h('input', { type: 'color', value: setting.value, 'aria-label': setting.path });
+        picker.addEventListener('change', () => save(picker, picker.value));
+        return h('div', { class: 'control' }, picker);
+      }
       const numeric = setting.type !== 'text';
       const input = h('input', {
         type: numeric ? 'number' : 'text', step: setting.type === 'whole' ? 1 : 'any', value: setting.value,

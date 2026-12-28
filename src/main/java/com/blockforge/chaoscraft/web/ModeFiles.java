@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.api.mode.ModeTint;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -28,6 +29,10 @@ public final class ModeFiles {
     private static final Map<String, Limits> LIMITS = Map.of(
             "view-distance", new Limits(0, com.blockforge.chaoscraft.api.mode.ModeConfig.MOST_VIEW));
 
+    /** Text that has to be a color. */
+    private static final Set<String> COLORS = Arrays.stream(ModeTint.values())
+            .map(ModeTint::colorPath).collect(Collectors.toUnmodifiableSet());
+
     /** The range a setting must stay in, or null when it has none of its own. */
     public static Limits limits(String path) {
         return LIMITS.get(path);
@@ -39,7 +44,7 @@ public final class ModeFiles {
         for (String path : config.getKeys(true)) {
             if (config.isConfigurationSection(path) || path.equals("config-version")) continue;
             Object value = config.get(path);
-            String type = typeOf(value);
+            String type = typeOf(path, value);
             if (type == null) continue;
             Object shown = value;
             if (value instanceof List<?> items) shown = describe(items);
@@ -62,7 +67,7 @@ public final class ModeFiles {
         if (runsCommands(path)) return "Settings that run commands can only be changed in the file";
 
         Object current = config.get(path);
-        String type = typeOf(current);
+        String type = typeOf(path, current);
         if (type == null || type.equals("list")) return "That setting can only be changed in the file";
 
         Object value;
@@ -86,6 +91,10 @@ public final class ModeFiles {
                 } else {
                     value = d;
                 }
+            }
+            case "color" -> {
+                if (!(wanted instanceof String text) || !ModeTint.isColor(text)) return "That needs a color like #3366FF";
+                value = text.toUpperCase(Locale.ROOT);
             }
             default -> {
                 if (!(wanted instanceof String text)) return "That needs text";
@@ -134,7 +143,8 @@ public final class ModeFiles {
         return lower.contains("command") || lower.contains("script") || lower.contains("actions");
     }
 
-    private static String typeOf(Object value) {
+    private static String typeOf(String path, Object value) {
+        if (COLORS.contains(path) && value instanceof String) return "color";
         if (value instanceof Boolean) return "boolean";
         if (value instanceof Integer || value instanceof Long) return "whole";
         if (value instanceof Number) return "number";

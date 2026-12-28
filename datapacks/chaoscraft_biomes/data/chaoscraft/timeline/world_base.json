@@ -1,0 +1,73 @@
+{
+  "clock": "chaoscraft:world_base",
+  "tracks": {
+    "minecraft:visual/sky_light_color": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 255,
+          "value": "#000000"
+        },
+        {
+          "ticks": 300,
+          "value": "#ffffff"
+        }
+      ]
+    },
+    "minecraft:visual/night_vision_color": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 255,
+          "value": "#000000"
+        },
+        {
+          "ticks": 300,
+          "value": "#ffffff"
+        }
+      ]
+    },
+    "minecraft:visual/ambient_light_color": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 255,
+          "value": "#000000"
+        },
+        {
+          "ticks": 300,
+          "value": "#ffffff"
+        }
+      ]
+    },
+    "minecraft:visual/cloud_color": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#ffffffff"
+        },
+        {
+          "ticks": 255,
+          "value": "#ff000000"
+        },
+        {
+          "ticks": 300,
+          "value": "#ffffffff"
+        }
+      ]
+    }
+  }
+}

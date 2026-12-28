@@ -1,0 +1,22 @@
+{
+  "clock": "chaoscraft:light_green",
+  "tracks": {
+    "minecraft:visual/block_light_tint": {
+      "modifier": "add",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#000000"
+        },
+        {
+          "ticks": 255,
+          "value": "#00ff00"
+        },
+        {
+          "ticks": 300,
+          "value": "#000000"
+        }
+      ]
+    }
+  }
+}

@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Every mode has its own light color",
+      "changes": [
+        "While a mode runs, every light source glows in the mode's color: torches, lava, glowstone, lamps and anything else that gives light. It fades in when the mode starts and out when it ends.",
+        "World tint does the same for sun and moon light, clouds, dark places and night vision.",
+        "Both have an on/off switch and a color picker in each mode's settings, and changes show straight away, even in the middle of a round. Tutorial starts with both off.",
+        "The color shows most a few blocks from a light. Right next to it, light stays pale."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Custom skies are back",
       "changes": [
         "Minecraft moved where a custom biome keeps its sky and fog colors, so every mode was showing the normal sky. All 22 custom biomes now use the new place, with the same colors as before.",

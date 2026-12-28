@@ -21,6 +21,9 @@ class ModeFilesTest {
             enabled: true
             title: Chain
             view-distance: 0
+            light-color:
+              enabled: true
+              color: '#FFD88C'
             on-start-commands:
               - say hello
             mobs:
@@ -74,6 +77,17 @@ class ModeFilesTest {
         assertNotNull(ModeFiles.set(file, "view-distance", 33.0));
         assertTrue(Files.readString(file.toPath()).contains("view-distance: 32\n"));
         assertNull(ModeFiles.set(file, "view-distance", 0.0), "0 goes back to the server's own");
+    }
+
+    @Test
+    void lightColorsAreColors() throws IOException {
+        File file = file();
+        assertEquals("color", named(ModeFiles.settings(file), "light-color.color").type());
+        assertNull(ModeFiles.set(file, "light-color.color", "#2e5bff"));
+        assertEquals("#2E5BFF", named(ModeFiles.settings(file), "light-color.color").value());
+        assertNotNull(ModeFiles.set(file, "light-color.color", "blue"));
+        assertNotNull(ModeFiles.set(file, "light-color.color", 5.0));
+        assertNull(ModeFiles.set(file, "light-color.enabled", false));
     }
 
     @Test

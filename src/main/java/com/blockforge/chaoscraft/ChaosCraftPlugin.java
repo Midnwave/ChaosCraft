@@ -287,6 +287,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         // Register event listeners
         getServer().getPluginManager().registerEvents(modeManager, this);
+        modeManager.settleColors();
         // Remove mode displays left behind by an older version or a crash
         for (org.bukkit.World world : getServer().getWorlds()) {
             com.blockforge.chaoscraft.api.display.DisplayBuilder.cleanupAllDisplaysInWorld(world);
@@ -561,7 +562,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     }
 
     private void reloadModeFiles(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
-        modeManager.refreshView(mode);
+        modeManager.refreshLook(mode);
         if (mode instanceof CorruptionMode m) m.getCorruptionConfig().load();
         else if (mode instanceof DevilsDreamMode m) m.getDreamConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode m) {
