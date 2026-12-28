@@ -21,7 +21,7 @@ class BossFieldsTest {
 
     @Test
     void everyFieldIsListedOnceWithADefaultInItsRange() {
-        for (String mode : new String[]{"bluemoon", "seer"}) {
+        for (String mode : new String[]{"bluemoon", "seer", "daybreak"}) {
             assertTrue(BossFields.has(mode));
             Set<String> seen = new HashSet<>();
             for (BossFields.Field field : BossFields.of(mode)) {
@@ -30,6 +30,8 @@ class BossFieldsTest {
                 assertTrue(field.fallback() >= field.min() && field.fallback() <= field.max(), field.path());
             }
         }
+        assertTrue(BossFields.sun("daybreak"));
+        assertFalse(BossFields.sun("bluemoon"));
         assertFalse(BossFields.has("chain"));
         assertTrue(BossFields.of("chain").isEmpty());
     }

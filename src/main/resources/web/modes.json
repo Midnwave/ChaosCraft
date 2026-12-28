@@ -90,8 +90,11 @@
     "survive": [
       "Build with obsidian, bricks and smooth stone, and mix them: the same block again helps less and less",
       "Mind the east wall in the morning, the roof at noon and the west wall in the evening",
-      "Repair from the inside, the cracks heal in the shade",
-      "Get supplies when a cloud covers the sun"
+      "Right-click a cracked block with the same kind of block to repair it. Cracks also heal in the shade",
+      "Get supplies while you prepare and when clouds hide the sun: crates show by their smoke",
+      "Outside, stay in the shadow of an ash cloud",
+      "Do not crowd together, do not stay in one place, and do not dig deep: lava waits below",
+      "In the last minute, mend your weakest wall and be out of sight when it goes silent"
     ]
   },
   "tutorial": {

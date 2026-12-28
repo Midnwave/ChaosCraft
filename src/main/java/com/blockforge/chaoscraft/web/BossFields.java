@@ -1,10 +1,15 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode;
+import com.blockforge.chaoscraft.modes.daybreak.SunSetting;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.*;
 
-/** The numbers about a mode's boss that the panel shows on its own tab, and what each may be. */
+/**
+ * The numbers about a mode's boss that the panel shows on its own tab, and what each may be. Daybreak
+ * has no boss: its sun takes that place, on a tab called Sun.
+ */
 public final class BossFields {
     private BossFields() {}
 
@@ -23,12 +28,20 @@ public final class BossFields {
     public record Field(String group, String path, String label, String help, Kind kind,
                         double min, double max, double fallback, String times) {}
 
-    private static final Map<String, List<Field>> MODES = Map.of("bluemoon", blueMoon(), "seer", seer());
+    private static final Map<String, List<Field>> MODES = Map.of("bluemoon", blueMoon(), "seer", seer(),
+            DaybreakMode.NAME, Arrays.stream(SunSetting.values()).map(SunSetting::field).toList());
 
     private static final Map<String, String> NOTES = Map.of(
             "bluemoon", "Changes apply to a boss that is already up. Its special moves are on the Attacks tab.",
             "seer", "The Seer cannot be hurt: it dies when every orb is broken, so its health is only what its "
-                    + "bar shows. Its beam takes health straight off and armor does not help.");
+                    + "bar shows. Its beam takes health straight off and armor does not help.",
+            DaybreakMode.NAME, "Everything the sun does. Most changes count at once, also in the middle of a round. "
+                    + "The times of the round count from the next one. The rockets, beams and other attacks are on the Attacks tab.");
+
+    /** Is it the sun instead of a boss? */
+    public static boolean sun(String mode) {
+        return mode.equals(DaybreakMode.NAME);
+    }
 
     public static boolean has(String mode) {
         return MODES.containsKey(mode);

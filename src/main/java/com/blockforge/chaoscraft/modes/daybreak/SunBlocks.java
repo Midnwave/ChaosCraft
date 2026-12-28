@@ -138,6 +138,11 @@ final class SunBlocks {
                 "What is in no row lasts sun.other-blocks-seconds."));
     }
 
+    /** Does this name, which can have stars in it, stand for the block? */
+    static boolean fits(String name, String block) {
+        return Row.fits(name, 0, block, 0);
+    }
+
     /** Why a row cannot be used, or null. */
     static String problem(String name, double seconds) {
         if (name == null || !name.toUpperCase(Locale.ROOT).matches("[A-Z0-9_*]{1,60}") || name.matches("\\*+")) {

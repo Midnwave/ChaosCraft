@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 8: the Sun tab",
+      "changes": [
+        "Daybreak has a new tab on the panel called Sun, with a slider, number or switch for everything the sun does",
+        "A table of how long each block lasts, and tables of what is in a crate and in the kit: add, change, search and remove rows, or put a table back to how it came",
+        "The words of the title and the countdown, the song and the colors of the last minute are there too",
+        "The Difficulty tab shows which of its settings count for Daybreak",
+        "The tips on the overview tell what helps against the sun"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 7: the last minute",
       "changes": [
         "At 8:30 the sky, the fog and every lamp turn red, and the sun opens into an eye that blinks",

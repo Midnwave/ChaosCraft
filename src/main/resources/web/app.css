@@ -752,3 +752,32 @@ input[type="range"]:disabled { cursor: default; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   #backdrop { display: none; }
 }
+
+/* ---------- Sun: the tables ---------- */
+.sun-table { padding: 12px 18px 18px; border-top: 1px solid var(--line); }
+.sun-table > p { color: var(--muted); font-size: 13px; margin: 0 0 14px; max-width: 78ch; }
+.sun-table .toolbar { margin-bottom: 10px; }
+.sun-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.sun-rows.wide { grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); }
+.sun-row {
+  position: relative; overflow: hidden; display: flex; align-items: flex-end; gap: 10px; padding: 8px 10px 11px 12px;
+  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); border-radius: 10px; transition: border-color 0.2s;
+}
+.sun-row:hover, .sun-row:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sun-row .strength { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w); background: var(--accent); opacity: 0.75; transition: width 0.45s var(--spring); }
+.sun-row .what { flex: 1; min-width: 0; align-self: center; }
+.sun-row .what strong { display: block; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.sun-row .what small { color: var(--faint); font-size: 11.5px; }
+.sun-row .what small:empty { display: none; }
+.sun-row.unknown .what small { color: var(--bad); }
+.sun-row .field { width: 72px; flex: none; }
+.sun-row .field input { padding-left: 8px; padding-right: 4px; }
+.sun-row .remove { align-self: center; border: 0; background: none; color: var(--faint); cursor: pointer; padding: 4px; font-size: 13px; }
+.sun-row .remove:hover { color: var(--bad); }
+.sun-empty { color: var(--faint); padding: 8px 0; }
+.sun-empty[hidden] { display: none; }
+.sun-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sun-add input[type="text"] { flex: 1 1 200px; }
+.sun-add label span { display: block; font-size: 11.8px; color: var(--faint); margin-bottom: 3px; }
+.sun-add label input { width: 96px; }
+@media (max-width: 560px) { .sun-rows, .sun-rows.wide { grid-template-columns: minmax(0, 1fr); } .sun-row .field { width: 62px; } .wide .sun-row { flex-wrap: wrap; } .wide .sun-row .what { flex-basis: 100%; } }

@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -44,6 +45,8 @@ import java.util.logging.Level;
  */
 public final class DaybreakMode extends AbstractMode {
     public static final String NAME = "daybreak";
+    /** What the difficulty can change here, next to what counts for every mode. */
+    public static final Set<Knob> KNOBS = Set.of(Knob.WARNING, Knob.SPEED, Knob.COACHING);
     private static final int WELCOME_TICKS = 40;
     /** If the start commands have not started the timer by now, they are not going to. */
     private static final int TIMER_BY = 60;

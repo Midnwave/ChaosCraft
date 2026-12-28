@@ -14,6 +14,8 @@ import com.blockforge.chaoscraft.api.dodge.SimpleAttacks;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode;
+import com.blockforge.chaoscraft.modes.daybreak.SunTables;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -46,6 +48,7 @@ final class PanelApi {
     private final JsonObject modeInfo;
     private final MobsApi mobs;
     private final BadgesApi badges;
+    private final SunApi sun = new SunApi();
 
     PanelApi(ChaosCraftPlugin plugin, PanelAuth auth, int sessionSeconds) {
         this.plugin = plugin;
@@ -97,6 +100,11 @@ final class PanelApi {
                     String mode = request.query("mode");
                     request.json(onMain(() -> mobs.mobs(mode(mode))));
                 }
+                case "sun-tables" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> sun.show(sunMode(mode))));
+                }
+                case "sun-names" -> request.json(onMain(sun::names));
                 case "mob-catalog" -> request.json(onMain(mobs::catalog));
                 case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
                 case "badges" -> request.json(onMain(badges::all));
@@ -125,6 +133,7 @@ final class PanelApi {
             case "preset-delete" -> request.json(onMain(() -> deletePreset(session, body)));
             case "setting" -> request.json(onMain(() -> setSetting(session, body)));
             case "boss-setting" -> request.json(onMain(() -> setBoss(session, body)));
+            case "sun-table" -> request.json(onMain(() -> changeSun(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
             case "simple-attacks" -> request.json(onMain(() -> setSimpleAttacks(session, body)));
             case "simple-attacks-reset" -> request.json(onMain(() -> resetSimpleAttacks(session, body)));
@@ -201,7 +210,8 @@ final class PanelApi {
             m.addProperty("color", info.has("color") ? info.get("color").getAsString() : "#e8873a");
             m.addProperty("icon", info.has("icon") ? info.get("icon").getAsString() : "");
             m.addProperty("active", mode.isActive());
-            m.addProperty("boss", BossFields.has(id));
+            m.addProperty("boss", BossFields.has(id) && !BossFields.sun(id));
+            m.addProperty("sun", BossFields.sun(id));
             m.addProperty("preset", service.active(id));
             Preset preset = service.preset(service.active(id));
             m.addProperty("presetName", preset == null ? "Custom" : preset.name());
@@ -222,7 +232,8 @@ final class PanelApi {
         AttackRegistry registry = mode.getAttackRegistry();
         if (registry != null) registry.getAll().forEach(a -> types.add(a.getType()));
         // Only older attacks have a damage circle to widen; a mode without any has no use for it
-        boolean circles = registry != null && registry.getAll().stream().anyMatch(a -> !(a instanceof RigAttack));
+        boolean circles = registry != null && registry.getAll().stream()
+                .anyMatch(a -> !(a instanceof RigAttack) && !a.getConfig().isOptionsOnly());
 
         JsonObject result = new JsonObject();
         result.addProperty("id", id);
@@ -241,10 +252,12 @@ final class PanelApi {
             k.addProperty("neutral", knob.neutral());
             k.addProperty("kind", knob.kind().name().toLowerCase(Locale.ROOT));
             k.addProperty("group", knob.scope() == Knob.Scope.ALL ? "all" : "dodge");
-            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof DodgeMode;
+            boolean day = mode instanceof DaybreakMode;
+            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof DodgeMode || day && DaybreakMode.KNOBS.contains(knob);
             applies &= switch (knob) {
                 case MIX_DISPLAY -> types.contains(AttackType.BLOCK_DISPLAY);
-                case MIX_ENVIRONMENT -> types.contains(AttackType.ENVIRONMENTAL);
+                // Every attack of the sun is of this kind, so there is nothing to mix
+                case MIX_ENVIRONMENT -> types.contains(AttackType.ENVIRONMENTAL) && !day;
                 case MIX_MODELS -> types.contains(AttackType.MODEL_ENGINE);
                 default -> true;
             };
@@ -332,7 +345,10 @@ final class PanelApi {
 
     private JsonObject settings(AbstractMode mode) throws IOException {
         JsonArray list = new JsonArray();
+        boolean day = BossFields.sun(mode.getName());
         for (ModeFiles.Setting setting : ModeFiles.settings(settingsFile(mode))) {
+            // These are on the Sun tab, where each has its range
+            if (day && (BossFields.find(mode.getName(), setting.path()) != null || SunTables.has(setting.path()))) continue;
             JsonObject s = new JsonObject();
             s.addProperty("path", setting.path());
             s.addProperty("type", setting.type());
@@ -386,7 +402,7 @@ final class PanelApi {
         JsonObject result = new JsonObject();
         result.add("fields", fields);
         result.addProperty("note", BossFields.note(id));
-        result.addProperty("damageScale", Difficulty.damage(id));
+        result.addProperty("damageScale", BossFields.sun(id) ? Difficulty.flatDamage(id) : Difficulty.damage(id));
         LivingEntity up = mode.getBoss();
         if (up != null) {
             JsonObject now = new JsonObject();
@@ -403,15 +419,29 @@ final class PanelApi {
     private JsonObject setBoss(PanelAuth.Session session, JsonObject body) throws IOException {
         AbstractMode mode = mode(string(body, "mode"));
         BossFields.Field field = BossFields.find(mode.getName(), string(body, "path"));
-        if (field == null) throw new WebServer.Refused(404, "The boss has no setting called that");
+        if (field == null) throw new WebServer.Refused(404, "There is no setting called that");
         Object value = field.kind() == BossFields.Kind.SWITCH
                 ? (Object) flag(body, "value") : (Object) number(body, "value");
         refuse(BossFields.check(field, value));
 
         ModeFiles.put(settingsFile(mode), BossFields.changes(field, value));
         plugin.reloadModeSettings(mode);
-        log(session, "set " + mode.getName() + " boss " + field.path() + " to " + value);
+        log(session, "set " + mode.getName() + (BossFields.sun(mode.getName()) ? " " : " boss ") + field.path() + " to " + value);
         return boss(mode);
+    }
+
+    private AbstractMode sunMode(String id) {
+        AbstractMode mode = mode(id);
+        if (!BossFields.sun(mode.getName())) throw new WebServer.Refused(404, "That mode has no sun to change");
+        return mode;
+    }
+
+    private JsonObject changeSun(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = sunMode(string(body, "mode"));
+        refuse(sun.change(mode, body));
+        plugin.reloadModeSettings(mode);
+        log(session, "changed a table of " + mode.getName() + ": " + body);
+        return sun.show(mode);
     }
 
     private JsonObject applyPreset(PanelAuth.Session session, JsonObject body) {

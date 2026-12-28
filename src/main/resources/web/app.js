@@ -1,7 +1,7 @@
 /* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
 'use strict';
 (() => {
-  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'mobs', 'look', 'settings'];
+  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'sun', 'mobs', 'look', 'settings'];
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
@@ -234,8 +234,8 @@
     const fallback = info.modes.find(m => m.active) || info.modes.find(m => m.id === 'chain') || info.modes[0];
     at.mode = PAGES[wantedMode] || info.modes.some(m => m.id === wantedMode) ? wantedMode : fallback.id;
     at.tab = TABS.includes(wantedTab) ? wantedTab : 'overview';
-    // Only some modes have a boss
-    if (at.tab === 'boss' && !mode()?.boss) at.tab = 'overview';
+    // Only some modes have a boss, and only one has the sun against it
+    if ((at.tab === 'boss' || at.tab === 'sun') && !mode()?.[at.tab]) at.tab = 'overview';
     if (before !== at.mode + '/' + at.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
     render(before.split('/')[0] !== at.mode);
   }
@@ -264,7 +264,7 @@
 
     for (const tab of document.querySelectorAll('.tabs button')) {
       tab.setAttribute('aria-selected', String(tab.dataset.tab === at.tab));
-      if (tab.dataset.tab === 'boss') tab.hidden = !mode()?.boss;
+      if (tab.dataset.tab === 'boss' || tab.dataset.tab === 'sun') tab.hidden = !mode()?.[tab.dataset.tab];
     }
     moveInk();
     drawView();
@@ -296,7 +296,7 @@
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
       const builder = PAGES[at.mode] ? { badges, packs, updates }[at.mode]
-        : { overview, difficulty, attacks, boss, mobs, look, settings }[at.tab];
+        : { overview, difficulty, attacks, boss, sun, mobs, look, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -908,7 +908,8 @@
 
   // ---------- Boss ----------
 
-  async function boss() {
+  /** `more` has panels to put after a group, by the group's name. */
+  async function boss(more = {}, opened = 3) {
     const id = at.mode;
     let data = await api('boss?mode=' + id);
     const notes = [];
@@ -977,18 +978,8 @@
       if (!groups.has(field.group)) groups.set(field.group, []);
       groups.get(field.group).push(field);
     }
-    const panels = [...groups].map(([name, fields], i) => {
-      const node = h('div', { class: 'panel group' + (i < 3 ? ' open' : ''), style: `--i:${i}` });
-      const header = h('header', { tabindex: '0', role: 'button' },
-        icon('chev', 'chev'), h('h3', { text: name }), h('small', { text: String(fields.length) }));
-      const toggle = () => node.classList.toggle('open');
-      header.addEventListener('click', toggle);
-      header.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-      });
-      node.append(header, h('div', { class: 'drawer' }, h('div', null, fields.map(row))));
-      return node;
-    });
+    const panels = [...groups].flatMap(([name, fields], i) =>
+      [groupPanel(name, String(fields.length), i, i < opened, fields.map(row)), ...(more[name] || [])]);
 
     const now = data.now
       ? `It is up right now with ${tidy(Math.ceil(data.now.health))} of ${tidy(Math.round(data.now.max))} health. `
@@ -996,6 +987,159 @@
     return h('div', null,
       h('div', { class: 'panel empty', style: 'margin-bottom:14px;padding:14px 18px;text-align:left', text: now + data.note }),
       h('div', { class: 'stagger' }, panels));
+  }
+
+  /** A panel that opens and closes with a click on its name. */
+  function groupPanel(name, count, i, open, content) {
+    const small = h('small', { text: count });
+    const node = h('div', { class: 'panel group' + (open ? ' open' : ''), style: `--i:${i}` });
+    const header = h('header', { tabindex: '0', role: 'button' }, icon('chev', 'chev'), h('h3', { text: name }), small);
+    const toggle = () => node.classList.toggle('open');
+    header.addEventListener('click', toggle);
+    header.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+    node.append(header, h('div', { class: 'drawer' }, h('div', null, content)));
+    node.count = text => { small.textContent = text; };
+    return node;
+  }
+
+  // ---------- Sun ----------
+
+  /** What is words or a color instead of a number. The file says what each one does. */
+  const SUN_WORDS = {
+    'prepare.title-text': 'Title when preparing begins', 'prepare.countdown-text': 'Countdown on the action bar',
+    'song.sound-id': 'Song', 'last-minute.lamps-color': 'Lamps in the last minute',
+    'last-minute.world-color': 'World in the last minute', 'last-minute.fog-color': 'Fog in the last minute',
+    'last-minute.glow-color': 'Horizon in the last minute'
+  };
+  const itemName = name => sentence(name.toLowerCase().replaceAll('_', ' ').trim());
+
+  async function sun() {
+    const id = at.mode;
+    const [tables, settings] = await Promise.all([api('sun-tables?mode=' + id), api('settings?mode=' + id)]);
+    const words = settings.settings.filter(s => SUN_WORDS[s.path]);
+
+    // Every name the game knows, fetched when somebody first wants to add one
+    let known = null;
+    const suggest = async (list, kind) => {
+      if (list.childElementCount) return;
+      try {
+        known = known || api('sun-names');
+        list.replaceChildren(...(await known)[kind].map(name => h('option', { value: name.toLowerCase() })));
+      } catch { known = null; }
+    };
+
+    /**
+     * One table. `columns` are its numbers: key, label, lowest, highest, what one is worth on the page, and
+     * what a new row starts with.
+     */
+    function table(key, title, about, kind, columns, facts, order) {
+      const list = h('div', { class: 'sun-rows' + (columns.length > 1 ? ' wide' : '') });
+      const names = h('datalist', { id: 'names-' + key });
+      const empty = h('p', { class: 'sun-empty', text: 'Nothing is in this table.' });
+      let term = '';
+
+      const send = async (body, done) => {
+        try {
+          tables[key] = (await api('sun-table', Object.assign({ mode: id, table: key }, body)))[key];
+          if (done) toast(done);
+          return true;
+        } catch (error) {
+          fail(error);
+          return false;
+        }
+      };
+      const numbers = row => Object.fromEntries(columns.map(c => [c.key, row[c.key]]));
+
+      function rowNode(row) {
+        const small = h('small');
+        const bar = h('i', { class: 'strength' });
+        const tell = () => {
+          const { text, share } = facts(row);
+          small.textContent = text;
+          bar.style.setProperty('--w', Math.round(share * 100) + '%');
+        };
+        tell();
+        const inputs = columns.map(c => numberField(c.label, row[c.key] * c.scale, c.min, c.max, async wanted => {
+          if (!await send(Object.assign({ action: 'set', name: row.name }, numbers(row), { [c.key]: wanted / c.scale }),
+            `Saved: ${itemName(row.name)}`)) return false;
+          row[c.key] = wanted / c.scale;
+          tell();
+          return true;
+        }, c.step).node);
+        return h('div', { class: 'sun-row' + (row.known === false ? ' unknown' : '') }, bar,
+          h('div', { class: 'what' }, h('strong', { text: itemName(row.name), title: row.name }), small),
+          inputs,
+          h('button', { class: 'remove', title: 'Take it out of the table', onclick: async () => {
+            if (await send({ action: 'remove', name: row.name }, `Removed ${itemName(row.name)}`)) draw();
+          } }, '✕'));
+      }
+
+      function draw() {
+        const rows = [...tables[key]].sort(order).filter(row => !term || itemName(row.name).toLowerCase().includes(term));
+        list.replaceChildren(...rows.map(rowNode));
+        empty.hidden = rows.length > 0;
+        empty.textContent = term ? 'Nothing matches that.' : 'Nothing is in this table.';
+        node?.count(String(tables[key].length));
+      }
+
+      const search = h('input', { type: 'search', placeholder: 'Search this table', 'aria-label': 'Search ' + title });
+      search.addEventListener('input', () => { term = search.value.trim().toLowerCase(); draw(); });
+      const name = h('input', { type: 'text', list: names.id, maxlength: 60, placeholder: kind === 'blocks' ? 'Block, or a name with *' : 'Item', 'aria-label': 'Name' });
+      name.addEventListener('focus', () => suggest(names, kind));
+      const fresh = columns.map(c => h('input', { type: 'number', min: c.min, max: c.max, step: c.step || 'any', value: c.start, title: c.label, 'aria-label': c.label }));
+      const add = async () => {
+        if (!name.value.trim()) { name.focus(); return; }
+        const row = Object.fromEntries(columns.map((c, n) => [c.key, Number(fresh[n].value) / c.scale]));
+        if (!await send(Object.assign({ action: 'set', name: name.value }, row), 'Added to the table')) return;
+        name.value = '';
+        draw();
+      };
+      name.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+      const reset = h('button', { class: 'btn small ghost', onclick: () => openModal(h('div', null,
+        h('h2', { text: 'Put this table back to how it came?' }),
+        h('p', { style: 'color:var(--muted);margin:10px 0 18px', text: 'Rows you added go away, and the ones you changed or removed come back.' }),
+        h('div', { style: 'display:flex;gap:10px;justify-content:flex-end' },
+          h('button', { class: 'btn', onclick: () => closeModal() }, 'Keep mine'),
+          h('button', { class: 'btn primary', onclick: async () => {
+            closeModal();
+            if (await send({ action: 'reset' }, 'The table is back to how it came')) draw();
+          } }, 'Put it back'))), { narrow: true }) }, 'Back to how it came');
+
+      const node = groupPanel(title, String(tables[key].length), 2, false, h('div', { class: 'sun-table' },
+        h('p', { text: about }),
+        h('div', { class: 'toolbar' }, search, reset),
+        list, empty,
+        h('div', { class: 'sun-add' }, name, names,
+          columns.map((c, n) => h('label', null, h('span', { text: c.label }), fresh[n])),
+          h('button', { class: 'btn primary small', onclick: add }, 'Add'))));
+      draw();
+      return node;
+    }
+
+    const blocks = table('blocks', 'How long each block lasts',
+      'Seconds in full morning sun until a block is ash. A * stands for anything: *_planks is every kind of planks, and a full name counts before one with a star. All blocks of one row are the same kind to the sun, so mixing them in a wall does not help.',
+      'blocks', [{ key: 'seconds', label: 'Seconds', min: 0.5, max: 3600, scale: 1, start: 15 }],
+      row => ({ text: row.name.includes('*') ? (row.blocks === 1 ? '1 block' : `${row.blocks} blocks`) : row.blocks ? '' : 'Not a block of the game',
+        share: Math.min(1, Math.sqrt(row.seconds / 100)) }),
+      (a, b) => a.seconds - b.seconds || a.name.localeCompare(b.name));
+    const supply = (key, title, about) => table(key, title, about, 'items', [
+      { key: 'least', label: 'Least', min: 1, max: 640, scale: 1, step: 1, start: 1 },
+      { key: 'most', label: 'Most', min: 1, max: 640, scale: 1, step: 1, start: 1 },
+      { key: 'chance', label: 'Chance (%)', min: 1, max: 100, scale: 100, start: 100 }
+    ], row => ({ text: row.known === false ? 'Not an item of the game' : '', share: row.chance }),
+      (a, b) => b.chance - a.chance || a.name.localeCompare(b.name));
+
+    return boss({
+      'Blocks in the sun': [blocks],
+      Supplies: [
+        supply('crate', 'What is in a crate', 'Each crate rolls every row by itself. Water bottles, milk and potions cool players down and cure sun sickness.'),
+        supply('kit', 'What is in the kit', 'Everybody gets this when preparing begins, if the kit is turned on above.')],
+      'The last minute': [groupPanel('Words and colors', String(words.length), 9, false, words.map(s => h('div', { class: 'setting' },
+        h('div', null, h('strong', { text: SUN_WORDS[s.path] }), s.help ? h('p', { class: 'all', text: s.help }) : null),
+        settingControl(id, s))))]
+    }, 1);
   }
 
   // ---------- Mobs ----------
@@ -1753,7 +1897,7 @@
         if (term && !(setting.path + ' ' + setting.help).toLowerCase().includes(term)) continue;
         const dot = setting.path.indexOf('.');
         const group = dot < 0 ? 'general' : setting.path.slice(0, dot);
-        if (!term && elsewhere.has(group)) continue;
+        if (!term && (elsewhere.has(group) || mode().sun && SUN_WORDS[setting.path])) continue;
         if (!byGroup.has(group)) byGroup.set(group, []);
         byGroup.get(group).push(setting);
       }
@@ -1807,7 +1951,7 @@
     });
     list();
     return h('div', null,
-      h('div', { class: 'toolbar' }, search, h('span', { class: 'count', text: 'Light, fog and sky are on the Look tab. Settings that run commands stay in the files.' })),
+      h('div', { class: 'toolbar' }, search, h('span', { class: 'count', text: `Light, fog and sky are on the Look tab${mode().sun ? ', and what the sun does on the Sun tab' : ''}. Settings that run commands stay in the files.` })),
       groups);
   }
 
