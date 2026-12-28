@@ -21,6 +21,18 @@ public final class ModeFiles {
     private static final int MOST_TEXT = 200;
     private static final double MOST_NUMBER = 1e9;
 
+    /** The lowest and highest a number may be. */
+    public record Limits(double least, double most) {}
+
+    /** Numbers that only make sense inside a range. */
+    private static final Map<String, Limits> LIMITS = Map.of(
+            "view-distance", new Limits(0, com.blockforge.chaoscraft.api.mode.ModeConfig.MOST_VIEW));
+
+    /** The range a setting must stay in, or null when it has none of its own. */
+    public static Limits limits(String path) {
+        return LIMITS.get(path);
+    }
+
     public static List<Setting> settings(File file) throws IOException {
         YamlConfiguration config = load(file);
         List<Setting> list = new ArrayList<>();
@@ -64,6 +76,10 @@ public final class ModeFiles {
                 double d = number.doubleValue();
                 if (!Double.isFinite(d) || Math.abs(d) > MOST_NUMBER) return "That number is out of range";
                 if (d < 0 && ((Number) current).doubleValue() >= 0) return "That cannot be below zero";
+                Limits limits = limits(path);
+                if (limits != null && (d < limits.least() || d > limits.most())) {
+                    return "That needs to be " + (int) limits.least() + " to " + (int) limits.most();
+                }
                 if (type.equals("whole")) {
                     if (d != Math.rint(d)) return "That needs a whole number";
                     value = current instanceof Long ? (Object) (long) d : (Object) (int) d;

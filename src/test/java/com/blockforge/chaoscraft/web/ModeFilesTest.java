@@ -20,6 +20,7 @@ class ModeFilesTest {
             speed: 1.5
             enabled: true
             title: Chain
+            view-distance: 0
             on-start-commands:
               - say hello
             mobs:
@@ -63,6 +64,16 @@ class ModeFilesTest {
         assertTrue(saved.contains("enabled: false"), saved);
         assertTrue(saved.contains("title: Chains"), saved);
         assertTrue(saved.contains("# How long a round lasts"), "comments survive");
+    }
+
+    @Test
+    void viewDistanceStaysWhereMinecraftAllows() throws IOException {
+        File file = file();
+        assertNull(ModeFiles.set(file, "view-distance", 1.0));
+        assertNull(ModeFiles.set(file, "view-distance", 32.0));
+        assertNotNull(ModeFiles.set(file, "view-distance", 33.0));
+        assertTrue(Files.readString(file.toPath()).contains("view-distance: 32\n"));
+        assertNull(ModeFiles.set(file, "view-distance", 0.0), "0 goes back to the server's own");
     }
 
     @Test

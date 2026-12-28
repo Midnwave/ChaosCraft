@@ -19,6 +19,8 @@ public class ModeConfig {
      * Files with an older version are re-saved with new keys while preserving user edits.
      */
     public static final int CURRENT_CONFIG_VERSION = 2;
+    /** The furthest view distance Minecraft allows, chunks. */
+    public static final int MOST_VIEW = 32;
 
     private final ChaosCraftPlugin plugin;
     private final String modeName;
@@ -51,6 +53,18 @@ public class ModeConfig {
             // Re-save preserves user values, adds any new keys from createDefaults logic
             save();
         }
+        if (!config.contains("view-distance")) {
+            addViewDistance(config);
+            save();
+        }
+    }
+
+    private static void addViewDistance(FileConfiguration to) {
+        to.set("view-distance", 0);
+        to.setComments("view-distance", List.of(
+                "How far every player can see during this mode, in chunks: 1 to 32. 0 = the server's usual distance.",
+                "Players never see further than their own render distance setting.",
+                "Low numbers also hide mobs, bosses and attacks further off. High numbers are heavy on the server."));
     }
 
     public void save() {
@@ -138,6 +152,11 @@ public class ModeConfig {
         return config.getStringList("exempt-players");
     }
 
+    /** How far players can see during this mode, chunks; 0 = the server's usual distance. */
+    public int getViewDistance() {
+        return Math.max(0, Math.min(MOST_VIEW, config.getInt("view-distance", 0)));
+    }
+
     public int getMaxEventsPerPlayer() {
         return config.getInt("max-events-per-player", 5);
     }
@@ -190,6 +209,8 @@ public class ModeConfig {
         defaults.setComments("timer.max-seconds", List.of(
                 "Maximum timer value (seconds) allowed when using: /cc modes <mode> start <seconds>",
                 "Prevents staff from accidentally starting an excessively long session."));
+
+        addViewDistance(defaults);
 
         // ── Music ──────────────────────────────────────────────────────────────
         defaults.set("music.sound-id", "");

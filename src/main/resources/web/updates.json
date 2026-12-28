@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Each mode can have its own view distance",
+      "changes": [
+        "Every mode has a new View distance setting, 1 to 32 chunks, for all players while that mode runs. 0 leaves it at the server's usual distance, and that is how every mode starts out.",
+        "Changing it works straight away, even in the middle of a round. When the mode ends, everyone goes back to normal.",
+        "Players never see further than the render distance in their own video settings."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Simple attacks come up more often",
       "changes": [
         "The simple attacks that just show a ring and hit (Classic) now come up about 1.8 times as often as all the other regular attacks together. Before, it was about 0.6 times.",

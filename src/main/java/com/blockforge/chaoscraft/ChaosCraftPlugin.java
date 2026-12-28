@@ -561,6 +561,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     }
 
     private void reloadModeFiles(com.blockforge.chaoscraft.api.mode.AbstractMode mode) {
+        modeManager.refreshView(mode);
         if (mode instanceof CorruptionMode m) m.getCorruptionConfig().load();
         else if (mode instanceof DevilsDreamMode m) m.getDreamConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode m) {

@@ -24,6 +24,7 @@ public class ModeManager implements Listener {
     // on-start-commands still running (they can "wait"), so ending early can stop them
     private CommandScriptRunner startScript = null;
     private final PendingCleanups pendingCleanups = new PendingCleanups();
+    private final ModeView view = new ModeView();
 
     public ModeManager(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
@@ -76,6 +77,8 @@ public class ModeManager implements Listener {
                 resultsService.trackPlayer(p.getUniqueId());
             }
         }
+
+        view.show(mode.getModeConfig().getViewDistance());
 
         // Timer is NOT started here — it's controlled by /cc function startmodetimer
         // in the on-start-commands. This allows each mode to set its own duration/flash.
@@ -144,6 +147,7 @@ public class ModeManager implements Listener {
         });
 
         step("timer", () -> plugin.getModeTimer().stop());
+        step("view distance", view::reset);
 
         // Track mode survivals for surviving players
         step("survival stats", () -> {
@@ -241,6 +245,11 @@ public class ModeManager implements Listener {
 
     // ---- Config reload ----
 
+    /** Puts a changed view distance into effect if this is the mode that is running. */
+    public void refreshView(AbstractMode mode) {
+        if (mode == activeMode && mode.isActive()) view.show(mode.getModeConfig().getViewDistance());
+    }
+
     public void reloadConfigs() {
         for (AbstractMode mode : registeredModes.values()) {
             mode.getModeConfig().load();
@@ -278,6 +287,7 @@ public class ModeManager implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         if (activeMode != null && activeMode.isActive()) {
             activeMode.trackPlayer(event.getPlayer());
+            view.show(event.getPlayer(), activeMode.getModeConfig().getViewDistance());
             activeMode.onPlayerJoin(event.getPlayer());
         }
     }

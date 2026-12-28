@@ -1304,7 +1304,8 @@
       const numeric = setting.type !== 'text';
       const input = h('input', {
         type: numeric ? 'number' : 'text', step: setting.type === 'whole' ? 1 : 'any', value: setting.value,
-        maxlength: numeric ? null : 200, 'aria-label': setting.path
+        maxlength: numeric ? null : 200, 'aria-label': setting.path,
+        min: setting.min ?? null, max: setting.max ?? null
       });
       input.addEventListener('change', () => {
         if (numeric && input.value === '') { input.value = setting.value; return; }

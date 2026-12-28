@@ -321,6 +321,11 @@ final class PanelApi {
             s.addProperty("type", setting.type());
             s.addProperty("editable", setting.editable());
             s.addProperty("help", setting.help());
+            ModeFiles.Limits limits = ModeFiles.limits(setting.path());
+            if (limits != null) {
+                s.addProperty("min", limits.least());
+                s.addProperty("max", limits.most());
+            }
             switch (setting.value()) {
                 case Boolean b -> s.addProperty("value", b);
                 case Number n -> s.addProperty("value", n);
