@@ -18,13 +18,16 @@ import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /** What is different in the world while Daybreak runs. Only registered for as long as it does. */
@@ -60,7 +63,7 @@ final class DaybreakListener implements Listener {
             mode.land().lent(new BlockPos(block.getX(), block.getY(), block.getZ()), ((CraftBlockState) before).getHandle(),
                     mode.land().state(block.getX(), block.getY(), block.getZ()));
         } else {
-            mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+            mode.land().playerPlaced(block.getX(), block.getY(), block.getZ(), ((CraftBlockState) before).getHandle());
         }
     }
 
@@ -76,7 +79,7 @@ final class DaybreakListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPour(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
-        if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+        if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ(), Land.AIR);
     }
 
     /** A cracked block is as good as new with another one of its kind. */
@@ -129,6 +132,34 @@ final class DaybreakListener implements Listener {
     @EventHandler
     public void onHit(PrePlayerAttackEntityEvent event) {
         if (mode.touched(event.getPlayer(), event.getAttacked())) event.setCancelled(true);
+    }
+
+    /** Things can only be taken out of a crate: what is in it when it burns is gone. */
+    @EventHandler(ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        Inventory crate = event.getView().getTopInventory();
+        if (!Crates.isCrate(crate)) return;
+        boolean inCrate = event.getRawSlot() >= 0 && event.getRawSlot() < crate.getSize();
+        boolean fine = switch (event.getAction()) {
+            case NOTHING, PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, DROP_ALL_SLOT, DROP_ONE_SLOT, DROP_ALL_CURSOR,
+                 DROP_ONE_CURSOR, COLLECT_TO_CURSOR, CLONE_STACK -> true;
+            case MOVE_TO_OTHER_INVENTORY -> inCrate;
+            // A number key takes something out when there is nothing in that place of the hotbar
+            case HOTBAR_SWAP -> !inCrate || isEmpty(event.getHotbarButton() < 0 ? event.getWhoClicked().getInventory().getItemInOffHand()
+                    : event.getWhoClicked().getInventory().getItem(event.getHotbarButton()));
+            default -> !inCrate;
+        };
+        if (!fine) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent event) {
+        Inventory crate = event.getView().getTopInventory();
+        if (Crates.isCrate(crate) && event.getRawSlots().stream().anyMatch(slot -> slot < crate.getSize())) event.setCancelled(true);
+    }
+
+    private static boolean isEmpty(ItemStack item) {
+        return item == null || item.isEmpty();
     }
 
     @EventHandler

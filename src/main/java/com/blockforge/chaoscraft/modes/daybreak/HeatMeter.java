@@ -80,19 +80,19 @@ final class HeatMeter {
     /**
      * One tick for everyone.
      *
-     * @param targets who can burn
-     * @param all     everyone who is here; whoever cannot burn cools down at once
+     * @param targets who can burn; whoever no longer can, or has gone somewhere else, is cool at once
      * @param warmth  what else warms someone, in points a second
      */
-    void tick(Collection<Player> targets, Collection<Player> all, Vector way, double strength, ToDoubleFunction<Player> warmth) {
+    void tick(Collection<Player> targets, Vector way, double strength, ToDoubleFunction<Player> warmth) {
         age++;
         if (age % EVERY == 0) {
             for (Player player : targets) warm(player, way, strength, warmth.applyAsDouble(player));
-            for (Player player : all) {
-                if (!targets.contains(player)) leave(player, bodies.remove(player.getUniqueId()));
-            }
-            for (Iterator<UUID> ids = bodies.keySet().iterator(); ids.hasNext(); ) {
-                if (Bukkit.getPlayer(ids.next()) == null) ids.remove();
+            for (Iterator<Map.Entry<UUID, Body>> all = bodies.entrySet().iterator(); all.hasNext(); ) {
+                var body = all.next();
+                Player player = Bukkit.getPlayer(body.getKey());
+                if (player != null && targets.contains(player)) continue;
+                all.remove();
+                if (player != null) leave(player, body.getValue());
             }
         }
         for (Player player : targets) {

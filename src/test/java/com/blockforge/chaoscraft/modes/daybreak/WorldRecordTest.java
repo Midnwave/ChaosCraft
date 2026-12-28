@@ -72,6 +72,40 @@ class WorldRecordTest {
     }
 
     @Test
+    void whatAPlayersBlockStoodInPlaceOfComesBack() throws IOException {
+        WorldRecord record = begin();
+        // Built in the open: only their own block is lost
+        record.changed(1, 0, 2, 0);
+        assertFalse(record.has(1));
+        // Built into a lake: the water has to come back
+        record.changed(2, 3, 2, 0);
+        // Their torch is long gone, and now there is lava in its place
+        record.changed(3, 0, 0, 4);
+        // The lava drains again
+        record.changed(3, null, 4, 0);
+        // Burned land that somebody built on, and that burned again
+        record.changed(4, null, 1, 0);
+        record.changed(4, 0, 2, 0);
+        // Not a player's
+        record.changed(5, null, 1, 2);
+        List<Integer> before = record.changes().stream().map(change -> change.before).toList();
+        assertEquals(List.of(3, 0, 1, 1), before);
+    }
+
+    @Test
+    void afterACrashEverythingItMadeOfAPlaceIsKnown() throws IOException {
+        WorldRecord record = begin();
+        record.changed(7, 0, 4);
+        record.changed(7, 4, 2);
+        record.changed(7, 2, 0);
+        record.close();
+        var change = WorldRecord.read(folder.resolve("deep/record.bin"), BLOCKS::indexOf).changes().iterator().next();
+        assertEquals(0, change.before);
+        for (int made : new int[]{4, 2, 0}) assertTrue(change.was(made), BLOCKS.get(made));
+        assertFalse(change.was(1), "grass there was put down by somebody");
+    }
+
+    @Test
     void afterDeletingThereIsNothing() throws IOException {
         WorldRecord record = begin();
         record.changed(1, 1, 0);

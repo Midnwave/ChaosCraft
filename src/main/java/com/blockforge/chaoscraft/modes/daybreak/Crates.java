@@ -277,6 +277,11 @@ final class Crates {
         }
     }
 
+    /** Is this what somebody sees who has opened a crate? */
+    static boolean isCrate(Inventory inventory) {
+        return inventory.getHolder(false) instanceof Crate;
+    }
+
     /** Somebody closed an inventory. An empty crate is of no use to anyone. */
     void closed(Inventory inventory) {
         if (!(inventory.getHolder(false) instanceof Crate crate) || !crates.contains(crate)) return;

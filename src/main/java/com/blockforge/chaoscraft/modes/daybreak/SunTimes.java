@@ -27,6 +27,11 @@ record SunTimes(int prepare, int intro, int length, int last, int dawn, int dusk
                 config.whole(SunSetting.DAWN), config.whole(SunSetting.DUSK));
     }
 
+    /** The same round with another length, for a timer that was started with one of its own. */
+    SunTimes lasting(int length) {
+        return new SunTimes(prepare, intro, length, Math.min(length / 2, last), dawn, dusk);
+    }
+
     /** When the last minute begins, in ticks after sunrise. */
     int lastMinute() {
         return length - last;

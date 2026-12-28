@@ -49,6 +49,25 @@ class SunBlocksTest {
     }
 
     @Test
+    void starsStandForAnythingAlsoForNothing() {
+        for (String name : new String[]{"*STONE*", "**STONE", "S*E", "*", "STONE", "S*O*E", "STONE***", "*TO*N*"}) {
+            assertTrue(SunBlocks.fits(name, "STONE"), name);
+        }
+        for (String name : new String[]{"STON", "*STON", "TONE", "S*X*E", "STONES", "*STONE_*", ""}) {
+            assertFalse(SunBlocks.fits(name, "STONE"), name);
+        }
+        assertTrue(SunBlocks.fits("*A*AB", "AAAB"), "it goes on looking after a wrong start");
+    }
+
+    /** Somebody on the panel could stop the server with a name like this. */
+    @Test
+    void aNameFullOfStarsIsNoWork() {
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () -> {
+            for (int i = 0; i < 2000; i++) assertFalse(SunBlocks.fits("*A".repeat(29) + "*Z", "A".repeat(60)));
+        });
+    }
+
+    @Test
     void aNewFileGetsTheUsualRowsAndRowsCanBeRemoved() {
         YamlConfiguration file = new YamlConfiguration();
         assertEquals(SunBlocks.USUAL, SunBlocks.read(file));

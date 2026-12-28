@@ -135,7 +135,12 @@ final class Company {
     void tick(List<Player> targets, Vector way, boolean sunny) {
         if (age++ % EVERY != 0) return;
         rules = Rules.of(config);
-        members.keySet().removeIf(id -> targets.stream().noneMatch(player -> player.getUniqueId().equals(id)));
+        for (UUID id : List.copyOf(members.keySet())) {
+            if (targets.stream().anyMatch(player -> player.getUniqueId().equals(id))) continue;
+            Player gone = org.bukkit.Bukkit.getPlayer(id);
+            if (gone != null) leave(gone);
+            else members.remove(id);
+        }
         for (Player player : targets) {
             Location at = player.getLocation();
             members.computeIfAbsent(player.getUniqueId(), id -> new Member()).at(at.getX(), at.getY(), at.getZ());

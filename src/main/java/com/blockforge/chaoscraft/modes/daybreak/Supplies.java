@@ -167,10 +167,12 @@ final class Supplies implements Listener {
     /** A block from a crate that somebody breaks again is still from a crate. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDrop(BlockDropItemEvent event) {
-        Land land = mode.land();
+        Land land = mode.lentLand();
         Block block = event.getBlock();
         if (land == null || !block.getWorld().equals(land.world)) return;
         if (!land.takeLent(block.getX(), block.getY(), block.getZ())) return;
+        // After sunset, while the land is still being put back, there is nothing left to lend
+        if (round == null) event.setCancelled(true);
         for (Item item : event.getItems()) item.setItemStack(lend(item.getItemStack()));
     }
 }

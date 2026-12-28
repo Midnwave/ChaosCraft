@@ -77,6 +77,8 @@ public final class DaybreakMode extends AbstractMode {
     private UnderLava lava;
     private LandGuard guard;
     private Healing healing;
+    /** The land of the last round, until all of it is put back. */
+    private Land leaving;
     private final Supplies supplies;
     private ShadeClouds clouds;
     private Crates crates;
@@ -121,7 +123,7 @@ public final class DaybreakMode extends AbstractMode {
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!isActive()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
+            if (land == null && healing == null) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
         }, 100L);
     }
 
@@ -165,8 +167,7 @@ public final class DaybreakMode extends AbstractMode {
     /** Begins to write down what happens to the land. Without that nothing may burn, as it could not be put back. */
     private boolean takeLand() {
         // The last round has to be put right before the land burns again
-        if (healing == null || healing.isDone()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
-        if (healing != null) healing.finish();
+        healNow();
         healing = null;
         try {
             WorldRecord record = new WorldRecord(recordFile(), world.getName(),
@@ -291,6 +292,11 @@ public final class DaybreakMode extends AbstractMode {
     private void watchTimer() {
         var timer = plugin.getModeTimer();
         if (timer.isRunning()) {
+            if (!timed && Math.abs(timer.getTotalTicks() - times.length()) > 20) {
+                // The start commands have a time of their own in them, so the day is as long as that
+                times = times.lasting((int) Math.max(200, timer.getTotalTicks()));
+                breaks = ShadeBreaks.of(config, times);
+            }
             timed = true;
             if (jumpTo >= 0) {
                 long seconds = (timer.getRemainingTicks() - jumpTo) / 20;
@@ -340,7 +346,7 @@ public final class DaybreakMode extends AbstractMode {
         }
         clouds.tick(targets, way, config.whole(SunSetting.CLOUDS), config.number(SunSetting.CLOUD_SIZE),
                 config.number(SunSetting.CLOUD_SPEED));
-        meter.tick(targets, world.getPlayers(), way, strength, player -> company.warmth(player)
+        meter.tick(targets, way, strength, player -> company.warmth(player)
                 + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
         company.tick(targets, way, strength > 0);
         boolean late = last.part() != LastMinute.Part.BEFORE;
@@ -394,8 +400,14 @@ public final class DaybreakMode extends AbstractMode {
             cleanupStep("land", () -> {
                 land.record().close();
                 // Nothing may flow or fall until all of it is back
+                leaving = land;
                 healing = new Healing(plugin, land.world, land.record().changes(), land.built(), recordFile(),
-                        config.whole(SunSetting.HEAL_BLOCKS), guard::stop).start();
+                        config.whole(SunSetting.HEAL_BLOCKS), () -> {
+                            guard.stop();
+                            leaving = null;
+                        });
+                guard.healing(healing);
+                healing.start();
             });
         }
         land = null;
@@ -411,8 +423,10 @@ public final class DaybreakMode extends AbstractMode {
         return healing == null || healing.isDone();
     }
 
-    /** Puts back at once what is left to do. */
+    /** Puts back at once what is left to do, also of a round that a crash has ended. */
     void healNow() {
+        if (land != null) return;
+        if (isHealed()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
         if (healing != null) healing.finish();
     }
 
@@ -477,7 +491,9 @@ public final class DaybreakMode extends AbstractMode {
     }
 
     @Override
-    public void onPlayerChangeDimension(Player player) {}
+    public void onPlayerChangeDimension(Player player) {
+        if (!player.getWorld().equals(world)) left(player);
+    }
 
     /** The title when there is still time to prepare. */
     private void warn(Player player) {
@@ -527,7 +543,8 @@ public final class DaybreakMode extends AbstractMode {
         if (standIn != null) return sinceSunrise;
         var timer = plugin.getModeTimer();
         if (!timed) return Math.min(sinceSunrise, TIMER_BY);
-        return timer.isRunning() ? timer.getTotalTicks() - timer.getRemainingTicks() : times.length();
+        // By what is left and not by what is over, as time can be added and taken away
+        return timer.isRunning() ? Math.max(0, times.length() - timer.getRemainingTicks()) : times.length();
     }
 
     /** Ticks until the sun is hidden or the last minute begins. */
@@ -588,7 +605,8 @@ public final class DaybreakMode extends AbstractMode {
             case "step" -> String.valueOf(step());
             case "heat" -> String.valueOf(meter == null ? 0 : Math.round(meter.of(player)));
             case "prepare_ticks" -> String.valueOf(prepareLeft());
-            case "length" -> SunTimes.clock(config.ticks(SunSetting.LENGTH));
+            // The round that runs goes on with the length it began with
+            case "length" -> SunTimes.clock(isActive() && times != null ? times.length() : config.ticks(SunSetting.LENGTH));
             case "flash" -> SunTimes.clock(config.ticks(SunSetting.FLASH));
             default -> "";
         };
@@ -616,6 +634,11 @@ public final class DaybreakMode extends AbstractMode {
     /** The land it runs on, or null when it does not. */
     Land land() {
         return land;
+    }
+
+    /** The land with blocks on it that are only lent, also while it is still being put back; null when there is none. */
+    Land lentLand() {
+        return land != null ? land : leaving;
     }
 
     SunHeat heat() {

@@ -37,6 +37,16 @@ class SunTimesTest {
         }
     }
 
+    /** The start commands can have a time of their own in them. */
+    @Test
+    void aDayOfAnotherLengthIsStillAWholeDay() {
+        SunTimes shorter = USUAL.lasting(6000);
+        assertEquals(4800, shorter.lastMinute());
+        assertEquals(USUAL.dayTime(11400), shorter.dayTime(6000), 1e-6);
+        assertEquals(USUAL.prepare(), shorter.prepare());
+        assertEquals(500, USUAL.lasting(1000).last(), "the last minute is never more than half of it");
+    }
+
     @Test
     void theClockReadsLikeATimerAndCanBeReadBack() {
         assertEquals("3:20", SunTimes.clock(4000));

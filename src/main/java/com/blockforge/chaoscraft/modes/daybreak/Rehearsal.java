@@ -16,7 +16,14 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayDeque;
@@ -41,7 +48,7 @@ import java.util.logging.LogRecord;
  * put back, each block is compared with what was there before, and nothing may be left lying around. It
  * also says how much of the server's time a tick of the mode takes.
  */
-final class Rehearsal extends BukkitRunnable {
+final class Rehearsal extends BukkitRunnable implements Listener {
     /** Time it may take of one server tick, and how many ticks of the mode go into one at most. */
     private static final long PLAY_NANOS = 35_000_000, LOOK_NANOS = 25_000_000;
     private static final int MOST_AT_ONCE = 20;
@@ -52,6 +59,8 @@ final class Rehearsal extends BukkitRunnable {
     private static final int ATTACK_EVERY = 220, TRIES = 8;
     private static final int MEND_EVERY = 1200, ANSWER_EVERY = 15;
     private static final int HALF = 3, ROOF = 5;
+    /** No animal or villager is this near to the house, if there is such a place. */
+    private static final double APART = 9;
     private static final int LISTED = 12;
 
     private enum Stage { LOAD, PLAY, HEAL, LOOK }
@@ -195,6 +204,7 @@ final class Rehearsal extends BukkitRunnable {
         known = new HashSet<>();
         for (Entity entity : world.getEntities()) known.add(entity.getUniqueId());
         plugin.getLogger().addHandler(ears);
+        Bukkit.getPluginManager().registerEvents(this, plugin);
         // What the last round changed may still be on its way back
         mode.healNow();
         mode.rehearsal(null);
@@ -215,6 +225,12 @@ final class Rehearsal extends BukkitRunnable {
         refill();
         report.accept("Self-test: a whole day of Daybreak at " + home.getX() + " " + home.getY() + " " + home.getZ() + " in "
                 + world.getName() + ", watching " + before.chunks() + " chunks");
+    }
+
+    /** Animals and villagers come through it unharmed: they cannot be put back like a block. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onHarm(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player) && event.getEntity().getWorld().equals(world)) event.setCancelled(true);
     }
 
     private void refill() {
@@ -242,7 +258,9 @@ final class Rehearsal extends BukkitRunnable {
                         if (state == null || state.liquid() || state.hasBlockEntity()) bad++;
                     }
                 }
-                int worth = high - low + bad * 3;
+                boolean taken = !world.getNearbyEntities(new Location(world, x + 0.5, high, z + 0.5), APART, 30, APART,
+                        creature -> creature instanceof LivingEntity).isEmpty();
+                int worth = high - low + bad * 3 + (taken ? 40 : 0);
                 if (worth >= least) continue;
                 least = worth;
                 best = new BlockPos(x, high, z);
@@ -486,10 +504,11 @@ final class Rehearsal extends BukkitRunnable {
                 continue;
             }
             wrong++;
-            boolean back = before.putBack(difference);
+            // What was never written down may be the work of something else, like a piston, so only what cannot be is touched
+            boolean back = (ours || difference.now().is(Blocks.LAVA) || difference.now().is(Blocks.FIRE)) && before.putBack(difference);
             if (listed++ < LISTED) {
                 problem(difference + (ours ? ", which was not put back right" : ", which was never written down")
-                        + (back ? " (put right now)" : ""));
+                        + (back ? " (put right now)" : " (left as it is)"));
             }
         }
         if (wrong > LISTED) problem(wrong + " blocks in all are not what they were");
@@ -525,6 +544,7 @@ final class Rehearsal extends BukkitRunnable {
         mode.standIn(null);
         mode.rehearsal(null);
         plugin.getLogger().removeHandler(ears);
+        HandlerList.unregisterAll(this);
         plugin.getModeManager().getPendingCleanups().remove(stopNow);
         for (int[] ticket : tickets) world.removePluginChunkTicket(ticket[0], ticket[1], plugin);
         if (why == null) reportTimes();

@@ -27,17 +27,32 @@ import java.util.function.ToIntFunction;
 final class WorldRecord {
     private static final int VERSION = 1;
     private static final int WORD = 1, CHANGE = 2;
+    /** The number of air, on every server. */
+    private static final int AIR = 0;
 
     /** One block: what it was, and what the mode last made of it. */
     static final class Change {
         final long place;
         final int before;
         int after;
+        /** Everything it has been since, only known when it was read from a file. */
+        private Set<Integer> made;
 
         private Change(long place, int before, int after) {
             this.place = place;
             this.before = before;
             this.after = after;
+        }
+
+        private void becomes(int state) {
+            after = state;
+            if (made == null) made = new HashSet<>(4);
+            made.add(state);
+        }
+
+        /** Was it this at some time in the round? Only for a change that was read from a file. */
+        boolean was(int state) {
+            return made != null && made.contains(state);
         }
     }
 
@@ -72,6 +87,18 @@ final class WorldRecord {
         out.writeInt(before);
         out.writeInt(after);
         unsaved = true;
+    }
+
+    /**
+     * Notes a change of a block that a player may have put there in this round. Their block is theirs to
+     * lose, but what it stood in place of comes back. The block itself can be long gone, like a torch
+     * whose wall was taken away.
+     *
+     * @param under what was there before their block, or null when it is not one of theirs
+     */
+    void changed(long place, Integer under, int before, int after) throws IOException {
+        if (under == null || has(place)) changed(place, before, after);
+        else if (under != AIR || after != AIR) changed(place, under, after);
     }
 
     private void name(int state) throws IOException {
@@ -138,9 +165,9 @@ final class WorldRecord {
                     } else if (kind == CHANGE) {
                         long place = in.readLong();
                         int before = now.getOrDefault(in.readInt(), -1), after = now.getOrDefault(in.readInt(), -1);
+                        if (before >= 0) changes.computeIfAbsent(place, p -> new Change(p, before, after));
                         Change known = changes.get(place);
-                        if (known != null) known.after = after;
-                        else if (before >= 0) changes.put(place, new Change(place, before, after));
+                        if (known != null) known.becomes(after);
                     } else {
                         throw new IOException("the file is damaged");
                     }

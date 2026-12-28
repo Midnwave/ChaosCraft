@@ -2,6 +2,21 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 10: fixes before the first test",
+      "changes": [
+        "Everything a player builds is kept at sunset, and what stood there before a burned block, like water or a slab, comes back",
+        "After a crash in the middle of a round, everything the sun changed is put back at the next start, and nothing players built is lost",
+        "Doors, beds and tall plants burn as a whole, not one half at a time",
+        "Items can only be taken out of crates, so nothing of yours gets lost in one",
+        "Animals and villagers are lifted out when the ground comes back, and fish no longer dry out when the water is gone",
+        "The day is as long as the timer in the start commands says, also when you change it there",
+        "A block name full of stars on the Sun tab can no longer slow the server down",
+        "Whoever leaves the world, dies or changes to spectator cools down at once",
+        "The self-test picks a place without animals and only puts back what the test itself changed"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 9: a self-test",
       "changes": [
         "New staff command /cc modes daybreak selftest: on an empty server it plays a whole day of Daybreak in about a minute",

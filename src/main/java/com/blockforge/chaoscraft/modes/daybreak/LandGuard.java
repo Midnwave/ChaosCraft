@@ -19,6 +19,8 @@ import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
@@ -43,6 +45,8 @@ final class LandGuard implements Listener {
     private final World world;
     private final Land land;
     private final Map<UUID, Integer> hurt = new HashMap<>();
+    /** Puts the land back, once the round is over. */
+    private Healing healing;
 
     LandGuard(ChaosCraftPlugin plugin, DaybreakConfig config, Land land) {
         this.plugin = plugin;
@@ -50,6 +54,22 @@ final class LandGuard implements Listener {
         this.world = land.world;
         this.land = land;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    /** The round is over, and this is at work now. */
+    void healing(Healing healing) {
+        this.healing = healing;
+    }
+
+    /** What somebody puts down after sunset stays, also where the land has not been put back yet. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (healing == null || !event.getBlock().getWorld().equals(world)) return;
+        if (event instanceof BlockMultiPlaceEvent several) {
+            several.getReplacedBlockStates().forEach(state -> healing.keep(state.getX(), state.getY(), state.getZ()));
+        } else {
+            healing.keep(event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ());
+        }
     }
 
     void stop() {
@@ -135,6 +155,10 @@ final class LandGuard implements Listener {
         switch (event.getCause()) {
             case LAVA, FIRE, FIRE_TICK, HOT_FLOOR -> {
                 if (!event.getEntity().getWorld().equals(world)) return;
+            }
+            // Fish and the like are left lying where their water was
+            case DROWNING, DRYOUT -> {
+                if (event.getEntity() instanceof Player || !event.getEntity().getWorld().equals(world)) return;
             }
             default -> {
                 return;

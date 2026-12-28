@@ -175,7 +175,7 @@ final class Scorch {
             } else if (!state.getFluidState().isEmpty()) {
                 return false;
             } else if (state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
-                boolean bush = random.nextInt(9) == 0 && state.is(BlockTags.REPLACEABLE);
+                boolean bush = random.nextInt(9) == 0 && state.is(BlockTags.REPLACEABLE) && BUSH.canSurvive(land.level, pos);
                 if (bush && !state.is(Blocks.DEAD_BUSH)) land.set(pos, BUSH, tell);
                 else if (!state.is(Blocks.DEAD_BUSH)) land.set(pos, Land.AIR, tell);
             } else if (!state.is(Blocks.BASALT)) {

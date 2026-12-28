@@ -9,13 +9,14 @@
 #   server.ps1 get /server.properties C:\some\folder\server.properties
 #   server.ps1 put C:\path\ChaosCraft.jar /plugins     (backs up the old file first; add -New for a name
 #                                                       that is not on the server yet)
+#   server.ps1 mkdir /plugins/ChaosCraft/sounds      (makes a folder; fine when it is already there)
 #   server.ps1 rm /plugins/old.jar
 #   server.ps1 backup /plugins/ChaosCraft             (zips a folder on the server and downloads it)
 #   server.ps1 ports                                  (the addresses and ports the server has)
 #   server.ps1 port-add                               (asks the host for one more port)
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'rm', 'backup',
+    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'mkdir', 'rm', 'backup',
         'ports', 'port-add')]
     [string]$Action = 'status',
     [Parameter(Position = 1)][string]$Arg1,
@@ -200,6 +201,19 @@ switch ($Action) {
     }
     'port-add' {
         (Invoke-Panel POST "$server/network/allocations").attributes | Select-Object ip, ip_alias, port, is_default
+    }
+    'mkdir' {
+        if (-not $Arg1) { throw 'mkdir needs a remote folder' }
+        $path = ConvertTo-RemotePath $Arg1
+        $cut = $path.LastIndexOf('/')
+        $root = if ($cut -gt 0) { $path.Substring(0, $cut) } else { '/' }
+        $name = $path.Substring($cut + 1)
+        $there = (Invoke-Panel GET "$server/files/list?directory=$([Uri]::EscapeDataString($root))").data.attributes |
+            Where-Object { -not $_.is_file -and $_.name -ceq $name }
+        if ($there) { "$path is already there" } else {
+            Invoke-Panel POST "$server/files/create-folder" @{ root = $root; name = $name } | Out-Null
+            "Made $path"
+        }
     }
     'rm' {
         if (-not $Arg1) { throw 'rm needs a remote path' }

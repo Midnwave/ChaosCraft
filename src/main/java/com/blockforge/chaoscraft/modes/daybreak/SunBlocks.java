@@ -27,20 +27,7 @@ final class SunBlocks {
         }
 
         private boolean fits(String block) {
-            return fits(name, 0, block, 0);
-        }
-
-        private static boolean fits(String name, int n, String block, int b) {
-            for (; n < name.length(); n++, b++) {
-                if (name.charAt(n) == '*') {
-                    for (int end = b; end <= block.length(); end++) {
-                        if (fits(name, n + 1, block, end)) return true;
-                    }
-                    return false;
-                }
-                if (b >= block.length() || name.charAt(n) != block.charAt(b)) return false;
-            }
-            return b == block.length();
+            return SunBlocks.fits(name, block);
         }
     }
 
@@ -140,7 +127,24 @@ final class SunBlocks {
 
     /** Does this name, which can have stars in it, stand for the block? */
     static boolean fits(String name, String block) {
-        return Row.fits(name, 0, block, 0);
+        // Only the last star is ever tried again, so a name full of stars takes no longer than any other
+        int n = 0, b = 0, star = -1, from = 0;
+        while (b < block.length()) {
+            if (n < name.length() && name.charAt(n) == '*') {
+                star = n++;
+                from = b;
+            } else if (n < name.length() && name.charAt(n) == block.charAt(b)) {
+                n++;
+                b++;
+            } else if (star >= 0) {
+                n = star + 1;
+                b = ++from;
+            } else {
+                return false;
+            }
+        }
+        while (n < name.length() && name.charAt(n) == '*') n++;
+        return n == name.length();
     }
 
     /** Why a row cannot be used, or null. */

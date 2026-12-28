@@ -13,6 +13,9 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -22,6 +25,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -47,7 +51,7 @@ final class Healing {
     private boolean done;
 
     /**
-     * @param built what players put down and should stay
+     * @param built what players put down and should stay, or null after a crash, when nobody knows that any more
      * @param file  where the record is, deleted when all is done
      */
     Healing(ChaosCraftPlugin plugin, World world, Collection<Change> changes, Set<Long> built, Path file, int perTick,
@@ -57,7 +61,7 @@ final class Healing {
         this.world = world;
         this.level = ((CraftWorld) world).getHandle();
         this.file = file;
-        this.built = Set.copyOf(built);
+        this.built = built == null ? null : new HashSet<>(built);
         this.perTick = Math.max(20, perTick);
         this.changes = new ArrayList<>(changes);
         this.changes.sort(Comparator.<Change>comparingLong(change -> chunkOf(change.place)).thenComparingLong(change -> change.place));
@@ -81,6 +85,11 @@ final class Healing {
         return done;
     }
 
+    /** Somebody has put something down while this was still at work: it stays. */
+    void keep(int x, int y, int z) {
+        if (built != null) built.add(HeatMap.pack(x, y, z));
+    }
+
     int healed() {
         return healed;
     }
@@ -97,11 +106,13 @@ final class Healing {
             long place = chunkOf(changes.get(next).place);
             int chunkX = (int) (place >> 32), chunkZ = (int) place;
             LevelChunk chunk = level.getChunk(chunkX, chunkZ);
-            boolean changed = false;
+            Set<Long> back = new HashSet<>();
             for (; next < changes.size() && chunkOf(changes.get(next).place) == place; next++, count++) {
-                changed |= putBack(chunk, changes.get(next));
+                if (putBack(chunk, changes.get(next))) back.add(changes.get(next).place);
             }
-            if (changed) world.refreshChunk(chunkX, chunkZ);
+            if (back.isEmpty()) continue;
+            world.refreshChunk(chunkX, chunkZ);
+            freeCreatures(chunkX, chunkZ, back);
         }
         freePlayers();
         if (next >= changes.size()) end();
@@ -111,8 +122,9 @@ final class Healing {
         BlockPos pos = new BlockPos(HeatMap.unpackX(change.place), HeatMap.unpackY(change.place), HeatMap.unpackZ(change.place));
         BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before);
         if (now == before || now.hasBlockEntity()) return false;
-        // Somebody built here since
-        if (built.contains(change.place) && Block.getId(now) != change.after && !now.isAir() && !now.liquid()) return false;
+        // Somebody built here since. After a crash that is whatever does not look like the sun's work
+        boolean theirs = built == null ? !change.was(Block.getId(now)) : built.contains(change.place);
+        if (theirs && !now.isAir() && !now.liquid()) return false;
         chunk.setBlockState(pos, before, Land.FLAGS);
         healed++;
         return true;
@@ -122,16 +134,31 @@ final class Healing {
     private void freePlayers() {
         for (Player player : world.getPlayers()) {
             if (player.getGameMode() == GameMode.SPECTATOR || player.isDead()) continue;
-            Location at = player.getLocation();
-            if (!stuck(at)) continue;
-            for (int up = 1; up < 40 && stuck(at); up++) at.add(0, 1, 0);
-            if (!stuck(at)) player.teleport(at);
-            else player.teleport(world.getHighestBlockAt(at).getLocation().add(0.5, 1, 0.5));
+            if (stuck(player.getLocation())) free(player);
         }
     }
 
+    /** Nor an animal or a villager that stood where the ground was gone. What was in a block before is left there. */
+    private void freeCreatures(int chunkX, int chunkZ, Set<Long> back) {
+        for (Entity entity : world.getChunkAt(chunkX, chunkZ).getEntities()) {
+            if (!(entity instanceof Mob mob)) continue;
+            Location at = mob.getLocation();
+            boolean here = back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY(), at.getBlockZ()))
+                    || back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY() + 1, at.getBlockZ()));
+            if (here && stuck(at)) free(mob);
+        }
+    }
+
+    private void free(LivingEntity who) {
+        Location at = who.getLocation();
+        for (int up = 1; up < 40 && stuck(at); up++) at.add(0, 1, 0);
+        who.teleport(stuck(at) ? world.getHighestBlockAt(at).getLocation().add(0.5, 1, 0.5) : at);
+    }
+
     private static boolean stuck(Location feet) {
-        return feet.getBlock().getType().isOccluding() || feet.clone().add(0, 1, 0).getBlock().getType().isOccluding();
+        // On soul sand or mud the feet are a little way into the block
+        Location at = feet.clone().add(0, 0.2, 0);
+        return at.getBlock().getType().isOccluding() || at.add(0, 1, 0).getBlock().getType().isOccluding();
     }
 
     private void end() {
@@ -160,10 +187,7 @@ final class Healing {
             if (world == null) return null;
             plugin.getLogger().info("[Daybreak] Putting back " + left.changes().size()
                     + " blocks of a round that did not get to its end.");
-            // Who built what is not known any more: what does not look like the sun's work is left alone
-            Set<Long> others = new java.util.HashSet<>();
-            for (Change change : left.changes()) others.add(change.place);
-            return new Healing(plugin, world, left.changes(), others, file, perTick, () -> {}).start();
+            return new Healing(plugin, world, left.changes(), null, file, perTick, () -> {}).start();
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
             try {
