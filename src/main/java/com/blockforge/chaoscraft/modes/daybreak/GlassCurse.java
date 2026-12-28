@@ -27,7 +27,7 @@ final class GlassCurse extends SunAttack {
     private boolean turned;
 
     GlassCurse(DaybreakMode mode) {
-        super(mode, "glass_curse", "It turns the blocks between you and the sun to glass. Put other blocks behind the ones that glitter.", 50);
+        super(mode, "glass_curse", "It turns the blocks between you and the sun to glass. Put other blocks behind the ones that glitter. Tinted glass stays what it is.", 50);
         hurts(8, 18);
         config.defineOption("blocks", 6, 1, 40, "How many blocks turn to glass");
         config.defineOption("depth", 1, 1, 6, "So many layers deep");
@@ -68,8 +68,8 @@ final class GlassCurse extends SunAttack {
     private boolean canTurn(BlockPos pos) {
         if (!canCrack(pos.getX(), pos.getY(), pos.getZ()) || mode.land().at(pos.getX(), pos.getY(), pos.getZ()).glass()) return false;
         BlockState state = mode.land().state(pos.getX(), pos.getY(), pos.getZ());
-        // Half a door of glass would be strange
-        return !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !state.hasProperty(BlockStateProperties.BED_PART);
+        // Half a door of glass would be strange, and tinted glass is what it is: that is what it is good for
+        return !state.is(Blocks.TINTED_GLASS) && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !state.hasProperty(BlockStateProperties.BED_PART);
     }
 
     @Override

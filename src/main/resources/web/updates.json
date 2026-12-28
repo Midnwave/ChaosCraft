@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: tinted glass is a good block",
+      "changes": [
+        "Tinted glass lasts 50 seconds in full sun instead of 2: longer than iron, a little less than diamond",
+        "No sun gets through it, so it makes a window to watch the sun from, and it counts as another layer behind other blocks",
+        "The attack that turns walls to glass cannot touch it, and light does not bounce off it",
+        "It is in supply crates and in the kit now"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: five houses to build with one command",
       "changes": [
         "/cc modes daybreak house builds a finished house right around you: bunker, pyramid, keep, longhouse or cottage, or any of them without a name",

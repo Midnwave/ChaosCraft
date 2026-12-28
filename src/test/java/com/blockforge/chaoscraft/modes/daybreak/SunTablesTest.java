@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The tables as the panel changes them. */
 class SunTablesTest {
-    private final SunTables tables = new SunTables(List.of("BRICKS", "OAK_PLANKS", "BIRCH_PLANKS", "GLASS", "TINTED_GLASS", "SPONGE"),
+    private final SunTables tables = new SunTables(List.of("BRICKS", "OAK_PLANKS", "BIRCH_PLANKS", "GLASS", "RED_STAINED_GLASS", "TINTED_GLASS", "SPONGE"),
             List.of("BRICKS", "TORCH", "OBSIDIAN", SupplyTable.WATER));
     private YamlConfiguration file = new YamlConfiguration();
 
@@ -31,7 +31,7 @@ class SunTablesTest {
         assertEquals(2, row("*_PLANKS").blocks());
         assertEquals(2, row("*GLASS*").blocks());
         assertNull(tables.block(file, "minecraft:oak_planks", 9.5));
-        assertNull(tables.block(file, "tinted glass", 40));
+        assertNull(tables.block(file, "red stained glass", 40));
         assertNull(tables.block(file, "BRICKS", 50));
         again();
         assertEquals(9.5, row("OAK_PLANKS").seconds());

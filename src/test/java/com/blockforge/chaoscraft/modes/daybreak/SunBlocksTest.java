@@ -13,7 +13,7 @@ class SunBlocksTest {
 
     @Test
     void everyBlockTheRulesNameHasItsTime() {
-        for (var expected : Map.of("GLASS", 2.0, "TINTED_GLASS", 2.0, "WHITE_STAINED_GLASS_PANE", 2.0, "OAK_LEAVES", 3.0,
+        for (var expected : Map.of("GLASS", 2.0, "TINTED_GLASS", 50.0, "WHITE_STAINED_GLASS_PANE", 2.0, "OAK_LEAVES", 3.0,
                 "OAK_PLANKS", 6.0, "COBBLESTONE", 15.0, "SMOOTH_STONE", 20.0, "BRICKS", 35.0, "OBSIDIAN", 75.0,
                 "STONE", 15.0).entrySet()) {
             assertEquals(expected.getValue(), usual.of(expected.getKey()).seconds(), expected.getKey());

@@ -18,6 +18,7 @@ import java.util.Map;
 final class SunBlocks {
     static final String SECTION = "sun-blocks";
     static final double LONGEST = 3600;
+    static final String TINTED = "TINTED_GLASS";
 
     record Row(String name, double seconds) {
         /** How much it says about a block: the letters it names, and a full name above everything. */
@@ -83,6 +84,8 @@ final class SunBlocks {
         USUAL.put("IRON_TRAPDOOR", 20.0);
         USUAL.put("IRON_BLOCK", 40.0);
         USUAL.put("EMERALD_BLOCK", 45.0);
+        // No light gets through it, so it is a window that keeps the sun out
+        USUAL.put(TINTED, 50.0);
         USUAL.put("DIAMOND_BLOCK", 60.0);
         USUAL.put("*OBSIDIAN", 75.0);
         USUAL.put("NETHERITE_BLOCK", 100.0);

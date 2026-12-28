@@ -116,6 +116,25 @@ class DaybreakConfigTest {
     }
 
     @Test
+    void anOlderFileLearnsAboutTintedGlass() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        file.set("config-version", 1);
+        SunBlocks.write(file, java.util.Map.of("*GLASS*", 2.0, "BRICKS", 99.0));
+        SupplyTable.write(file, SupplyTable.Of.CRATE, List.of(new SupplyTable.Row("BRICKS", 1, 2, 0.5)));
+        assertTrue(DaybreakConfig.renew(file));
+        SunBlocks blocks = new SunBlocks(SunBlocks.read(file), 10);
+        assertEquals(50, blocks.of("TINTED_GLASS").seconds());
+        assertEquals(2, blocks.of("RED_STAINED_GLASS").seconds());
+        assertEquals(99, blocks.of("BRICKS").seconds(), "what staff picked stays");
+        assertEquals(List.of("BRICKS", "TINTED_GLASS"), SupplyTable.read(file, SupplyTable.Of.CRATE).stream().map(SupplyTable.Row::item).toList());
+
+        // Whoever takes it out again keeps it out
+        SupplyTable.write(file, SupplyTable.Of.CRATE, List.of(new SupplyTable.Row("BRICKS", 1, 2, 0.5)));
+        assertFalse(DaybreakConfig.renew(file));
+    }
+
+    @Test
     void theMusicForPreparingIsOverWhenTheSongBegins() {
         // It is 3:20 long, with an intro before the countdown, and the song's own intro is the end of the countdown
         assertEquals(200, SunSetting.OPENING.field().fallback() + SunSetting.PREPARE.field().fallback()

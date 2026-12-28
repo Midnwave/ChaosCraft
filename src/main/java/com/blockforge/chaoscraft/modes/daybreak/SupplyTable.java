@@ -23,12 +23,14 @@ final class SupplyTable {
                 new Row("BRICKS", 8, 16, 0.6), new Row("SMOOTH_STONE", 16, 32, 0.6), new Row("STONE_BRICKS", 12, 24, 0.5),
                 new Row("DEEPSLATE_BRICKS", 12, 24, 0.5), new Row("NETHER_BRICKS", 8, 16, 0.4),
                 new Row("END_STONE", 8, 16, 0.35), new Row("BLACKSTONE", 12, 24, 0.35), new Row("OBSIDIAN", 3, 6, 0.3),
+                new Row(SunBlocks.TINTED, 4, 10, 0.4),
                 new Row("OAK_DOOR", 1, 1, 0.35), new Row("TORCH", 8, 16, 0.4), new Row("IRON_PICKAXE", 1, 1, 0.25),
                 new Row(WATER, 1, 1, 0.6), new Row("MILK_BUCKET", 1, 1, 0.2), new Row("GOLDEN_CARROT", 4, 8, 0.5),
                 new Row("GOLDEN_APPLE", 1, 2, 0.15))),
         KIT("kit-items", "What everybody gets when preparing begins, with kit.enabled.", List.of(
                 new Row("IRON_PICKAXE", 1, 1, 1), new Row("STONE_BRICKS", 48, 48, 1), new Row("SMOOTH_STONE", 48, 48, 1),
                 new Row("DEEPSLATE_BRICKS", 32, 32, 1), new Row("BRICKS", 32, 32, 1), new Row("OBSIDIAN", 8, 8, 1),
+                new Row(SunBlocks.TINTED, 16, 16, 1),
                 new Row("OAK_DOOR", 1, 1, 1), new Row("TORCH", 16, 16, 1), new Row(WATER, 1, 1, 1),
                 new Row("COOKED_BEEF", 16, 16, 1)));
 

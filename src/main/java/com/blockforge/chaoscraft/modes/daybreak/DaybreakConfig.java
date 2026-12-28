@@ -1,8 +1,10 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -125,6 +127,16 @@ public final class DaybreakConfig {
         AT_FIRST.forEach((setting, was) -> {
             if (yaml.contains(setting.path()) && yaml.getDouble(setting.path()) == was) setting.write(yaml);
         });
+        // Tinted glass used to burn like any glass. The tables are staff's to change, so it only comes in when it is not there
+        ConfigurationSection blocks = yaml.getConfigurationSection(SunBlocks.SECTION);
+        if (blocks != null && !blocks.contains(SunBlocks.TINTED)) blocks.set(SunBlocks.TINTED, SunBlocks.USUAL.get(SunBlocks.TINTED));
+        for (SupplyTable.Of of : SupplyTable.Of.values()) {
+            if (!yaml.isConfigurationSection(of.section)) continue;
+            List<SupplyTable.Row> rows = new ArrayList<>(SupplyTable.read(yaml, of));
+            if (rows.stream().anyMatch(row -> row.item().equals(SunBlocks.TINTED))) continue;
+            of.usual.stream().filter(row -> row.item().equals(SunBlocks.TINTED)).forEach(rows::add);
+            SupplyTable.write(yaml, of, rows);
+        }
         yaml.set(VERSION, NEWEST);
         return true;
     }
