@@ -34,6 +34,8 @@ import java.util.Optional;
  *   %chaoscraft_daybreak_prepare_ticks% - ticks left to prepare for Daybreak, 0 once the sun is up
  *   %chaoscraft_daybreak_length%  - how long Daybreak lasts, like 9:30, for startmodetimer
  *   %chaoscraft_daybreak_flash%   - when its timer starts to flash, like 1:00, for startmodetimer
+ *   %chaoscraft_daybreak_step%    - how far the sun is across the sky, 0 (sunrise) to 23 (sunset)
+ *   %chaoscraft_daybreak_heat%    - how hot the sun has made the player, 0 to 100
  *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
  *   %chaoscraft_badge_name%       - name of the badge the player wears
  *   %chaoscraft_badges_count%     - how many badges the player has
@@ -118,11 +120,11 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                 yield "false";
             }
             // Daybreak
-            case "daybreak_prepare_ticks", "daybreak_length", "daybreak_flash" -> {
+            case "daybreak_prepare_ticks", "daybreak_length", "daybreak_flash", "daybreak_step", "daybreak_heat" -> {
                 if (!(manager.getMode("daybreak") instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode sun)) {
                     yield "0";
                 }
-                yield sun.placeholder(identifier.toLowerCase().substring("daybreak_".length()));
+                yield sun.placeholder(player, identifier.toLowerCase().substring("daybreak_".length()));
             }
             // Mode Points
             case "mode_points" -> {

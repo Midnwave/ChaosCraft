@@ -672,6 +672,18 @@ T.........
 .....N....
 ....N.....
 '''),
+    ('daybreak', 'Sunrise', 'coin', 0x3A2A6B, 'BLAZE_ROD', '''
+....yy....
+.y......y.
+...oooo...
+..oyyyyo..
+y.oywwyo.y
+.oyywwyyo.
+.oywwwwyo.
+TTTTTTTTTT
+.kTTkkTTk.
+..kkTTkk..
+'''),
 ]
 
 

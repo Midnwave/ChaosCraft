@@ -542,11 +542,15 @@ public class ChaosCraftPlugin extends JavaPlugin {
             getLogger().info("[Reload] " + mode.getName() + " in " + (System.currentTimeMillis() - t) + "ms");
         }
 
+        var sunPack = new com.blockforge.chaoscraft.modes.daybreak.SunPack(this);
+        sunPack.write();
+
         // The panel last, so it starts with everything else already loaded
         webService.start();
         // After the panel: it hosts the pack files
         packService.load();
         if (badgeService != null) badgeService.addPack();
+        sunPack.list();
 
         long totalMs = System.currentTimeMillis() - reloadStart;
         getLogger().info("ChaosCraft configuration reloaded in " + totalMs + "ms");

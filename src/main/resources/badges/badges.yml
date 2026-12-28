@@ -36,6 +36,9 @@ badges:
   blue_moon:
     {name: 'Blue Moon', color: '#6C93FF', description: 'Outran the moon until it set.',
      rarity: rare, how: survive, mode: bluemoon, amount: 1, icon: blue_moon}
+  daybreak:
+    {name: 'Daybreak', color: '#FFB347', description: 'Watched the sun go down again.',
+     rarity: epic, how: survive, mode: daybreak, amount: 1, icon: daybreak}
   master_of_chaos:
     {name: 'Master of Chaos', color: '#FFC83D', description: 'There is no mode left that you have not survived.',
      rarity: legendary, how: all-modes, icon: crown}

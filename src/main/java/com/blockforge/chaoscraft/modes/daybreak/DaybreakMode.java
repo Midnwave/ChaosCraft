@@ -9,6 +9,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
@@ -33,12 +35,16 @@ public final class DaybreakMode extends AbstractMode {
     /** If the start commands have not started the timer by now, they are not going to. */
     private static final int TIMER_BY = 60;
 
+    /** The timer HUD has this many places for its little sun. */
+    static final int STEPS = 24;
+
     /** The parts of a round that can be skipped to. */
     public enum Part { PREPARE, NOON, LAST_MINUTE }
 
     private final DaybreakConfig config;
     private final SkyClock sky;
     private final DaybreakListener listener = new DaybreakListener(this);
+    private final SunFace face;
 
     private World world;
     private SunTimes times;
@@ -55,6 +61,7 @@ public final class DaybreakMode extends AbstractMode {
         super(plugin, NAME);
         this.config = new DaybreakConfig(modeConfig, fresh);
         this.sky = new SkyClock(modeConfig.getModeFolder(), plugin.getLogger());
+        this.face = new SunFace(plugin);
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
     }
@@ -91,6 +98,8 @@ public final class DaybreakMode extends AbstractMode {
             player.sendActionBar(Component.empty());
             player.playSound(player, Sound.ENTITY_BLAZE_SHOOT, SoundCategory.AMBIENT, 0.8f, 0.5f);
             player.playSound(player, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 1f, 0.6f);
+            player.spawnParticle(Particle.FLASH, player.getEyeLocation().add(SunLine.toSun(sky.angle()).multiply(12)),
+                    3, 0, 1, 2, 0, Color.fromRGB(0xFFD9A0));
         }
         plugin.getModeManager().refreshLook(this);
     }
@@ -100,6 +109,22 @@ public final class DaybreakMode extends AbstractMode {
         if (world == null) return;
         if (sunUp) day();
         else prepare();
+        showSun();
+    }
+
+    /** The drawn sun: small when it comes up, biggest at noon, and with a burst as it breaks through. */
+    private void showSun() {
+        if (!config.on(SunSetting.DRAWN_SUN)) {
+            face.end();
+            return;
+        }
+        // Until the song begins it is still far under the ground
+        if (!sunUp && !songPlayed) return;
+        double size = 40 + 35 * Math.sin(Math.PI * elapsed() / times.length());
+        if (sunUp) size *= 1 + 1.6 * Math.exp(-sinceSunrise / 14.0);
+        var packs = plugin.getPackService();
+        face.follow(players().stream().filter(player -> packs.loaded(player, SunPack.NAME)).toList(),
+                sky.angle(), size * config.number(SunSetting.SUN_SIZE), SunFace.Look.SUN);
     }
 
     private void prepare() {
@@ -154,6 +179,7 @@ public final class DaybreakMode extends AbstractMode {
         cleanupStep("listener", () -> HandlerList.unregisterAll(listener));
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
         cleanupStep("sky", sky::end);
+        cleanupStep("drawn sun", face::end);
         cleanupStep("action bar", () -> players().forEach(p -> p.sendActionBar(Component.empty())));
         world = null;
         sunUp = false;
@@ -245,14 +271,21 @@ public final class DaybreakMode extends AbstractMode {
         return super.color(tint);
     }
 
-    /** %chaoscraft_daybreak_...%, for the start commands. */
-    public String placeholder(String what) {
+    /** %chaoscraft_daybreak_...%, for the start commands and the timer. */
+    public String placeholder(Player player, String what) {
         return switch (what) {
+            case "step" -> String.valueOf(step());
+            case "heat" -> "0";
             case "prepare_ticks" -> String.valueOf(prepareLeft());
             case "length" -> SunTimes.clock(config.ticks(SunSetting.LENGTH));
             case "flash" -> SunTimes.clock(config.ticks(SunSetting.FLASH));
             default -> "";
         };
+    }
+
+    /** How far along the timer's little sun is. */
+    private int step() {
+        return times == null ? 0 : Math.clamp((int) (elapsed() / times.length() * STEPS), 0, STEPS - 1);
     }
 
     // ---- Accessors ----

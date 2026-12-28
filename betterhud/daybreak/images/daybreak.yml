@@ -1,0 +1,28 @@
+# Daybreak's timer. Made by tools/daybreak/make_daybreak.py.
+
+daybreak_bar:
+  type: single
+  file: daybreak/bar.png
+
+daybreak_track:
+  type: single
+  file: daybreak/track.png
+
+daybreak_sun:
+  type: single
+  file: daybreak/sun.png
+
+daybreak_heat_frame:
+  type: single
+  file: daybreak/heat_frame.png
+
+daybreak_heat:
+  type: listener
+  file: daybreak/heat.png
+  split: 40
+  split-type: left
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_daybreak_heat"
+      max: 100

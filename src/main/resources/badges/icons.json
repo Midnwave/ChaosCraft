@@ -47,5 +47,6 @@
   {"id": "egg", "name": "Painted egg", "item": "EGG"},
   {"id": "sun", "name": "Sun", "item": "SUNFLOWER"},
   {"id": "leaf", "name": "Autumn leaf", "item": "OAK_LEAVES"},
-  {"id": "clover", "name": "Clover", "item": "LILY_PAD"}
+  {"id": "clover", "name": "Clover", "item": "LILY_PAD"},
+  {"id": "daybreak", "name": "Sunrise", "item": "BLAZE_ROD"}
 ]

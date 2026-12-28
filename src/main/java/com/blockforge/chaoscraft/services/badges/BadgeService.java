@@ -7,6 +7,7 @@ import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.ModeDamage;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.mode.ModeTitles;
+import com.blockforge.chaoscraft.packs.OwnPack;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -28,9 +29,6 @@ import org.bukkit.scheduler.BukkitTask;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -49,9 +47,8 @@ public final class BadgeService {
      */
     public record Holder(UUID id, String name, long since, String by) {}
 
-    /** The badge pictures in packs.yml, and the file it sends. */
+    /** What packs.yml calls the badge pictures. */
     private static final String PACK = "badges";
-    private static final String PACK_FILE = "badges-pack.zip";
     /** News waits this many seconds after a round, so it comes after the results. */
     private static final int AFTER_ROUND = 14;
 
@@ -59,6 +56,7 @@ public final class BadgeService {
     private final BadgeIcons icons;
     private final BadgeStore store;
     private final BadgeRecords records;
+    private final OwnPack pictures;
     private final Map<UUID, BadgeRecords.Shelf> shelves = new ConcurrentHashMap<>();
     /** Counts that are not in the database yet, by player. */
     private final Map<UUID, Set<String>> unsaved = new HashMap<>();
@@ -73,6 +71,7 @@ public final class BadgeService {
     public BadgeService(ChaosCraftPlugin plugin) throws IOException, SQLException {
         this.plugin = plugin;
         this.icons = BadgeIcons.read();
+        this.pictures = new OwnPack(plugin, PACK);
         this.store = new BadgeStore(plugin.getDataFolder(), plugin.getLogger(), icons, ZoneId.systemDefault());
         this.records = new BadgeRecords(new File(plugin.getDataFolder(), "data/badges.db"), plugin.getLogger());
         if (records.players() == 0) {
@@ -90,12 +89,7 @@ public final class BadgeService {
         freshList |= store.load();
         try (InputStream in = getClass().getResourceAsStream("/badges/pack.zip")) {
             if (in == null) throw new IOException("it is not in the jar");
-            byte[] pack = in.readAllBytes();
-            Path file = plugin.getDataFolder().toPath().resolve(PACK_FILE);
-            if (Files.exists(file) && Arrays.equals(Files.readAllBytes(file), pack)) return;
-            Path half = file.resolveSibling(PACK_FILE + ".new");
-            Files.write(half, pack);
-            Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+            pictures.write(in.readAllBytes());
         } catch (IOException e) {
             plugin.getLogger().warning("[Badges] The badge pictures could not be written: " + e.getMessage());
         }
@@ -105,14 +99,7 @@ public final class BadgeService {
     public void addPack() {
         if (!freshList) return;
         freshList = false;
-        if (plugin.getPackService().has(PACK)) return;
-        try {
-            String problem = plugin.getPackService().add(PACK, "", "",
-                    plugin.getDataFolder().getName() + "/" + PACK_FILE);
-            if (problem != null) plugin.getLogger().warning("[Badges] The pictures are not in packs.yml: " + problem);
-        } catch (IOException e) {
-            plugin.getLogger().warning("[Badges] The pictures are not in packs.yml: " + e.getMessage());
-        }
+        pictures.list();
     }
 
     public void shutdown() {

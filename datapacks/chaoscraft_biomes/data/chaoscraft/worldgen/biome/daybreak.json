@@ -1,0 +1,40 @@
+{
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "has_precipitation": false,
+  "attributes": {
+    "minecraft:visual/sky_color": "#f0a040",
+    "minecraft:visual/fog_color": "#ffc27a",
+    "minecraft:visual/water_fog_color": "#5a4326",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:white_ash"
+        },
+        "probability": 0.012
+      }
+    ],
+    "minecraft:audio/ambient_sounds": {
+      "loop": "minecraft:ambient.soul_sand_valley.loop"
+    }
+  },
+  "effects": {
+    "water_color": 9073728,
+    "grass_color": 12232266,
+    "foliage_color": 11896878,
+    "grass_color_modifier": "none"
+  },
+  "spawners": {
+    "monster": [],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": []
+}

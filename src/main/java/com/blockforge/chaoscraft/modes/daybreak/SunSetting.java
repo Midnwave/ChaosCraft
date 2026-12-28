@@ -34,7 +34,11 @@ public enum SunSetting {
     DAWN(Group.SKY, "sky.sunrise-time", "World time at sunrise", "23100 is just under the horizon.",
             WHOLE, 22000, 23999, 23100),
     DUSK(Group.SKY, "sky.sunset-time", "World time at sunset", "12900 is just under the horizon.",
-            WHOLE, 11000, 14000, 12900);
+            WHOLE, 11000, 14000, 12900),
+    DRAWN_SUN(Group.SKY, "sky.drawn-sun", "Its own burning sun",
+            "A drawn sun in front of the normal one. Only players who have the daybreak resource pack see it.", true),
+    SUN_SIZE(Group.SKY, "sky.sun-size", "Size of the drawn sun", "1 is a little bigger than the normal sun.",
+            NUMBER, 0.3, 5, 1);
 
     private static final class Group {
         static final String ROUND = "The round";

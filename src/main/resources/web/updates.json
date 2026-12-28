@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 2: its look",
+      "changes": [
+        "Daybreak has its own timer bar with burning letters. Under it a little sun moves from east to west, and a thin bar will show how hot you are.",
+        "A drawn, burning sun hangs in front of the normal one. It is small at sunrise and biggest at noon.",
+        "Its own sky, fog and air, which every player gets, also the ones who come in late.",
+        "The song can lie on the server as sounds/daybreak.ogg. ChaosCraft puts it in the daybreak resource pack and sends it to players itself.",
+        "A badge for surviving Daybreak. Master of Chaos now needs it too.",
+        "The drawn sun can be turned off or made bigger in daybreak.yml."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 1: the round itself",
       "changes": [
         "The first special mode is being built: no boss, the sun is the enemy. This part has the times and the sky; the burning comes next.",

@@ -1,0 +1,25 @@
+# Daybreak's timer. Made by tools/daybreak/make_daybreak.py.
+
+daybreak_timer:
+  layouts:
+    1:
+      name: daybreak_slide_layout
+      x: 50
+      y: 0
+  conditions:
+    1:
+      first: "papi:chaoscraft_mode_timer_active"
+      second: "'true'"
+      operation: '=='
+
+daybreak_timer_static:
+  layouts:
+    1:
+      name: daybreak_layout
+      x: 50
+      y: 3
+  conditions:
+    1:
+      first: "papi:chaoscraft_mode_timer_active"
+      second: "'true'"
+      operation: '=='

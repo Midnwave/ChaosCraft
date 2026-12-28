@@ -1,0 +1,365 @@
+# Daybreak's timer. Made by tools/daybreak/make_daybreak.py.
+
+# The bar while it drops in, moved like the other modes' bars
+daybreak_slide_layout:
+  images:
+    bar:
+      name: daybreak_bar
+      layer: 1
+      x: 0
+      y: 0
+      align: center
+  texts:
+    timer_white:
+      name: cc_timer_font
+      pattern: "<white>[papi:chaoscraft_timer_m_ss]"
+      align: center
+      layer: 5
+      x: -42
+      y: 3
+      conditions:
+        1:
+          first: "papi:chaoscraft_mode_timer_flash"
+          second: "'false'"
+          operation: '=='
+    timer_red:
+      name: cc_timer_font
+      pattern: "<#FF0000>[papi:chaoscraft_timer_m_ss]"
+      align: center
+      layer: 5
+      x: -42
+      y: 3
+      conditions:
+        1:
+          first: "papi:chaoscraft_mode_timer_flash"
+          second: "'true'"
+          operation: '=='
+  animations:
+    type: loop
+    duration: 20
+    x-equation: 0
+    y-equation: -35 + (t * 2.5)
+
+# The bar in its place, with the sun on its way across the sky and the player's own heat under it
+daybreak_layout:
+  images:
+    bar:
+      name: daybreak_bar
+      layer: 1
+      x: 0
+      y: 0
+      align: center
+    track:
+      name: daybreak_track
+      layer: 2
+      x: 0
+      y: 29
+      align: center
+    sun_0:
+      name: daybreak_sun
+      layer: 3
+      x: -114
+      y: 38
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'0'"
+          operation: '=='
+    sun_1:
+      name: daybreak_sun
+      layer: 3
+      x: -104
+      y: 37
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'1'"
+          operation: '=='
+    sun_2:
+      name: daybreak_sun
+      layer: 3
+      x: -94
+      y: 36
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'2'"
+          operation: '=='
+    sun_3:
+      name: daybreak_sun
+      layer: 3
+      x: -84
+      y: 34
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'3'"
+          operation: '=='
+    sun_4:
+      name: daybreak_sun
+      layer: 3
+      x: -74
+      y: 33
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'4'"
+          operation: '=='
+    sun_5:
+      name: daybreak_sun
+      layer: 3
+      x: -64
+      y: 32
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'5'"
+          operation: '=='
+    sun_6:
+      name: daybreak_sun
+      layer: 3
+      x: -55
+      y: 31
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'6'"
+          operation: '=='
+    sun_7:
+      name: daybreak_sun
+      layer: 3
+      x: -45
+      y: 31
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'7'"
+          operation: '=='
+    sun_8:
+      name: daybreak_sun
+      layer: 3
+      x: -35
+      y: 30
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'8'"
+          operation: '=='
+    sun_9:
+      name: daybreak_sun
+      layer: 3
+      x: -25
+      y: 30
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'9'"
+          operation: '=='
+    sun_10:
+      name: daybreak_sun
+      layer: 3
+      x: -15
+      y: 29
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'10'"
+          operation: '=='
+    sun_11:
+      name: daybreak_sun
+      layer: 3
+      x: -5
+      y: 29
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'11'"
+          operation: '=='
+    sun_12:
+      name: daybreak_sun
+      layer: 3
+      x: 5
+      y: 29
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'12'"
+          operation: '=='
+    sun_13:
+      name: daybreak_sun
+      layer: 3
+      x: 15
+      y: 29
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'13'"
+          operation: '=='
+    sun_14:
+      name: daybreak_sun
+      layer: 3
+      x: 25
+      y: 30
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'14'"
+          operation: '=='
+    sun_15:
+      name: daybreak_sun
+      layer: 3
+      x: 35
+      y: 30
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'15'"
+          operation: '=='
+    sun_16:
+      name: daybreak_sun
+      layer: 3
+      x: 45
+      y: 31
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'16'"
+          operation: '=='
+    sun_17:
+      name: daybreak_sun
+      layer: 3
+      x: 55
+      y: 31
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'17'"
+          operation: '=='
+    sun_18:
+      name: daybreak_sun
+      layer: 3
+      x: 64
+      y: 32
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'18'"
+          operation: '=='
+    sun_19:
+      name: daybreak_sun
+      layer: 3
+      x: 74
+      y: 33
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'19'"
+          operation: '=='
+    sun_20:
+      name: daybreak_sun
+      layer: 3
+      x: 84
+      y: 34
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'20'"
+          operation: '=='
+    sun_21:
+      name: daybreak_sun
+      layer: 3
+      x: 94
+      y: 36
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'21'"
+          operation: '=='
+    sun_22:
+      name: daybreak_sun
+      layer: 3
+      x: 104
+      y: 37
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'22'"
+          operation: '=='
+    sun_23:
+      name: daybreak_sun
+      layer: 3
+      x: 114
+      y: 38
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_step"
+          second: "'23'"
+          operation: '=='
+    heat_frame:
+      name: daybreak_heat_frame
+      layer: 2
+      x: 0
+      y: 48
+      align: center
+    heat:
+      name: daybreak_heat
+      layer: 3
+      x: 5
+      y: 50
+      align: center
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_heat"
+          second: "'0'"
+          operation: '!='
+  texts:
+    timer_white:
+      name: cc_timer_font
+      pattern: "<white>[papi:chaoscraft_timer_m_ss]"
+      align: center
+      scale: 2.5
+      layer: 5
+      x: 38
+      y: -5
+      conditions:
+        1:
+          first: "papi:chaoscraft_mode_timer_flash"
+          second: "'false'"
+          operation: '=='
+    timer_red:
+      name: cc_timer_font
+      pattern: "<#FF0000>[papi:chaoscraft_timer_m_ss]"
+      align: center
+      scale: 2.5
+      layer: 5
+      x: 38
+      y: -5
+      conditions:
+        1:
+          first: "papi:chaoscraft_mode_timer_flash"
+          second: "'true'"
+          operation: '=='

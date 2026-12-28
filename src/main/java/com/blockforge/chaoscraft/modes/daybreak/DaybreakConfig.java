@@ -17,7 +17,8 @@ public final class DaybreakConfig {
     enum Text {
         WORLD("world", "", "The world Daybreak runs in. Empty = the server's main world."),
         SONG("song.sound-id", "minecraft:chaoscraft.daybreak",
-                "The song. It starts song.intro-seconds before sunrise. Empty = no song."),
+                "The song. It starts song.intro-seconds before sunrise. Empty = no song. This one is the file"
+                        + " plugins/ChaosCraft/sounds/daybreak.ogg, which the server sends to players itself."),
         TITLE("prepare.title-text", "<red><bold>Prepare for Daybreak...",
                 "The warning when preparing begins. Colors go in like <red> or <#FF8800>."),
         COUNTDOWN("prepare.countdown-text", "<gold>Daybreak in <white><time>",
@@ -41,10 +42,10 @@ public final class DaybreakConfig {
             "done",
             "cc function startmodetimer %chaoscraft_daybreak_length% %chaoscraft_daybreak_flash%",
             "wait %chaoscraft_join_ticks%",
-            "betterhud hud a all cc_timer",
+            "betterhud hud a all daybreak_timer",
             "wait 20",
-            "betterhud hud r all cc_timer",
-            "betterhud hud a all cc_timer_static");
+            "betterhud hud r all daybreak_timer",
+            "betterhud hud a all daybreak_timer_static");
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
@@ -89,10 +90,10 @@ public final class DaybreakConfig {
         own.put("on-player-ready-commands", List.of(
                 "biome spoof %player% daybreak",
                 "wait %chaoscraft_daybreak_prepare_ticks%",
-                "betterhud hud a %player% cc_timer_static"));
+                "betterhud hud a %player% daybreak_timer_static"));
         own.put("on-end-commands", List.of(
-                "betterhud hud r all cc_timer",
-                "betterhud hud r all cc_timer_static",
+                "betterhud hud r all daybreak_timer",
+                "betterhud hud r all daybreak_timer_static",
                 "biome stop"));
         own.forEach(yaml::set);
         yaml.setComments("on-start-commands", List.of(
