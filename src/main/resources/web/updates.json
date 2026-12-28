@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the sea does not drown animals when it comes back",
+      "changes": [
+        "Animals and pets that walked down to the dried sea floor are lifted to the surface when the water returns"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: tinted glass is a good block",
       "changes": [
         "Tinted glass lasts 50 seconds in full sun instead of 2: longer than iron, a little less than diamond",

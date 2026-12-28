@@ -147,8 +147,17 @@ final class Healing {
             Location at = mob.getLocation();
             boolean here = back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY(), at.getBlockZ()))
                     || back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY() + 1, at.getBlockZ()));
-            if (here && stuck(at)) free(mob);
+            if (!here) continue;
+            if (stuck(at)) free(mob);
+            else if (at.getBlock().isLiquid() && !mob.canBreatheUnderwater()) lift(mob, at);
         }
+    }
+
+    /** The sea has come back over it: it goes up to where there is air, or it would drown down there. */
+    private static void lift(Mob mob, Location at) {
+        int up = 0;
+        for (; up < 80 && at.getBlock().isLiquid(); up++) at.add(0, 1, 0);
+        if (up < 80 && at.getBlock().isPassable()) mob.teleport(at);
     }
 
     private void free(LivingEntity who) {
