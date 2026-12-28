@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: heat bar in the corner",
+      "changes": [
+        "Your own heat is now shown in the bottom left corner of the screen instead of under the timer.",
+        "Its color fills the frame exactly, from one side to the other. Before it began too far left and left a gap on the right.",
+        "The little sun on the timer now really travels over the track, it was drawn too far left."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: one timer for late players",
       "changes": [
         "Fixed: whoever joined while everyone was preparing saw two timer bars on top of each other for a second at sunrise. Now the bar drops in once for them, as for everybody",

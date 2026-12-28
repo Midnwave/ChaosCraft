@@ -8,7 +8,6 @@ daybreak_slide_layout:
       layer: 1
       x: 0
       y: 0
-      align: center
   texts:
     timer_white:
       name: cc_timer_font
@@ -40,7 +39,7 @@ daybreak_slide_layout:
     x-equation: 0
     y-equation: -35 + (t * 2.5)
 
-# The bar in its place, with the sun on its way across the sky and the player's own heat under it
+# The bar in its place, with the sun on its way across the sky. Every x counts from the left side of the bar
 daybreak_layout:
   images:
     bar:
@@ -48,19 +47,16 @@ daybreak_layout:
       layer: 1
       x: 0
       y: 0
-      align: center
     track:
       name: daybreak_track
       layer: 2
       x: 0
       y: 29
-      align: center
     sun_0:
       name: daybreak_sun
       layer: 3
-      x: -114
+      x: 10
       y: 38
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -69,9 +65,8 @@ daybreak_layout:
     sun_1:
       name: daybreak_sun
       layer: 3
-      x: -104
+      x: 20
       y: 37
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -80,9 +75,8 @@ daybreak_layout:
     sun_2:
       name: daybreak_sun
       layer: 3
-      x: -94
+      x: 30
       y: 36
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -91,9 +85,8 @@ daybreak_layout:
     sun_3:
       name: daybreak_sun
       layer: 3
-      x: -84
+      x: 40
       y: 34
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -102,9 +95,8 @@ daybreak_layout:
     sun_4:
       name: daybreak_sun
       layer: 3
-      x: -74
+      x: 50
       y: 33
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -113,9 +105,8 @@ daybreak_layout:
     sun_5:
       name: daybreak_sun
       layer: 3
-      x: -64
+      x: 60
       y: 32
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -124,9 +115,8 @@ daybreak_layout:
     sun_6:
       name: daybreak_sun
       layer: 3
-      x: -55
+      x: 69
       y: 31
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -135,9 +125,8 @@ daybreak_layout:
     sun_7:
       name: daybreak_sun
       layer: 3
-      x: -45
+      x: 79
       y: 31
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -146,9 +135,8 @@ daybreak_layout:
     sun_8:
       name: daybreak_sun
       layer: 3
-      x: -35
+      x: 89
       y: 30
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -157,9 +145,8 @@ daybreak_layout:
     sun_9:
       name: daybreak_sun
       layer: 3
-      x: -25
+      x: 99
       y: 30
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -168,9 +155,8 @@ daybreak_layout:
     sun_10:
       name: daybreak_sun
       layer: 3
-      x: -15
+      x: 109
       y: 29
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -179,9 +165,8 @@ daybreak_layout:
     sun_11:
       name: daybreak_sun
       layer: 3
-      x: -5
+      x: 119
       y: 29
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -190,9 +175,8 @@ daybreak_layout:
     sun_12:
       name: daybreak_sun
       layer: 3
-      x: 5
+      x: 129
       y: 29
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -201,9 +185,8 @@ daybreak_layout:
     sun_13:
       name: daybreak_sun
       layer: 3
-      x: 15
+      x: 139
       y: 29
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -212,9 +195,8 @@ daybreak_layout:
     sun_14:
       name: daybreak_sun
       layer: 3
-      x: 25
+      x: 149
       y: 30
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -223,9 +205,8 @@ daybreak_layout:
     sun_15:
       name: daybreak_sun
       layer: 3
-      x: 35
+      x: 159
       y: 30
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -234,9 +215,8 @@ daybreak_layout:
     sun_16:
       name: daybreak_sun
       layer: 3
-      x: 45
+      x: 169
       y: 31
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -245,9 +225,8 @@ daybreak_layout:
     sun_17:
       name: daybreak_sun
       layer: 3
-      x: 55
+      x: 179
       y: 31
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -256,9 +235,8 @@ daybreak_layout:
     sun_18:
       name: daybreak_sun
       layer: 3
-      x: 64
+      x: 188
       y: 32
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -267,9 +245,8 @@ daybreak_layout:
     sun_19:
       name: daybreak_sun
       layer: 3
-      x: 74
+      x: 198
       y: 33
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -278,9 +255,8 @@ daybreak_layout:
     sun_20:
       name: daybreak_sun
       layer: 3
-      x: 84
+      x: 208
       y: 34
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -289,9 +265,8 @@ daybreak_layout:
     sun_21:
       name: daybreak_sun
       layer: 3
-      x: 94
+      x: 218
       y: 36
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -300,9 +275,8 @@ daybreak_layout:
     sun_22:
       name: daybreak_sun
       layer: 3
-      x: 104
+      x: 228
       y: 37
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
@@ -311,31 +285,13 @@ daybreak_layout:
     sun_23:
       name: daybreak_sun
       layer: 3
-      x: 114
+      x: 238
       y: 38
-      align: center
       conditions:
         1:
           first: "papi:chaoscraft_daybreak_step"
           second: "'23'"
           operation: '=='
-    heat_frame:
-      name: daybreak_heat_frame
-      layer: 2
-      x: 0
-      y: 48
-      align: center
-    heat:
-      name: daybreak_heat
-      layer: 3
-      x: 5
-      y: 50
-      align: center
-      conditions:
-        1:
-          first: "papi:chaoscraft_daybreak_heat"
-          second: "'0'"
-          operation: '!='
   texts:
     timer_white:
       name: cc_timer_font
@@ -363,3 +319,23 @@ daybreak_layout:
           first: "papi:chaoscraft_mode_timer_flash"
           second: "'true'"
           operation: '=='
+
+# The player's own heat. Every x counts from the left side of the screen, and y from the bottom up
+daybreak_heat_layout:
+  offset: left
+  images:
+    heat_frame:
+      name: daybreak_heat_frame
+      layer: 2
+      x: 4
+      y: -14
+    heat:
+      name: daybreak_heat
+      layer: 3
+      x: 16
+      y: -12
+      conditions:
+        1:
+          first: "papi:chaoscraft_daybreak_heat"
+          second: "'0'"
+          operation: '!='

@@ -18,6 +18,10 @@ daybreak_timer_static:
       name: daybreak_layout
       x: 50
       y: 3
+    2:
+      name: daybreak_heat_layout
+      x: 0
+      y: 100
   conditions:
     1:
       first: "papi:chaoscraft_mode_timer_active"

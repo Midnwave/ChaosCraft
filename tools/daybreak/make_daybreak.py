@@ -402,11 +402,14 @@ def drawn(art, middle=None):
              else COLOURS.get(dot, CLEAR) for x, dot in enumerate(line)] for y, line in enumerate(lines)]
 
 
-HEAT = (120, 5)
+# One pixel for each percent. With its flame it ends before the off hand slot, also on a big GUI scale
+HEAT = (100, 5)
+# Where the fill begins inside the frame's picture
+HEAT_LEFT, HEAT_TOP = 12, 2
 
 
 def heat_frame():
-    width, height = HEAT[0] + 14, HEAT[1] + 4
+    width, height = HEAT_LEFT + HEAT[0] + 2, HEAT[1] + 4
     picture = blank(width, height)
     for y in range(1, height - 1):
         for x in range(11, width - 1):
@@ -430,6 +433,10 @@ def heat_fill():
     return picture
 
 
+# The frame's left side and its top, from the bottom left corner of the screen
+HEAT_AT = (4, -14)
+
+
 # ---- The BetterHud files ----
 
 def condition(what, value, indent, operation='=='):
@@ -450,8 +457,8 @@ def clock(x, y, scale):
 
 
 def image(name, picture, x, y, layer, extra=''):
-    return (f'    {name}:\n      name: {picture}\n      layer: {layer}\n      x: {x}\n      y: {y}\n'
-            f'      align: center\n{extra}')
+    """x is the left side of the picture: BetterHud starts every picture of a layout at the same place."""
+    return f'    {name}:\n      name: {picture}\n      layer: {layer}\n      x: {x}\n      y: {y}\n{extra}'
 
 
 def write_hud():
@@ -469,7 +476,7 @@ def write_hud():
     write('images/daybreak.yml', ''.join(
         f'daybreak_{name}:\n  type: single\n  file: daybreak/{name}.png\n\n'
         for name in ('bar', 'track', 'sun', 'heat_frame'))
-        + 'daybreak_heat:\n  type: listener\n  file: daybreak/heat.png\n  split: 40\n  split-type: left\n'
+        + 'daybreak_heat:\n  type: listener\n  file: daybreak/heat.png\n  split: 50\n  split-type: left\n'
           '  setting:\n    listener:\n      class: placeholder\n'
           '      value: "(number)papi:chaoscraft_daybreak_heat"\n      max: 100\n')
 
@@ -477,25 +484,29 @@ def write_hud():
     suns = ''
     for step in range(STEPS):
         x, y = way(step)
-        suns += image(f'sun_{step}', 'daybreak_sun', x - TRACK[0] // 2, under + y - 4, 3,
+        suns += image(f'sun_{step}', 'daybreak_sun', x - 4, under + y - 4, 3,
                       condition('chaoscraft_daybreak_step', step, 6))
-    low = under + TRACK[1] + 1
+    left, up = HEAT_AT
     write('layouts/daybreak.yml',
           '# The bar while it drops in, moved like the other modes\' bars\n'
           'daybreak_slide_layout:\n  images:\n' + image('bar', 'daybreak_bar', 0, 0, 1)
           + '  texts:\n' + clock(-42, 3, None)
           + '  animations:\n    type: loop\n    duration: 20\n    x-equation: 0\n    y-equation: -35 + (t * 2.5)\n\n'
-          '# The bar in its place, with the sun on its way across the sky and the player\'s own heat under it\n'
+          '# The bar in its place, with the sun on its way across the sky. Every x counts from the left side of the bar\n'
           'daybreak_layout:\n  images:\n' + image('bar', 'daybreak_bar', 0, 0, 1)
           + image('track', 'daybreak_track', 0, under, 2) + suns
-          + image('heat_frame', 'daybreak_heat_frame', 0, low, 2)
-          + image('heat', 'daybreak_heat', 5, low + 2, 3, condition('chaoscraft_daybreak_heat', 0, 6, '!='))
-          + '  texts:\n' + clock(38, -5, 2.5))
+          + '  texts:\n' + clock(38, -5, 2.5) + '\n'
+          '# The player\'s own heat. Every x counts from the left side of the screen, and y from the bottom up\n'
+          'daybreak_heat_layout:\n  offset: left\n  images:\n'
+          + image('heat_frame', 'daybreak_heat_frame', left, up, 2)
+          + image('heat', 'daybreak_heat', left + HEAT_LEFT, up + HEAT_TOP, 3,
+                  condition('chaoscraft_daybreak_heat', 0, 6, '!=')))
 
     huds = ''
-    for name, layout, y in (('daybreak_timer', 'daybreak_slide_layout', 0),
-                            ('daybreak_timer_static', 'daybreak_layout', 3)):
-        huds += (f'{name}:\n  layouts:\n    1:\n      name: {layout}\n      x: 50\n      y: {y}\n'
+    corner = '    2:\n      name: daybreak_heat_layout\n      x: 0\n      y: 100\n'
+    for name, layout, y, more in (('daybreak_timer', 'daybreak_slide_layout', 0, ''),
+                                  ('daybreak_timer_static', 'daybreak_layout', 3, corner)):
+        huds += (f'{name}:\n  layouts:\n    1:\n      name: {layout}\n      x: 50\n      y: {y}\n' + more
                  + condition('chaoscraft_mode_timer_active', 'true', 2) + '\n')
     write('huds/daybreak.yml', huds.rstrip('\n') + '\n')
     return pictures
@@ -526,18 +537,20 @@ def main():
             left, top, wide, high = BODY[part][side]
             paste(figure, [line[left:left + wide] for line in skin[top:top + high]], x + dx, 1 + dy)
     (folder / 'daybreak-ash.png').write_bytes(png(big(figure, 12)))
-    hud = blank(270, 72, (0x3A, 0x4A, 0x66, 255))
+    hud = blank(270, 54, (0x3A, 0x4A, 0x66, 255))
     paste(hud, pictures['bar'], 7, 2)
     under = 2 + BAR[1] + 1
     paste(hud, pictures['track'], 7, under)
     x, y = way(15)
     paste(hud, pictures['sun'], 7 + x - 4, under + y - 4)
-    frame = pictures['heat_frame']
-    low = under + TRACK[1] + 1
-    paste(hud, frame, 7 + 128 - len(frame[0]) // 2, low)
-    fill = [line[:round(HEAT[0] * 0.7)] for line in pictures['heat']]
-    paste(hud, fill, 7 + 128 + 5 - HEAT[0] // 2, low + 2)
     (folder / 'daybreak-hud.png').write_bytes(png(big(hud, 4)))
+    # The corner of the screen with little, more and all of the heat
+    corner = blank(130, 60, (0x3A, 0x4A, 0x66, 255))
+    for line, share in enumerate((0.1, 0.7, 1)):
+        left, top = HEAT_AT[0], 20 * (line + 1) + HEAT_AT[1]
+        paste(corner, pictures['heat_frame'], left, top)
+        paste(corner, [row[:round(HEAT[0] * share)] for row in pictures['heat']], left + HEAT_LEFT, top + HEAT_TOP)
+    (folder / 'daybreak-heat.png').write_bytes(png(big(corner, 6)))
 
 
 main()
