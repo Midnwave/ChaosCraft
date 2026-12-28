@@ -17,6 +17,8 @@ final class BadgeRecords implements AutoCloseable {
     static final class Shelf {
         /** Badge id to when it was earned, oldest first. */
         final Map<String, Long> owned = Collections.synchronizedMap(new LinkedHashMap<>());
+        /** The badges among those that the staff gave them, instead of earned. */
+        final Set<String> given = ConcurrentHashMap.newKeySet();
         /** Badge id to how far along they are. */
         final Map<String, Progress> progress = new ConcurrentHashMap<>();
         /** Earned while they were away, so they still have to hear about it. */
@@ -98,9 +100,10 @@ final class BadgeRecords implements AutoCloseable {
         return ask(() -> {
             Shelf shelf = new Shelf();
             String id = player.toString();
-            each("SELECT badge_id, earned_at, told FROM player_badges WHERE player_uuid = ? ORDER BY earned_at", row -> {
+            each("SELECT badge_id, earned_at, told, given_by FROM player_badges WHERE player_uuid = ? ORDER BY earned_at", row -> {
                 shelf.owned.put(row.getString(1), row.getLong(2));
                 if (row.getInt(3) == 0) shelf.news.add(row.getString(1));
+                if (row.getString(4) != null) shelf.given.add(row.getString(1));
             }, id);
             each("SELECT badge_id, rule, amount FROM badge_progress WHERE player_uuid = ?",
                     row -> shelf.progress.put(row.getString(1), new Progress(row.getString(2), row.getLong(3))), id);
@@ -162,6 +165,15 @@ final class BadgeRecords implements AutoCloseable {
         tell(() -> {
             change("INSERT OR IGNORE INTO player_badges (player_uuid, badge_id, earned_at, given_by, told) "
                     + "VALUES (?, ?, ?, ?, ?)", player.toString(), badge, now, by, told ? 1 : 0);
+            return null;
+        });
+    }
+
+    /** They have now earned a badge the staff gave them before. */
+    void earned(UUID player, String badge, long now) {
+        tell(() -> {
+            change("UPDATE player_badges SET earned_at = ?, given_by = NULL WHERE player_uuid = ? AND badge_id = ?",
+                    now, player.toString(), badge);
             return null;
         });
     }

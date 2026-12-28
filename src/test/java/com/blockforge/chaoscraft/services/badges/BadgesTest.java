@@ -262,6 +262,7 @@ class BadgesTest {
             BadgeRecords.Shelf shelf = records.load(ann);
             assertEquals(List.of("chain", "helper"), List.copyOf(shelf.owned.keySet()), "oldest first");
             assertEquals(List.of("helper"), shelf.news, "still has to hear about it");
+            assertEquals(Set.of("helper"), shelf.given, "only the one the staff gave");
             assertEquals(new BadgeRecords.Progress("survive:", 4), shelf.progress.get("survivor"));
             assertEquals("chain", shelf.worn);
             assertEquals(1.0, records.share("chain"));
@@ -269,6 +270,12 @@ class BadgesTest {
             assertEquals(ann, records.find("aNN"));
             assertNull(records.find("Cy"));
             assertEquals(List.of("Ann", "Bo"), records.holders("chain", 10).stream().map(BadgeService.Holder::name).toList());
+
+            records.earned(ann, "helper", 4000);
+            shelf = records.load(ann);
+            assertEquals(Set.of(), shelf.given, "earned it after all");
+            assertEquals(Map.of("chain", 1000L, "helper", 4000L), shelf.owned);
+            assertNull(records.holders("helper", 10).getFirst().by());
 
             records.told(ann);
             records.remove(ann, "chain");
@@ -296,6 +303,7 @@ class BadgesTest {
             BadgeRecords.Shelf shelf = records.load(ann);
             assertEquals(Map.of("blue_moon", 5L), shelf.owned);
             assertEquals(List.of(), shelf.news, "they knew already");
+            assertEquals(Set.of(), shelf.given);
             assertEquals(1, records.count("blue_moon"));
         }
         assertEquals(List.of(), logged);

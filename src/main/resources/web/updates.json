@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Badges show a date only when you earned them",
+      "changes": [
+        "A badge you earn yourself shows the day you earned it. One that staff give you, like the badges of old events, shows no date and nothing about being given.",
+        "If staff gave you a badge and you earn it yourself later, it gets its date then.",
+        "The list of who has a badge on the web panel follows the same rule."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Badges, redone from scratch",
       "changes": [
         "There is a badge for surviving each mode, one for surviving them all, and more for dodging, streaks, kills, big creatures, bosses, being the last one alive and getting through a round untouched. 38 in total, each with its own drawn picture.",

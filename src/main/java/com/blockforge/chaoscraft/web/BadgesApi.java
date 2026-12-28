@@ -96,8 +96,7 @@ final class BadgesApi {
             o.addProperty("id", holder.id().toString());
             String name = holder.name() != null ? holder.name() : Bukkit.getOfflinePlayer(holder.id()).getName();
             o.addProperty("name", name == null ? holder.id().toString() : name);
-            o.addProperty("since", holder.since());
-            o.addProperty("by", holder.by() == null ? "" : holder.by());
+            if (holder.by() == null) o.addProperty("since", holder.since()); // only when they earned it themselves
             list.add(o);
         });
         JsonObject result = new JsonObject();

@@ -159,6 +159,11 @@ public final class BadgeService {
         return shelf(player).owned.containsKey(badge);
     }
 
+    /** Did the staff give them this badge, instead of them earning it? Then nothing is said about when. */
+    public boolean given(UUID player, Badge badge) {
+        return shelf(player).given.contains(badge.id());
+    }
+
     /** The badges a player has that still exist, and when they got them, oldest first. */
     public Map<Badge, Instant> badges(UUID player) {
         Map<Badge, Instant> found = new LinkedHashMap<>();
@@ -210,8 +215,15 @@ public final class BadgeService {
      */
     public boolean give(UUID player, Badge badge, String by) {
         BadgeRecords.Shelf shelf = shelf(player);
-        if (shelf.owned.containsKey(badge.id())) return false;
         long now = System.currentTimeMillis();
+        if (shelf.owned.containsKey(badge.id())) {
+            if (by != null || !shelf.given.remove(badge.id())) return false;
+            // The staff gave it to them before, and now they have earned it themselves
+            shelf.owned.put(badge.id(), now);
+            records.earned(player, badge.id(), now);
+            return true;
+        }
+        if (by != null) shelf.given.add(badge.id());
         shelf.owned.put(badge.id(), now);
 
         // Nobody wants to read this in the middle of a round or on the title screen
@@ -253,6 +265,7 @@ public final class BadgeService {
     }
 
     private void clear(UUID player, BadgeRecords.Shelf shelf, String badge) {
+        shelf.given.remove(badge);
         shelf.progress.remove(badge);
         shelf.news.remove(badge);
         if (badge.equals(shelf.worn)) shelf.worn = null;
@@ -391,11 +404,11 @@ public final class BadgeService {
 
     /** The badges a player can still earn this way in this mode right now. */
     private List<Badge> open(Player player, How how, AbstractMode mode) {
-        Map<String, Long> owned = shelf(player.getUniqueId()).owned;
+        BadgeRecords.Shelf shelf = shelf(player.getUniqueId());
         Instant now = Instant.now();
         return store.all().stream().filter(badge -> badge.how() == how && badge.open(now)
                 && (badge.mode().isEmpty() || mode != null && badge.mode().equalsIgnoreCase(mode.getName()))
-                && !owned.containsKey(badge.id())).toList();
+                && (!shelf.owned.containsKey(badge.id()) || shelf.given.contains(badge.id()))).toList();
     }
 
     private void award(Player player, How how, AbstractMode mode, Predicate<Badge> test) {
@@ -499,7 +512,8 @@ public final class BadgeService {
         if (!badge.description().isEmpty()) {
             card.appendNewline().append(Component.text(badge.description(), NamedTextColor.GRAY));
         }
-        card.appendNewline().append(Component.text(task(badge), NamedTextColor.DARK_GRAY));
+        // Whoever has it got it from the staff: that goes without saying
+        if (badge.how() != How.GIVEN) card.appendNewline().append(Component.text(task(badge), NamedTextColor.DARK_GRAY));
         return Component.text(badge.name(), badge.textColor())
                 .hoverEvent(HoverEvent.showText(card.build()))
                 .clickEvent(ClickEvent.runCommand("/badges"));

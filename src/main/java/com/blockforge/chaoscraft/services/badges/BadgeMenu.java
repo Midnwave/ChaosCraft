@@ -192,8 +192,10 @@ public final class BadgeMenu implements Listener {
                 lore.add(Component.empty());
                 lines(badge.description()).forEach(line -> lore.add(text(line, NamedTextColor.GRAY)));
             }
-            lore.add(Component.empty());
-            lines(badges.task(badge)).forEach(line -> lore.add(text(line, NamedTextColor.WHITE)));
+            // Who hands it out says nothing any more to someone who has it, or once it is over
+            boolean how = badge.how() != How.GIVEN || earned == null && !badge.over(now);
+            if (how || badge.limited()) lore.add(Component.empty());
+            if (how) lines(badges.task(badge)).forEach(line -> lore.add(text(line, NamedTextColor.WHITE)));
             if (earned == null && badge.how().tally() != How.Tally.NONE && badge.amount() > 1 && !badge.over(now)) {
                 lore.add(bar(badges.progress(view.owner.getUniqueId(), badge), Math.round(badge.amount()), badge.textColor()));
             }
@@ -206,7 +208,8 @@ public final class BadgeMenu implements Listener {
         lore.add(text(badges.count(badge) == 0 ? "Nobody has it yet" : (share < 1 ? "Less than 1" : Math.round(share))
                 + "% of players have it", NamedTextColor.DARK_GRAY));
         if (earned != null) {
-            lore.add(text("Earned " + DAY.format(earned.atZone(ZoneId.systemDefault())), NamedTextColor.GREEN));
+            lore.add(text(badges.given(view.owner.getUniqueId(), badge) ? "Earned"
+                    : "Earned " + DAY.format(earned.atZone(ZoneId.systemDefault())), NamedTextColor.GREEN));
             if (own && badges.store().options().showByName()) {
                 lore.add(text(worn ? "Shown by your name. Click to take it off" : "Click to show it by your name",
                         NamedTextColor.GOLD));

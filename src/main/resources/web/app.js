@@ -1911,7 +1911,7 @@
       };
       const fill = () => body.replaceChildren(...(list.length ? list.map(holder => h('div', { class: 'holder' },
         h('strong', { text: holder.name }),
-        h('small', { text: (holder.by ? `Given by ${holder.by}, ` : 'Earned ') + day(holder.since) }),
+        h('small', { text: holder.since ? 'Earned ' + day(holder.since) : '' }),
         careful('Take', 'Really take it?', async () =>
           changed(await send('badge-take', { id: one.id, player: holder.id }, `Taken from ${holder.name}`)))))
         : [h('p', { class: 'empty', text: 'Nobody has it yet.' })]));
