@@ -19,7 +19,6 @@ public final class BlueMoonCatalog {
             gravity_lens    28 1
             ice_fin          8 1
             liar_comets     20 1
-            moon_billiards   8 1
             moon_magnet     20 1
             moon_rain       28 1
             moon_shears      8 1

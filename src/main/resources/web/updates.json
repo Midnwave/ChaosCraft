@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Moon Billiards catches runners more often",
+      "changes": [
+        "In Blue Moon, Moon Billiards and Constellations no longer aim ahead of runners. Tests showed that aiming ahead made both of them miss more."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Switches and simple attack controls on the web panel",
       "changes": [
         "Settings that were 0 or 1, like the chain edge, are now on/off switches. What an attack does when you walk off is a choice of three buttons.",
