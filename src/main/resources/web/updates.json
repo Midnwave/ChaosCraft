@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: one timer for late players",
+      "changes": [
+        "Fixed: whoever joined while everyone was preparing saw two timer bars on top of each other for a second at sunrise. Now the bar drops in once for them, as for everybody",
+        "daybreak.yml changes its command for this by itself, unless somebody has edited that list"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "The self-test plays with fake players",
       "changes": [
         "/cc modes <mode> selftest now also has fake players try every dodge attack, right on the server: standing still has to get them hit, the right move has to save them, and running off or hiding at the edge must not",

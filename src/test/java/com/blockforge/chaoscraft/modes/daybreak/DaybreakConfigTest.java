@@ -75,6 +75,25 @@ class DaybreakConfigTest {
     }
 
     @Test
+    void whoComesInWhilePreparingSeesOneTimer() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        List<String> now = file.getStringList("on-player-ready-commands");
+        assertTrue(now.indexOf("wait 45") < now.indexOf("betterhud hud a %player% daybreak_timer_static"), now.toString());
+        assertFalse(DaybreakConfig.renew(file), "it is new already");
+
+        file.set("on-player-ready-commands", List.of("biome spoof %player% daybreak",
+                "wait %chaoscraft_daybreak_prepare_ticks%", "betterhud hud a %player% daybreak_timer_static"));
+        assertTrue(DaybreakConfig.renew(file));
+        assertEquals(now, file.getStringList("on-player-ready-commands"));
+
+        List<String> own = List.of("say hello");
+        file.set("on-player-ready-commands", own);
+        assertFalse(DaybreakConfig.renew(file), "what staff wrote stays");
+        assertEquals(own, file.getStringList("on-player-ready-commands"));
+    }
+
+    @Test
     void theMusicForPreparingIsOverWhenTheSongBegins() {
         // It is 3:20 long, with an intro before the countdown, and the song's own intro is the end of the countdown
         assertEquals(200, SunSetting.OPENING.field().fallback() + SunSetting.PREPARE.field().fallback()

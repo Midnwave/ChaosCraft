@@ -54,6 +54,14 @@ public final class DaybreakConfig {
             "wait 20",
             "betterhud hud r all daybreak_timer",
             "betterhud hud a all daybreak_timer_static");
+    private static final List<String> READY = List.of(
+            "biome spoof %player% daybreak",
+            "wait %chaoscraft_daybreak_prepare_ticks%",
+            // The timer drops in for everyone first, which is over 40 ticks after sunrise
+            "wait 45",
+            "betterhud hud a %player% daybreak_timer_static");
+    /** As the first version wrote them: whoever came in while preparing saw two timers for a second. */
+    private static final List<String> OLD_READY = List.of(READY.get(0), READY.get(1), READY.get(3));
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
@@ -79,6 +87,7 @@ public final class DaybreakConfig {
             values[setting.ordinal()] = setting.read(yaml);
         }
         added |= words(yaml);
+        added |= renew(yaml);
         if (!yaml.isConfigurationSection(SunBlocks.SECTION)) added = true;
         blocks = new SunBlocks(SunBlocks.read(yaml), number(SunSetting.OTHER_BLOCKS));
         for (SupplyTable.Of of : SupplyTable.Of.values()) {
@@ -100,6 +109,13 @@ public final class DaybreakConfig {
         return added;
     }
 
+    /** Brings commands up to date that nobody has changed since they were written. */
+    static boolean renew(FileConfiguration yaml) {
+        if (!yaml.getStringList("on-player-ready-commands").equals(OLD_READY)) return false;
+        yaml.set("on-player-ready-commands", READY);
+        return true;
+    }
+
     /** What a new file has that differs from the other modes. */
     static void fill(FileConfiguration yaml) {
         for (SunSetting setting : SunSetting.values()) setting.write(yaml);
@@ -110,10 +126,7 @@ public final class DaybreakConfig {
         own.put("timer-hud.color", "gold");
         own.put("restrictions.allow-respawn", false);
         own.put("on-start-commands", START);
-        own.put("on-player-ready-commands", List.of(
-                "biome spoof %player% daybreak",
-                "wait %chaoscraft_daybreak_prepare_ticks%",
-                "betterhud hud a %player% daybreak_timer_static"));
+        own.put("on-player-ready-commands", READY);
         own.put("on-end-commands", List.of(
                 "betterhud hud r all daybreak_timer",
                 "betterhud hud r all daybreak_timer_static",
@@ -127,7 +140,7 @@ public final class DaybreakConfig {
                 "there is no need to change the times here."));
         yaml.setComments("on-player-ready-commands", List.of(
                 "Commands for a player who comes in late, after they press Play on the title screen.",
-                "The wait is over at once when the sun is already up."));
+                "The first wait is over at once when the sun is already up."));
     }
 
     /** How long each block lasts. A new one every time the file is read. */
