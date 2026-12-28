@@ -77,7 +77,7 @@ public abstract class MoonJob extends TaskScript {
             List<Hit> both = new ArrayList<>(hurting(k));
             both.addAll(all);
             return both;
-        }, t, me, fence(t), x, z, wish.tip());
+        }, t, me, leash(t), x, z, wish.tip());
         if (wish.look() != null) way = way.lookingAt(wish.look()[0], wish.look()[1]);
         if (wish.strike() != null) way = way.striking(wish.strike());
         return way;

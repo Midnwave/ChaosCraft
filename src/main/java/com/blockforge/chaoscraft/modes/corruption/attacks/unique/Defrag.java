@@ -158,6 +158,6 @@ public class Defrag extends SysJob {
                 hits.add(new Hit.Circle(at[i][0], at[i][1], TOUCH - 0.25f, 0, Sys.ROOF));
             }
             return hits;
-        }, fence(t), go);
+        }, leash(t), go);
     }
 }

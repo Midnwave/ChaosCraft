@@ -87,7 +87,7 @@ final class MoonRain extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         // Drift back toward the middle between drops, so there is always somewhere to step
-        return MoonKit.plan(this::at, t, me, fence(t), me.pos.x * 0.5f, me.pos.z * 0.5f, "");
+        return MoonKit.plan(this::at, t, me, leash(t), me.pos.x * 0.5f, me.pos.z * 0.5f, "");
     }
 
     @Override

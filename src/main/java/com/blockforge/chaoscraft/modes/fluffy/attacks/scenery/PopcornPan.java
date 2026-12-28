@@ -64,7 +64,7 @@ final class PopcornPan extends FluffyYard {
             roomy = new Rehearsal(k -> at(k).stream().map(hit -> hit instanceof Hit.Circle c
                     ? new Hit.Circle(c.x(), c.z(), c.radius() + 0.25f, c.yMin(), c.yMax()) : hit).toList());
         }
-        return roomy.coach(t, me, fence(t));
+        return roomy.coach(t, me, leash(t));
     }
 
     /** The pan's own rim is the edge. */

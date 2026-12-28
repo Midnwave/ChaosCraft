@@ -154,7 +154,7 @@ public class CinderLighthouse extends DoomFree {
         float a = angleAt(ahead);
         float back = width / 2 + 0.9f;
         Coach go = Coach.run(-sin(a) * back, CZ - cos(a) * back, "Stay behind the tower");
-        return DoomParts.weave(t, me, go, at -> ripple(at) < 0 ? List.of() : List.of(ring(ripple(at))), fence(t));
+        return DoomParts.weave(t, me, go, at -> ripple(at) < 0 ? List.of() : List.of(ring(ripple(at))), leash(t));
     }
 
     private Hit ring(float radius) {

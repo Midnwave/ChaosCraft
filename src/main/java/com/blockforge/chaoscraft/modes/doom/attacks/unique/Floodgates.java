@@ -220,7 +220,7 @@ class Floodgates extends DoomFree {
         for (int k = 0; k < rounds; k++) {
             if (t < starts(k) || t > launch(k) + travel()) continue;
             Coach go = t < launch(k) ? charge(k).coach("Crank this gate") : Coach.NONE;
-            return DoomParts.weave(t, me, go, this::surges, fence(t));
+            return DoomParts.weave(t, me, go, this::surges, leash(t));
         }
         return Coach.NONE;
     }

@@ -9,6 +9,7 @@ import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.ARENA;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** This mode's dodge set: attacks that are all about a quick, precise move. */
 public final class CorruptionReflex {
@@ -130,7 +131,7 @@ public final class CorruptionReflex {
                     30, 120, 30, Meltdown::new,
                     option("meltdowns", 4, 2, 7, "Reactors"),
                     option("escape-ticks", 20, 17, 32, "Time to get away once it flashes"),
-                    option("fakes", 1, 0, 1, "Amber false alarms (0 off, 1 on)")),
+                    toggle("fakes", true, "Amber false alarms")),
             DodgeSpec.of("checksum", "Checksum", ARENA, 2, Set.of(COVER), false,
                     "When the lighthouse eye opens, be behind a slab of obsidian. They move every time.",
                     30, 100, 26, Checksum::new,

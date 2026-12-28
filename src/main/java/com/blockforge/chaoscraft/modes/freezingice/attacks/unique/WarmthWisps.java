@@ -116,7 +116,7 @@ public class WarmthWisps extends ZoneScript {
             to = nearest(me, free, 14);
             if (to != null) picked.put(me.id, to);
         }
-        return route.steer(t, me, fence(t), to == null ? Coach.NONE : Coach.run(to[0], to[1], "Get clear of it"));
+        return route.steer(t, me, leash(t), to == null ? Coach.NONE : Coach.run(to[0], to[1], "Get clear of it"));
     }
 
     @Override

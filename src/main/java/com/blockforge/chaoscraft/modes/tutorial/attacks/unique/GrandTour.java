@@ -178,7 +178,7 @@ class GrandTour extends ToyZone {
         for (int i = 0; i < order.length; i++) {
             int into = t - starts(i);
             if (into == 0) {
-                Vector3f p = ahead(stage.target, 8, fence(t));
+                Vector3f p = ahead(stage.target, 8, leash(t));
                 int stop = order[i];
                 if (stop == CHAIN) {
                     double a = stage.random.nextDouble() * Math.PI * 2;

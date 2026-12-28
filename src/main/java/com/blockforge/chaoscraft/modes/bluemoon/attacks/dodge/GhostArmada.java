@@ -195,7 +195,7 @@ final class GhostArmada extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (t >= duration()) return Coach.NONE;
-        return Lunar.plan(this::at, t, me, fence(t), me.pos.x * 0.5f, me.pos.z, "Stand clear of the guns");
+        return Lunar.plan(this::at, t, me, leash(t), me.pos.x * 0.5f, me.pos.z, "Stand clear of the guns");
     }
 
     @Override

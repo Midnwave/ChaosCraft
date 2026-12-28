@@ -144,7 +144,7 @@ public class CinderCyclone extends DoomZones {
                 return more;
             }, lead());
         }
-        return wary.coach(t, me, fence(t));
+        return wary.coach(t, me, leash(t));
     }
 
     @Override

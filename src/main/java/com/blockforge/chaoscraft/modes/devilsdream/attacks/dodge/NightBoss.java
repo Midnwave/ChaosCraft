@@ -395,7 +395,7 @@ abstract class NightBoss extends DreamScript {
                 goals.put(me.id, new float[]{job.x(), job.z()});
             }
         }
-        return steer.coach(t, me, job, this::avoid, lead(), fence(t));
+        return steer.coach(t, me, job, this::avoid, lead(), leash(t));
     }
 
     /** Everything to keep out of the way of while working: all but the blast, which only the job stops. */

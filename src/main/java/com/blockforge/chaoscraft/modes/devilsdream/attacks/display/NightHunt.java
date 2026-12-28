@@ -56,7 +56,7 @@ public abstract class NightHunt extends DodgeScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        return steer.coach(t, me, wish(t, me), this::zones, lead(), fence(t));
+        return steer.coach(t, me, wish(t, me), this::zones, lead(), leash(t));
     }
 
     protected final int ticks(float atNormalSpeed) {

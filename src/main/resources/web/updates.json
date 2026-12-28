@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Attacks keep up with players",
+      "changes": [
+        "Attacks and creatures that follow players now keep up with a sprint. A creature speeds up when you do, so running off no longer beats it.",
+        "More than 100 attacks now aim ahead of runners, also when they run in circles.",
+        "Hiding in a corner or at the edge no longer works: every attack that follows players was tested against someone hiding in 8 directions, and the ones that left a safe spot now start following sooner.",
+        "New settings for each attack: how far ahead it aims, and how much room you have before it starts to follow.",
+        "The attacks of Blue Moon still do not follow anyone."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Simple attacks hurt within a radius",
       "changes": [
         "All 320 simple attacks (40 in each mode) now appear, stay for a while and keep hurting whoever stands inside their damage radius, instead of hitting once.",

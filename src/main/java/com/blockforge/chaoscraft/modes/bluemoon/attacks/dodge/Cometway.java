@@ -157,7 +157,7 @@ final class Cometway extends ZoneScript {
                 wish = END - 2;
             }
         }
-        return Lunar.plan(this::at, t, me, fence(t), me.pos.x, wish, "Across, through the gaps");
+        return Lunar.plan(this::at, t, me, leash(t), me.pos.x, wish, "Across, through the gaps");
     }
 
     @Override

@@ -102,7 +102,7 @@ abstract class DreamScript extends ZoneScript {
                 best = here;
             }
             if (walk.lasts() < horizon && t >= searchAfter) {
-                Fence fence = fence(t);
+                Fence fence = leash(t);
                 search:
                 for (float reach : REACHES) {
                     for (int i = 0; i < 16; i++) {
@@ -131,7 +131,7 @@ abstract class DreamScript extends ZoneScript {
     }
 
     private Walk walk(int t, Actor me, float[] spot, int horizon, int air) {
-        Fence fence = fence(t);
+        Fence fence = leash(t);
         boolean inside = fence != null && fence.contains(me.pos.x, me.pos.z, 0.6f);
         Actor probe = new Actor(me.id);
         probe.still = me.still;

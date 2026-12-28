@@ -167,7 +167,7 @@ final class ThinIce extends ZoneScript {
             if (clear) break;
             a += turn * 0.25f;
         }
-        Coach way = MoonKit.plan(this::at, t, me, fence(t), x, z, "Keep moving!");
+        Coach way = MoonKit.plan(this::at, t, me, leash(t), x, z, "Keep moving!");
         if (way.jump() || way.x() == null || me.distanceXZ(way.x(), way.z()) > 0.4f) return way;
         // Waiting would put you through: shuffle somewhere that crosses no hole instead
         float best = Float.MAX_VALUE, bx = way.x(), bz = way.z();

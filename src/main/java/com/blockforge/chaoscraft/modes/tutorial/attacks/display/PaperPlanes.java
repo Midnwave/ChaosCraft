@@ -109,7 +109,7 @@ class PaperPlanes extends ToyZone {
         f.bone(sharpener).at(0, -sunk(t) * 0.5f, 0);
         for (int i = 0; i < count; i++) {
             if (t == locks[i]) {
-                Vector3f p = ahead(stage.target, lead / 2, fence(t));
+                Vector3f p = ahead(stage.target, lead / 2, leash(t));
                 float a = stage.random.nextFloat() * 6.28f;
                 line[i] = new float[]{p.x, p.z, sin(a), cos(a)};
                 replan();

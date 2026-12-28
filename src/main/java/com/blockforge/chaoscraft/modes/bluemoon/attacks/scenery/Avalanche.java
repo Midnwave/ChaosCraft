@@ -213,6 +213,6 @@ final class Avalanche extends ZoneScript {
                 best = new float[]{rock[0], rock[1] - 2.1f};
             }
         }
-        return MoonKit.plan(this::at, t, me, fence(t), best[0], best[1], "Get behind a boulder");
+        return MoonKit.plan(this::at, t, me, leash(t), best[0], best[1], "Get behind a boulder");
     }
 }

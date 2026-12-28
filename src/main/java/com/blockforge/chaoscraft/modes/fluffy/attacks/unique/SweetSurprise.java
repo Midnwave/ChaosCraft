@@ -200,6 +200,6 @@ final class SweetSurprise extends DodgeScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        return rehearsal.coach(t, me, fence(t));
+        return rehearsal.coach(t, me, leash(t));
     }
 }

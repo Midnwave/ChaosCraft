@@ -118,7 +118,7 @@ final class PhaseGates extends MoonDodge {
             }
             break;
         }
-        return MoonKit.plan(this::at, t, me, fence(t), x, me.pos.z, "Pass on the dark side");
+        return MoonKit.plan(this::at, t, me, leash(t), x, me.pos.z, "Pass on the dark side");
     }
 
     @Override

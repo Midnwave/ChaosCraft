@@ -160,6 +160,21 @@ public final class DodgeCatalog {
                     "Two walls slam together. Be inside the green notch when they meet.",
                     32, 140, 24, CrushingWalls::new));
 
+    /** Attacks that aim ahead of runners or keep them on a shorter leash: id, ticks ahead, share of the room. */
+    private static final String SHARPENED = """
+            branding_irons     28 1
+            chain_leviathan    36 1
+            figure_eight_flail  0 0.85
+            gaoler             36 1
+            iron_chess         20 1
+            mind_your_ball     36 1
+            pendulum_court      0 0.45
+            return_to_sender    0 0.6
+            slag_ferry          0 0.85
+            the_tallyman       36 1
+            winch_golem         0 0.75
+            """;
+
     public static final List<DodgeSpec> ALL = all();
 
     private static List<DodgeSpec> all() {
@@ -179,7 +194,7 @@ public final class DodgeCatalog {
         all.addAll(com.blockforge.chaoscraft.modes.chain.attacks.classic.ChainClassics.LIST);
         // These stand on the ground, so they come up again ahead of a player who walks out.
         // Everything else rolls, floats, creeps or falls, and slides after them.
-        return DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "lying_doors", "toll_gate"),
+        List<DodgeSpec> chasing = DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "lying_doors", "toll_gate"),
                 "breaking_bridge", "chain_gang", "chain_shot", "clapping_pillory", "crush_chamber",
                 "crushing_walls", "cut_me_loose", "drawn_and_quartered", "flash_keg", "furnace_gargoyles",
                 "furnace_vents", "gaolers_hounds", "giant_key", "great_bell", "guillotine_rhythm", "hourglass_dome",
@@ -190,5 +205,6 @@ public final class DodgeCatalog {
                 "sentence_cells", "shell_game", "slamming_cage", "sleeping_warder", "spoon_tunnel", "tether_post",
                 "tumbler_lock", "unfolding_pyramid", "wardens_hospitality", "wardens_memory", "warder_crossbows",
                 "which_chain", "winch_watch");
+        return DodgeSpec.sharpened(chasing, SHARPENED);
     }
 }

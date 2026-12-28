@@ -415,7 +415,7 @@ abstract class FiBoss extends ZoneScript {
         if (!act.kind.equals("job") || !act.set || t >= failAt(act)) return super.coach(t, me);
         if (steer == null) steer = new FiSteer(this::avoid, lead());
         Coach job = t < act.go || finished(act) ? Coach.NONE : jobCoach(act, t, me);
-        return steer.steer(t, me, job, fence(t));
+        return steer.steer(t, me, job, leash(t));
     }
 
     /** What there is to keep out of the way of while working: everything but the blast, which only the job stops. */

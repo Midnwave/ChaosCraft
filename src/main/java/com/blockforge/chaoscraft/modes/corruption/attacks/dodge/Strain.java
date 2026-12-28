@@ -482,7 +482,7 @@ abstract class Strain extends ZoneScript {
             out.removeIf(hit -> hit instanceof Hit.Circle c && c.radius() > YARD || meet(hit));
             return out;
         };
-        Coach go = nimble.advise(t, me, avoid, fence(t), want);
+        Coach go = nimble.advise(t, me, avoid, leash(t), want);
         return want.jump() && !go.sneak() ? go.andJump() : go;
     }
 

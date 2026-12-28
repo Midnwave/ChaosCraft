@@ -126,7 +126,7 @@ final class GrindingOrrery extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (t >= duration()) return Coach.NONE;
-        return Lunar.plan(this::at, t, me, fence(t), me.pos.x, me.pos.z, "Weave between the moons");
+        return Lunar.plan(this::at, t, me, leash(t), me.pos.x, me.pos.z, "Weave between the moons");
     }
 
     @Override

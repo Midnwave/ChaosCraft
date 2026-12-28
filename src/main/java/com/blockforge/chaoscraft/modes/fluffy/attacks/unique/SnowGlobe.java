@@ -166,6 +166,6 @@ final class SnowGlobe extends DodgeScript {
     public Coach coach(int t, Actor me) {
         int at = shake(coming(t));
         if (t >= at - 3 && t <= at) return new Coach(null, null, false, true, false, "Hold your breath!");
-        return rehearsal.coach(t, me, fence(t));
+        return rehearsal.coach(t, me, leash(t));
     }
 }

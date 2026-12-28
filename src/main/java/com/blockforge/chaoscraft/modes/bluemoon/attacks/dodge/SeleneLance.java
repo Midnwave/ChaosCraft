@@ -189,11 +189,11 @@ final class SeleneLance extends ZoneScript {
                 x = p[0] + sin(a) * (NOVA * stage.size() + 1.5f);
                 z = p[1] + cos(a) * (NOVA * stage.size() + 1.5f);
             }
-            return Lunar.plan(this::at, t, me, fence(t), x, z, "Far away!");
+            return Lunar.plan(this::at, t, me, leash(t), x, z, "Far away!");
         }
         // Round and round the yard keeps the lance and its scars behind
         a = Lunar.heading(me.pos.x, me.pos.z) + 0.7f;
-        return Lunar.plan(this::at, t, me, fence(t), sin(a) * 7.5f, cos(a) * 7.5f, "Keep running, in a wide curve");
+        return Lunar.plan(this::at, t, me, leash(t), sin(a) * 7.5f, cos(a) * 7.5f, "Keep running, in a wide curve");
     }
 
     @Override

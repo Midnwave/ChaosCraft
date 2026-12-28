@@ -190,7 +190,7 @@ final class MeteorSeason extends ZoneScript {
             if (escape == null) escape = wayOut(me);
             return Coach.run(escape[0], escape[1], "Get clear of the great one!");
         }
-        return Lunar.plan(this::at, t, me, fence(t), me.pos.x * 0.8f, me.pos.z * 0.8f, "Out from under the shadows");
+        return Lunar.plan(this::at, t, me, leash(t), me.pos.x * 0.8f, me.pos.z * 0.8f, "Out from under the shadows");
     }
 
     /** The straight run out of the great one's reach that crosses the fewest craters. */

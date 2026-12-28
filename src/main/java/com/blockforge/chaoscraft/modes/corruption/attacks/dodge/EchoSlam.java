@@ -143,7 +143,7 @@ public class EchoSlam extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (dodger == null) dodger = new Dodger(k -> table.getOrDefault(k, List.of()), 30);
-        return dodger.coach(t, me, fence(t)).saying("Remember the order: the echo is mirrored");
+        return dodger.coach(t, me, leash(t)).saying("Remember the order: the echo is mirrored");
     }
 
     @Override

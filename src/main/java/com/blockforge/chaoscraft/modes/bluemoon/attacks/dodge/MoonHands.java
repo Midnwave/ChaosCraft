@@ -213,7 +213,7 @@ final class MoonHands extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (t >= duration()) return Coach.NONE;
-        return Lunar.plan(this::at, t, me, fence(t), me.pos.x * 0.7f, me.pos.z * 0.7f, "Watch the hands");
+        return Lunar.plan(this::at, t, me, leash(t), me.pos.x * 0.7f, me.pos.z * 0.7f, "Watch the hands");
     }
 
     @Override

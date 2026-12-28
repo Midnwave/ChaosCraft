@@ -185,6 +185,6 @@ class YourOwnEcho extends Dart {
         float r = (float) Math.hypot(me.pos.x, me.pos.z);
         double a = r < 1 ? 0 : angle(me.pos.x, me.pos.z) + 0.4;
         Coach lap = Coach.run(sin(a) * 5.5f, cos(a) * 5.5f, "Keep going round");
-        return DoomParts.weave(t, me, lap, this::at, fence(t));
+        return DoomParts.weave(t, me, lap, this::at, leash(t));
     }
 }

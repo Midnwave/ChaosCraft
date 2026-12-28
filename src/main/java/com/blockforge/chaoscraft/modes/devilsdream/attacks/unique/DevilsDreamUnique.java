@@ -11,6 +11,7 @@ import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.ARENA;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** Attacks only this mode could have. */
 public final class DevilsDreamUnique {
@@ -117,7 +118,7 @@ public final class DevilsDreamUnique {
                     CountBackwards::new,
                     option("numbers", 5, 3, 6, "Number to count from"),
                     option("gas-ticks", 52, 40, 90, "Ticks between gas and needle"),
-                    option("shuffle", 1, 0, 1, "Posts trade places (0 or 1)")),
+                    toggle("shuffle", true, "Posts trade places")),
             job("sleepwalk_backwards", "Sleepwalk in Reverse", ARENA, 2, Set.of(ORDER, JUMP, REPOSITION),
                     "Watch your sleepwalking self lay footprints, then step on them again from the last to the "
                             + "first. Lingering on a wrong one loses you a step.",
@@ -138,7 +139,7 @@ public final class DevilsDreamUnique {
                     option("reckonings", 7, 4, 10, "Reckonings"),
                     option("period-ticks", 56, 44, 90, "Ticks between reckonings"),
                     option("smoulder-ticks", 24, 10, 40, "Ticks a quarter burns"),
-                    option("flares", 1, 0, 1, "Seams flare (0 or 1)")),
+                    toggle("flares", true, "Seams flare")),
             dodge("hide_behind_yourself", "Hide Behind Yourself", ARENA, 3, 110, Set.of(COVER, JUMP, REPOSITION),
                     "A stone you is left where you stood. Get behind it before the eye opens, then hop the ripple.",
                     HideBehindYourself::new,
@@ -159,7 +160,7 @@ public final class DevilsDreamUnique {
                     SignTheContract::new,
                     option("clauses", 5, 3, 7, "Clauses"),
                     option("read-ticks", 60, 46, 90, "Ticks to read each one"),
-                    option("ink", 1, 0, 1, "Ink line (0 or 1)")),
+                    toggle("ink", true, "Ink line")),
             dodge("stage_fright", "Stage Fright", ARENA, 3, 55, Set.of(KEEP_MOVING, REPOSITION, SNEAK, WATCH),
                     "Dance and never stop while the spotlights hunt you, duck the roses, and look at the critic "
                             + "when they stand up.",

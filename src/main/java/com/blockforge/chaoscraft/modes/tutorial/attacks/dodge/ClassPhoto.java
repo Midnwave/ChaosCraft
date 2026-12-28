@@ -100,7 +100,7 @@ class ClassPhoto extends Lesson {
         if (t == lock(i)) {
             // Right where you are looking, and a little to one side
             Actor p = stage.target;
-            Vector3f there = ahead(p, hop + countdown, fence(t));
+            Vector3f there = ahead(p, hop + countdown, leash(t));
             double a = Math.atan2(p.facing.x, p.facing.z) + (i == 0 ? 0 : stage.random.nextDouble() * 0.5 - 0.25);
             spots[i + 1] = there.add(sin(a) * distance, 0, cos(a) * distance);
             replan();

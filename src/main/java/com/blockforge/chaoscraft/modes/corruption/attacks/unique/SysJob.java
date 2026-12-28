@@ -67,7 +67,7 @@ abstract class SysJob extends TaskScript {
     public Coach coach(int t, Actor me) {
         Coach go = job(t, me);
         if (succeeded()) return go;
-        Coach safe = nimble.advise(t, me, this::hazardsAt, fence(t), go);
+        Coach safe = nimble.advise(t, me, this::hazardsAt, leash(t), go);
         return go.jump() && !safe.sneak() ? safe.andJump() : safe;
     }
 

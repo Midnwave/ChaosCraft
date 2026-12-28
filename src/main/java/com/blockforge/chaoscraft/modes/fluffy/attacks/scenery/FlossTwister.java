@@ -77,7 +77,7 @@ final class FlossTwister extends FluffyYard {
     @Override
     public Coach coach(int t, Actor me) {
         if (roomy == null) roomy = new Rehearsal(k -> at(k).stream().map(this::wide).toList());
-        return roomy.coach(t, me, fence(t));
+        return roomy.coach(t, me, leash(t));
     }
 
     private Hit wide(Hit hit) {

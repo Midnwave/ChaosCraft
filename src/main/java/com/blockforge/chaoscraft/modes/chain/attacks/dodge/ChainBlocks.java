@@ -8,6 +8,7 @@ import java.util.Set;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** Block display attacks: structures aimed at a player. */
 final class ChainBlocks {
@@ -36,7 +37,7 @@ final class ChainBlocks {
                     30, 140, 36, SmithsDue::new,
                     option("slams", 7, 3, 8, "Number of blows"),
                     option("crater-radius", 1.5, 1.0, 1.8, "Size of the craters left behind"),
-                    option("shock-rings", 1, 0, 1, "Whether every other blow sends a ring to jump")),
+                    toggle("shock-rings", true, "Every other blow sends a ring to jump")),
             DodgeSpec.of("mirror_prisoner", "Mirror Prisoner", BLOCK, 3, Set.of(REPOSITION), false,
                     "Your reflection walks behind the mirror and its wounds are yours. Find ground safe for you both.",
                     34, 90, 24, MirrorPrisoner::new,

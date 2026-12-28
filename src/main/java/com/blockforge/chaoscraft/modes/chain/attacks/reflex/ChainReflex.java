@@ -10,6 +10,7 @@ import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.of;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** This mode's dodge set: attacks that are all about a quick, precise move. */
 public final class ChainReflex {
@@ -39,7 +40,7 @@ public final class ChainReflex {
                             + "follows.",
                     30, 80, 20, ClappingPillory::new,
                     option("claps", 5, 3, 9, "How many claps"),
-                    option("crates", 1, 0, 1, "Drop a nail crate between claps (0 no, 1 yes)")),
+                    toggle("crates", true, "Drops a nail crate between claps")),
             of("warder_crossbows", "The Warders' Crossbows", BLOCK, 2, Set.of(SNEAK, REPOSITION), false,
                     "Purple aim line: duck. Orange aim line: step off it, it cannot be jumped or ducked.",
                     30, 80, 18, WarderCrossbows::new,

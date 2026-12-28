@@ -201,6 +201,6 @@ class HotCoals extends DoomFree {
             List<Hit> hits = rolling(k);
             if (burning(k)) hits.add(new Hit.Idle(0, 0, 14));
             return hits;
-        }, fence(t));
+        }, leash(t));
     }
 }

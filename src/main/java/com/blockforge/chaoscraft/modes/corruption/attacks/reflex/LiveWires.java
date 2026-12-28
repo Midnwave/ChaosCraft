@@ -130,7 +130,7 @@ public class LiveWires extends Quick {
 
     @Override
     public Coach coach(int t, Actor me) {
-        return nimble.advise(t, me, this::at, fence(t), Coach.NONE);
+        return nimble.advise(t, me, this::at, leash(t), Coach.NONE);
     }
 
     @Override

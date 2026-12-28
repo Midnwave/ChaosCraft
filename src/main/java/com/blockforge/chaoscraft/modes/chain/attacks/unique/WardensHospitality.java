@@ -202,6 +202,6 @@ public class WardensHospitality extends DodgeScript {
         if (steer == null) steer = new Steer(this::anvilsAt, 28);
         float[] haven = alcove[current(t)];
         Coach job = t < 8 ? Coach.NONE : Coach.run(haven[0], haven[1], "Reach the lamp");
-        return steer.steer(t, me, job, fence(t));
+        return steer.steer(t, me, job, leash(t));
     }
 }

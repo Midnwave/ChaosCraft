@@ -258,7 +258,7 @@ abstract class LunarBoss extends ZoneScript {
         float a = Lunar.heading(me.pos.x - pos.x, me.pos.z - pos.z);
         Vector3f wish = inside(ahead(pos, a, 4.5f), YARD - 1);
         float[] still = {0, 0};
-        return Lunar.plan(this::at, t, me, fence(t), wish.x, wish.z, (x, z) -> still, 6, tip(act(t)));
+        return Lunar.plan(this::at, t, me, leash(t), wish.x, wish.z, (x, z) -> still, 6, tip(act(t)));
     }
 
     protected String tip(Act act) {

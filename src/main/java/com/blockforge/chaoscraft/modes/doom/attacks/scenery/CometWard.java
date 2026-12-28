@@ -192,7 +192,7 @@ public class CometWard extends DoomFree {
             if (wards[k] == null || t < start(k) || t >= impact(k)) continue;
             float[] at = spot(k, Math.min(impact(k), t + 6));
             Coach go = Coach.run(at[0], at[1], "Into the ward");
-            return DoomParts.weave(t, me, go, this::fissures, fence(t));
+            return DoomParts.weave(t, me, go, this::fissures, leash(t));
         }
         return Coach.NONE;
     }

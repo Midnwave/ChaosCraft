@@ -29,7 +29,7 @@ public abstract class NightScript extends ZoneScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        return steer.coach(t, me, wish(t, me), this::at, lead(), fence(t));
+        return steer.coach(t, me, wish(t, me), this::at, lead(), leash(t));
     }
 
     /** A length of time that gets shorter the faster the attack runs. */

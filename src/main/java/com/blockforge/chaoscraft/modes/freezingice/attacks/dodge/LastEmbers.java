@@ -214,7 +214,7 @@ public class LastEmbers extends DodgeScript {
     public Coach coach(int t, Actor me) {
         int snap = nextSnap(t);
         if (dodger == null) dodger = new Dodger(this::falling, 10);
-        Coach dodge = dodger.coach(t, me, fence(t));
+        Coach dodge = dodger.coach(t, me, leash(t));
         // The snap comes first: nothing lands around it
         boolean snapping = snap >= 0 && Math.abs(snapAt(snap) - t) <= 6;
         if (dodge.x() != null && !snapping) return dodge;

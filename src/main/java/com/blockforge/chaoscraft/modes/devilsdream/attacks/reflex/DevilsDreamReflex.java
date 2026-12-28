@@ -11,6 +11,7 @@ import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.ARENA;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** This mode's dodge set: attacks that are all about a quick, precise move. */
 public final class DevilsDreamReflex {
@@ -22,7 +23,7 @@ public final class DevilsDreamReflex {
                     36, DevilsShears::new,
                     option("snips", 5, 3, 8, "Snips"),
                     option("tell-ticks", 18, 12, 28, "Time between the blades turning red and shutting"),
-                    option("feints", 1, 0, 1, "Blades that pretend to cut at the other height (1 = yes)")),
+                    toggle("feints", true, "Blades pretend to cut at the other height")),
             medium("devils_swing", "Push Me Higher", BLOCK, 2, Set.of(SNEAK, REPOSITION),
                     "Sneak when the seat comes past your head. When the frame stands right over you, step aside.",
                     34, DollSwing::new,
@@ -153,7 +154,7 @@ public final class DevilsDreamReflex {
                     option("volleys", 5, 3, 8, "Hands dealt"),
                     option("cards", 9, 7, 11, "Cards in a hand"),
                     option("tell-ticks", 18, 14, 30, "How long the lines show before the cards fly"),
-                    option("aces", 1, 0, 1, "Whether an ace follows each hand (1 = yes)")),
+                    toggle("aces", true, "An ace follows each hand")),
             medium("tightrope", "The Tightrope", BLOCK, 3, Set.of(JUMP, SNEAK, REPOSITION),
                     "Stay on the swaying rope, jump the low sabres and sneak under the high ones.",
                     40, Tightrope::new,

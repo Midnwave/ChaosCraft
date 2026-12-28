@@ -101,7 +101,7 @@ public class OnTheButton extends ZoneScript {
         float[] at = houses[round(t)];
         Coach wish = me.distanceXZ(at[0], at[1]) < radius * 0.6f ? Coach.go(me.pos.x, me.pos.z, "Stay stopped")
                 : Coach.run(at[0], at[1], "Into the house early");
-        return route.steer(t, me, fence(t), wish);
+        return route.steer(t, me, leash(t), wish);
     }
 
     @Override

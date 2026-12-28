@@ -182,6 +182,6 @@ public class BodyHeat extends DodgeScript {
         float r = Math.min(1, k) * 1.1f;
         Coach wish = t < stage.warn() - 16 ? Coach.NONE
                 : Coach.run(spots[i][0] + sin(a) * r, spots[i][1] + cos(a) * r, "To the dry fire");
-        return route.steer(t, me, fence(t), wish);
+        return route.steer(t, me, leash(t), wish);
     }
 }

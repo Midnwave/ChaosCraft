@@ -4,6 +4,8 @@ import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.difficulty.Preset;
 import com.blockforge.chaoscraft.api.difficulty.Profile;
 
+import org.joml.Vector3f;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,9 +13,10 @@ import java.util.*;
 
 /**
  * The promises every dodge attack makes, checked with stand-in players: stand still and it gets you,
- * do the right thing after a moment to notice and it does not, running off is no way out of the ones
- * that hold players in, and it only uses blocks, sounds, particles and model animations that exist. Used by the tests, and on its own
- * from the command line:
+ * do the right thing after a moment to notice and it does not, neither running off nor hiding at the
+ * edge is a way out of the ones that keep up with players, those that aim ahead catch runners, and it
+ * only uses blocks, sounds, particles and model animations that exist. Used by the tests, and on its
+ * own from the command line:
  *
  * <pre>java -cp ... com.blockforge.chaoscraft.api.rig.Checks fully.qualified.Catalog [id ...]</pre>
  */
@@ -24,6 +27,8 @@ public final class Checks {
     static final int REACTION = 8;
     /** No attack may hurt before this many ticks. */
     private static final int EARLIEST = 10;
+    /** Radius of the circles runners make, blocks. */
+    private static final float[] LAPS = {5, 8};
 
     /** How many random layouts each promise is tried with. */
     public record Depth(int still, int dodge, int spots, int presets, int runs) {}
@@ -61,7 +66,8 @@ public final class Checks {
         }
     }
 
-    private enum Move { STILL, DODGE, WANDER, RUN }
+    /** EDGE runs to the edge of the room there is and stays there. The circles are sprinted, on and on. */
+    private enum Move { STILL, DODGE, WANDER, RUN, EDGE, SMALL_CIRCLE, BIG_CIRCLE }
 
     /** What one run did, and anything odd it showed on the way. */
     private record Run(int hits, int firstHit, boolean early) {}
@@ -104,6 +110,12 @@ public final class Checks {
                         case DODGE -> script.coach(t, sim.actor);
                         case WANDER -> Coach.go((float) (Math.cos(t * 0.15) * 1.5), (float) (Math.sin(t * 0.15) * 1.5), "");
                         case RUN -> Coach.run((float) (Math.sin(angle) * 80), (float) (Math.cos(angle) * 80), "");
+                        case EDGE -> toTheEdge(script.leash(t), sim.actor, angle);
+                        case SMALL_CIRCLE, BIG_CIRCLE -> {
+                            float lap = LAPS[move == Move.SMALL_CIRCLE ? 0 : 1];
+                            double a = angle + t * Sim.SPRINT / lap;
+                            yield Coach.run((float) (Math.sin(a) * lap), (float) (Math.cos(a) * lap), "");
+                        }
                     };
                 }
                 coaches[i] = coach;
@@ -123,6 +135,15 @@ public final class Checks {
         return new Run(hits, first, early);
     }
 
+    private static Coach toTheEdge(Fence room, Actor me, double angle) {
+        Vector3f spot = new Vector3f((float) Math.sin(angle) * 80, 0, (float) Math.cos(angle) * 80);
+        if (room != null) {
+            spot.add(room.x(), 0, room.z());
+            room.hold(spot);
+        }
+        return me.distanceXZ(spot.x, spot.z) < 0.2f ? Coach.NONE : Coach.run(spot.x, spot.z, "");
+    }
+
     /** Problems with one attack; empty when it keeps every promise. */
     public static List<String> check(DodgeSpec spec, Depth depth, Lists lists) {
         List<String> problems = new ArrayList<>();
@@ -133,13 +154,14 @@ public final class Checks {
                 dodging(spec, depth, problems);
                 presets(spec, depth, problems);
                 // Attacks that follow or wall players in promise that running off is no way out
-                // Creatures come after them too, but a sprint does outrun those
                 boolean noWayOut = spec.defaults().getOrDefault("chain-edge", 0.0) >= 0.5
-                        || spec.defaults().getOrDefault("keep-up", 0.0) >= 0.5 && spec.kind() != DodgeSpec.Kind.MODEL;
+                        || spec.defaults().getOrDefault("keep-up", 0.0) >= 0.5;
                 if (noWayOut && !spec.moves().contains(DodgeSpec.Move.AREA)
                         && !spec.moves().contains(DodgeSpec.Move.STAND_STILL)) {
                     runningAway(spec, depth, problems);
+                    hidingAtTheEdge(spec, problems);
                 }
+                if (spec.defaults().getOrDefault("aim-ahead", 0.0) > 0) runningInCircles(spec, depth, problems);
             }
         } catch (RuntimeException e) {
             StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
@@ -230,6 +252,33 @@ public final class Checks {
             problems.add("can be beaten by just running (aim it at where they are, or fence them in, or mark it AREA): "
                     + escapes);
         }
+    }
+
+    /** Nor is getting as far from the middle as it lets you, and staying there. */
+    private static void hidingAtTheEdge(DodgeSpec spec, List<String> problems) {
+        List<Integer> safe = new ArrayList<>();
+        for (int direction = 0; direction < 8; direction++) {
+            boolean hit = false;
+            // Some leave a gap somewhere, but never in the same place every time
+            for (long seed = 0; seed < 3 && !hit; seed++) {
+                hit = play(spec, spec.defaults(), seed, null, Move.EDGE, Math.PI * 2 * direction / 8, null).hits() > 0;
+            }
+            if (!hit) safe.add(direction);
+        }
+        if (!safe.isEmpty()) {
+            problems.add("never touches a player who hides at the edge (give it a smaller keep-up-room), directions " + safe);
+        }
+    }
+
+    /** What aims ahead has to catch someone who just sprints round in circles, more often than not. */
+    private static void runningInCircles(DodgeSpec spec, Depth depth, List<String> problems) {
+        int caught = 0;
+        int tries = depth.runs() * 2;
+        for (long seed = 0; seed < tries; seed++) {
+            Move move = seed % 2 == 0 ? Move.SMALL_CIRCLE : Move.BIG_CIRCLE;
+            if (play(spec, spec.defaults(), seed, null, move, seed, null).hits() > 0) caught++;
+        }
+        if (caught * 2 < tries) problems.add("aims ahead, but caught a runner only " + caught + " times in " + tries);
     }
 
     private static void clean(DodgeSpec spec, Lists lists, List<String> problems) {

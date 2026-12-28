@@ -43,7 +43,7 @@ public abstract class NightTask extends TaskScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (succeeded() || t >= deadline()) return Coach.NONE;
-        return steer.coach(t, me, job(t, me), this::zones, lead(), fence(t));
+        return steer.coach(t, me, job(t, me), this::zones, lead(), leash(t));
     }
 
     protected final int ticks(float atNormalSpeed) {

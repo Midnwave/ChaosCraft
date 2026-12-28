@@ -9,6 +9,25 @@ import java.util.List;
 public final class CorruptionCatalog {
     private CorruptionCatalog() {}
 
+    /** Attacks that aim ahead of runners or keep them on a shorter leash: id, ticks ahead, share of the room. */
+    private static final String SHARPENED = """
+            anchor_overload  36 1
+            carrion_well      0 0.85
+            echo_slam        28 0.6
+            fork_bomb        28 1
+            parasite_orbit   28 1
+            parity_error      0 0.75
+            quarantine       36 1
+            recursion_knight 14 1
+            rooted_maw        8 1
+            screen_burn      20 0.75
+            shared_pointer   36 1
+            stack_overflow    8 0.85
+            stray_pointer    36 1
+            tearwalker       20 1
+            wormhole_relay   28 1
+            """;
+
     public static final List<DodgeSpec> ALL = all();
 
     private static List<DodgeSpec> all() {
@@ -27,7 +46,7 @@ public final class CorruptionCatalog {
         all.addAll(com.blockforge.chaoscraft.modes.corruption.attacks.classic.CorruptionClassics.LIST);
         // These stand on the ground, so they come up again ahead of a player who walks out.
         // Everything else rolls, floats, creeps or falls, and slides after them.
-        return DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "z_fight", "open_port"),
+        List<DodgeSpec> chasing = DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "z_fight", "open_port"),
                 "anchor_overload", "autosave", "bit_flip", "blight_scarecrow", "blind_hands", "buffer_bounce",
                 "captcha", "carrion_well", "checksum", "closing_ribs", "cooling_failure", "croaking_pond",
                 "ctrl_alt_del", "defrag", "dependency_hell", "grave_hand", "hanging_oak", "head_crash", "hive_burn",
@@ -37,5 +56,6 @@ public final class CorruptionCatalog {
                 "segfault", "sensor_choir", "shriek_organ", "sinking_stones", "siphon_web", "sky_bait",
                 "spore_mortar", "stack_smash", "strangler_roots", "target_selector", "thermal_throttle",
                 "use_after_free", "voltage_band", "waking_graves", "ward_obelisk");
+        return DodgeSpec.sharpened(chasing, SHARPENED);
     }
 }

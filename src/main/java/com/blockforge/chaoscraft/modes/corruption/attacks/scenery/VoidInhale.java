@@ -172,7 +172,7 @@ public class VoidInhale extends Blight {
         float away = (float) Math.hypot(me.pos.x, me.pos.z);
         Coach want = t >= stage.warn() - 8 && t < stage.warn() + active && away > 1
                 ? Coach.run(me.pos.x * 0.6f, me.pos.z * 0.6f, "Hold your ground") : Coach.NONE;
-        return nimble.advise(t, me, this::at, fence(t), want);
+        return nimble.advise(t, me, this::at, leash(t), want);
     }
 
     @Override

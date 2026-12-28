@@ -66,7 +66,7 @@ public abstract class DoomJob extends TaskScript {
     public Coach coach(int t, Actor me) {
         if (succeeded()) return Coach.NONE;
         Coach job = t < 2 ? Coach.NONE : job(t, me);
-        return DoomParts.weave(t, me, job, this::live, fence(t));
+        return DoomParts.weave(t, me, job, this::live, leash(t));
     }
 
     @Override

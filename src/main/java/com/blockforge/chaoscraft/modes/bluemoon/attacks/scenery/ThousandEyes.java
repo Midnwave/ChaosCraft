@@ -175,7 +175,7 @@ final class ThousandEyes extends ZoneScript {
                 if (!(hit instanceof Hit.Stare)) ground.add(hit);
             }
             return ground;
-        }, t, me, fence(t), me.pos.x * 0.6f, me.pos.z * 0.6f, "");
+        }, t, me, leash(t), me.pos.x * 0.6f, me.pos.z * 0.6f, "");
         List<Float> watched = new ArrayList<>();
         for (int k = 0; k <= 8; k += 2) {
             for (Hit hit : at(t + k)) {

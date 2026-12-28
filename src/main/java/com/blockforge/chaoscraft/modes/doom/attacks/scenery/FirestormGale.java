@@ -172,6 +172,6 @@ public class FirestormGale extends DoomFree {
         if (k < 0) return Coach.NONE;
         Coach go = Coach.run(-sin(winds[k]) * 3, -cos(winds[k]) * 3, "Into the wind");
         float push = blowing(t) < 0 ? 0 : stage.option("wind") * stage.speed();
-        return DoomParts.weave(t, me, go, this::hazards, fence(t), sin(winds[k]) * push, cos(winds[k]) * push);
+        return DoomParts.weave(t, me, go, this::hazards, leash(t), sin(winds[k]) * push, cos(winds[k]) * push);
     }
 }

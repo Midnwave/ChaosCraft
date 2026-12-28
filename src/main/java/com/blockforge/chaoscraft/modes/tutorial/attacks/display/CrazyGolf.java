@@ -193,7 +193,7 @@ class CrazyGolf extends ToyZone {
         int i = putt(t);
         int aim = beat(34, 26);
         if (t == swing[i] - aim) {
-            Vector3f p = ahead(stage.target, aim / 3, fence(t));
+            Vector3f p = ahead(stage.target, aim / 3, leash(t));
             paths.set(i, path(shot(p.x, p.z)));
             while (seconds.size() <= i) seconds.add(null);
             if (each > 1) seconds.set(i, path(shot(p.x, p.z)));

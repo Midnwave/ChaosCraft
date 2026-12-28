@@ -181,6 +181,6 @@ public class SharedPointer extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (dodger == null) dodger = new Dodger(k -> both.getOrDefault(k, List.of()), 30);
-        return dodger.coach(t, me, fence(t));
+        return dodger.coach(t, me, leash(t));
     }
 }

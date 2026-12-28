@@ -85,7 +85,7 @@ abstract class JailTask extends TaskScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (steer == null) steer = new Steer(tick -> dangerAt(tick, true), lead());
-        return steer.steer(t, me, succeeded() ? Coach.NONE : job(t, me), fence(t));
+        return steer.steer(t, me, succeeded() ? Coach.NONE : job(t, me), leash(t));
     }
 
     @Override

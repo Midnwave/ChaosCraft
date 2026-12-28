@@ -544,10 +544,10 @@ abstract class DoomFiend extends DoomZones {
             if (steer == null) steer = new FiendSteer(this::avoid, lead());
             // Not before the job has been set out: a coach is asked about a tick before it is drawn
             Coach job = begun != act || finished(act) ? Coach.NONE : jobCoach(act, t, me);
-            return steer.steer(t, me, job, fence(t));
+            return steer.steer(t, me, job, leash(t));
         }
         if (wary == null) wary = new Dodger(this::at, lead());
-        Coach coach = wary.coach(t, me, fence(t));
+        Coach coach = wary.coach(t, me, leash(t));
         // Stay ducked until a high sweep is wholly past
         List<Hit> current = at(t), before = at(t - 1);
         for (int i = 0; i < current.size(); i++) {

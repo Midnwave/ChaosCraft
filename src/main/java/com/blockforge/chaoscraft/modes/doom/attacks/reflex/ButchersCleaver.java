@@ -177,6 +177,6 @@ class ButchersCleaver extends Dart {
         float move = to - off;
         Coach go = Coach.run(me.pos.x + c * move, me.pos.z - s * move,
                 side[i] == 0 ? "Off the line" : "Over the blade");
-        return DoomParts.weave(t, me, go, this::at, fence(t));
+        return DoomParts.weave(t, me, go, this::at, leash(t));
     }
 }

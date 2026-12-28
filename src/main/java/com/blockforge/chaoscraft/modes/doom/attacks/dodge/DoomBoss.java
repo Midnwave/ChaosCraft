@@ -262,7 +262,7 @@ abstract class DoomBoss extends DoomZones {
     @Override
     public Coach coach(int t, Actor me) {
         if (wary == null) wary = new Dodger(this::at, lead());
-        Coach coach = wary.coach(t, me, fence(t));
+        Coach coach = wary.coach(t, me, leash(t));
         // Stay ducked until a high sweep is wholly past
         List<Hit> now = at(t), before = at(t - 1);
         for (int i = 0; i < now.size(); i++) {

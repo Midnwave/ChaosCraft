@@ -122,7 +122,7 @@ class GymWhistle extends Lesson {
                 double a = stage.random.nextDouble() * Math.PI * 2;
                 float x = sin(a) * START;
                 float z = cos(a) * START;
-                Vector3f aim = ahead(stage.target, Math.round(START / speed), fence(t));
+                Vector3f aim = ahead(stage.target, Math.round(START / speed), leash(t));
                 float far = Math.max(0.1f, (float) Math.hypot(aim.x - x, aim.z - z));
                 ways[n] = new float[]{x, z, (aim.x - x) / far, (aim.z - z) / far};
                 replan();

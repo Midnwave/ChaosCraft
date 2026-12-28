@@ -276,6 +276,6 @@ class CoolingBombs extends DoomFree {
             }
             job = Coach.run(best[0], best[1], "Behind the black rock");
         }
-        return DoomParts.weave(t, me, job, this::zones, fence(t));
+        return DoomParts.weave(t, me, job, this::zones, leash(t));
     }
 }

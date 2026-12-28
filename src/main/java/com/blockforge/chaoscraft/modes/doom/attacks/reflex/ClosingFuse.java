@@ -162,6 +162,6 @@ class ClosingFuse extends Dart {
                 z = pz;
             }
         }
-        return DoomParts.weave(t, me, Coach.run(x, z, "Out before it closes"), this::at, fence(t));
+        return DoomParts.weave(t, me, Coach.run(x, z, "Out before it closes"), this::at, leash(t));
     }
 }

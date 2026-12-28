@@ -8,6 +8,7 @@ import java.util.Set;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** This mode's block display attacks: big structures that strike. */
 public final class FluffyDisplays {
@@ -71,7 +72,7 @@ public final class FluffyDisplays {
                     option("snips", 6, 3, 10, "Snips"),
                     option("spread", 28, 20, 36, "How wide they open, degrees"),
                     option("every", 46, 38, 80, "Ticks between snips"),
-                    option("crosses", 1, 0, 1, "Whether two pairs snip at once")),
+                    toggle("crosses", true, "Two pairs snip at once")),
             DodgeSpec.of("stitch_chase", "Stitch Chase", BLOCK, 2, Set.of(KEEP_MOVING, JUMP), false,
                     "Keep ahead of the sewing needle, and hop the thread when it pulls tight.",
                     30, 80, 22, StitchChase::new,
@@ -100,6 +101,6 @@ public final class FluffyDisplays {
                     32, 75, 20, DoubleDutch::new,
                     option("skips", 16, 10, 28, "Turns of the rope"),
                     option("high-every", 3, 2, 6, "Every how many turns to duck"),
-                    option("tempo-changes", 1, 0, 1, "Whether the tempo changes"))
+                    toggle("tempo-changes", true, "The tempo changes"))
     );
 }

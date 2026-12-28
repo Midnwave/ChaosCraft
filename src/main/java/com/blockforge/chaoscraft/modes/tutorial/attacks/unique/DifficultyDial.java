@@ -119,7 +119,7 @@ class DifficultyDial extends ToyZone {
         float sink = sunk(t);
         for (int v = 0; v < aim.length; v++) {
             if (t == fires(v) - 42) {
-                Vector3f at = ahead(stage.target, 12, fence(t));
+                Vector3f at = ahead(stage.target, 12, leash(t));
                 aim[v] = new float[]{at.x, at.z};
                 replan();
             }

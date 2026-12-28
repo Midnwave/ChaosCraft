@@ -182,7 +182,7 @@ final class SpinningTop extends DreamScript {
             float[] ahead = polar((float) (mine + way * 0.7), 6);
             want = Coach.run(ahead[0], ahead[1], "Keep ahead of it");
         }
-        return circling.coach(t, me, want, this::at, lead(), fence(t));
+        return circling.coach(t, me, want, this::at, lead(), leash(t));
     }
 
     @Override

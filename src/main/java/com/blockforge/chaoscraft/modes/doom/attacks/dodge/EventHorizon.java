@@ -200,7 +200,7 @@ public class EventHorizon extends DoomZones {
         }
         if (coach == null) {
             if (wary == null) wary = new Dodger(this::at, lead());
-            coach = wary.coach(t, me, fence(t));
+            coach = wary.coach(t, me, leash(t));
         }
         // The high wave sweeps between ticks, so stay down until it is fully past
         List<Hit> now = at(t), before = at(t - 1);

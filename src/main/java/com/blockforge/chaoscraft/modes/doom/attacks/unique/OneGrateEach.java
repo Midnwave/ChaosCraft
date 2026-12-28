@@ -239,7 +239,7 @@ class OneGrateEach extends DoomFree {
             Integer i = assigned.get(me.id);
             if (i == null) return Coach.NONE;
             Coach go = Coach.run(grates[k][i][0], grates[k][i][1], "Your own grate");
-            return DoomParts.weave(t, me, go, this::steam, fence(t));
+            return DoomParts.weave(t, me, go, this::steam, leash(t));
         }
         return Coach.NONE;
     }

@@ -152,7 +152,7 @@ final class SpringTide extends ZoneScript {
             x = side[i] < 2 ? gaps[i] : 0;
             z = side[i] < 2 ? 0 : gaps[i];
         }
-        return MoonKit.plan(this::at, t, me, fence(t), x, z, "");
+        return MoonKit.plan(this::at, t, me, leash(t), x, z, "");
     }
 
     @Override

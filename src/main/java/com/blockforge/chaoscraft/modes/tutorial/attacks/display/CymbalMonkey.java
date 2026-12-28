@@ -118,7 +118,7 @@ class CymbalMonkey extends ToyZone {
         int u = t - first - i * cycle;
         Actor p = stage.target;
         if (u == 0 && t >= first) {
-            centre[i] = ahead(p, warn / 3, fence(t));
+            centre[i] = ahead(p, warn / 3, leash(t));
             // The strip runs roughly toward the monkey, turned a little each time
             yaw[i] = (float) Math.atan2(centre[i].x, centre[i].z - SEAT_Z) + (stage.random.nextFloat() - 0.5f) * 1.2f;
             replan();

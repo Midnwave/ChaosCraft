@@ -236,6 +236,6 @@ class StaySoaked extends DoomFree {
         if (p != null && t < boils(k) && wetUntil.getOrDefault(me.id, -1) < flash(k) + 1) {
             job = Coach.run(p[0], p[1], t - starts(k) < LAND ? "Get to where it lands" : "Into the water");
         }
-        return DoomParts.weave(t, me, job, this::steam, fence(t));
+        return DoomParts.weave(t, me, job, this::steam, leash(t));
     }
 }

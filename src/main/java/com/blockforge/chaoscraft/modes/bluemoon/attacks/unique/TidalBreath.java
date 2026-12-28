@@ -172,6 +172,6 @@ final class TidalBreath extends MoonDodge {
         float out = (float) Math.hypot(me.pos.x, me.pos.z);
         float a = out < 0.2f ? turn + PI : heading(me.pos.x, me.pos.z);
         float mid = breath(t + 10) + band / 2;
-        return MoonKit.plan(this::at, t, me, fence(t), sin(a) * mid, cos(a) * mid, "Stay on the dry ring");
+        return MoonKit.plan(this::at, t, me, leash(t), sin(a) * mid, cos(a) * mid, "Stay on the dry ring");
     }
 }

@@ -178,7 +178,7 @@ final class SnowDevils extends ZoneScript {
     public Coach coach(int t, Actor me) {
         if (t >= duration()) return Coach.NONE;
         float a = Lunar.heading(me.pos.x, me.pos.z) + 0.6f;
-        return Lunar.plan(this::at, t, me, fence(t), sin(a) * 6, cos(a) * 6, "Keep ahead of them");
+        return Lunar.plan(this::at, t, me, leash(t), sin(a) * 6, cos(a) * 6, "Keep ahead of them");
     }
 
     @Override

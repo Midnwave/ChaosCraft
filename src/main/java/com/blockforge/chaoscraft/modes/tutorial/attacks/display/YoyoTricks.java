@@ -151,7 +151,7 @@ class YoyoTricks extends ToyZone {
         int u = t - start[i];
         Actor p = stage.target;
         if (u == 0 && t >= start[i]) {
-            aim[i] = ahead(p, kind[i] == 0 ? 8 : 0, fence(t));
+            aim[i] = ahead(p, kind[i] == 0 ? 8 : 0, leash(t));
             float dx = p.pos.x;
             float dz = p.pos.z - HAND_Z;
             float away = (float) Math.hypot(dx, dz);
@@ -162,7 +162,7 @@ class YoyoTricks extends ToyZone {
             f.sound("block.note_block.flute", 0, 5, HAND_Z, 3f, 0.9f + kind[i] * 0.3f);
         }
         if (kind[i] == 0 && u == beat(30, 24) + 10) {
-            again[i] = ahead(p, 8, fence(t));
+            again[i] = ahead(p, 8, leash(t));
             replan();
         }
         float[] at = place(i, t);

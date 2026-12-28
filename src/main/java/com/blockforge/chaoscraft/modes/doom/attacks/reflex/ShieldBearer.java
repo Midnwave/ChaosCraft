@@ -207,6 +207,6 @@ class ShieldBearer extends Dart {
         float dx = p[0] - MAW.x, dz = p[1] - MAW.z;
         float d = (float) Math.hypot(dx, dz);
         Coach go = Coach.run(p[0] + dx / d * 1.6f, p[1] + dz / d * 1.6f, "Stay behind the shield");
-        return DoomParts.weave(t, me, go, this::shocks, fence(t));
+        return DoomParts.weave(t, me, go, this::shocks, leash(t));
     }
 }

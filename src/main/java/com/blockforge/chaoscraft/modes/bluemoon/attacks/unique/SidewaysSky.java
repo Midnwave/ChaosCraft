@@ -149,7 +149,7 @@ final class SidewaysSky extends MoonDodge {
             z += az * (want - across);
             break;
         }
-        return MoonKit.plan(this::at, t, me, fence(t), x, z, "Find the gap");
+        return MoonKit.plan(this::at, t, me, leash(t), x, z, "Find the gap");
     }
 
     private int wave(int t) {

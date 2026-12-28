@@ -116,7 +116,7 @@ public class CalderaPulse extends DoomShow {
             float far = me.distanceXZ(0, 0);
             float r = Math.max(from, Math.min(to, far));
             float x = far < 0.1f ? 0 : me.pos.x / far * r, z = far < 0.1f ? r : me.pos.z / far * r;
-            return DoomParts.weave(t, me, Coach.run(x, z, "Into the cold circle"), this::at, fence(t));
+            return DoomParts.weave(t, me, Coach.run(x, z, "Into the cold circle"), this::at, leash(t));
         }
         return super.coach(t, me);
     }

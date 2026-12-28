@@ -195,6 +195,6 @@ class BrandEater extends DoomFree {
             float[] off = Brands.away(me, 0, MOUTH, bite() + 1.6f, 9);
             job = Coach.run(off[0], off[1], "Out of its jaws");
         }
-        return DoomParts.weave(t, me, job, this::zones, fence(t));
+        return DoomParts.weave(t, me, job, this::zones, leash(t));
     }
 }

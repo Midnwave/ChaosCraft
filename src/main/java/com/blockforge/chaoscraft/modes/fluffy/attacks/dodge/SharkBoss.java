@@ -365,7 +365,7 @@ public class SharkBoss extends FluffyBoss {
             roomy = new Dodger(k -> at(k).stream().map(hit -> hit instanceof Hit.Circle c
                     ? new Hit.Circle(c.x(), c.z(), c.radius() + 0.15f, c.yMin(), c.yMax()) : hit).toList(), 30);
         }
-        return roomy.coach(t, me, fence(t));
+        return roomy.coach(t, me, leash(t));
     }
 
     @Override

@@ -102,7 +102,7 @@ class DodgeballDummies extends Lesson {
                 Vector3f aim = new Vector3f(stage.target.pos);
                 for (int pass = 0; pass < 3; pass++) {
                     float distance = (float) Math.hypot(aim.x - stand[0], aim.z - stand[1]);
-                    aim = ahead(stage.target, Math.round(distance / speed), fence(t));
+                    aim = ahead(stage.target, Math.round(distance / speed), leash(t));
                 }
                 float dx = aim.x - stand[0];
                 float dz = aim.z - stand[1];

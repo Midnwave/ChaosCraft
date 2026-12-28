@@ -114,7 +114,7 @@ public class GhostSkaters extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (route == null) route = new Route(this::at);
-        return route.steer(t, me, fence(t), Coach.NONE);
+        return route.steer(t, me, leash(t), Coach.NONE);
     }
 
     @Override

@@ -114,7 +114,7 @@ public class Autosave extends Quick {
                 want = Coach.run(pad[i][0], pad[i][1], "To the save point!");
             }
         }
-        return nimble.advise(t, me, this::at, fence(t), want);
+        return nimble.advise(t, me, this::at, leash(t), want);
     }
 
     @Override

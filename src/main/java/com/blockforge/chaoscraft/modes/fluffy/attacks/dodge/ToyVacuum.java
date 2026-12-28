@@ -255,7 +255,7 @@ public class ToyVacuum extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (rehearsal == null) rehearsal = new Rehearsal(this::wary);
-        Coach coach = rehearsal.coach(t, me, fence(t));
+        Coach coach = rehearsal.coach(t, me, leash(t));
         if (coach.x() != null) return coach;
         float[] n = nozzle(t);
         float dx = me.pos.x - n[0], dz = me.pos.z - n[1];

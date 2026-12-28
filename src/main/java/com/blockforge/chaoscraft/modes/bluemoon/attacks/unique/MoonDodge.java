@@ -66,6 +66,6 @@ abstract class MoonDodge extends DodgeScript {
 
     @Override
     public Coach coach(int t, Actor me) {
-        return MoonKit.plan(this::at, t, me, fence(t), me.pos.x, me.pos.z, "Get clear!");
+        return MoonKit.plan(this::at, t, me, leash(t), me.pos.x, me.pos.z, "Get clear!");
     }
 }

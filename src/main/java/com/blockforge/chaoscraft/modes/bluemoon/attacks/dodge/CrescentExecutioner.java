@@ -212,7 +212,7 @@ final class CrescentExecutioner extends ZoneScript {
         float far = (float) Math.hypot(me.pos.x, me.pos.z);
         float wish = Math.max(3, Math.min(6, far)) / Math.max(0.1f, far);
         float wx = far < 0.1f ? 0 : me.pos.x * wish, wz = far < 0.1f ? -3 : me.pos.z * wish;
-        return Lunar.plan(this::at, t, me, fence(t), wx, wz, "Watch the height of the blade");
+        return Lunar.plan(this::at, t, me, leash(t), wx, wz, "Watch the height of the blade");
     }
 
     @Override

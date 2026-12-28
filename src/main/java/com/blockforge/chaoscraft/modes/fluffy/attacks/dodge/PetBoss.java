@@ -391,8 +391,8 @@ abstract class PetBoss extends ZoneScript {
         if (t >= failAt(act)) return super.coach(t, me);
         if (rehearsal == null) rehearsal = new Rehearsal(this::avoid);
         Coach job = t < act.go || finished(act) ? Coach.NONE : jobCoach(act, t, me);
-        if (job.x() != null) return rehearsal.toward(t, me, fence(t), job);
-        Coach way = rehearsal.coach(t, me, fence(t));
+        if (job.x() != null) return rehearsal.toward(t, me, leash(t), job);
+        Coach way = rehearsal.coach(t, me, leash(t));
         if (way.x() == null && !way.jump() && !way.sneak()) return job;
         return new Coach(way.x(), way.z(), way.jump(), way.sneak(), true, way.tip(), job.look(), job.strike());
     }

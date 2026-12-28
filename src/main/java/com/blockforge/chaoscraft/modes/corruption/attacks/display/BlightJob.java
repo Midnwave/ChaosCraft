@@ -66,6 +66,6 @@ public abstract class BlightJob extends TaskScript {
     public Coach coach(int t, Actor me) {
         Coach go = job(t, me);
         if (succeeded()) return go;
-        return nimble.advise(t, me, this::planned, fence(t), go);
+        return nimble.advise(t, me, this::planned, leash(t), go);
     }
 }

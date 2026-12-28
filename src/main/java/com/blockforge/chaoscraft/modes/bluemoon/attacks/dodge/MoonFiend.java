@@ -507,7 +507,7 @@ abstract class MoonFiend extends ZoneScript {
         if (!act.kind.equals("job") || !act.set || t >= failAt(act)) return dodge(act, t, me);
         if (steer == null) steer = new MoonSteer(this::avoid, lead());
         Coach job = t < act.go || finished(act) ? Coach.NONE : jobCoach(act, t, me);
-        return steer.steer(t, me, job, fence(t));
+        return steer.steer(t, me, job, leash(t));
     }
 
     /** Getting out of the way of an ordinary move. */

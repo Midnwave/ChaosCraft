@@ -8,6 +8,7 @@ import java.util.Set;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** This mode's block display attacks: big structures that strike. */
 public final class DevilsDreamDisplays {
@@ -37,7 +38,7 @@ public final class DevilsDreamDisplays {
                     32, 110, 26, ButtonEyes::new,
                     option("eyes", 2, 1, 4, "Buttons to bring back"),
                     option("slam-ticks", 46, 30, 90, "Ticks between paw slams"),
-                    option("ripples", 1, 0, 1, "Whether a ripple follows each slam")),
+                    toggle("ripples", true, "A ripple follows each slam")),
             DodgeSpec.of("cut_strings", "Cut the Strings", BLOCK, 2, Set.of(STRIKE, REPOSITION, JUMP, SNEAK), false,
                     "Punch every peg to cut the marionette loose. Leave its stamp, jump its kick, duck its spin.",
                     34, 110, 26, CutStrings::new,
@@ -67,7 +68,7 @@ public final class DevilsDreamDisplays {
                     40, 120, 28, BedtimeStory::new,
                     option("chapters", 5, 3, 9, "Times the book falls"),
                     option("window", 2.6, 2.2, 3.4, "Width of the windows"),
-                    option("ribbon", 1, 0, 1, "Whether the bookmark sweeps")),
+                    toggle("ribbon", true, "The bookmark sweeps")),
             DodgeSpec.of("seamstress", "The Seamstress", BLOCK, 2, Set.of(KEEP_MOVING, JUMP, REPOSITION), false,
                     "The needle stitches where you were, and where you are heading. Keep moving and hop the thread.",
                     32, 80, 20, Seamstress::new,

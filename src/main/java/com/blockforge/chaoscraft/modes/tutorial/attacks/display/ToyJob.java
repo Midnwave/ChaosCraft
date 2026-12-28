@@ -69,7 +69,7 @@ public abstract class ToyJob extends TaskScript {
     public final Coach coach(int t, Actor me) {
         Coach want = goal(t, me);
         if (dodger == null) dodger = new Dodger(this::live, 30);
-        Coach safe = dodger.coach(t, me, fence(t));
+        Coach safe = dodger.coach(t, me, leash(t));
         float x = want.x() == null ? me.pos.x : want.x();
         float z = want.z() == null ? me.pos.z : want.z();
         Coach plan = want;

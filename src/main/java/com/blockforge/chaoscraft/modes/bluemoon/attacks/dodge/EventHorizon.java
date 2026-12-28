@@ -188,7 +188,7 @@ final class EventHorizon extends ZoneScript {
             float far = Math.max(0.5f, (float) Math.hypot(cx - x, cz - z));
             return new float[]{(cx - x) / far * 0.07f, (cz - z) / far * 0.07f};
         };
-        return Lunar.plan(this::at, t, me, fence(t), wx, wz, pull, "Get away from the hole");
+        return Lunar.plan(this::at, t, me, leash(t), wx, wz, pull, "Get away from the hole");
     }
 
     @Override

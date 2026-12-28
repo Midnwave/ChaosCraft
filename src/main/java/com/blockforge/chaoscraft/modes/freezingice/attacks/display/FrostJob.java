@@ -60,6 +60,6 @@ public abstract class FrostJob extends TaskScript {
     public Coach coach(int t, Actor me) {
         if (succeeded() || t >= deadline()) return Coach.NONE;
         if (route == null) route = new Route(this::at);
-        return route.steer(t, me, fence(t), wish(t, me));
+        return route.steer(t, me, leash(t), wish(t, me));
     }
 }

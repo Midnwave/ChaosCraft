@@ -9,6 +9,7 @@ import java.util.Set;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Kind.BLOCK;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.Move.*;
 import static com.blockforge.chaoscraft.api.rig.DodgeSpec.option;
+import static com.blockforge.chaoscraft.api.rig.DodgeSpec.toggle;
 
 /** Block display attacks: structures aimed at a player. */
 final class FluffyBlocks {
@@ -26,7 +27,7 @@ final class FluffyBlocks {
                         "Three claw lanes rake the floor. Stand between them; the last swipe is a cross.",
                         28, 60, 18, CatScratch::new,
                         option("swipes", 4, 2, 6, "Number of swipes"),
-                        option("cross", 1, 0, 1, "Whether the last swipe is a double cross")),
+                        toggle("cross", true, "The last swipe is a double cross")),
                 DodgeSpec.of("present_shuffle", "Present Shuffle", BLOCK, 2, Set.of(WATCH, REPOSITION), false,
                         "Watch the present with the gift in it as they swap, then stand by it. The rest explodes.",
                         34, 100, 26, PresentShuffle::new,

@@ -568,7 +568,7 @@ abstract class ClassBoss extends ZoneScript {
         if (!act.kind.equals("job") || !act.set || t >= failAt(act) || finished(act)) return super.coach(t, me);
         Coach want = jobCoach(act, t, me);
         if (around == null) around = new Dodger(this::avoid, lead());
-        Coach safe = around.coach(t, me, fence(t));
+        Coach safe = around.coach(t, me, leash(t));
         float x = want.x() == null ? me.pos.x : want.x();
         float z = want.z() == null ? me.pos.z : want.z();
         Coach plan = want;

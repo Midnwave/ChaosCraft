@@ -213,7 +213,7 @@ public class Maelstrom extends DoomZones {
         float step = Kit.TAU / arms.length;
         float a = middle + step * Math.round(wrap(Kit.angle(me.pos.x, me.pos.z - CZ) - middle) / step);
         Coach go = Coach.run(sin(a) * r, CZ + cos(a) * r, "Stay in the gap");
-        return DoomParts.weave(t, me, go, this::at, fence(t));
+        return DoomParts.weave(t, me, go, this::at, leash(t));
     }
 
     @Override

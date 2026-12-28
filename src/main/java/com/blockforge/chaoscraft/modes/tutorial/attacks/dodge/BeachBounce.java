@@ -114,7 +114,7 @@ class BeachBounce extends Lesson {
         for (int i = 0; i < balls.length; i++) {
             if (t == starts[i]) {
                 float time = (FROM - stage.target.pos.z) / speed;
-                lanes[i] = ahead(stage.target, Math.round(Math.max(0, time)), fence(t)).x;
+                lanes[i] = ahead(stage.target, Math.round(Math.max(0, time)), leash(t)).x;
                 replan();
                 f.sound(high[i] ? "block.note_block.pling" : "block.note_block.basedrum", 0, 2, FROM, 3f,
                         high[i] ? 1.6f : 0.8f);

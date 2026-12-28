@@ -63,7 +63,7 @@ public class CollarStorm extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (steer == null) steer = new Steer(this::at, lead());
-        return steer.steer(t, me, super.coach(t, me), fence(t));
+        return steer.steer(t, me, super.coach(t, me), leash(t));
     }
 
     private int lockAt(int k) {

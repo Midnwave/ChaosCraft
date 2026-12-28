@@ -194,6 +194,6 @@ class GrinderBelt extends Dart {
     public Coach coach(int t, Actor me) {
         int way = way(t + 2);
         Coach hold = Coach.run(0, way * -1.5f, "Walk against the belt");
-        return DoomParts.weave(t, me, hold, this::at, fence(t), 0, way * pull());
+        return DoomParts.weave(t, me, hold, this::at, leash(t), 0, way * pull());
     }
 }

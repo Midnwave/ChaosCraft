@@ -123,7 +123,7 @@ public class LollipopTimber extends ZoneScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (rehearsal == null) rehearsal = new Rehearsal(this::at);
-        return rehearsal.coach(t, me, fence(t));
+        return rehearsal.coach(t, me, leash(t));
     }
 
     @Override

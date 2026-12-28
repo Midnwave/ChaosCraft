@@ -168,7 +168,7 @@ public class Contagion extends Blight {
             float[] spot = chosen.get(me.id);
             if (spot != null) want = Coach.run(spot[0], spot[1], "Stand clear of them all");
         }
-        return nimble.advise(t, me, this::at, fence(t), want);
+        return nimble.advise(t, me, this::at, leash(t), want);
     }
 
     /** The nearest spot out of every circle that nobody else has taken. */

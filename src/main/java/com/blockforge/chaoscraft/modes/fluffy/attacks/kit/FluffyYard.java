@@ -46,7 +46,7 @@ public abstract class FluffyYard extends ZoneScript {
     /** For yards where several things arrive at once: rehearse each way out before taking it. */
     protected final Coach rehearse(int t, Actor me) {
         if (rehearsal == null) rehearsal = new Rehearsal(this::at);
-        return rehearsal.coach(t, me, fence(t));
+        return rehearsal.coach(t, me, leash(t));
     }
 
     @Override
