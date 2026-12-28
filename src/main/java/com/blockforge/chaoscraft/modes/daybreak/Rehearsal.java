@@ -389,7 +389,14 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
         if (tick >= nextAttack && !attacks.isEmpty() && mode.strength() > 0) attack(tick);
         // In the second half of the day it defends itself
-        if (secondRound && tick % ANSWER_EVERY == 0) touch(Interaction.class, "cc:" + DaybreakMode.NAME, 40);
+        if (secondRound && tick % ANSWER_EVERY == 0) {
+            touch(Interaction.class, "cc:" + DaybreakMode.NAME, 40);
+            List<HeatMap.Hot> cracked = new ArrayList<>();
+            mode.heat().map().hot().forEach(block -> {
+                if (block.stage() >= 0) cracked.add(block);
+            });
+            for (HeatMap.Hot block : cracked) mode.struck(nobody.player, block.x, block.y, block.z);
+        }
         if (!openedCrate && tick % ANSWER_EVERY == 0) openedCrate = touch(Interaction.class, "chaoscraft_crate", 1) > 0;
         if (!firstStatue && share > 0.1) {
             firstStatue = true;

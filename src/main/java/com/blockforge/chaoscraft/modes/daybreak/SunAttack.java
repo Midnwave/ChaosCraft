@@ -111,6 +111,11 @@ abstract class SunAttack extends AbstractAttack {
         return false;
     }
 
+    /** Somebody hit a block. @return whether this did something with it */
+    boolean struck(Player player, int x, int y, int z) {
+        return false;
+    }
+
     @Override
     protected void onCleanup() {
         // Everything it made is taken away with it
@@ -129,6 +134,12 @@ abstract class SunAttack extends AbstractAttack {
 
     protected static Location middle(Player player) {
         return player.getLocation().add(0, player.getHeight() * 0.55, 0);
+    }
+
+    /** Is there a block that can crack and break? One with contents never does, and bedrock neither. */
+    protected final boolean canCrack(int x, int y, int z) {
+        var stuff = mode.land().at(x, y, z);
+        return stuff != null && !stuff.keeps() && stuff.seconds() < Double.POSITIVE_INFINITY;
     }
 
     /** Is there nothing solid between two places? */

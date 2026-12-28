@@ -49,7 +49,7 @@ final class DrillVolley extends SunAttack {
     @Override
     boolean possible(Player target) {
         Shade cover = cover(target);
-        return cover != null && !cover.stuff().keeps() && cover.stuff().seconds() < Double.POSITIVE_INFINITY;
+        return cover != null && canCrack(cover.x(), cover.y(), cover.z());
     }
 
     @Override

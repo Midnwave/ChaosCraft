@@ -154,6 +154,12 @@ final class SunDirector {
         return false;
     }
 
+    void struck(Player player, int x, int y, int z) {
+        for (SunAttack attack : List.copyOf(active)) {
+            if (attack.struck(player, x, y, z)) return;
+        }
+    }
+
     int running() {
         return active.size();
     }

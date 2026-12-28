@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the roof cracks",
+      "changes": [
+        "Ember Seeds no longer grows magma on your roof. Sparks settle in the roof and the blocks themselves crack, more and more, until they break.",
+        "A spark that breaks its block goes on into the next one and leaves another beside it.",
+        "Hit a cracking block to knock the spark out, or repair the block from inside."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: heat bar in the corner",
       "changes": [
         "Your own heat is now shown in the bottom left corner of the screen instead of under the timer.",

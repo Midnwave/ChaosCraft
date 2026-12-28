@@ -82,6 +82,14 @@ final class DaybreakListener implements Listener {
         if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ(), Land.AIR);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onStrike(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (event.getAction() == Action.LEFT_CLICK_BLOCK && block != null && onOurLand(block)) {
+            mode.struck(event.getPlayer(), block.getX(), block.getY(), block.getZ());
+        }
+    }
+
     /** A cracked block is as good as new with another one of its kind. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onRepair(PlayerInteractEvent event) {

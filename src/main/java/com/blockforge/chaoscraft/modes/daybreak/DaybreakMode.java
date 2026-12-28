@@ -509,6 +509,11 @@ public final class DaybreakMode extends AbstractMode {
         return land != null && (crates.touched(player, entity) || director.touched(player, entity) || statues.hit(entity));
     }
 
+    /** Somebody hit a block, which they may still break as always. */
+    void struck(Player player, int x, int y, int z) {
+        if (land != null) director.struck(player, x, y, z);
+    }
+
     /** Tells a player what to do, above the hotbar and only when the difficulty has tips on. */
     void tip(Player player, String text) {
         if (Difficulty.of(NAME).on(Knob.COACHING)) player.sendActionBar(Component.text(text, NamedTextColor.GOLD));

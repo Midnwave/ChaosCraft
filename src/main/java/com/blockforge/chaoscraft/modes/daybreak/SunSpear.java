@@ -89,7 +89,7 @@ final class SunSpear extends SunAttack {
         flown = 0;
         parts.add(show(tip, Material.SHROOMLIGHT, rod(way, -0.35, 1.1, 0.34), 2));
         parts.add(show(tip, Material.GOLD_BLOCK, rod(way, 0.7, 4.2, 0.17), 2));
-        parts.add(show(tip, Material.MAGMA_BLOCK, rod(way, 0.65, 0.22, 0.5), 2));
+        parts.add(show(tip, Material.RAW_COPPER_BLOCK, rod(way, 0.65, 0.22, 0.5), 2));
         parts.add(show(tip, Material.RAW_GOLD_BLOCK, rod(way, 3.0, 0.16, 0.36), 2));
         parts.add(show(tip, Material.ORANGE_STAINED_GLASS, rod(way, -0.5, 5.6, 0.62), 2));
         play(goal, Sound.ITEM_TRIDENT_THUNDER, 1.4, 1.4);
