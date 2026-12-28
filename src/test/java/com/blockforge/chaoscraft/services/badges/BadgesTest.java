@@ -184,6 +184,7 @@ class BadgesTest {
         assertEquals("Only 1 minute left", badge.timing(badge.until().minusSeconds(20)));
         assertFalse(badge.open(badge.until()));
         assertTrue(badge.over(badge.until()));
+        assertEquals("Unobtainable", badge.timing(badge.until()));
         assertFalse(parse("closed", true).open(before));
         assertEquals("", parse().timing(before));
     }
@@ -204,15 +205,18 @@ class BadgesTest {
 
     @Test
     void whatToDoReadsLikeASentence() {
-        assertEquals("Survive a round of Blue Moon",
+        assertEquals("Survive Blue Moon",
                 parse("how", "survive", "mode", "bluemoon", "amount", 1).task(mode -> "Blue Moon"));
-        assertEquals("Survive 10 rounds", parse("how", "survive", "amount", 10).task(mode -> mode));
-        assertEquals("Get through 2,500 attacks unhurt during rounds",
+        assertEquals("Survive 10 modes", parse("how", "survive", "amount", 10).task(mode -> mode));
+        assertEquals("Survive Blue Moon 5 times",
+                parse("how", "survive", "mode", "bluemoon", "amount", 5).task(mode -> "Blue Moon"));
+        assertEquals("Get through 2,500 attacks unhurt during modes",
                 parse("how", "dodge", "amount", 2500).task(mode -> mode));
         assertEquals("Beat the boss of The Seer", parse("how", "boss", "mode", "seer", "amount", 1).task(mode -> "The Seer"));
         for (How how : How.values()) {
             String task = parse("how", how.id(), "placeholder", "%x%").task(mode -> mode);
             assertFalse(task.isBlank(), how.id());
+            assertFalse(task.contains("round"), task);
         }
     }
 

@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Clearer words on badges",
+      "changes": [
+        "A badge that can no longer be earned now says Unobtainable.",
+        "Badges and the web panel say mode instead of round."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Badges show a date only when you earned them",
       "changes": [
         "A badge you earn yourself shows the day you earned it. One that staff give you, like the badges of old events, shows no date and nothing about being given.",

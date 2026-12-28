@@ -81,22 +81,21 @@ public record Badge(String id, String name, int color, String description, Rarit
     /** What to do for it, in a few words. {@code titles} turns a mode's id into its name. */
     public String task(UnaryOperator<String> titles) {
         String where = mode.isEmpty() ? "" : titles.apply(mode);
-        String during = where.isEmpty() ? "during rounds" : "in " + where;
-        String round = where.isEmpty() ? "a round" : "a round of " + where;
+        String during = where.isEmpty() ? "during modes" : "in " + where;
+        String it = where.isEmpty() ? "a mode" : where;
         String count = String.format(Locale.US, "%,d", Math.round(amount));
         boolean one = amount <= 1;
         return switch (how) {
             case GIVEN -> "Given out by the staff";
-            case SURVIVE -> one ? "Survive " + round
-                    : "Survive " + count + " rounds" + (where.isEmpty() ? "" : " of " + where);
-            case UNTOUCHED -> "Survive " + round + " without a single hit, with at least " + count
+            case SURVIVE -> one ? "Survive " + it
+                    : where.isEmpty() ? "Survive " + count + " modes" : "Survive " + where + " " + count + " times";
+            case UNTOUCHED -> "Survive " + it + " without a single hit, with at least " + count
                     + " attacks coming at you";
-            case CLOSE_CALL -> "Survive " + round + " with " + count + "% of your health or less";
-            case LAST_STANDING -> "Be the only one alive at the end of " + round + " with " + count
+            case CLOSE_CALL -> "Survive " + it + " with " + count + "% of your health or less";
+            case LAST_STANDING -> "Be the only one alive at the end of " + it + " with " + count
                     + " or more players";
             case DODGE -> "Get through " + count + (one ? " attack" : " attacks") + " unhurt " + during;
-            case STREAK -> "Get through " + count + " attacks in a row unhurt in one round"
-                    + (where.isEmpty() ? "" : " of " + where);
+            case STREAK -> "Get through " + count + " attacks in a row unhurt in " + (where.isEmpty() ? "one mode" : where);
             case KILLS -> "Kill " + count + (one ? " mob " : " mobs ") + during;
             case CREATURES -> "Beat " + (one ? "one of the big creatures" : count + " big creatures")
                     + " that attack " + during;
@@ -120,7 +119,7 @@ public record Badge(String id, String name, int color, String description, Rarit
     /** What to tell players about when it can be earned, or empty for one that always can. */
     public String timing(Instant now) {
         if (!limited()) return "";
-        if (over(now)) return "Over. Nobody can earn it any more";
+        if (over(now)) return "Unobtainable";
         if (from != null && now.isBefore(from)) return "Starts in " + away(now, from);
         return until == null ? "Limited time" : "Only " + away(now, until) + " left";
     }

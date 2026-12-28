@@ -48,7 +48,7 @@ badges:
     {name: 'Hard to Kill', color: '#5CB8FF', description: 'Chaos knows your name by now.',
      rarity: rare, how: survive, mode: any, amount: 50, icon: shield}
   unkillable:
-    {name: 'Unkillable', color: '#FFB52E', description: 'A hundred rounds, and still standing.',
+    {name: 'Unkillable', color: '#FFB52E', description: 'A hundred modes, and still standing.',
      rarity: legendary, how: survive, mode: any, amount: 100, icon: diamond}
   untouchable:
     {name: 'Untouchable', color: '#E9F6FF', description: 'Everything missed.',

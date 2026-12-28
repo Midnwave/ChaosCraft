@@ -24,7 +24,7 @@ public final class BadgeStore {
      * @param sound        played to whoever earns a badge, or empty
      * @param announceFrom everyone hears about badges of at least this rarity, or null for never
      * @param showByName   players can wear a badge next to their name
-     * @param countStopped rounds that staff end early count too
+     * @param countStopped modes that staff end early count too
      */
     public record Options(String sound, Rarity announceFrom, boolean showByName, boolean countStopped) {
 
@@ -201,7 +201,7 @@ public final class BadgeStore {
         yaml.set("version", VERSION);
         yaml.createSection("options", options.toMap());
         yaml.setComments("options", List.of("announce-from: everyone hears about badges of this rarity and up, or never",
-                "count-stopped-rounds: whether a round that staff end early counts"));
+                "count-stopped-rounds: whether a mode that staff end early counts"));
         ConfigurationSection section = yaml.createSection("badges");
         unread.forEach(section::set);
         badges.forEach((id, badge) -> section.createSection(id, badge.toMap()));

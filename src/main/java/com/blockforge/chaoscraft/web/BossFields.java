@@ -90,12 +90,12 @@ public final class BossFields {
     private static List<Field> blueMoon() {
         List<Field> f = new ArrayList<>();
         String group = "The boss";
-        f.add(toggle(group, "boss.enabled", "Boss appears", "Counts from the next round.", true));
+        f.add(toggle(group, "boss.enabled", "Boss appears", "Counts from the next time the mode runs.", true));
         f.add(number(group, "boss.health", "Health", "", 1, 1_000_000_000, 500));
         f.add(number(group, "boss.armor", "Armor", "Softens what players do to it.", 0, 30, 10));
         f.add(number(group, "boss.armor-toughness", "Armor toughness", "", 0, 20, 5));
         f.add(number(group, "boss.knockback-resistance", "Knockback resistance", "1 cannot be pushed.", 0, 1, 1));
-        f.add(ticks(group, "boss.spawn-delay-ticks", "Appears after", "Counts from the next round.", 0, 12000, 100));
+        f.add(ticks(group, "boss.spawn-delay-ticks", "Appears after", "Counts from the next time the mode runs.", 0, 12000, 100));
 
         group = "Laser";
         f.add(toggle(group, "boss.super-laser.enabled", "Fires its laser", "", true));
@@ -149,7 +149,7 @@ public final class BossFields {
     private static List<Field> seer() {
         List<Field> f = new ArrayList<>();
         String group = "Health and orbs";
-        f.add(whole(group, "orbs.count", "Orbs to break", "Counts from the next round.", 1, 10, 10));
+        f.add(whole(group, "orbs.count", "Orbs to break", "Counts from the next time the mode runs.", 1, 10, 10));
         // Ten of these must still fit under the most health a mob can have
         f.add(whole(group, "orbs.health-per-orb", "Health per orb",
                 "The boss has this much for each orb.", 1, 100_000_000, 10_000_000));
@@ -167,7 +167,7 @@ public final class BossFields {
         f.add(number(group, "boss.float-height", "Height above players", "", 3, 120, 15));
         f.add(number(group, "boss.move-speed", "Flying speed", "", 0.05, 2, 0.3));
         f.add(number(group, "boss.detection-range", "Sees players within", "Blocks.", 16, 1000, 500));
-        f.add(number(group, "boss.scale", "Size", "Counts from the next round.", 0.5, 10, 3));
+        f.add(number(group, "boss.scale", "Size", "Counts from the next time the mode runs.", 0.5, 10, 3));
         return List.copyOf(f);
     }
 

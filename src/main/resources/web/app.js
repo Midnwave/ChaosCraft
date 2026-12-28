@@ -1038,7 +1038,7 @@
           numberField('Most near one player', s['max-mobs-per-player'], 0, 100, v => set('max-mobs-per-player', v), 1).node,
           numberField('How far from the player (blocks)', s['spawn-distance'], 4, 100, v => set('spawn-distance', v)).node,
           h('div', { class: 'field' }, h('label', { text: 'Where they appear' }), where)),
-        toggle('Remove them when the round ends', 'Off leaves the survivors in the world.', 'cleanup-on-end'));
+        toggle('Remove them when the mode ends', 'Off leaves the survivors in the world.', 'cleanup-on-end'));
     }
 
     function chainFields(entry, change) {
@@ -1135,7 +1135,7 @@
             field('damage', 'Melee damage (0 = its own)', 0, 10000),
             field('max-alive', 'Most alive (0 = no limit)', 0, 200, 1),
             field('cooldown-seconds', 'Wait between spawns (s)', 0, 3600, 1),
-            field('start-after-seconds', 'Not before (s into round)', 0, 3600, 1),
+            field('start-after-seconds', 'Not before (s into the mode)', 0, 3600, 1),
             field('min-count', 'Fewest per spawn', 1, 20, 1),
             field('max-count', 'Most per spawn', 1, 20, 1),
             field('health-multiplier', 'Health × (if health is 0)', 0.1, 100),
@@ -1345,7 +1345,7 @@
         ...(note ? [note] : []),
         spawningCard(),
         h('div', { class: 'section-title' }, h('h2', { text: 'Mobs in this mode' }),
-          h('p', { text: data.active ? `${data.alive} alive right now. Changes apply to this round.` : 'Changes apply from the next round.' }),
+          h('p', { text: data.active ? `${data.alive} alive right now. Changes apply right away.` : 'Changes apply the next time this mode runs.' }),
           h('div', { class: 'right' }, h('button', { class: 'btn small primary', onclick: picker }, 'Add a mob'))),
         data.entries.length ? h('div', { class: 'mobs' + stagger }, data.entries.map(mobCard))
           : h('div', { class: 'panel empty', text: 'No mobs yet. Add one.' }),
@@ -2044,9 +2044,9 @@
       sound.addEventListener('change', () => save({ sound: sound.value.trim() }));
       const flag = (key, label) => switchFor(data.options[key], b => save({ [key]: b.checked }), label);
       return h('div', { class: 'panel' },
-        line('Tell everyone when someone earns', 'The player always hears about it. During a round the news waits until it is over.', tell),
+        line('Tell everyone when someone earns', 'The player always hears about it. During a mode the news waits until it is over.', tell),
         line('Show a badge by the name', 'Players pick one of theirs in /badges. It shows in chat and the tab list.', flag('show-by-name', 'Show a badge by the name')),
-        line('Count rounds that staff stop early', 'Off means a round has to run to its end to count as survived.', flag('count-stopped-rounds', 'Count stopped rounds')),
+        line('Count modes that staff stop early', 'Off means a mode has to run to its end to count as survived.', flag('count-stopped-rounds', 'Count stopped modes')),
         line('Sound', 'Played to whoever earns a badge. Empty for none.', sound),
         data.pictures ? null : h('footer', { class: 'pack-foot' }, h('span', { class: 'problem',
           text: 'The pack called badges is not being sent, so players see normal items and stars instead of the pictures. Turn it on under Resource packs.' })));
