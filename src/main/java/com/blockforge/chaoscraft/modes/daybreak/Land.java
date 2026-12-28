@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -192,8 +193,13 @@ final class Land implements HeatMap.World {
         SunBlocks.Row row = table.of(name);
         boolean endless = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0;
         return new HeatMap.Stuff(row.name(), endless ? Double.POSITIVE_INFINITY : row.seconds(),
-                name.contains("GLASS") && !name.contains("TINTED"), state.hasBlockEntity());
+                name.contains("GLASS") && !name.contains("TINTED"), state.hasBlockEntity(), ROCK.stream().anyMatch(state::is));
     }
+
+    /** What mountains are made of. */
+    private static final List<TagKey<Block>> ROCK = List.of(BlockTags.OVERWORLD_CARVER_REPLACEABLES, BlockTags.NETHER_CARVER_REPLACEABLES,
+            BlockTags.COAL_ORES, BlockTags.IRON_ORES, BlockTags.COPPER_ORES, BlockTags.GOLD_ORES, BlockTags.REDSTONE_ORES,
+            BlockTags.LAPIS_ORES, BlockTags.DIAMOND_ORES, BlockTags.EMERALD_ORES);
 
     @Override
     public boolean placed(int x, int y, int z) {
@@ -352,6 +358,25 @@ final class Land implements HeatMap.World {
         placed.put(place, before);
         lent.add(place);
         note(place, null, before, now);
+    }
+
+    /** Puts something in place of whatever is there, for as long as the round lasts. */
+    void build(BlockPos pos, BlockState to) {
+        LevelChunk chunk = level.isOutsideBuildHeight(pos) ? null : chunk(pos.getX() >> 4, pos.getZ() >> 4);
+        BlockState from = chunk == null ? null : chunk.getBlockState(pos);
+        if (from == null || from.hasBlockEntity()) return;
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        if (from != to) {
+            note(place, null, from, to);
+            write(chunk, pos, from, to, Tell.CHUNK);
+        }
+        if (to.isAir()) {
+            placed.remove(place);
+            lent.remove(place);
+        } else {
+            placed.putIfAbsent(place, from);
+            lent.add(place);
+        }
     }
 
     /** A block was broken. @return whether it was one that was only lent */

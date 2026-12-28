@@ -462,7 +462,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 yield fluffyHandler.onCommand(sender, command, label, modeArgs);
             }
             case "daybreak" -> {
-                if (!sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) {
+                boolean builds = modeArgs.length > 0 && modeArgs[0].equalsIgnoreCase("house")
+                        && sender.hasPermission(com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand.HOUSE_PERMISSION);
+                if (!builds && !sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) {
                     sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
                     yield true;
                 }
@@ -1161,6 +1163,8 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 case "daybreak" -> {
                     if (sender.hasPermission("chaoscraft.daybreak.admin") || sender.hasPermission("chaoscraft.admin")) {
                         actions.addAll(com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand.ACTIONS);
+                    } else if (sender.hasPermission(com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand.HOUSE_PERMISSION)) {
+                        actions.add("house");
                     }
                 }
             }
@@ -1242,7 +1246,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 yield result != null ? result : List.of();
             }
             case "daybreak" -> {
-                if (!sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
+                boolean builds = modeArgs.length > 0 && modeArgs[0].equalsIgnoreCase("house")
+                        && sender.hasPermission(com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand.HOUSE_PERMISSION);
+                if (!builds && !sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
                 yield filterStartsWith(daybreakHandler.complete(modeArgs), args[args.length - 1]);
             }
             default -> List.of();

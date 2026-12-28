@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class HeatMapTest {
     private static final Rules RULES = new Rules(0.6, 1.5, 20, 16, true, 96, 0.2);
     private static final Stuff STONE = new Stuff("STONE", 15, false, false);
+    private static final Stuff ROCK = new Stuff("STONE", 15, false, false, true);
     private static final Stuff OBSIDIAN = new Stuff("OBSIDIAN", 75, false, false);
     private static final Stuff BEDROCK = new Stuff("BEDROCK", Double.POSITIVE_INFINITY, false, false);
     private static final Stuff CHEST = new Stuff("CHEST", 5, false, true);
@@ -189,7 +190,7 @@ class HeatMapTest {
             @Override
             public Stuff at(int x, int y, int z) {
                 if (y > top || y < -20 || burned(x, y, z)) return null;
-                return y >= 0 && y < 4 && Math.abs(x) < 4 && Math.abs(z) < 4 ? null : STONE;
+                return y >= 0 && y < 4 && Math.abs(x) < 4 && Math.abs(z) < 4 ? null : ROCK;
             }
 
             private boolean burned(int x, int y, int z) {

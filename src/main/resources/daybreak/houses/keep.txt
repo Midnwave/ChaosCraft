@@ -1,0 +1,348 @@
+title The Keep
+about A tower with three floors. When one is lost, climb down to the next.
+start 8 1 4
+ground 0
+spare obsidian
+
+a bricks
+b cracked_stone_bricks
+c deepslate_bricks
+d end_stone
+e glass_pane[east=true,west=true]
+f iron_door[facing=north,half=lower,hinge=left]
+g iron_door[facing=north,half=upper,hinge=left]
+h ladder[facing=south]
+i lantern[hanging=false]
+j mossy_stone_bricks
+k nether_bricks
+l obsidian
+m polished_andesite
+n red_carpet
+o sea_lantern
+p spruce_planks
+q stone_brick_wall
+r stone_bricks
+s stone_button[face=wall,facing=north]
+t stone_button[face=wall,facing=south]
+
+layer 0
+mmbrjrrrbrrrbrbmm
+mcdkalllllllakdcm
+rcdkalmmmmmlakdcr
+rcdkalmmmmmlakdcr
+rcdkalmmmmmlakdcr
+rcdkalmmmmmlakdcr
+rcdkalmmmmmlakdcr
+mcdkalllllllakdcm
+mmrjbjrrbrrjjjrmm
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 1
+~mmmmmmmmmmmmmmm~
+mcdkalllllhlakdcm
+mcdkal.....lakdcm
+mcdkalnnn..lakdcm
+mcdkalnnn..lakdcm
+mcdkalnnn..lakdcm
+mcdkal.....lakdcm
+mcdkallrfrllakdcm
+~mmmmmm...mmmmmm~
+~~~~~~q...q~~~~~~
+~~~~~~~...~~~~~~~
+~~~~~~~...~~~~~~~
+
+layer 2
+~mjrrrrjjjjrrrrm~
+mcdkalollohlakdcm
+rcdkal.....lakdcr
+rcdkal.....lakdcb
+rcdkal.....lakdcr
+rcdkal.....lakdcb
+rcdkal...s.lakdcr
+mcdkalorgollakdcm
+~mrrrrr..trrrrrm~
+~~~~~~q...q~~~~~~
+~~~~~~~...~~~~~~~
+~~~~~~~...~~~~~~~
+
+layer 3
+~mrrrrrrrrjrrbbm~
+mcdkalllllhlakdcm
+rcdkal.....lakdcj
+rcdkal.....lakdcr
+rcdkal.....lakdcj
+rcdkal.....lakdcj
+bcdkal.....lakdcr
+mcdkallrrrllakdcm
+~mrrrrr...jrrrrm~
+~~~~~~q...q~~~~~~
+~~~~~~~...~~~~~~~
+~~~~~~~...~~~~~~~
+
+layer 4
+~mrrrbjrrrjbrrrm~
+mcdkalllllhlakdcm
+rcdkalllllllakdcr
+bcdkalllllllakdcr
+rcdkalllllllakdcj
+bcdkalllllllakdcr
+rcdkalllllllakdcr
+mcdkalllllllakdcm
+~mrjrrrbrbrrrjrm~
+~~~~~~i~~~i~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 5
+~mrrrrrrjjrrjbbm~
+mcdkaaaaaahaakdcm
+rcdkaaaaaaaaakdcr
+jcdkaaaaaaaaakdcr
+rcdkaaaaaaaaakdcr
+rcdkaaaaaaaaakdcj
+rcdkaaaaaaaaakdcr
+mcdkaaaaaaaaakdcm
+~mrrjrbrrrrrrbjm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 6
+~mrrbrjrbrrrrrjm~
+mcdkalllllhlakdcm
+rcdkalppppplakdcj
+rcdkalppppplakdcr
+rcdkalppppplakdcj
+rcdkalppppplakdcr
+rcdkalppppplakdcj
+mcdkalllllllakdcm
+~mrbrrjbjbrrbbrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 7
+~mrbrjrrrjrbbrjm~
+mcdkalllllhlakdcm
+rcdkal.....lakdcr
+bcdkalnnn..lakdcb
+jcdkalnnn..lakdcr
+bcdkalnnn..lakdcr
+rcdkal.....lakdcr
+mcdkalllllllakdcm
+~mrrbjrrrrrrrrjm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 8
+~mbrbrbrjrbrrrbm~
+mcdkalollohlakdcm
+rcdkal.....lakdcr
+rcdkal.....lakdcr
+bcdkal.....lakdcj
+rcdkal.....lakdcr
+rcdkal.....lakdcr
+mcdkalo.lollakdcm
+~mrrrbrejerbbrrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 9
+~mbrrrrrjrbjrrbm~
+mcdkalllllhlakdcm
+jcdkal.....lakdcr
+rcdkal.....lakdcr
+bcdkal.....lakdcj
+rcdkal.....lakdcr
+jcdkal.....lakdcr
+mcdkall.l.llakdcm
+~mbrrrbererjrrjm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 10
+~mrbrrrrjrjrbbrm~
+mcdkalllllhlakdcm
+bcdkalllllllakdcr
+bcdkalllllllakdcj
+rcdkalllllllakdcr
+bcdkalllllllakdcj
+jcdkalllllllakdcb
+mcdkalllllllakdcm
+~mrjbrrrrrjrrjrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 11
+~mrrrbrbbbbrbrjm~
+mcdkaaaaaahaakdcm
+rcdkaaaaaaaaakdcr
+jcdkaaaaaaaaakdcb
+rcdkaaaaaaaaakdcr
+bcdkaaaaaaaaakdcr
+rcdkaaaaaaaaakdcr
+mcdkaaaaaaaaakdcm
+~mrrbrrrrbjrrbrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 12
+~mrrjrbbrbbrjrrm~
+mcdkalllllhlakdcm
+rcdkalppppplakdcr
+rcdkalppppplakdcj
+rcdkalppppplakdcb
+rcdkalppppplakdcj
+rcdkalppppplakdcr
+mcdkalllllllakdcm
+~mrrjbrjrjrbjrrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 13
+~mbrbjrrrrjrrjrm~
+mcdkalllllhlakdcm
+jcdkal.....lakdcr
+rcdkalnnn..lakdcb
+bcdkalnnn..lakdcj
+rcdkalnnn..lakdcb
+rcdkal.....lakdcr
+mcdkalllllllakdcm
+~mrjrjjrrrjbbbrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 14
+~mrrrrrrrrrrjrrm~
+mcdkalollohlakdcm
+rcdkal.....lakdcr
+rcdkal.....lakdcb
+bcdkal.....lakdcj
+rcdkal.....lakdcb
+rcdkal.....lakdcj
+mcdkalo.lollakdcm
+~mrrjrrererrrrrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 15
+~mrbjrrjbjbrbrrm~
+mcdkalllllhlakdcm
+jcdkal.....lakdcb
+bcdkal.....lakdcr
+rcdkal.....lakdcr
+jcdkal.....lakdcr
+bcdkal.....lakdcr
+mcdkall.l.llakdcm
+~mrrbrjeberrjrrm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 16
+~mrrrrrbjbrrrrrm~
+mcdkalllllllakdcm
+rcdkalllllllakdcr
+rcdkalllllllakdcr
+rcdkalllllllakdcr
+rcdkalllllllakdcr
+rcdkalllllllakdcr
+mcdkalllllllakdcm
+~mbbrrjrjrjrrbbm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 17
+~mrrbrrrrjrrrrrm~
+mcdkaaaaaaaaakdcm
+rcdkaaaaaaaaakdcr
+bcdkaaaaaaaaakdcj
+rcdkaaaaaaaaakdcr
+jcdkaaaaaaaaakdcj
+bcdkaaaaaaaaakdcb
+mcdkaaaaaaaaakdcm
+~mrrrjrrjjjrbrbm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 18
+~mmmmmmmmmmmmmmm~
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+mcdkkkkkkkkkkkdcm
+~mmmmmmmmmmmmmmm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 19
+~mrjrrrrrrrjrrrm~
+mcdddddddddddddcm
+rcdddddddddddddcb
+jcdddddddddddddcr
+rcdddddddddddddcb
+bcdddddddddddddcr
+bcdddddddddddddcr
+mcdddddddddddddcm
+~mjrrrrrrrjrrrbm~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 20
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmm
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 21
+rrrrrrrrrrrrrrrrr
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+r~~~~~~~~~~~~~~~r
+rrrrrrrrrrrrrrrrr
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+
+layer 22
+q~q~q~q~q~q~q~q~q
+~~~~~~~~~~~~~~~~~
+q~~~~~~~~~~~~~~~q
+~~~~~~~~~~~~~~~~~
+q~~~~~~~~~~~~~~~q
+~~~~~~~~~~~~~~~~~
+q~~~~~~~~~~~~~~~q
+~~~~~~~~~~~~~~~~~
+q~q~q~q~q~q~q~q~q
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~

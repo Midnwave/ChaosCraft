@@ -10,13 +10,18 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
-/** Staff commands: {@code /cc modes daybreak <status|skip|attack|reload|selftest>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes daybreak <status|skip|attack|house|reload|selftest>}. Starting and stopping work as for any mode. */
 public final class DaybreakCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "reload", "selftest");
+    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "house", "reload", "selftest");
+    /** Who has this may build houses, also without being staff. */
+    public static final String HOUSE_PERMISSION = "chaoscraft.daybreak.house";
+    private static final String UNDO = "undo";
     private static final List<String> PARTS = Arrays.stream(Part.values()).map(DaybreakCommand::name).toList();
 
     private final ChaosCraftPlugin plugin;
@@ -31,6 +36,7 @@ public final class DaybreakCommand {
             case "status" -> status(sender, mode);
             case "skip" -> skip(sender, mode, args);
             case "attack" -> attack(sender, mode, args);
+            case "house" -> house(sender, mode, args);
             case "reload" -> {
                 plugin.reloadModeSettings(mode);
                 say(sender, "daybreak.yml reloaded.", NamedTextColor.GREEN);
@@ -41,6 +47,9 @@ public final class DaybreakCommand {
                 say(sender, "/cc modes daybreak status: how the round is doing", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak skip <" + String.join("|", PARTS) + ">: jump to that part", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak attack <which> [player]: make the sun do that now", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak house [" + String.join("|", HousePlan.NAMES) + "] [player]: build a house around you,"
+                        + " without a name any of them", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak house undo: take the last house away again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak reload: read daybreak.yml again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak selftest [x z]: play a whole day on an empty server and look for problems", NamedTextColor.GOLD);
             }
@@ -115,14 +124,55 @@ public final class DaybreakCommand {
         else say(sender, "The sun does " + args[1].toLowerCase(Locale.ROOT) + " to " + target.getName() + ".", NamedTextColor.GREEN);
     }
 
+    private void house(CommandSender sender, DaybreakMode mode, String[] args) {
+        String name = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : HousePlan.NAMES.get((int) (Math.random() * HousePlan.NAMES.size()));
+        if (name.equals(UNDO)) {
+            String problem = mode.houses().undo();
+            say(sender, problem == null ? "The house is gone, and what was there before is back." : problem + ".",
+                    problem == null ? NamedTextColor.GREEN : NamedTextColor.RED);
+            return;
+        }
+        if (!HousePlan.NAMES.contains(name)) {
+            say(sender, "Which house? " + String.join(", ", HousePlan.NAMES) + ", or undo", NamedTextColor.RED);
+            return;
+        }
+        Player player = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player self ? self : null;
+        if (player == null) {
+            say(sender, "Name a player who is online.", NamedTextColor.RED);
+            return;
+        }
+        HousePlan plan;
+        try {
+            plan = mode.houses().plan(name);
+        } catch (IOException e) {
+            say(sender, "That house cannot be read: " + e.getMessage(), NamedTextColor.RED);
+            return;
+        }
+        String problem = mode.houses().build(player, plan);
+        if (problem != null) {
+            say(sender, problem + ".", NamedTextColor.RED);
+            return;
+        }
+        say(sender, plan.title() + ": " + plan.about(), NamedTextColor.GREEN);
+        say(sender, "Right-click cracked obsidian inside with obsidian to repair it. " + (mode.houses().isLent(player.getWorld())
+                ? "The house goes away when the round is over." : "To take it away again: /cc modes daybreak house undo"), NamedTextColor.GRAY);
+    }
+
     private List<String> attacks() {
         return plugin.getModeManager().getMode(DaybreakMode.NAME).getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL);
     }
 
     public List<String> complete(String[] args) {
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (args.length == 2) return action.equals("skip") ? PARTS : action.equals("attack") ? attacks() : List.of();
-        if (args.length == 3 && action.equals("attack")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        if (args.length == 2) {
+            return switch (action) {
+                case "skip" -> PARTS;
+                case "attack" -> attacks();
+                case "house" -> Stream.concat(HousePlan.NAMES.stream(), Stream.of(UNDO)).toList();
+                default -> List.of();
+            };
+        }
+        if (args.length == 3 && (action.equals("attack") || action.equals("house") && !args[1].equalsIgnoreCase(UNDO))) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         return List.of();
     }
 

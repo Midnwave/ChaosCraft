@@ -28,8 +28,13 @@ final class HeatMap {
      * @param seconds how long it lasts facing the full sun; endless for what never burns
      * @param glass   some of the sun gets through it
      * @param keeps   it has contents: it never breaks, but lets the sun through once it is hot
+     * @param rock    it is what mountains are made of
      */
-    record Stuff(String kind, double seconds, boolean glass, boolean keeps) {}
+    record Stuff(String kind, double seconds, boolean glass, boolean keeps, boolean rock) {
+        Stuff(String kind, double seconds, boolean glass, boolean keeps) {
+            this(kind, seconds, glass, keeps, false);
+        }
+    }
 
     /** The world as the sun sees it. */
     interface World {
@@ -270,7 +275,7 @@ final class HeatMap {
         boolean inTheWay = near && beside <= BODY_WIDTH;
         if (near) count(line.copy(), ray, stuff, ray.from - depth);
         double lasts = Math.max(rules.fastest, stuff.seconds * Math.pow(rules.repeat, inTheWay ? same : 0));
-        boolean rushed = near && !placed && !stuff.keeps && all > THICK && rules.rush < lasts;
+        boolean rushed = near && !placed && stuff.rock && !stuff.keeps && all > THICK && rules.rush < lasts;
         if (rushed) lasts = rules.rush;
         double speed = strength * (behind == null ? 1 : behind.speed);
         Hot block = hot.computeIfAbsent(place, k -> new Hot(x, y, z, ++ids));

@@ -162,7 +162,8 @@ final class SunHeat implements HeatMap.Fate {
         if (!land.open(line.x, line.y, slice)) return Integer.MAX_VALUE;
         int blocks = 0, endX = (int) Math.floor(x), endY = (int) Math.floor(y);
         for (; line.gone < far && !(line.x == endX && line.y == endY); line.step()) {
-            if (land.at(line.x, line.y, slice) != null && !land.placed(line.x, line.y, slice)) blocks++;
+            Stuff stuff = land.at(line.x, line.y, slice);
+            if (stuff != null && stuff.rock() && !land.placed(line.x, line.y, slice)) blocks++;
         }
         return blocks;
     }

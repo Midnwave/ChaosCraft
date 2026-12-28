@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: five houses to build with one command",
+      "changes": [
+        "/cc modes daybreak house builds a finished house right around you: bunker, pyramid, keep, longhouse or cottage, or any of them without a name",
+        "Each one gives a decent chance: played through in a test, all of them hold for more than half of the day by themselves, and none is a sure win",
+        "64 obsidian comes with it to repair the inside (changeable on the Sun tab)",
+        "During a round the house goes away at the end and the land comes back. At other times it stays until /cc modes daybreak house undo",
+        "It never builds over chests or anything else with contents, and fills holes in the ground under it",
+        "New permission chaoscraft.daybreak.house for players who are not staff",
+        "Old bases with thick walls no longer melt as fast as a mountain does"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: caves high in a mountain are no longer safe",
       "changes": [
         "The sun now burns a tunnel through the mountain to whoever hides inside, through up to 96 blocks",

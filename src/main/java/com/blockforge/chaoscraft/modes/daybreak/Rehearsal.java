@@ -211,6 +211,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         mode.rehearsal(null);
         // Two chunks further than those it keeps loaded are there as well
         before = new LandCopy(((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), chunkX, chunkZ, reach + 2);
+        tryHouses();
         mode.onStarting();
         mode.rehearsal(this);
         if (mode.land() == null) {
@@ -221,6 +222,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         home = findSite();
         build();
         dig();
+        lendHouse();
         nobody = new StandIn(feet());
         mode.standIn(nobody.player);
         refill();
@@ -341,6 +343,39 @@ final class Rehearsal extends BukkitRunnable implements Listener {
                 if (land.set(at, Blocks.OAK_LEAVES.defaultBlockState(), Land.Tell.CHUNK)) leaves.add(at);
             }
         }
+    }
+
+    /** Every house of the house command is built and taken away again. When something of it stays, that is seen at the end. */
+    private void tryHouses() {
+        mode.houses().check().forEach(this::problem);
+        for (String name : HousePlan.NAMES) {
+            try {
+                HousePlan plan = mode.houses().plan(name);
+                String wrong = mode.houses().build(world, houseCorner(plan), plan);
+                if (wrong == null) wrong = mode.houses().undo();
+                if (wrong != null) report.accept("  the " + name + " was not tried: " + wrong);
+            } catch (java.io.IOException | RuntimeException e) {
+                problem("the " + name + " could not be built: " + e);
+            }
+        }
+    }
+
+    /** One more house stands in the sun all day, as if somebody had used the command during the round. */
+    private void lendHouse() {
+        String name = HousePlan.NAMES.get((int) (Math.random() * HousePlan.NAMES.size()));
+        try {
+            HousePlan plan = mode.houses().plan(name);
+            String wrong = mode.houses().build(world, houseCorner(plan), plan);
+            report.accept(wrong == null ? "  with " + plan.title() + " next door" : "  no house next door: " + wrong);
+        } catch (java.io.IOException e) {
+            problem("the " + name + " could not be read: " + e.getMessage());
+        }
+    }
+
+    /** To the west of the middle, out of the way of everything else. */
+    private BlockPos houseCorner(HousePlan plan) {
+        int x = (chunkX << 4) - 48, z = (chunkZ << 4) + 8;
+        return Houses.corner(new Location(world, x, world.getHighestBlockYAt(x, z) + 1, z), plan);
     }
 
     // ---- The round ----

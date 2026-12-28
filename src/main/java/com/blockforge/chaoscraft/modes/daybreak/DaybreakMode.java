@@ -80,6 +80,7 @@ public final class DaybreakMode extends AbstractMode {
     /** The land of the last round, until all of it is put back. */
     private Land leaving;
     private final Supplies supplies;
+    private final Houses houses = new Houses(this);
     private ShadeClouds clouds;
     private Crates crates;
     private Company company;
@@ -692,6 +693,10 @@ public final class DaybreakMode extends AbstractMode {
 
     Supplies supplies() {
         return supplies;
+    }
+
+    Houses houses() {
+        return houses;
     }
 
     /** The crates of this round, or null when none runs. */

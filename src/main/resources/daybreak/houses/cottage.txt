@@ -1,0 +1,549 @@
+title The Cottage
+about A cosy house on top, and a safe room under its floor.
+start 9 1 6
+ground 2
+spare obsidian
+
+a bookshelf
+b brick_wall
+c bricks
+d cobblestone
+e crafting_table
+f crying_obsidian
+g dark_oak_door[facing=north,half=lower,hinge=left]
+h dark_oak_door[facing=north,half=upper,hinge=left]
+i dark_oak_log
+j dark_oak_planks
+k dark_oak_stairs[facing=west,half=bottom]
+l deepslate_bricks
+m end_stone
+n flower_pot
+o glass_pane[east=true,west=true]
+p gray_concrete
+q ladder[facing=south]
+r lantern[hanging=true]
+s light_blue_carpet
+t mossy_cobblestone
+u nether_brick_stairs[facing=north,half=bottom]
+v nether_brick_stairs[facing=south,half=bottom]
+w nether_bricks
+x obsidian
+y polished_andesite
+z polished_blackstone_bricks
+A sea_lantern
+B smooth_stone
+C spruce_planks
+D spruce_trapdoor[facing=south,half=top,open=false]
+E stone_brick_stairs[facing=east,half=bottom]
+F stone_brick_stairs[facing=north,half=bottom]
+G stone_brick_stairs[facing=west,half=bottom]
+H stone_bricks
+I wall_torch[facing=south]
+J white_carpet
+K white_terracotta
+
+layer -2
+~~~~~~~~~~~~~~~~~~~
+HHdHHHttdHdHHtHtHHd
+dHlmwcccccccccwmlHd
+tHlmwcxxxxxxxcwmlHH
+tHlmwcxyyyyyxcwmlHt
+tHlmwcxyyyyyxcwmlHt
+HHlmwcxyyyyyxcwmlHH
+tHlmwcxyyyyyxcwmlHt
+tHlmwcxyyyyyxcwmlHt
+HHlmwcxxxxxxxcwmlHt
+dHlmwcccccccccwmlHd
+dHHHHHHtdHdHttHtdHH
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer -1
+~~~~~~~~~~~~~~~~~~~
+HdHHddtHdHdHttdHHHH
+tHlmwcccccccccwmlHH
+dHlmwcxxxxxqxcwmlHd
+tHlmwcx.....xcwmlHH
+HHlmwcxsss..xcwmlHH
+HHlmwcxsss..xcwmlHd
+HHlmwcxsss..xcwmlHH
+HHlmwcx.....xcwmlHH
+dHlmwcxxxxxxxcwmlHd
+HHlmwcccccccccwmlHt
+HtHHddtddHddtddHHHH
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 0
+~~~~~~~~~~~~~~~~~~~
+tdHHdHHdtdtttHtHHdH
+HHlmwcccccccccwmlHH
+tHlmwcxAxxAqxcwmlHH
+HHlmwcx.....xcwmlHH
+dHlmwcx.....xcwmlHd
+HHlmwcx.....xcwmlHH
+dHlmwcx.....xcwmlHd
+HHlmwcx.....xcwmlHH
+HHlmwcxAxxAxxcwmlHt
+HHlmwcccccccccwmlHH
+HdHHtHtdtdttHHdHHdt
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 1
+~~~~~~~~~~~~~~~~~~~
+HtHHddtddHddtddHHHH
+HHlmwcccccccccwmlHt
+dHlmwcxxxxxqxcwmlHd
+HHlmwcx.....xcwmlHt
+HHlmwcx.....xcwmlHH
+dHlmwcx.....xcwmlHH
+HHlmwcx.....xcwmlHH
+HHlmwcx.....xcwmlHH
+dHlmwcxxxxxxxcwmlHd
+tHlmwcccccccccwmlHH
+HdHHddtHHHHHttdHHHH
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+
+layer 2
+~~~~~~~~~~~~~~~~~~~
+HddtHHtHHtdtdHHHtHd
+tHlmwcccccccccwmlHt
+tHlmwcxxxxxqxcwmlHH
+tHlmwcxxxxxxxcwmlHt
+HHlmwcxxxxxxxcwmlHt
+HHlmwcxxxxxxxcwmlHH
+tHlmwcxxxxxxxcwmlHH
+tHlmwcxxxxxxxcwmlHt
+HHlmwcxxxxxxxcwmlHt
+HHlmwcccccccccwmlHH
+ddttHHdHHHHttHHHdHH
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+
+layer 3
+~~~~~~~~~~~~~~~~~~~
+EHHHdHtHHdHHtHdHHHG
+EHlmwcccccccccwmlHG
+EHlmwccccccqccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHlmwcccccccccwmlHG
+EHHddHtdHHHHttddHHG
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+
+layer 4
+~~~~~~~~~~~~~~~~~~~
+~tHHHtHHdtddtHddHH~
+~HlmwwwwwwwwwwwmlH~
+~HlmwwwwwwwqwwwmlH~
+~Hlmwwwwwwwwwwwmld~
+~Hlmwwwwwwwwwwwmld~
+~tlmwwwwwwwwwwwmlH~
+~Hlmwwwwwwwwwwwmld~
+~Hlmwwwwwwwwwwwmld~
+~HlmwwwwwwwwwwwmlH~
+~HlmwwwwwwwwwwwmlH~
+~tHHdttHHHHdHHHdHH~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 5
+~~~~~~~~~~~~~~~~~~~
+~EHdHHHHtttHHdHHHG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmqmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~ElmmmmmmmmmmmmmlG~
+~EHtHHHHHHHHHHHtHG~
+~~~~~~~~ddd~~~~~~~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 6
+~~~~~~~~~~~~~~~~~~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCDCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCCCCCCCCCG~~
+~~ECCCCCHHHCCCCCG~~
+~~~~~~~~FFF~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 7
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~iccccccccccci~~~
+~~~cca........cc~~~
+~~~cce........cc~~~
+~~~cc...JJJ...cc~~~
+~~~cc...JJJ...cc~~~
+~~~cc...JJJ...cc~~~
+~~~cc.........cc~~~
+~~~cck.......ncc~~~
+~~~icccccgccccci~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 8
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~icoooKKKoooci~~~
+~~~Kca........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~icoooKhKoooci~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 9
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~icoooKKKoooci~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc....r....cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~Kc.........cK~~~
+~~~icoooKKKoooci~~~
+~~~~~~~~I.I~~~~~~~~
+~~~~~~~~...~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 10
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~~icjjjjjjjjjci~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~KcjjjjjjjjjcK~~~
+~~~icjjjjjjjjjci~~~
+~~wwwwwwwwwwwwwww~~
+~~uuuuuuuuuuuuuuu~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 11
+~~~~~~~~~~~~~~~~~~~
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~~jcfffffffffcj~~~
+~~wwwwwwwwwwwwwww~~
+~~uuuuuuuuuuuuuuu~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 12
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~~jczzzzzzzzzcj~~~
+~~~jczzzzzzzzzcj~~~
+~~~jczzzzzzzzzcj~~~
+~~~jczzzzzzzzzcj~~~
+~~~jczzzzzzzzzcj~~~
+~~wwwwwwwwwwwwwww~~
+~~uuuuuuuuuuuuuuu~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 13
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~~jcBBBBBBBBBcj~~~
+~~~jcBBBBBBBBBcj~~~
+~~~jcBBBBBBBBBcj~~~
+~~wwwwwwwwwwwcwww~~
+~~uuuuuuuuuuuuuuu~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 14
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~~jcpppppppppcj~~~
+~~wwwwwwwwwwwwwww~~
+~~uuuuuuuuuuucuuu~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 15
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~vvvvvvvvvvvvvvv~~
+~~wwwwwwwwwwwwwww~~
+~~uuuuuuuuuuuuuuu~~
+~~~~~~~~~~~~~c~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 16
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~wwwwwwwwwwwwwww~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~c~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 17
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~c~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 18
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~c~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+
+layer 19
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~b~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
