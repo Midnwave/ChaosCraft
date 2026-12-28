@@ -14,9 +14,11 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -47,8 +49,14 @@ final class Scorch {
     /** How far down a column is looked at, from the top of a tree to the ground. */
     private static final int DEEPEST = 48;
     private static final int LAYERS = 3;
-    /** Water costs the most, so it only goes in the chunks nearer than this. */
-    private static final int WATER_REACH = 3;
+    /** Water sinks bit by bit in the chunks nearer than this. Further off a chunk is dry in one go. */
+    private static final int WATER_NEAR = 3;
+    /** A far chunk dries every so many ticks, from the near ones to the edge of sight. */
+    private static final int FAR_EVERY = 2;
+    /** So many chunks without any water are gone through at once to find one that has some. */
+    private static final int FAR_LOOKS = 12;
+    /** How far water runs out from under a roof, and how much of it for one chunk. */
+    private static final int SEEP_STEPS = 24, SEEP_MOST = 4000;
     private static final int LOOK_EVERY = 20;
 
     private record Spot(int x, int z) {}
@@ -57,14 +65,27 @@ final class Scorch {
 
     private record Flame(int until, BlockPos pos) {}
 
+    /** The water of a chunk that sinks. */
+    private static final class Basin {
+        /** When it sinks again; {@link Integer#MAX_VALUE} once it is dry. */
+        private int next;
+        /** Between which heights there was water that is gone now. */
+        private int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+
+        private Basin(int next) {
+            this.next = next;
+        }
+    }
+
     private final Land land;
     private final Random random = new Random();
     private final PriorityQueue<Visit> visits = new PriorityQueue<>((a, b) -> Integer.compare(a.at, b.at));
     private final Set<Spot> scorched = new HashSet<>();
     private final List<Spot> whole = new ArrayList<>();
     private final List<Flame> flames = new ArrayList<>();
-    /** When the water of a chunk sinks again; {@link Integer#MAX_VALUE} once it is dry. */
-    private final Map<Spot, Integer> water = new HashMap<>();
+    private final Map<Spot, Basin> water = new HashMap<>();
+    /** The chunks further off that still have to dry, the nearest one last. */
+    private List<Spot> farWater = new ArrayList<>();
     private int age;
 
     Scorch(Land land) {
@@ -93,21 +114,37 @@ final class Scorch {
             }
             if (!whole.isEmpty()) wholeChunk(whole.removeLast());
         }
-        if (sinking > 0) sink((int) Math.max(5, LAYERS * 20 / sinking));
+        if (sinking <= 0) return;
+        sink((int) Math.max(5, LAYERS * 20 / sinking));
+        if (age % FAR_EVERY != 0) return;
+        for (int looks = FAR_LOOKS; looks > 0 && !farWater.isEmpty(); looks--) {
+            Spot spot = farWater.removeLast();
+            if (land.chunk(spot.x, spot.z) == null || water.containsKey(spot)) continue;
+            Basin basin = new Basin(Integer.MAX_VALUE);
+            water.put(spot, basin);
+            if (lower(spot, basin, DEEPEST) == 0) continue;
+            seep(spot, basin);
+            break;
+        }
     }
 
     /** Finds the chunks that players have come near to. */
     private void look(Collection<? extends Player> players, boolean plants, int reach, int ticks, boolean dry) {
         List<Spot> far = new ArrayList<>();
+        Map<Spot, Integer> wet = new HashMap<>();
         for (Player player : players) {
             int px = player.getLocation().getBlockX() >> 4, pz = player.getLocation().getBlockZ() >> 4;
             for (int dx = -reach; dx <= reach; dx++) {
                 for (int dz = -reach; dz <= reach; dz++) {
                     Spot spot = new Spot(px + dx, pz + dz);
                     if (land.chunk(spot.x, spot.z) == null) continue;
-                    if (dry && Math.max(Math.abs(dx), Math.abs(dz)) <= WATER_REACH) water.putIfAbsent(spot, age + random.nextInt(60));
+                    int away = Math.max(Math.abs(dx), Math.abs(dz));
+                    if (dry && !water.containsKey(spot)) {
+                        if (away <= WATER_NEAR) water.put(spot, new Basin(age + random.nextInt(60)));
+                        else wet.merge(spot, dx * dx + dz * dz, Math::min);
+                    }
                     if (!plants || scorched.contains(spot)) continue;
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) > CLOSE) {
+                    if (away > CLOSE) {
                         far.add(spot);
                         continue;
                     }
@@ -120,6 +157,8 @@ final class Scorch {
                 }
             }
         }
+        farWater = new ArrayList<>(wet.keySet());
+        farWater.sort((a, b) -> Integer.compare(wet.get(b), wet.get(a)));
         Collections.shuffle(far, random);
         // All of the far ones are done by the time the near ones are
         int due = age >= ticks ? far.size() : (int) Math.ceil(far.size() * (double) LOOK_EVERY / (ticks - age + LOOK_EVERY));
@@ -226,46 +265,127 @@ final class Scorch {
     /** Lowers the water of the chunk that has waited longest. */
     private void sink(int pause) {
         Spot next = null;
+        Basin basin = null;
         int at = age + 1;
         for (var chunk : water.entrySet()) {
-            if (chunk.getValue() < at) {
-                at = chunk.getValue();
+            if (chunk.getValue().next < at) {
+                basin = chunk.getValue();
+                at = basin.next;
                 next = chunk.getKey();
             }
         }
         if (next == null) return;
-        water.put(next, lower(next) > 0 ? age + pause : Integer.MAX_VALUE);
+        int gone = lower(next, basin, LAYERS);
+        if (gone > 0) {
+            basin.next = age + pause;
+            if (gone > 60) steam(next);
+        } else {
+            basin.next = Integer.MAX_VALUE;
+            seep(next, basin);
+        }
+    }
+
+    /** Can the sun and water that sinks get past this block? */
+    private static boolean open(BlockState state) {
+        return state.isAir() || state.is(BlockTags.LEAVES) || state.is(BlockTags.ICE)
+                || state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+    }
+
+    private static boolean isWet(BlockState state) {
+        return state.getFluidState().is(FluidTags.WATER);
+    }
+
+    /** Takes the water out of a block, whatever else is in it. */
+    private boolean dry(BlockPos pos, BlockState state, Basin basin) {
+        BlockState dry = state.hasProperty(BlockStateProperties.WATERLOGGED)
+                ? state.setValue(BlockStateProperties.WATERLOGGED, false) : Land.AIR;
+        if (!land.set(pos, dry, Land.Tell.CHUNK)) return false;
+        basin.low = Math.min(basin.low, pos.getY());
+        basin.high = Math.max(basin.high, pos.getY());
+        return true;
     }
 
     /** Takes the top layers off the open water of a chunk. */
-    private int lower(Spot chunk) {
+    private int lower(Spot chunk, Basin basin, int layers) {
         int gone = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
             int x = (chunk.x << 4) + (i & 15), z = (chunk.z << 4) + (i >> 4), top = land.top(x, z), taken = 0;
-            for (int y = top; y > top - DEEPEST && taken < LAYERS; y--) {
+            for (int y = top; y > top - DEEPEST && taken < layers; y--) {
                 BlockState state = land.state(x, y, z);
                 if (state == null) break;
-                boolean wet = state.getFluidState().is(FluidTags.WATER);
-                if (!wet) {
+                if (isWet(state)) {
+                    if (!dry(pos.set(x, y, z), state, basin)) continue;
+                    gone++;
+                    taken++;
+                } else if (!open(state)) {
                     // Through the leaves and plants over it, but not through ground or a roof
-                    if (state.isAir() || state.is(BlockTags.LEAVES) || state.is(BlockTags.ICE)
-                            || state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) continue;
                     break;
                 }
-                boolean inBlock = state.hasProperty(BlockStateProperties.WATERLOGGED);
-                BlockState dry = inBlock ? state.setValue(BlockStateProperties.WATERLOGGED, false) : Land.AIR;
-                if (!land.set(pos.set(x, y, z), dry, Land.Tell.CHUNK)) break;
-                gone++;
-                taken++;
             }
         }
-        if (gone > 60) {
-            Location middle = new Location(land.world, (chunk.x << 4) + 8, land.top((chunk.x << 4) + 8, (chunk.z << 4) + 8) + 2,
-                    (chunk.z << 4) + 8);
-            land.world.spawnParticle(Particle.CLOUD, middle, 25, 6, 1, 6, 0.02);
-            land.world.playSound(middle, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.AMBIENT, 0.6f, 0.5f);
-        }
         return gone;
+    }
+
+    private void steam(Spot chunk) {
+        Location middle = new Location(land.world, (chunk.x << 4) + 8, land.top((chunk.x << 4) + 8, (chunk.z << 4) + 8) + 2,
+                (chunk.z << 4) + 8);
+        land.world.spawnParticle(Particle.CLOUD, middle, 25, 6, 1, 6, 0.02);
+        land.world.playSound(middle, Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.AMBIENT, 0.6f, 0.5f);
+    }
+
+    /**
+     * Once a chunk is dry, the water under cliffs, trees and bridges beside it runs out as well. Nothing flows
+     * by itself during the round, so it would stand there like a wall.
+     */
+    private void seep(Spot chunk, Basin basin) {
+        if (basin.low > basin.high) return;
+        int fromX = chunk.x << 4, fromZ = chunk.z << 4;
+        Map<Long, Integer> roofs = new HashMap<>();
+        Deque<BlockPos> now = new ArrayDeque<>(), next = new ArrayDeque<>();
+        // One block further on each side, as the water next door may be what is left standing
+        for (int x = fromX - 1; x <= fromX + 16; x++) {
+            for (int z = fromZ - 1; z <= fromZ + 16; z++) {
+                for (int y = basin.low; y <= basin.high; y++) {
+                    if (!isCovered(x, y, z, roofs)) continue;
+                    BlockPos pos = new BlockPos(x, y, z);
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        BlockState beside = land.state(x + side.getStepX(), y, z + side.getStepZ());
+                        if (beside == null || isWet(beside) || !open(beside)) continue;
+                        now.add(pos);
+                        break;
+                    }
+                }
+            }
+        }
+        int left = SEEP_MOST;
+        for (int step = 0; step < SEEP_STEPS && !now.isEmpty(); step++) {
+            for (BlockPos pos : now) {
+                BlockState state = land.state(pos.getX(), pos.getY(), pos.getZ());
+                if (state == null || !isWet(state) || left-- <= 0 || !dry(pos, state, basin)) continue;
+                for (Direction side : Direction.values()) {
+                    BlockPos beside = pos.relative(side);
+                    if (isCovered(beside.getX(), beside.getY(), beside.getZ(), roofs)) next.add(beside);
+                }
+            }
+            now.clear();
+            Deque<BlockPos> empty = now;
+            now = next;
+            next = empty;
+        }
+    }
+
+    /** Is there water that has something over it? Open water sinks when it is its turn. */
+    private boolean isCovered(int x, int y, int z, Map<Long, Integer> roofs) {
+        BlockState state = land.state(x, y, z);
+        if (state == null || !isWet(state)) return false;
+        return y < roofs.computeIfAbsent(HeatMap.pack(x, 0, z), column -> {
+            int top = land.top(x, z);
+            for (int at = top; at > top - DEEPEST; at--) {
+                BlockState above = land.state(x, at, z);
+                if (above == null || !open(above) && !isWet(above)) return at;
+            }
+            return top - DEEPEST;
+        });
     }
 }

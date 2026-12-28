@@ -170,13 +170,16 @@ public enum SunSetting {
 
     SCORCH(Group.LAND, "land.scorch", "Grass, plants and trees burn",
             "Grass turns to dirt, trees catch fire and are left as black trunks.", true),
-    SCORCH_CHUNKS(Group.LAND, "land.reach-chunks", "How far around players (chunks)", "", WHOLE, 1, 10, 4),
+    SCORCH_CHUNKS(Group.LAND, "land.reach-chunks", "How far around players (chunks)",
+            "For plants and water. As far as players can see is best, or the sea ends in a wall of water.", WHOLE, 1, 16, 12),
     SCORCH_SECONDS(Group.LAND, "land.scorch-seconds", "It takes this long (seconds)", "", NUMBER, 5, 1800, 75),
     DRY(Group.LAND, "land.water-dries", "Open water dries up", "Lakes and the sea sink until they are gone.", true),
-    DRY_SPEED(Group.LAND, "land.water-speed", "Water sinks (blocks a second)", "", NUMBER, 0.1, 10, 1),
+    DRY_SPEED(Group.LAND, "land.water-speed", "Water sinks (blocks a second)", "Near players. Further off it goes chunk by chunk.",
+            NUMBER, 0.1, 10, 1),
     MOST(Group.LAND, "land.most-changes", "At most this many blocks change",
-            "Then the land and the lava stop, so a round never costs too much memory. What players built still burns.",
-            WHOLE, 1000, 3_000_000, 500_000),
+            "Then plants and water are left alone, so a round never costs too much memory. The sea alone can be two million."
+                    + " The lava still comes, and what players built still burns.",
+            WHOLE, 1000, 10_000_000, 4_000_000),
 
     LAVA(Group.LAVA, "lava.enabled", "Lava rises under the ground",
             "It fills caves and cellars around every player and never comes up to the surface.", true),

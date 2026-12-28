@@ -99,7 +99,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private int ticks;
     private int slowest;
 
-    private Set<Long> written = Set.of();
+    /** What the round has written down, looked at again when the land is back. */
+    private WorldRecord written;
     private final List<Difference> differences = new ArrayList<>();
 
     /** Hears what goes wrong and is only written to the log. */
@@ -472,8 +473,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
                 expect(true, came.contains(id), id + " never found anything to do");
             }
         }
-        written = new HashSet<>();
-        for (WorldRecord.Change change : mode.land().record().changes()) written.add(change.place);
+        written = mode.land().record();
         mode.onEnd();
         stage = Stage.HEAL;
     }
@@ -509,7 +509,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (!before.isDone()) return;
         int small = 0, listed = 0, wrong = 0;
         for (Difference difference : differences) {
-            boolean ours = written.contains(HeatMap.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
+            boolean ours = written.has(HeatMap.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
             if (!ours && difference.small()) {
                 small++;
                 continue;

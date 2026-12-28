@@ -2,6 +2,9 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Change;
+import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Changes;
+import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Chunk;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -23,14 +26,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Puts the land back as it was, chunk by chunk and a part each tick. When the server stops first, the
+ * Puts the land back as it was, chunk by chunk and a part each tick, first where players are. When the server stops first, the
  * rest is done at once; when it crashes, the file is still there and it is done at the next start.
  */
 final class Healing {
@@ -40,7 +42,7 @@ final class Healing {
     private final World world;
     private final ServerLevel level;
     private final Path file;
-    private final List<Change> changes;
+    private final List<Chunk> chunks;
     private final Set<Long> built;
     private final int perTick;
     private final Runnable whenDone;
@@ -54,7 +56,7 @@ final class Healing {
      * @param built what players put down and should stay, or null after a crash, when nobody knows that any more
      * @param file  where the record is, deleted when all is done
      */
-    Healing(ChaosCraftPlugin plugin, World world, Collection<Change> changes, Set<Long> built, Path file, int perTick,
+    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, Path file, int perTick,
             Runnable whenDone) {
         this.whenDone = whenDone;
         this.plugin = plugin;
@@ -63,12 +65,11 @@ final class Healing {
         this.file = file;
         this.built = built == null ? null : new HashSet<>(built);
         this.perTick = Math.max(20, perTick);
-        this.changes = new ArrayList<>(changes);
-        this.changes.sort(Comparator.<Change>comparingLong(change -> chunkOf(change.place)).thenComparingLong(change -> change.place));
-    }
-
-    private static long chunkOf(long place) {
-        return (long) (HeatMap.unpackX(place) >> 4) << 32 | (HeatMap.unpackZ(place) >> 4) & 0xFFFFFFFFL;
+        this.chunks = new ArrayList<>(changes.chunks());
+        List<Location> players = world.getPlayers().stream().map(Player::getLocation).toList();
+        chunks.sort(Comparator.comparingInt((Chunk chunk) -> players.stream().mapToInt(at -> Math.max(
+                Math.abs((at.getBlockX() >> 4) - chunk.x), Math.abs((at.getBlockZ() >> 4) - chunk.z))).min().orElse(0))
+                .thenComparingInt(chunk -> chunk.x).thenComparingInt(chunk -> chunk.z));
     }
 
     Healing start() {
@@ -101,29 +102,30 @@ final class Healing {
 
     @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
     private void work(int limit) {
-        for (int count = 0; next < changes.size() && count < limit; ) {
+        for (int count = 0; next < chunks.size() && count < limit; next++) {
             // A chunk is sent again whole, so it is always finished in one go
-            long place = chunkOf(changes.get(next).place);
-            int chunkX = (int) (place >> 32), chunkZ = (int) place;
-            LevelChunk chunk = level.getChunk(chunkX, chunkZ);
-            Set<Long> back = new HashSet<>();
-            for (; next < changes.size() && chunkOf(changes.get(next).place) == place; next++, count++) {
-                if (putBack(chunk, changes.get(next))) back.add(changes.get(next).place);
+            Chunk changed = chunks.get(next);
+            LevelChunk chunk = level.getChunk(changed.x, changed.z);
+            LongOpenHashSet back = new LongOpenHashSet();
+            for (Change change : changed.changes()) {
+                if (putBack(chunk, changed, change)) back.add(change.place());
             }
+            count += changed.size();
             if (back.isEmpty()) continue;
-            world.refreshChunk(chunkX, chunkZ);
-            freeCreatures(chunkX, chunkZ, back);
+            world.refreshChunk(changed.x, changed.z);
+            freeCreatures(changed.x, changed.z, back);
         }
         freePlayers();
-        if (next >= changes.size()) end();
+        if (next >= chunks.size()) end();
     }
 
-    private boolean putBack(LevelChunk chunk, Change change) {
-        BlockPos pos = new BlockPos(HeatMap.unpackX(change.place), HeatMap.unpackY(change.place), HeatMap.unpackZ(change.place));
-        BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before);
+    private boolean putBack(LevelChunk chunk, Chunk changed, Change change) {
+        long place = change.place();
+        BlockPos pos = new BlockPos(HeatMap.unpackX(place), HeatMap.unpackY(place), HeatMap.unpackZ(place));
+        BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before());
         if (now == before || now.hasBlockEntity()) return false;
         // Somebody built here since. After a crash that is whatever does not look like the sun's work
-        boolean theirs = built == null ? !change.was(Block.getId(now)) : built.contains(change.place);
+        boolean theirs = built == null ? !changed.was(change, Block.getId(now)) : built.contains(place);
         if (theirs && !now.isAir() && !now.liquid()) return false;
         chunk.setBlockState(pos, before, Land.FLAGS);
         healed++;
@@ -139,7 +141,7 @@ final class Healing {
     }
 
     /** Nor an animal or a villager that stood where the ground was gone. What was in a block before is left there. */
-    private void freeCreatures(int chunkX, int chunkZ, Set<Long> back) {
+    private void freeCreatures(int chunkX, int chunkZ, LongOpenHashSet back) {
         for (Entity entity : world.getChunkAt(chunkX, chunkZ).getEntities()) {
             if (!(entity instanceof Mob mob)) continue;
             Location at = mob.getLocation();

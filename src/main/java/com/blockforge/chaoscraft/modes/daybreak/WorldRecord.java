@@ -1,5 +1,10 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -8,12 +13,13 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 
@@ -23,6 +29,8 @@ import java.util.function.ToIntFunction;
  *
  * <p>Blocks are numbers here (the server's block state ids). The file says in words what each number
  * means. It uses no server types, so it can be tested on its own.
+ *
+ * <p>A dried up sea is millions of blocks, so they are kept as plain numbers in one table per chunk.
  */
 final class WorldRecord {
     private static final int VERSION = 1;
@@ -31,35 +39,119 @@ final class WorldRecord {
     private static final int AIR = 0;
 
     /** One block: what it was, and what the mode last made of it. */
-    static final class Change {
-        final long place;
-        final int before;
-        int after;
-        /** Everything it has been since, only known when it was read from a file. */
-        private Set<Integer> made;
+    record Change(long place, int before, int after) {}
 
-        private Change(long place, int before, int after) {
-            this.place = place;
-            this.before = before;
-            this.after = after;
+    /** What changed in one chunk. */
+    static final class Chunk {
+        private static final long NOTHING = -1;
+
+        final int x, z;
+        /** By place in the chunk: what it was in the upper half, what it is now in the lower. */
+        private final Int2LongOpenHashMap blocks = new Int2LongOpenHashMap();
+        /** What some of them have been in between, only known when it was read from a file. */
+        private Int2ObjectOpenHashMap<IntOpenHashSet> between;
+
+        private Chunk(int x, int z) {
+            this.x = x;
+            this.z = z;
+            blocks.defaultReturnValue(NOTHING);
         }
 
-        private void becomes(int state) {
-            after = state;
-            if (made == null) made = new HashSet<>(4);
-            made.add(state);
+        private static int spot(long place) {
+            return (HeatMap.unpackY(place) & 0xFFF) << 8 | (HeatMap.unpackZ(place) & 15) << 4 | HeatMap.unpackX(place) & 15;
         }
 
-        /** Was it this at some time in the round? Only for a change that was read from a file. */
-        boolean was(int state) {
-            return made != null && made.contains(state);
+        private static long both(int before, int after) {
+            return (long) before << 32 | after & 0xFFFFFFFFL;
+        }
+
+        /** @return whether it is the first change there */
+        private boolean note(int spot, int before, int after) {
+            long known = blocks.get(spot);
+            blocks.put(spot, both(known == NOTHING ? before : (int) (known >> 32), after));
+            return known == NOTHING;
+        }
+
+        int size() {
+            return blocks.size();
+        }
+
+        List<Change> changes() {
+            List<Change> all = new ArrayList<>(blocks.size());
+            for (Int2LongMap.Entry entry : blocks.int2LongEntrySet()) {
+                int spot = entry.getIntKey();
+                all.add(new Change(HeatMap.pack((x << 4) + (spot & 15), spot >> 8, (z << 4) + (spot >> 4 & 15)),
+                        (int) (entry.getLongValue() >> 32), (int) entry.getLongValue()));
+            }
+            return all;
+        }
+
+        /** Was a place this at some time in the round? Only for what was read from a file. */
+        boolean was(Change change, int state) {
+            if (change.after == state) return true;
+            IntOpenHashSet others = between == null ? null : between.get(spot(change.place));
+            return others != null && others.contains(state);
         }
     }
 
-    private final Map<Long, Change> changes = new LinkedHashMap<>();
+    /** Everything that changed, by chunk. */
+    static final class Changes {
+        private final Map<Long, Chunk> chunks = new LinkedHashMap<>();
+        private Chunk last;
+        private int size;
+
+        private Chunk chunk(long place, boolean make) {
+            int x = HeatMap.unpackX(place) >> 4, z = HeatMap.unpackZ(place) >> 4;
+            if (last != null && last.x == x && last.z == z) return last;
+            long key = (long) x << 32 | z & 0xFFFFFFFFL;
+            Chunk chunk = chunks.get(key);
+            if (chunk == null) {
+                if (!make) return null;
+                chunks.put(key, chunk = new Chunk(x, z));
+            }
+            return last = chunk;
+        }
+
+        private void note(long place, int before, int after) {
+            if (chunk(place, true).note(Chunk.spot(place), before, after)) size++;
+        }
+
+        /** Notes a change from a file. The first time it only counts when it is known what was there. */
+        private void read(long place, int before, int after) {
+            Chunk chunk = chunk(place, true);
+            int spot = Chunk.spot(place);
+            long known = chunk.blocks.get(spot);
+            if (known == Chunk.NOTHING && before < 0) return;
+            note(place, before, after);
+            if (known == Chunk.NOTHING || (int) known == after) return;
+            if (chunk.between == null) chunk.between = new Int2ObjectOpenHashMap<>();
+            chunk.between.computeIfAbsent(spot, s -> new IntOpenHashSet(4)).add((int) known);
+        }
+
+        boolean has(long place) {
+            Chunk chunk = chunk(place, false);
+            return chunk != null && chunk.blocks.containsKey(Chunk.spot(place));
+        }
+
+        int size() {
+            return size;
+        }
+
+        Collection<Chunk> chunks() {
+            return chunks.values();
+        }
+
+        /** All of them in one list, by place. There can be millions, so only where there are few. */
+        List<Change> list() {
+            return chunks.values().stream().flatMap(chunk -> chunk.changes().stream())
+                    .sorted(Comparator.comparingLong(Change::place)).toList();
+        }
+    }
+
+    private final Changes changes = new Changes();
     private final Path file;
     private final IntFunction<String> names;
-    private final Set<Integer> named = new HashSet<>();
+    private final IntOpenHashSet named = new IntOpenHashSet();
     private DataOutputStream out;
     private boolean unsaved;
 
@@ -76,9 +168,7 @@ final class WorldRecord {
 
     /** Notes that a block became another one. What it was at first is kept however often it changes. */
     void changed(long place, int before, int after) throws IOException {
-        Change known = changes.get(place);
-        if (known == null) changes.put(place, new Change(place, before, after));
-        else known.after = after;
+        changes.note(place, before, after);
         if (out == null) return;
         name(before);
         name(after);
@@ -116,11 +206,11 @@ final class WorldRecord {
     }
 
     boolean has(long place) {
-        return changes.containsKey(place);
+        return changes.has(place);
     }
 
-    Collection<Change> changes() {
-        return changes.values();
+    Changes changes() {
+        return changes;
     }
 
     int size() {
@@ -143,7 +233,7 @@ final class WorldRecord {
     }
 
     /** What a round that never ended left behind. */
-    record Left(String world, Collection<Change> changes) {}
+    record Left(String world, Changes changes) {}
 
     /**
      * Reads a file back. One that breaks off in the middle, as after a crash, gives everything up to there.
@@ -151,7 +241,7 @@ final class WorldRecord {
      * @param states finds a block's number from its words, -1 when there is no such block any more
      */
     static Left read(Path file, ToIntFunction<String> states) throws IOException {
-        Map<Long, Change> changes = new LinkedHashMap<>();
+        Changes changes = new Changes();
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(file), 1 << 16))) {
             int version = in.readInt();
             if (version != VERSION) throw new IOException("unknown version " + version);
@@ -165,9 +255,7 @@ final class WorldRecord {
                     } else if (kind == CHANGE) {
                         long place = in.readLong();
                         int before = now.getOrDefault(in.readInt(), -1), after = now.getOrDefault(in.readInt(), -1);
-                        if (before >= 0) changes.computeIfAbsent(place, p -> new Change(p, before, after));
-                        Change known = changes.get(place);
-                        if (known != null) known.becomes(after);
+                        changes.read(place, before, after);
                     } else {
                         throw new IOException("the file is damaged");
                     }
@@ -175,7 +263,7 @@ final class WorldRecord {
             } catch (EOFException e) {
                 // The server stopped while writing this one
             }
-            return new Left(world, changes.values());
+            return new Left(world, changes);
         }
     }
 }

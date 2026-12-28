@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the whole sea dries up, and the lava comes back",
+      "changes": [
+        "Water now dries up as far as you can see instead of stopping 3 chunks away in a wall of water",
+        "Water under cliffs, trees and bridges runs out too",
+        "Fixed: near the sea the round hit its limit of changed blocks, so water stopped halfway and the lava never came",
+        "The limit is now 4 million blocks instead of 500,000, and the server needs much less memory for each one",
+        "At the end the land comes back near players first"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the sun attacks more often",
       "changes": [
         "A new sun attack now comes 5 seconds after the last one instead of 14, and two can go on at once. That is about three times as many.",

@@ -94,7 +94,7 @@ final class UnderLava {
      * @param chunks how many chunks wide the square around each player is
      * @param below  how many blocks under the ground it stops
      * @param risen  how much of the rise is over, 0 to 1
-     * @param most   when this many blocks have changed, nothing more is filled
+     * @param most   when this many blocks have changed in all, nothing more is filled
      */
     void tick(Collection<? extends Player> players, int chunks, int below, double risen, int most) {
         age++;

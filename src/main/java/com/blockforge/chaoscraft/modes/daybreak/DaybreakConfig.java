@@ -67,7 +67,7 @@ public final class DaybreakConfig {
     private static final int NEWEST = 3;
     /** What these were in the first version of the file. Where nobody has changed them, they become what is usual now. */
     static final Map<SunSetting, Double> AT_FIRST = Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0,
-            SunSetting.ATTACKS_MOST, 1.0);
+            SunSetting.ATTACKS_MOST, 1.0, SunSetting.SCORCH_CHUNKS, 4.0, SunSetting.MOST, 500_000.0);
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
