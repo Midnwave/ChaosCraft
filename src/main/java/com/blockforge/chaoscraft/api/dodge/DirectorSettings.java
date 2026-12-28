@@ -80,6 +80,8 @@ public final class DirectorSettings {
         added |= add(c, "director.max-tier", defaults.maxTier(), "Hardest attacks allowed: 1 easy, 2 medium, 3 hard.");
         added |= add(c, "director.lead-targets", true, "Aim ahead of players who are running.");
         added |= add(c, "director.overlay-chance", 0.35, "Chance of a second small attack on top of one that leaves you room.");
+        added |= add(c, "director.simple-per-dodge", Mix.SIMPLE_PER_DODGE,
+                "Simple appear-and-hit attacks (Classic) sent for every dodge attack. 1 = as many, 0 = none.");
         added |= add(c, "director.arena-events", true, "Big environmental set pieces.");
         added |= add(c, "director.arena-interval-ticks", defaults.arenaIntervalTicks(), "Time between those set pieces.");
         added |= add(c, "director.bosses", true, "Boss fights with ModelEngine models. Players can hit and kill them.");
@@ -134,6 +136,9 @@ public final class DirectorSettings {
     public boolean leadTargets() { return config().getBoolean("director.lead-targets", true); }
     public int announceTicks() { return config().getInt("director.announce-ticks", 15); }
     public double overlayChance() { return config().getDouble("director.overlay-chance", 0.35); }
+    public double simplePerDodge() {
+        return Math.max(0, config().getDouble("director.simple-per-dodge", Mix.SIMPLE_PER_DODGE));
+    }
     public boolean arenaEvents() { return config().getBoolean("director.arena-events", true); }
     public int arenaIntervalTicks() { return config().getInt("director.arena-interval-ticks", defaults.arenaIntervalTicks()); }
     public boolean bosses() { return config().getBoolean("director.bosses", true); }

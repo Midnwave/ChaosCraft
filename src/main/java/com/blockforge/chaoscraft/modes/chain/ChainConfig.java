@@ -164,6 +164,8 @@ public class ChainConfig {
         added |= add("director.lead-targets", true, "Aim ahead of players who are running.");
         added |= add("director.overlay-chance", 0.35,
                 "Chance that spears are thrown in on top of a jumping or sneaking attack, 0 to 1.");
+        added |= add("director.simple-per-dodge", 1.8,
+                "Simple appear-and-hit attacks (Classic) sent for every dodge attack. 1 = as many, 0 = none.");
         added |= add("director.announce-ticks", 15, "How far ahead the sky orrery points at the next threat.");
         added |= add("director.arena-events", true, "Big set pieces that cross the arena.");
         added |= add("director.arena-interval-ticks", 600, "Time between those set pieces.");

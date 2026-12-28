@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Simple attacks come up more often",
+      "changes": [
+        "The simple attacks that just show a ring and hit (Classic) now come up about 1.8 times as often as all the other regular attacks together. Before, it was about 0.6 times.",
+        "Every mode has a new setting for it, Simple per dodge: 1 is as many of each, 0 is none. The Classic share slider still works on top of it.",
+        "Set pieces and creature fights keep their own timing."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Attacks cut you off, and creatures come after you",
       "changes": [
         "About 360 attacks that stand on the ground, like towers, floor puzzles, doors and cages, now cut you off. Walk out and they fold into the floor and rise again ahead of you.",

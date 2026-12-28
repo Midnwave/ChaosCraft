@@ -570,7 +570,8 @@ public class DodgeDirector implements RigHost {
 
         List<RigAttack> options = new ArrayList<>();
         List<Double> weights = new ArrayList<>();
-        double total = 0;
+        double simple = 0;
+        double others = 0;
         for (RigAttack rig : attacks()) {
             if (!wanted.test(rig.spec())) continue;
             if (!rig.getConfig().isEnabled() || rig.getConfig().getChance() <= 0) continue;
@@ -582,14 +583,21 @@ public class DodgeDirector implements RigHost {
             if (weight <= 0) continue;
             options.add(rig);
             weights.add(weight);
-            total += weight;
+            if (isSimple(rig)) simple += weight;
+            else others += weight;
         }
-        double roll = random.nextDouble() * total;
+        double scale = Mix.simpleScale(simple, others, settings.simplePerDodge() * knob(Knob.MIX_CLASSIC));
+        double roll = random.nextDouble() * (others + simple * scale);
         for (int i = 0; i < options.size(); i++) {
-            roll -= weights.get(i);
-            if (roll <= 0) return options.get(i);
+            double weight = weights.get(i) * (isSimple(options.get(i)) ? scale : 1);
+            roll -= weight;
+            if (weight > 0 && roll <= 0) return options.get(i);
         }
         return null;
+    }
+
+    private static boolean isSimple(RigAttack rig) {
+        return rig.spec().category() == DodgeSpec.Category.CLASSIC;
     }
 
     /** The difficulty's mix: more or less of one set of attacks among the others. */
