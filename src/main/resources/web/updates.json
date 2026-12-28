@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Custom skies are back",
+      "changes": [
+        "Minecraft moved where a custom biome keeps its sky and fog colors, so every mode was showing the normal sky. All 22 custom biomes now use the new place, with the same colors as before.",
+        "Their particles, underwater fog and background sounds work again too, such as the cherry petals in Fluffy and the embers in Doom.",
+        "Blue Moon keeps its deep blue sky whatever view distance you play with."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Each mode can have its own view distance",
       "changes": [
         "Every mode has a new View distance setting, 1 to 32 chunks, for all players while that mode runs. 0 leaves it at the server's usual distance, and that is how every mode starts out.",
