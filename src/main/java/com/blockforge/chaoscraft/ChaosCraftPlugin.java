@@ -146,6 +146,8 @@ public class ChaosCraftPlugin extends JavaPlugin {
                 new com.blockforge.chaoscraft.modes.tutorial.TutorialMode(this);
         modeManager.registerMode(tutorialMode);
 
+        modeManager.registerMode(new com.blockforge.chaoscraft.modes.daybreak.DaybreakMode(this));
+
         // Initialize performance service
         performanceService = new PerformanceService(this);
         performanceService.initialize();
@@ -582,6 +584,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
             m.getBossManager().applySettings();
         }
         else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode m) m.getSunConfig().load();
     }
 
     // ---- Data layout ----

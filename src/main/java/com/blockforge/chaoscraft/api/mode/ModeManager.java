@@ -23,6 +23,8 @@ public class ModeManager implements Listener {
     private BukkitTask tickTask = null;
     // on-start-commands still running (they can "wait"), so ending early can stop them
     private CommandScriptRunner startScript = null;
+    // on-player-ready-commands of those who came in late, which can wait too
+    private final List<CommandScriptRunner> readyScripts = new ArrayList<>();
     private final PendingCleanups pendingCleanups = new PendingCleanups();
     private final ModeView view = new ModeView();
     private final ModeColors colors;
@@ -72,6 +74,7 @@ public class ModeManager implements Listener {
         activeMode.setState(ModeState.STARTING);
         activeMode.resetTracking();
         activeMode.loadExemptPlayers();
+        activeMode.onStarting();
 
         // Track all online players as surviving (they haven't died yet)
         var resultsService = plugin.getModeResultsService();
@@ -83,7 +86,7 @@ public class ModeManager implements Listener {
         }
 
         view.show(mode.getModeConfig().getViewDistance());
-        colors.show(mode.getModeConfig());
+        colors.show(mode);
         fog.show(mode);
 
         // Timer is NOT started here — it's controlled by /cc function startmodetimer
@@ -132,6 +135,12 @@ public class ModeManager implements Listener {
         plugin.getLogger().info("Mode fully started: " + activeMode.getName());
     }
 
+    /** Cuts short the "wait" the start commands are in, so they go on after this many ticks. */
+    public void hurryStart(long ticks) {
+        if (startScript != null) startScript.hurry(ticks);
+        readyScripts.forEach(script -> script.hurry(ticks));
+    }
+
     /** The round has run its course. */
     public void endActiveMode() {
         end(true);
@@ -157,6 +166,8 @@ public class ModeManager implements Listener {
         step("start commands", () -> {
             if (startScript != null) startScript.cancel();
             startScript = null;
+            readyScripts.forEach(CommandScriptRunner::cancel);
+            readyScripts.clear();
         });
         step("tick loop", () -> {
             if (tickTask != null) tickTask.cancel();
@@ -272,7 +283,7 @@ public class ModeManager implements Listener {
     public void refreshLook(AbstractMode mode) {
         if (mode != activeMode || !mode.isActive()) return;
         view.show(mode.getModeConfig().getViewDistance());
-        colors.show(mode.getModeConfig());
+        colors.show(mode);
         fog.show(mode);
     }
 
@@ -317,12 +328,19 @@ public class ModeManager implements Listener {
         }
     }
 
+    /** Whoever is in before a mode that lets players prepare begins gets its results and rewards too. */
+    private void trackResults(Player player) {
+        var results = plugin.getModeResultsService();
+        if (results != null && activeMode.isPreparing()) results.trackPlayer(player.getUniqueId());
+    }
+
     // ---- Event forwarding ----
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         if (activeMode != null && activeMode.isActive()) {
             activeMode.trackPlayer(event.getPlayer());
+            trackResults(event.getPlayer());
             view.show(event.getPlayer(), activeMode.getModeConfig().getViewDistance());
             activeMode.onPlayerJoin(event.getPlayer());
         }
@@ -331,7 +349,7 @@ public class ModeManager implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         if (activeMode != null && activeMode.isActive()) {
-            activeMode.markDeath(event.getEntity());
+            if (!activeMode.isPreparing()) activeMode.markDeath(event.getEntity());
             activeMode.onPlayerDeath(event.getEntity());
         }
     }
@@ -363,6 +381,9 @@ public class ModeManager implements Listener {
     public void runPlayerReadyCommands(org.bukkit.entity.Player player) {
         if (activeMode == null || !activeMode.isActive()) return;
 
+        trackResults(player);
+        activeMode.onPlayerReady(player);
+
         var commands = activeMode.getModeConfig().getOnPlayerReadyCommands();
         if (commands.isEmpty()) return;
 
@@ -372,9 +393,12 @@ public class ModeManager implements Listener {
             resolved.add(cmd.replace("%player%", player.getName()));
         }
 
-        new CommandScriptRunner(plugin, resolved, () -> {
+        var script = new CommandScriptRunner(plugin, resolved, () -> {
             // on-player-ready "done" callback — no special action needed
-        }, player).execute();
+        }, player);
+        readyScripts.removeIf(CommandScriptRunner::isFinished);
+        readyScripts.add(script);
+        script.execute();
 
         // Ensure music is playing
         plugin.getMusicManager().playForPlayer(player);

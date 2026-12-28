@@ -120,6 +120,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final com.blockforge.chaoscraft.modes.seer.SeerCommand seerHandler;
     private final com.blockforge.chaoscraft.modes.tutorial.TutorialCommand tutorialHandler;
     private final com.blockforge.chaoscraft.modes.fluffy.FluffyCommand fluffyHandler;
+    private final com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand daybreakHandler;
 
     // Dev GUI
     private final DevGUI devGUI;
@@ -144,6 +145,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         this.seerHandler = new com.blockforge.chaoscraft.modes.seer.SeerCommand(plugin);
         this.tutorialHandler = new com.blockforge.chaoscraft.modes.tutorial.TutorialCommand(plugin);
         this.fluffyHandler = new com.blockforge.chaoscraft.modes.fluffy.FluffyCommand(plugin);
+        this.daybreakHandler = new com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand(plugin);
         this.devGUI = new DevGUI(plugin);
 
         // Register the DevGUI listener
@@ -458,6 +460,14 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                     yield true;
                 }
                 yield fluffyHandler.onCommand(sender, command, label, modeArgs);
+            }
+            case "daybreak" -> {
+                if (!sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) {
+                    sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+                    yield true;
+                }
+                daybreakHandler.run(sender, modeArgs);
+                yield true;
             }
             default -> {
                 sender.sendMessage(Component.text("Mode '" + modeName + "' does not have admin commands yet.", NamedTextColor.YELLOW));
@@ -1148,6 +1158,11 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                                 "spawninterval", "rainspawn", "rainstatus", "flora", "toggleexempt", "reload"));
                     }
                 }
+                case "daybreak" -> {
+                    if (sender.hasPermission("chaoscraft.daybreak.admin") || sender.hasPermission("chaoscraft.admin")) {
+                        actions.addAll(com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand.ACTIONS);
+                    }
+                }
             }
 
             if (!"chain".equals(modeName) && plugin.getModeManager().getMode(modeName) instanceof DodgeMode
@@ -1220,6 +1235,10 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 if (!sender.hasPermission("chaoscraft.fluffy.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
                 List<String> result = fluffyHandler.onTabComplete(sender, null, "", modeArgs);
                 yield result != null ? result : List.of();
+            }
+            case "daybreak" -> {
+                if (!sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
+                yield filterStartsWith(daybreakHandler.complete(modeArgs), args[args.length - 1]);
             }
             default -> List.of();
         };

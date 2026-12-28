@@ -33,6 +33,9 @@ public abstract class AbstractMode {
 
     // ---- Lifecycle hooks ----
 
+    /** Called when the mode is picked, before its on-start-commands run and long before {@link #onStart}. */
+    public void onStarting() {}
+
     /** Called when the mode starts. Set up arena, spawn entities, etc. */
     public abstract void onStart();
 
@@ -51,7 +54,23 @@ public abstract class AbstractMode {
     /** Called when a player changes dimension while this mode is active. */
     public abstract void onPlayerChangeDimension(Player player);
 
-    // ---- What the fog goes by ----
+    /** Called when a player who came in late can play: they pressed Play on the title screen, or changed world. */
+    public void onPlayerReady(Player player) {}
+
+    /**
+     * Is this still the time to get ready, before the mode is out to get anyone? Dying does not count
+     * then, and whoever comes in takes part like those who were there from the start.
+     */
+    public boolean isPreparing() {
+        return false;
+    }
+
+    // ---- How it looks ----
+
+    /** The color for this right now, like #3366FF, or null to leave it as it usually is. */
+    public String color(ModeTint tint) {
+        return modeConfig.getColor(tint);
+    }
 
     /** How far the round is, 0 to 1. */
     public double roundProgress() {

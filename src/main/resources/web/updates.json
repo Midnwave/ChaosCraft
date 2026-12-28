@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 1: the round itself",
+      "changes": [
+        "The first special mode is being built: no boss, the sun is the enemy. This part has the times and the sky; the burning comes next.",
+        "Players get 3:20 to prepare in the dark, with a red title and a countdown on the action bar. Then the sun crosses the sky once in 9:30.",
+        "The song starts so that its 12 second intro is over exactly when the sun comes up.",
+        "Players who come in late, or press Play on the title screen, get the title, the countdown, the timer and the song too.",
+        "Dying while preparing does not count, and nobody is made a spectator before the sun is up.",
+        "All times are in daybreak.yml and the start commands follow them. /cc modes daybreak skip jumps to sunrise, noon or the last minute."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Every number of a mob on the panel",
       "changes": [
         "The Mobs tab now shows health, damage, speed, how far a mob tracks players, armor, knockback resistance and knockback, for MythicMobs, vanilla mobs and your own.",

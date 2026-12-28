@@ -1,0 +1,129 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.api.mode.ModeConfig;
+import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What daybreak.yml says. It shares the file with {@link ModeConfig}, which holds what every mode
+ * has, and adds whatever the file does not have yet with a comment about what it does.
+ */
+public final class DaybreakConfig {
+
+    /** The settings that are words instead of numbers. */
+    enum Text {
+        WORLD("world", "", "The world Daybreak runs in. Empty = the server's main world."),
+        SONG("song.sound-id", "minecraft:chaoscraft.daybreak",
+                "The song. It starts song.intro-seconds before sunrise. Empty = no song."),
+        TITLE("prepare.title-text", "<red><bold>Prepare for Daybreak...",
+                "The warning when preparing begins. Colors go in like <red> or <#FF8800>."),
+        COUNTDOWN("prepare.countdown-text", "<gold>Daybreak in <white><time>",
+                "The action bar while preparing. <time> is what is left, like 3:20.");
+
+        private final String path;
+        private final String usual;
+        private final String comment;
+
+        Text(String path, String usual, String comment) {
+            this.path = path;
+            this.usual = usual;
+            this.comment = comment;
+        }
+    }
+
+    private static final List<String> START = List.of(
+            "effect clear @a minecraft:night_vision",
+            "biome spoof all daybreak",
+            "wait %chaoscraft_daybreak_prepare_ticks%",
+            "done",
+            "cc function startmodetimer %chaoscraft_daybreak_length% %chaoscraft_daybreak_flash%",
+            "wait %chaoscraft_join_ticks%",
+            "betterhud hud a all cc_timer",
+            "wait 20",
+            "betterhud hud r all cc_timer",
+            "betterhud hud a all cc_timer_static");
+
+    private final ModeConfig file;
+    private final double[] values = new double[SunSetting.values().length];
+
+    /** @param fresh the file was only just made, so nobody has picked anything in it yet */
+    DaybreakConfig(ModeConfig file, boolean fresh) {
+        this.file = file;
+        if (fresh) fill(file.get());
+        load();
+    }
+
+    /** Picks up what the file says now, after {@link ModeConfig} has read it. */
+    public void load() {
+        FileConfiguration yaml = file.get();
+        boolean added = false;
+        for (SunSetting setting : SunSetting.values()) {
+            if (!yaml.contains(setting.path())) {
+                setting.write(yaml);
+                added = true;
+            }
+            values[setting.ordinal()] = setting.read(yaml);
+        }
+        for (Text text : Text.values()) {
+            if (yaml.contains(text.path)) continue;
+            yaml.set(text.path, text.usual);
+            yaml.setComments(text.path, List.of(text.comment));
+            added = true;
+        }
+        if (added) file.save();
+    }
+
+    /** What a new file has that differs from the other modes. */
+    static void fill(FileConfiguration yaml) {
+        for (SunSetting setting : SunSetting.values()) setting.write(yaml);
+
+        Map<String, Object> own = new LinkedHashMap<>();
+        own.put("timer.max-seconds", 3600);
+        own.put("timer-hud.display-name", "DAYBREAK");
+        own.put("timer-hud.color", "gold");
+        own.put("restrictions.allow-respawn", false);
+        own.put("on-start-commands", START);
+        own.put("on-player-ready-commands", List.of(
+                "biome spoof %player% daybreak",
+                "wait %chaoscraft_daybreak_prepare_ticks%",
+                "betterhud hud a %player% cc_timer_static"));
+        own.put("on-end-commands", List.of(
+                "betterhud hud r all cc_timer",
+                "betterhud hud r all cc_timer_static",
+                "biome stop"));
+        own.forEach(yaml::set);
+        yaml.setComments("on-start-commands", List.of(
+                "Console commands run when Daybreak is started, which is when players begin to prepare.",
+                "\"wait <ticks>\" waits, \"done\" is the moment the sun comes up.",
+                "%chaoscraft_daybreak_prepare_ticks% = what is left to prepare, %chaoscraft_daybreak_length% and",
+                "%chaoscraft_daybreak_flash% = the timer. They follow prepare.seconds and the timer settings, so",
+                "there is no need to change the times here."));
+        yaml.setComments("on-player-ready-commands", List.of(
+                "Commands for a player who comes in late, after they press Play on the title screen.",
+                "The wait is over at once when the sun is already up."));
+    }
+
+    public double number(SunSetting setting) {
+        return values[setting.ordinal()];
+    }
+
+    public int whole(SunSetting setting) {
+        return (int) Math.round(number(setting));
+    }
+
+    public boolean on(SunSetting setting) {
+        return number(setting) != 0;
+    }
+
+    /** A setting in seconds, as ticks. */
+    public int ticks(SunSetting setting) {
+        return (int) Math.round(number(setting) * 20);
+    }
+
+    String text(Text text) {
+        return file.get().getString(text.path, text.usual);
+    }
+}

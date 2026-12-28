@@ -115,6 +115,11 @@ public class ModeTimer {
         return remainingTicks / 20L;
     }
 
+    /** How long it was set to run, with any time added since. */
+    public long getTotalTicks() {
+        return totalTicks;
+    }
+
     /** How much of the time is over, 0 to 1; 0 while the timer is not running. */
     public double getProgress() {
         return running && totalTicks > 0 ? 1 - (double) remainingTicks / totalTicks : 0;

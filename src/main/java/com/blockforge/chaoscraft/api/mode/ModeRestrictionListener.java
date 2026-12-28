@@ -178,7 +178,7 @@ public class ModeRestrictionListener implements Listener {
 
         var mode = manager.getActiveMode();
         Player player = event.getEntity();
-        if (mode.isExempt(player)) return;
+        if (mode.isExempt(player) || mode.isPreparing()) return;
 
         if (!mode.getModeConfig().isRespawnAllowed()) {
             // Save location before death
@@ -225,7 +225,7 @@ public class ModeRestrictionListener implements Listener {
 
         var manager = plugin.getModeManager();
         if (!manager.isAnyModeActive()) return;
-        if (manager.getActiveMode().isExempt(player)) return;
+        if (manager.getActiveMode().isExempt(player) || manager.getActiveMode().isPreparing()) return;
 
         event.setCancelled(true);
     }
@@ -242,7 +242,7 @@ public class ModeRestrictionListener implements Listener {
 
         var manager = plugin.getModeManager();
         if (!manager.isAnyModeActive()) return;
-        if (manager.getActiveMode().isExempt(player)) return;
+        if (manager.getActiveMode().isExempt(player) || manager.getActiveMode().isPreparing()) return;
 
         // Remove damage immunity frames — allow rapid damage during modes
         player.setMaximumNoDamageTicks(0);

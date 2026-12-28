@@ -31,13 +31,13 @@ class ModeTintTest {
 
     @Test
     void withNoModeEveryDialIsOff() {
-        assertTrue(ModeColors.dials(null).values().stream().allMatch(at -> at == 0));
+        assertTrue(ModeColors.dials(tint -> null, ModeConfig.USUAL_STARS).values().stream().allMatch(at -> at == 0));
     }
 
     @Test
     void theDatapackHasEveryDial() {
         Path pack = Path.of("datapacks/chaoscraft_biomes/data/chaoscraft");
-        var dials = new java.util.ArrayList<>(ModeColors.dials(null).keySet());
+        var dials = new java.util.ArrayList<>(ModeColors.dials(tint -> null, ModeConfig.USUAL_STARS).keySet());
         dials.add(ModeFog.CLOCK);
         assertEquals(19, dials.size());
         for (String dial : dials) {

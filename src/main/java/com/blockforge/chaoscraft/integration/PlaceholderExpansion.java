@@ -31,6 +31,9 @@ import java.util.Optional;
  *   %chaoscraft_armor_formatted%   - "15/20" (armor points / 20)
  *   %chaoscraft_air_formatted%     - "300/300" (air ticks, empty when full at 300)
  *   %chaoscraft_absorption_formatted% - absorption hearts, empty if 0
+ *   %chaoscraft_daybreak_prepare_ticks% - ticks left to prepare for Daybreak, 0 once the sun is up
+ *   %chaoscraft_daybreak_length%  - how long Daybreak lasts, like 9:30, for startmodetimer
+ *   %chaoscraft_daybreak_flash%   - when its timer starts to flash, like 1:00, for startmodetimer
  *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
  *   %chaoscraft_badge_name%       - name of the badge the player wears
  *   %chaoscraft_badges_count%     - how many badges the player has
@@ -113,6 +116,13 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                     yield String.valueOf(bm.getBossManager().isLaserActive());
                 }
                 yield "false";
+            }
+            // Daybreak
+            case "daybreak_prepare_ticks", "daybreak_length", "daybreak_flash" -> {
+                if (!(manager.getMode("daybreak") instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode sun)) {
+                    yield "0";
+                }
+                yield sun.placeholder(identifier.toLowerCase().substring("daybreak_".length()));
             }
             // Mode Points
             case "mode_points" -> {

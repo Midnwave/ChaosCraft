@@ -1,0 +1,59 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.web.BossFields;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The list every Daybreak setting comes from, and the file made from it. */
+class DaybreakConfigTest {
+
+    @Test
+    void everySettingIsExplainedAndCanBeChangedOnThePanel() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        Set<String> paths = new HashSet<>();
+        for (SunSetting setting : SunSetting.values()) {
+            BossFields.Field field = setting.field();
+            assertTrue(paths.add(field.path()), field.path() + " is there twice");
+            assertFalse(field.label().isBlank(), field.path());
+            assertTrue(field.min() < field.max(), field.path());
+            assertTrue(field.fallback() >= field.min() && field.fallback() <= field.max(), field.path());
+            assertFalse(file.getComments(field.path()).isEmpty(), field.path() + " has no comment");
+            assertEquals(field.fallback(), setting.read(file), 1e-9, field.path() + " is read back");
+
+            Object now = BossFields.value(file, field);
+            assertNull(BossFields.check(field, now), field.path());
+            // The panel cannot change paths that look like they run something
+            for (String word : List.of("command", "script", "actions")) {
+                assertFalse(field.path().contains(word), field.path());
+            }
+        }
+    }
+
+    @Test
+    void numbersOutOfRangeAreHeldInside() {
+        YamlConfiguration file = new YamlConfiguration();
+        file.set(SunSetting.LENGTH.path(), 999999);
+        assertEquals(3600, SunSetting.LENGTH.read(file));
+        file.set(SunSetting.LENGTH.path(), -5);
+        assertEquals(60, SunSetting.LENGTH.read(file));
+    }
+
+    @Test
+    void theStartCommandsTakeTheirTimesFromTheSettings() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        List<String> start = file.getStringList("on-start-commands");
+        int wait = start.indexOf("wait %chaoscraft_daybreak_prepare_ticks%");
+        assertTrue(wait >= 0);
+        assertEquals("done", start.get(wait + 1), "the sun comes up when the wait is over");
+        assertTrue(start.get(wait + 2).contains("startmodetimer %chaoscraft_daybreak_length%"));
+        assertTrue(start.stream().noneMatch(line -> line.matches(".*\\d:\\d\\d.*")), "no time is written out");
+    }
+}

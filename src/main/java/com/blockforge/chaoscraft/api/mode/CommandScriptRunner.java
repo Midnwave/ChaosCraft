@@ -4,6 +4,7 @@ import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class CommandScriptRunner {
     private int index = 0;
     private boolean doneTriggered = false;
     private boolean cancelled = false;
+    private BukkitTask waiting;
     private final boolean hasPapi;
 
     public CommandScriptRunner(Plugin plugin, List<String> commands, Runnable onDone, Player triggerPlayer) {
@@ -49,9 +51,23 @@ public class CommandScriptRunner {
     /** Stop the script, including anything queued behind a "wait". */
     public void cancel() {
         cancelled = true;
+        if (waiting != null) waiting.cancel();
+        waiting = null;
+    }
+
+    /** If it is in a "wait", makes that end this many ticks from now. */
+    public void hurry(long ticks) {
+        if (waiting == null) return;
+        waiting.cancel();
+        waiting = Bukkit.getScheduler().runTaskLater(plugin, this::processNext, Math.max(1, ticks));
+    }
+
+    public boolean isFinished() {
+        return cancelled || waiting == null && index >= commands.size();
     }
 
     private void processNext() {
+        waiting = null;
         if (cancelled) return;
         while (index < commands.size() && !cancelled) {
             String cmd = commands.get(index).trim();
@@ -83,7 +99,7 @@ public class CommandScriptRunner {
                 if (ticks <= 0) continue;
 
                 // Schedule the rest after the wait
-                Bukkit.getScheduler().runTaskLater(plugin, this::processNext, ticks);
+                waiting = Bukkit.getScheduler().runTaskLater(plugin, this::processNext, ticks);
                 return; // Stop the loop — processNext will be called after the delay
             }
 

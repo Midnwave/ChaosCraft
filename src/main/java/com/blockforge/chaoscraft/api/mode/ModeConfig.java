@@ -95,7 +95,8 @@ public class ModeConfig {
             "devilsdream", List.of("#55E02A", "#B5E8A0"),
             "fluffy", List.of("#FF7CC4", "#FFD9EC"),
             "chain", List.of("#7C97B8", "#B4C2D6"),
-            "seer", List.of("#6A1FD0", "#B79AE8"));
+            "seer", List.of("#6A1FD0", "#B79AE8"),
+            "daybreak", List.of("#FFB347", "#FFDCA0"));
 
     private void addColors(FileConfiguration to) {
         List<String> own = COLORS.get(modeName);
@@ -132,7 +133,8 @@ public class ModeConfig {
             "devilsdream", new Look("breathing", 80, 36, "#24380F", "#6FBF20", USUAL_STARS),
             "fluffy", new Look("steady", 160, 96, "#FFD9EC", "#FF8FC8", USUAL_STARS),
             "chain", new Look("steady", 96, 48, "#8A97A8", null, 0),
-            "seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS));
+            "seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS),
+            "daybreak", new Look("breathing", 192, 96, "#FFB56B", "#FF6A1A", USUAL_STARS));
 
     static void addLook(String modeName, FileConfiguration to) {
         Look own = LOOKS.getOrDefault(modeName, PLAIN);

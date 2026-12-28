@@ -71,6 +71,15 @@ public class MusicManager implements Listener {
         }
     }
 
+    /** Plays a song once for everyone from this moment on. Whoever joins later hears it from its beginning. */
+    public void playNow(String soundId) {
+        stopAll();
+        if (soundId == null || soundId.isBlank()) return;
+        currentSoundId = soundId;
+        looping = false;
+        playForAll();
+    }
+
     /**
      * Switch to a specific phase's music. If no phase override exists, keeps current.
      */

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** How a mode's fog moves, and the look every mode starts out with. */
 class ModeFogTest {
     private static final String[] MODES = {"bluemoon", "doom", "corruption", "freezingice", "devilsdream",
-            "fluffy", "chain", "seer", "tutorial"};
+            "fluffy", "chain", "seer", "tutorial", "daybreak"};
 
     @Test
     void steadyFogStaysPut() {
