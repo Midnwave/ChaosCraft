@@ -31,6 +31,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
@@ -103,6 +104,9 @@ public final class DaybreakMode extends AbstractMode {
     private boolean songPlayed;
     /** What should be left on the timer as soon as it runs, or -1. */
     private long jumpTo = -1;
+    /** The self-test, while it runs, and who it puts in the place of a player. */
+    private Rehearsal rehearsal;
+    private Player standIn;
 
     public DaybreakMode(ChaosCraftPlugin plugin) {
         boolean fresh = !new File(plugin.getDataFolder(), "modes/" + NAME + "/" + NAME + ".yml").exists();
@@ -125,6 +129,7 @@ public final class DaybreakMode extends AbstractMode {
 
     @Override
     public void onStarting() {
+        if (rehearsal != null) rehearsal.stop("a round has started");
         times = SunTimes.of(config);
         prepareLeft = times.prepare();
         sunUp = false;
@@ -234,7 +239,7 @@ public final class DaybreakMode extends AbstractMode {
         }
         size *= 1 - veil;
         var packs = plugin.getPackService();
-        face.follow(players().stream().filter(player -> packs.loaded(player, SunPack.NAME)).toList(),
+        face.follow(players().stream().filter(player -> player == standIn || packs.loaded(player, SunPack.NAME)).toList(),
                 sky.angle(), size * config.number(SunSetting.SUN_SIZE), last.look());
     }
 
@@ -264,18 +269,7 @@ public final class DaybreakMode extends AbstractMode {
     private void day() {
         sinceSunrise++;
         var timer = plugin.getModeTimer();
-        if (timer.isRunning()) {
-            timed = true;
-            if (jumpTo >= 0) {
-                long seconds = (timer.getRemainingTicks() - jumpTo) / 20;
-                if (seconds > 0) timer.removeTime(seconds);
-                else timer.addTime(-seconds);
-                jumpTo = -1;
-            }
-        } else if (!timed && sinceSunrise == TIMER_BY && !plugin.getModeTimerHud().isActive()) {
-            // The start commands no longer do it, and without a timer the round would never end
-            plugin.getModeTimerHud().startHud(times.length() / 20, config.whole(SunSetting.FLASH), 0);
-        }
+        if (standIn == null) watchTimer();
         boolean moves = config.on(SunSetting.MOVE_SUN) && !timer.isPaused() && elapsed() < times.length();
         double time = config.on(SunSetting.MOVE_SUN) ? times.dayTime(elapsed()) : times.dayTime(times.length() / 2.0);
         if (nightFor < 0) {
@@ -291,6 +285,23 @@ public final class DaybreakMode extends AbstractMode {
         shade();
         last.tick(times.lastShare(elapsed()), targets(), times.last());
         shine();
+    }
+
+    /** Notices that the timer runs, and makes the jump that was asked for. */
+    private void watchTimer() {
+        var timer = plugin.getModeTimer();
+        if (timer.isRunning()) {
+            timed = true;
+            if (jumpTo >= 0) {
+                long seconds = (timer.getRemainingTicks() - jumpTo) / 20;
+                if (seconds > 0) timer.removeTime(seconds);
+                else timer.addTime(-seconds);
+                jumpTo = -1;
+            }
+        } else if (!timed && sinceSunrise == TIMER_BY && !plugin.getModeTimerHud().isActive()) {
+            // The start commands no longer do it, and without a timer the round would never end
+            plugin.getModeTimerHud().startHud(times.length() / 20, config.whole(SunSetting.FLASH), 0);
+        }
     }
 
     /** Lets the clouds close and open again. */
@@ -392,6 +403,17 @@ public final class DaybreakMode extends AbstractMode {
         world = null;
         sunUp = false;
         last = null;
+        standIn = null;
+    }
+
+    /** Is all that the last round did to the land put back? */
+    boolean isHealed() {
+        return healing == null || healing.isDone();
+    }
+
+    /** Puts back at once what is left to do. */
+    void healNow() {
+        if (healing != null) healing.finish();
     }
 
     /** It is over: what was on fire goes out with a hiss. */
@@ -468,8 +490,11 @@ public final class DaybreakMode extends AbstractMode {
 
     /** Everyone in the mode's world who is not looking at the title screen. */
     List<Player> players() {
-        return world == null ? List.of()
-                : world.getPlayers().stream().filter(player -> !onTitleScreen(player)).toList();
+        if (world == null) return List.of();
+        List<Player> here = new ArrayList<>(world.getPlayers());
+        here.removeIf(this::onTitleScreen);
+        if (standIn != null) here.add(standIn);
+        return here;
     }
 
     /** Everyone the sun is after. */
@@ -487,7 +512,7 @@ public final class DaybreakMode extends AbstractMode {
 
     @Override
     public boolean isPreparing() {
-        return isActive() && !sunUp;
+        return (isActive() || standIn != null) && !sunUp;
     }
 
     /** Ticks until the sun comes up; 0 once it has. */
@@ -498,6 +523,8 @@ public final class DaybreakMode extends AbstractMode {
     /** Ticks since the sun came up, by the mode timer. */
     double elapsed() {
         if (!sunUp) return 0;
+        // The self-test is faster than any timer
+        if (standIn != null) return sinceSunrise;
         var timer = plugin.getModeTimer();
         if (!timed) return Math.min(sinceSunrise, TIMER_BY);
         return timer.isRunning() ? timer.getTotalTicks() - timer.getRemainingTicks() : times.length();
@@ -645,7 +672,21 @@ public final class DaybreakMode extends AbstractMode {
         return times;
     }
 
-    private World findWorld() {
+    /** The self-test that runs, or null. */
+    Rehearsal rehearsal() {
+        return rehearsal;
+    }
+
+    void rehearsal(Rehearsal rehearsal) {
+        this.rehearsal = rehearsal;
+    }
+
+    /** Somebody who counts as a player but is not one, for the self-test; null for nobody. */
+    void standIn(Player standIn) {
+        this.standIn = standIn;
+    }
+
+    World findWorld() {
         String name = config.text(Text.WORLD);
         return name.isBlank() ? Bukkit.getWorlds().getFirst() : Bukkit.getWorld(name);
     }

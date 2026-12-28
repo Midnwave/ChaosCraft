@@ -13,9 +13,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** Staff commands: {@code /cc modes daybreak <status|skip|attack|reload>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes daybreak <status|skip|attack|reload|selftest>}. Starting and stopping work as for any mode. */
 public final class DaybreakCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "reload");
+    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "reload", "selftest");
     private static final List<String> PARTS = Arrays.stream(Part.values()).map(DaybreakCommand::name).toList();
 
     private final ChaosCraftPlugin plugin;
@@ -34,14 +34,30 @@ public final class DaybreakCommand {
                 plugin.reloadModeSettings(mode);
                 say(sender, "daybreak.yml reloaded.", NamedTextColor.GREEN);
             }
+            case "selftest" -> selfTest(sender, mode, args);
             default -> {
                 say(sender, "/cc modes daybreak start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak status: how the round is doing", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak skip <" + String.join("|", PARTS) + ">: jump to that part", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak attack <which> [player]: make the sun do that now", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak reload: read daybreak.yml again", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak selftest [x z]: play a whole day on an empty server and look for problems", NamedTextColor.GOLD);
             }
         }
+    }
+
+    private void selfTest(CommandSender sender, DaybreakMode mode, String[] args) {
+        int[] at = null;
+        if (args.length >= 3) {
+            try {
+                at = new int[]{Integer.parseInt(args[1]), Integer.parseInt(args[2])};
+            } catch (NumberFormatException e) {
+                say(sender, "Give x and z as whole numbers, or nothing for the spawn of the world.", NamedTextColor.RED);
+                return;
+            }
+        }
+        String problem = Rehearsal.begin(plugin, mode, at, line -> say(sender, line, NamedTextColor.GRAY));
+        if (problem != null) say(sender, problem, NamedTextColor.RED);
     }
 
     private void status(CommandSender sender, DaybreakMode mode) {

@@ -1,0 +1,540 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.modes.daybreak.LandCopy.Difference;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.scheduler.BukkitRunnable;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+
+/**
+ * Plays a whole round with nobody there, as fast as the server can. A {@link StandIn} sits in a small
+ * house, goes for a walk and deep under the ground, and every attack comes at it. When the land has been
+ * put back, each block is compared with what was there before, and nothing may be left lying around. It
+ * also says how much of the server's time a tick of the mode takes.
+ */
+final class Rehearsal extends BukkitRunnable {
+    /** Time it may take of one server tick, and how many ticks of the mode go into one at most. */
+    private static final long PLAY_NANOS = 35_000_000, LOOK_NANOS = 25_000_000;
+    private static final int MOST_AT_ONCE = 20;
+    /** Server ticks to wait for the land: to be loaded at all, and then for what is around it. */
+    private static final int LOAD_BY = 1200, SETTLE = 60;
+    /** The land is loaded this many chunks further than the mode reaches, so there is room for a walk. */
+    private static final int ROOM = 2;
+    private static final int ATTACK_EVERY = 220, TRIES = 8;
+    private static final int MEND_EVERY = 1200, ANSWER_EVERY = 15;
+    private static final int HALF = 3, ROOF = 5;
+    private static final int LISTED = 12;
+
+    private enum Stage { LOAD, PLAY, HEAL, LOOK }
+
+    private final ChaosCraftPlugin plugin;
+    private final DaybreakMode mode;
+    private final Consumer<String> report;
+    private final World world;
+    private final int chunkX, chunkZ, reach;
+    private final Runnable stopNow = () -> stop("the server is stopping");
+    private final List<int[]> tickets = new ArrayList<>();
+    private final List<String> problems = new ArrayList<>();
+
+    private Stage stage = Stage.LOAD;
+    private boolean over;
+    private int waiting;
+    private int waited, settled;
+
+    private LandCopy before;
+    private Set<UUID> known;
+    private StandIn nobody;
+    /** Where the stand-in is at home: the middle of the floor of its house. */
+    private BlockPos home;
+    private final List<BlockPos> pond = new ArrayList<>(), leaves = new ArrayList<>();
+
+    private final Deque<String> attacks = new ArrayDeque<>();
+    private final Map<String, Integer> tries = new HashMap<>();
+    private final Set<String> came = new HashSet<>();
+    private int nextAttack = 300;
+    private boolean secondRound, openedCrate, firstStatue, secondStatue;
+
+    private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
+    private int mostLava, mostClouds, mostCrates;
+    private boolean cloudy;
+    private long[] took = new long[16_384];
+    private int ticks;
+    private int slowest;
+
+    private Set<Long> written = Set.of();
+    private final List<Difference> differences = new ArrayList<>();
+
+    /** Hears what goes wrong and is only written to the log. */
+    private final Handler ears = new Handler() {
+        @Override
+        public void publish(LogRecord line) {
+            if (line.getLevel().intValue() < Level.WARNING.intValue() || !Bukkit.isPrimaryThread()) return;
+            problem(line.getMessage() + (line.getThrown() == null ? "" : ": " + line.getThrown()));
+        }
+
+        @Override
+        public void flush() {}
+
+        @Override
+        public void close() {}
+    };
+
+    private Rehearsal(ChaosCraftPlugin plugin, DaybreakMode mode, World world, int x, int z, Consumer<String> report) {
+        this.plugin = plugin;
+        this.mode = mode;
+        this.world = world;
+        this.report = report;
+        this.chunkX = x >> 4;
+        this.chunkZ = z >> 4;
+        this.reach = Math.max(4, mode.getSunConfig().whole(SunSetting.SCORCH_CHUNKS)) + ROOM;
+    }
+
+    /**
+     * Begins one.
+     *
+     * @param at a block x and z, or null for the spawn of the world
+     * @return null when it has begun, or why it cannot
+     */
+    static String begin(ChaosCraftPlugin plugin, DaybreakMode mode, int[] at, Consumer<String> report) {
+        if (mode.rehearsal() != null) return "The self-test is already running.";
+        if (plugin.getModeManager().isAnyModeActive()) return "A mode is running. Try again when it is over.";
+        if (!Bukkit.getOnlinePlayers().isEmpty()) {
+            return "Somebody is online. The self-test burns the land for a minute, so it needs an empty server and is run from the console.";
+        }
+        World world = mode.findWorld();
+        if (world == null) return "The daybreak world is not loaded.";
+        Location spawn = world.getSpawnLocation();
+        Rehearsal rehearsal = new Rehearsal(plugin, mode, world, at == null ? spawn.getBlockX() : at[0],
+                at == null ? spawn.getBlockZ() : at[1], report);
+        mode.rehearsal(rehearsal);
+        plugin.getModeManager().getPendingCleanups().add(rehearsal.stopNow);
+        rehearsal.load();
+        rehearsal.runTaskTimer(plugin, 1L, 1L);
+        return null;
+    }
+
+    private void load() {
+        for (int x = chunkX - reach; x <= chunkX + reach; x++) {
+            for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
+                int cx = x, cz = z;
+                waiting++;
+                world.getChunkAtAsync(cx, cz).thenAccept(chunk -> {
+                    waiting--;
+                    if (!over && world.addPluginChunkTicket(cx, cz, plugin)) tickets.add(new int[]{cx, cz});
+                });
+            }
+        }
+    }
+
+    @Override
+    public void run() {
+        if (!Bukkit.getOnlinePlayers().isEmpty()) {
+            stop("somebody has come online");
+            return;
+        }
+        if (plugin.getModeManager().isAnyModeActive()) {
+            stop("a mode has started");
+            return;
+        }
+        try {
+            switch (stage) {
+                case LOAD -> {
+                    if (waiting > 0) {
+                        if (++waited > LOAD_BY) stop("the land takes too long to load");
+                    } else if (++settled > SETTLE) {
+                        open();
+                    }
+                }
+                case PLAY -> play();
+                case HEAL -> {
+                    if (mode.isHealed()) {
+                        lookForLeftovers();
+                        stage = Stage.LOOK;
+                    }
+                }
+                case LOOK -> look();
+            }
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "[Daybreak] the self-test itself went wrong", e);
+            stop("it went wrong itself");
+        }
+    }
+
+    // ---- The stage ----
+
+    private void open() {
+        known = new HashSet<>();
+        for (Entity entity : world.getEntities()) known.add(entity.getUniqueId());
+        plugin.getLogger().addHandler(ears);
+        // What the last round changed may still be on its way back
+        mode.healNow();
+        mode.rehearsal(null);
+        // Two chunks further than those it keeps loaded are there as well
+        before = new LandCopy(((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), chunkX, chunkZ, reach + 2);
+        mode.onStarting();
+        mode.rehearsal(this);
+        if (mode.land() == null) {
+            stop("the mode could not begin");
+            return;
+        }
+        stage = Stage.PLAY;
+        home = findSite();
+        build();
+        dig();
+        nobody = new StandIn(feet());
+        mode.standIn(nobody.player);
+        refill();
+        report.accept("Self-test: a whole day of Daybreak at " + home.getX() + " " + home.getY() + " " + home.getZ() + " in "
+                + world.getName() + ", watching " + before.chunks() + " chunks");
+    }
+
+    private void refill() {
+        attacks.clear();
+        // Those that need a roof come first, while there is one
+        attacks.addAll(List.of("drill_volley", "ember_seeds", "sun_spear", "solar_wind", "bouncing_light"));
+        for (String id : mode.getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL)) if (!attacks.contains(id)) attacks.add(id);
+    }
+
+    /** The flattest dry place near the middle. */
+    private BlockPos findSite() {
+        Land land = mode.land();
+        int middleX = (chunkX << 4) + 8, middleZ = (chunkZ << 4) + 8;
+        BlockPos best = null;
+        int least = Integer.MAX_VALUE;
+        for (int x = middleX - 20; x <= middleX + 20; x += 4) {
+            for (int z = middleZ - 20; z <= middleZ + 20; z += 4) {
+                int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, bad = 0;
+                for (int dx = -HALF; dx <= HALF; dx++) {
+                    for (int dz = -HALF; dz <= HALF; dz++) {
+                        int y = land.ground(x + dx, z + dz);
+                        low = Math.min(low, y);
+                        high = Math.max(high, y);
+                        BlockState state = land.state(x + dx, y, z + dz);
+                        if (state == null || state.liquid() || state.hasBlockEntity()) bad++;
+                    }
+                }
+                int worth = high - low + bad * 3;
+                if (worth >= least) continue;
+                least = worth;
+                best = new BlockPos(x, high, z);
+            }
+        }
+        return best;
+    }
+
+    private Location feet() {
+        return new Location(world, home.getX() + 0.5, home.getY() + 1, home.getZ() + 0.5);
+    }
+
+    /** What belongs at a place in the house, or null for whatever is there. */
+    private static BlockState part(int dx, int dy, int dz) {
+        if (dy == 0) return Blocks.SMOOTH_STONE.defaultBlockState();
+        if (dy >= ROOF - 1) return (dx == 1 && dz == 1 ? Blocks.GLASS : Blocks.OBSIDIAN).defaultBlockState();
+        if (Math.abs(dx) < HALF && Math.abs(dz) < HALF) return Land.AIR;
+        // The door is on the side where the sun comes up
+        if (dx == HALF && dz == 0 && dy < 3) {
+            return Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST)
+                    .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, dy == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER);
+        }
+        if (dx == HALF && dz == 2 && dy == 2) return Blocks.IRON_BLOCK.defaultBlockState();
+        return switch (Math.floorMod(dx + dy + dz, 3)) {
+            case 0 -> Blocks.OBSIDIAN.defaultBlockState();
+            case 1 -> Blocks.BRICKS.defaultBlockState();
+            default -> Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+        };
+    }
+
+    /** Builds the house, or repairs what has burned of it, as a player would with blocks from a crate. */
+    private void build() {
+        for (int dy = 0; dy <= ROOF; dy++) {
+            for (int dx = -HALF; dx <= HALF; dx++) {
+                for (int dz = -HALF; dz <= HALF; dz++) {
+                    BlockPos at = home.offset(dx, dy, dz);
+                    BlockState want = part(dx, dy, dz), there = mode.land().state(at.getX(), at.getY(), at.getZ());
+                    if (there == null || there.hasBlockEntity() || there.getBlock() == want.getBlock()) continue;
+                    if (want.isAir()) {
+                        mode.land().set(at, Land.AIR, Land.Tell.CHUNK);
+                        continue;
+                    }
+                    // The floor is only there to fill holes in the ground
+                    if (dy == 0 && !there.isAir() && !there.liquid()) continue;
+                    mode.land().chunk(at.getX() >> 4, at.getZ() >> 4).setBlockState(at, want, Land.FLAGS);
+                    mode.heat().map().forget(at.getX(), at.getY(), at.getZ());
+                    mode.land().lent(at, there, want);
+                }
+            }
+        }
+    }
+
+    /** A shaft for the lava, a pond for the sun to dry up and a tree for it to burn, wherever this is. */
+    private void dig() {
+        Land land = mode.land();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int down = 4; down <= 22; down++) land.set(home.offset(dx, -down, dz), Land.AIR, Land.Tell.CHUNK);
+            }
+        }
+        for (int dx = -9; dx <= -6; dx++) {
+            for (int dz = -2; dz <= 1; dz++) {
+                int x = home.getX() + dx, z = home.getZ() + dz, y = land.ground(x, z);
+                for (int down = 0; down < 2; down++) {
+                    BlockPos at = new BlockPos(x, y - down, z);
+                    if (land.set(at, Blocks.WATER.defaultBlockState(), Land.Tell.CHUNK)) pond.add(at);
+                }
+            }
+        }
+        int x = home.getX(), z = home.getZ() - 9, y = land.ground(x, z);
+        for (int up = 1; up <= 4; up++) land.set(new BlockPos(x, y + up, z), Blocks.OAK_LOG.defaultBlockState(), Land.Tell.CHUNK);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos at = new BlockPos(x + dx, y + 5, z + dz);
+                if (land.set(at, Blocks.OAK_LEAVES.defaultBlockState(), Land.Tell.CHUNK)) leaves.add(at);
+            }
+        }
+    }
+
+    // ---- The round ----
+
+    private void play() {
+        long until = System.nanoTime() + PLAY_NANOS;
+        for (int i = 0; i < MOST_AT_ONCE && System.nanoTime() < until; i++) {
+            if (mode.isPreparing() && mode.prepareLeft() == 0) mode.onStart();
+            if (!mode.isPreparing() && mode.elapsed() >= mode.times().length()) {
+                close();
+                return;
+            }
+            try {
+                if (!mode.isPreparing()) act((int) mode.elapsed(), mode.elapsed() / mode.times().length());
+                long from = System.nanoTime();
+                mode.onTick();
+                time(System.nanoTime() - from);
+            } catch (RuntimeException | LinkageError e) {
+                plugin.getLogger().log(Level.SEVERE, "[Daybreak] the round broke off " + (mode.isPreparing() ? "while preparing"
+                        : (int) mode.elapsed() + " ticks after sunrise"), e);
+                close();
+                return;
+            }
+            if (ticks % 10 == 0) watch();
+        }
+    }
+
+    private void time(long nanos) {
+        if (ticks == took.length) took = Arrays.copyOf(took, ticks * 2);
+        if (nanos > took[slowest]) slowest = ticks;
+        took[ticks++] = nanos;
+    }
+
+    private void watch() {
+        mostLava = Math.max(mostLava, mode.lava().blocks());
+        mostClouds = Math.max(mostClouds, mode.clouds().count());
+        mostCrates = Math.max(mostCrates, mode.crates().count());
+        parts.add(mode.last().part());
+        cloudy |= mode.sky().isCloudy();
+    }
+
+    /** What the stand-in does, and what is done to it. @param share how much of the day is over */
+    private void act(int tick, double share) {
+        nobody.at(where(share));
+        if (tick % MEND_EVERY == 0) build();
+        if (!secondRound && share > 0.5) {
+            secondRound = true;
+            refill();
+        }
+        if (tick >= nextAttack && !attacks.isEmpty() && mode.strength() > 0) attack(tick);
+        // In the second half of the day it defends itself
+        if (secondRound && tick % ANSWER_EVERY == 0) touch(Interaction.class, "cc:" + DaybreakMode.NAME, 40);
+        if (!openedCrate && tick % ANSWER_EVERY == 0) openedCrate = touch(Interaction.class, "chaoscraft_crate", 1) > 0;
+        if (!firstStatue && share > 0.1) {
+            firstStatue = true;
+            mode.onPlayerDeath(nobody.player);
+            if (touch(Mannequin.class, "chaoscraft_ash", 1) == 0 && mode.getSunConfig().on(SunSetting.STATUES)) {
+                problem("no ash statue stayed behind, or it could not be touched");
+            }
+        }
+        if (!secondStatue && share > 0.7) {
+            secondStatue = true;
+            mode.onPlayerDeath(nobody.player);
+        }
+    }
+
+    /** At home most of the day, with a walk in the morning and a while deep under the ground. */
+    private Location where(double share) {
+        double out = share < 0.30 || share > 0.40 ? 0 : Math.clamp(Math.min(share - 0.30, 0.40 - share) / 0.02, 0, 1);
+        Location at = feet();
+        if (out > 0) {
+            at.add(0, 0, out * 36);
+            at.setY(mode.land().ground(at.getBlockX(), at.getBlockZ()) + 1);
+        } else if (share > 0.45 && share < 0.49) {
+            at.setY(Math.max(world.getMinHeight() + 6, at.getY() - 40));
+        }
+        return at;
+    }
+
+    private void attack(int tick) {
+        nextAttack = tick + ATTACK_EVERY;
+        String id = attacks.poll(), problem = mode.director().start(id, nobody.player);
+        if (problem == null) {
+            came.add(id);
+        } else if (tries.merge(id, 1, Integer::sum) < TRIES) {
+            attacks.add(id);
+            nextAttack = tick + 60;
+        }
+    }
+
+    /** Hits things of a kind near the stand-in, as a player would. @return how many answered */
+    private int touch(Class<? extends Entity> kind, String tag, int most) {
+        int touched = 0;
+        for (Entity entity : world.getEntitiesByClass(kind)) {
+            if (touched >= most) break;
+            if (entity.isValid() && entity.getScoreboardTags().contains(tag) && mode.touched(nobody.player, entity)) touched++;
+        }
+        return touched;
+    }
+
+    /** The sun has set. */
+    private void close() {
+        watch();
+        DaybreakConfig config = mode.getSunConfig();
+        int changed = mode.land().record().size();
+        boolean full = changed >= config.whole(SunSetting.MOST), lateInDay = mode.elapsed() >= mode.times().length();
+        report.accept("  the sun burned " + mode.heat().burned() + " blocks, " + changed + " changed in all, " + mostLava
+                + " were lava at once, and it made " + mode.director().made() + " attacks: " + String.join(", ", came.stream().sorted().toList()));
+        if (lateInDay) {
+            expect(config.on(SunSetting.BURN_BLOCKS), mode.heat().burned() > 0, "the sun burned no blocks");
+            expect(config.on(SunSetting.LAVA) && !full, mostLava > 0, "no lava came up in the shaft");
+            expect(config.whole(SunSetting.CLOUDS) > 0, mostClouds > 0, "there was no ash cloud");
+            expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
+                    "no crate came down, or it could not be opened");
+            expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
+            expect(config.on(SunSetting.DRY) && !full, count(pond, Blocks.WATER) == 0, "the pond did not dry up");
+            expect(config.on(SunSetting.SCORCH) && !full, count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");
+            expect(config.on(SunSetting.LAST), parts.containsAll(EnumSet.allOf(LastMinute.Part.class)),
+                    "the last minute was not complete, only " + parts);
+            for (String id : mode.getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL)) {
+                expect(true, came.contains(id), id + " never found anything to do");
+            }
+        }
+        written = new HashSet<>();
+        for (WorldRecord.Change change : mode.land().record().changes()) written.add(change.place);
+        mode.onEnd();
+        stage = Stage.HEAL;
+    }
+
+    private void expect(boolean when, boolean so, String otherwise) {
+        if (when && !so) problem(otherwise);
+    }
+
+    private int count(List<BlockPos> places, Block block) {
+        return (int) places.stream().filter(at -> {
+            BlockState state = mode.land().state(at.getX(), at.getY(), at.getZ());
+            return state != null && state.is(block);
+        }).count();
+    }
+
+    // ---- What is left of it ----
+
+    private void lookForLeftovers() {
+        Map<String, Integer> left = new HashMap<>();
+        for (Entity entity : world.getEntities()) {
+            if (!entity.isValid() || known.contains(entity.getUniqueId())) continue;
+            boolean ours = entity.getScoreboardTags().stream().anyMatch(tag -> tag.startsWith("chaoscraft") || tag.startsWith("cc:"));
+            boolean dropped = entity instanceof Item item && item.getItemStack().getType().isBlock();
+            if (ours) left.merge(entity.getType().getKey().getKey() + " " + entity.getScoreboardTags(), 1, Integer::sum);
+            else if (dropped) left.merge("dropped " + ((Item) entity).getItemStack().getType().getKey().getKey(), 1, Integer::sum);
+        }
+        left.forEach((what, many) -> problem(many + " left behind: " + what));
+    }
+
+    private void look() {
+        long until = System.nanoTime() + LOOK_NANOS;
+        while (!before.isDone() && System.nanoTime() < until) before.compareNext(differences);
+        if (!before.isDone()) return;
+        int small = 0, listed = 0, wrong = 0;
+        for (Difference difference : differences) {
+            boolean ours = written.contains(HeatMap.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
+            if (!ours && difference.small()) {
+                small++;
+                continue;
+            }
+            wrong++;
+            boolean back = before.putBack(difference);
+            if (listed++ < LISTED) {
+                problem(difference + (ours ? ", which was not put back right" : ", which was never written down")
+                        + (back ? " (put right now)" : ""));
+            }
+        }
+        if (wrong > LISTED) problem(wrong + " blocks in all are not what they were");
+        if (small > 0) report.accept("  " + small + " blocks were changed a little by the game itself, like plants that grow");
+        end(null);
+    }
+
+    private void problem(String what) {
+        if (problems.size() < 60) problems.add(what);
+    }
+
+    private void reportTimes() {
+        if (ticks == 0) return;
+        long[] sorted = Arrays.copyOf(took, ticks);
+        Arrays.sort(sorted);
+        double all = Arrays.stream(sorted).sum() / 1e6;
+        report.accept(String.format(java.util.Locale.ROOT,
+                "  server time for one player: %.2f ms a tick, 99 of 100 ticks under %.1f ms, the slowest %.1f ms (tick %d of %d)",
+                all / ticks, sorted[(int) (ticks * 0.99)] / 1e6, sorted[ticks - 1] / 1e6, slowest, ticks));
+    }
+
+    /** Breaks off and puts everything back at once. */
+    void stop(String why) {
+        if (over) return;
+        if (stage == Stage.PLAY) mode.onEnd();
+        if (stage != Stage.LOAD) mode.healNow();
+        end(why);
+    }
+
+    private void end(String why) {
+        over = true;
+        cancel();
+        mode.standIn(null);
+        mode.rehearsal(null);
+        plugin.getLogger().removeHandler(ears);
+        plugin.getModeManager().getPendingCleanups().remove(stopNow);
+        for (int[] ticket : tickets) world.removePluginChunkTicket(ticket[0], ticket[1], plugin);
+        if (why == null) reportTimes();
+        for (String problem : problems) report.accept("  PROBLEM: " + problem);
+        if (why != null) {
+            report.accept("Self-test stopped, " + why + ". What it did to the land has been put back.");
+        } else if (problems.isEmpty()) {
+            report.accept("Self-test passed: every block is what it was and nothing is left behind.");
+        } else {
+            report.accept("Self-test FAILED: " + problems.size() + " problem(s).");
+        }
+    }
+}

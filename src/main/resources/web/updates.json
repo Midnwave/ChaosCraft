@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 9: a self-test",
+      "changes": [
+        "New staff command /cc modes daybreak selftest: on an empty server it plays a whole day of Daybreak in about a minute",
+        "A stand-in for a player sits in a small house, goes for a walk and deep under the ground, and every sun attack and the last minute come at it",
+        "Afterwards every block is compared with what was there before, and it tells if anything was left behind or went wrong",
+        "It also says how much of the server's time Daybreak takes",
+        "It stops and puts everything back at once when somebody joins or a mode starts"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 8: the Sun tab",
       "changes": [
         "Daybreak has a new tab on the panel called Sun, with a slider, number or switch for everything the sun does",

@@ -1,0 +1,88 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/** Every block of a square of chunks as it is now, to find out later what has become of it. */
+final class LandCopy {
+    /** A block that is not what it was. */
+    record Difference(BlockPos pos, BlockState before, BlockState now) {
+        /** The same block that only stands differently, like wheat that has grown: the game did that by itself. */
+        boolean small() {
+            return before.getBlock() == now.getBlock();
+        }
+
+        @Override
+        public String toString() {
+            return pos.getX() + " " + pos.getY() + " " + pos.getZ() + " was " + before + " and is " + now;
+        }
+    }
+
+    /** One chunk; a part that was all air is null. */
+    private record Copy(int x, int z, List<PalettedContainer<BlockState>> parts) {}
+
+    private final ServerLevel level;
+    private final Deque<Copy> left = new ArrayDeque<>();
+    private final int chunks;
+
+    LandCopy(ServerLevel level, int chunkX, int chunkZ, int reach) {
+        this.level = level;
+        for (int x = chunkX - reach; x <= chunkX + reach; x++) {
+            for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) continue;
+                List<PalettedContainer<BlockState>> parts = new ArrayList<>();
+                for (LevelChunkSection part : chunk.getSections()) parts.add(part.hasOnlyAir() ? null : part.getStates().copy());
+                left.add(new Copy(x, z, parts));
+            }
+        }
+        chunks = left.size();
+    }
+
+    /** How many chunks it is of. */
+    int chunks() {
+        return chunks;
+    }
+
+    boolean isDone() {
+        return left.isEmpty();
+    }
+
+    /** Looks at the next chunk and lists what is different in it. */
+    void compareNext(List<Difference> found) {
+        Copy copy = left.poll();
+        if (copy == null) return;
+        LevelChunk chunk = level.getChunk(copy.x, copy.z);
+        LevelChunkSection[] now = chunk.getSections();
+        for (int i = 0; i < now.length; i++) {
+            PalettedContainer<BlockState> before = copy.parts.get(i);
+            if (before == null && now[i].hasOnlyAir()) continue;
+            int bottom = level.getMinY() + i * 16;
+            for (int at = 0; at < 4096; at++) {
+                int x = at & 15, z = at >> 4 & 15, y = at >> 8;
+                BlockState was = before == null ? Blocks.AIR.defaultBlockState() : before.get(x, y, z);
+                BlockState is = now[i].getBlockState(x, y, z);
+                if (was == is || was.isAir() && is.isAir()) continue;
+                found.add(new Difference(new BlockPos((copy.x << 4) + x, bottom + y, (copy.z << 4) + z), was, is));
+            }
+        }
+    }
+
+    /** Makes a block what it was. @return false when it cannot, as it has contents now */
+    boolean putBack(Difference difference) {
+        LevelChunk chunk = level.getChunk(difference.pos.getX() >> 4, difference.pos.getZ() >> 4);
+        if (chunk.getBlockState(difference.pos).hasBlockEntity() || difference.before.hasBlockEntity()) return false;
+        chunk.setBlockState(difference.pos, difference.before, Land.FLAGS);
+        return true;
+    }
+}
