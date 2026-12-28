@@ -281,6 +281,11 @@ public class FreezingIceMode extends AbstractMode implements DodgeMode {
         return Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
     }
 
+    @Override
+    public double warmth(Location at) {
+        return bonfireNetwork == null ? 0 : bonfireNetwork.warmth(at);
+    }
+
     // ========================
     // Accessors
     // ========================

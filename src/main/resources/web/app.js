@@ -1,7 +1,7 @@
 /* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
 'use strict';
 (() => {
-  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'mobs', 'settings'];
+  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'mobs', 'look', 'settings'];
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
@@ -275,7 +275,7 @@
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
       const builder = at.mode === 'packs' ? packs : at.mode === 'updates' ? updates
-        : { overview, difficulty, attacks, boss, mobs, settings }[at.tab];
+        : { overview, difficulty, attacks, boss, mobs, look, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -1270,54 +1270,269 @@
 
   // ---------- Settings ----------
 
+  /**
+   * The input for one setting of a mode. With live, numbers that have a range get a slider, and live is
+   * told every value while it is still being chosen, and the real one once it is saved or refused.
+   */
+  function settingControl(id, setting, live) {
+    if (!setting.editable) {
+      return h('div', { class: 'control', style: 'flex-direction:column;align-items:stretch;width:100%' },
+        h('pre', { text: String(setting.value) }),
+        h('span', { class: 'locked', text: 'Change this one in the file' }));
+    }
+    const save = async (input, value) => {
+      input.classList.remove('saved', 'failed');
+      void input.offsetWidth;
+      try {
+        await api('setting', { mode: id, path: setting.path, value });
+        setting.value = value;
+        input.classList.add('saved');
+        toast(`Saved ${pretty(setting.path.split('.').pop())}`);
+      } catch (error) {
+        if (input.type === 'checkbox') input.checked = setting.value;
+        else input.value = setting.value;
+        input.classList.add('failed');
+        fail(error);
+      }
+      live?.(setting.value);
+    };
+    if (setting.type === 'boolean') {
+      return h('div', { class: 'control' }, switchFor(setting.value, box => save(box, box.checked), setting.path));
+    }
+    if (setting.type === 'color') {
+      const picker = h('input', { type: 'color', value: setting.value, 'aria-label': setting.path });
+      picker.addEventListener('input', () => live?.(picker.value));
+      picker.addEventListener('change', () => save(picker, picker.value));
+      return h('div', { class: 'control' }, picker);
+    }
+    if (setting.type === 'choice') {
+      const select = options(h('select', { 'aria-label': setting.path }), setting.options.map(o => [o, pretty(o)]), setting.value);
+      select.addEventListener('change', () => save(select, select.value));
+      return h('div', { class: 'control' }, select);
+    }
+    const numeric = setting.type !== 'text';
+    const input = h('input', {
+      type: numeric ? 'number' : 'text', step: setting.type === 'whole' ? 1 : 'any', value: setting.value,
+      maxlength: numeric ? null : 200, 'aria-label': setting.path,
+      min: setting.min ?? null, max: setting.max ?? null
+    });
+    let slider = null;
+    if (live && setting.max !== undefined) {
+      slider = h('input', { type: 'range', min: setting.min, max: setting.max, step: 1, value: setting.value, 'aria-label': setting.path });
+      const fill = () => slider.style.setProperty('--fill', (slider.value - setting.min) / (setting.max - setting.min) * 100 + '%');
+      fill();
+      slider.addEventListener('input', () => { fill(); input.value = slider.value; live(Number(slider.value)); });
+      slider.addEventListener('change', () => save(input, Number(slider.value)).then(follow));
+      function follow() { slider.value = setting.value; fill(); }
+      input.addEventListener('saved', follow);
+    }
+    input.addEventListener('change', async () => {
+      if (numeric && input.value === '') { input.value = setting.value; return; }
+      await save(input, numeric ? Number(input.value) : input.value);
+      if (slider) input.dispatchEvent(new Event('saved'));
+    });
+    return h('div', { class: 'control' + (slider ? ' sliding' : '') }, slider, input);
+  }
+
+  // ---------- Look ----------
+
+  const LOOKS = [
+    ['light-color', 'Light color'], ['world-tint', 'World tint'], ['fog', 'Fog'],
+    ['fog-color', 'Fog color'], ['sunset-glow', 'Sunset glow'], ['stars', 'Stars']
+  ];
+
+  async function look() {
+    const id = at.mode;
+    const data = await api('settings?mode=' + id);
+    // What the picture shows: the saved values, or the one being chosen right now
+    const now = Object.fromEntries(data.settings.map(s => [s.path, s.value]));
+    const picture = skyPicture(now, mode().color);
+
+    const cards = LOOKS.map(([group, title], i) => {
+      const mine = data.settings.filter(s => s.path.startsWith(group + '.'));
+      const power = mine.find(s => s.path === group + '.enabled');
+      if (!power) return null;
+      const rows = mine.filter(s => s !== power).map(setting => ({ setting, node: h('div', { class: 'look-row' },
+        h('label', null, h('strong', { text: pretty(setting.path.slice(group.length + 1)) }), h('small', { text: setting.help })),
+        settingControl(id, setting, value => show(setting.path, value))) }));
+      const card = h('div', { class: 'panel look-card', style: `--i:${i}` },
+        h('header', null, h('h3', { text: title }), settingControl(id, power, value => show(power.path, value))),
+        h('p', { text: power.help }),
+        h('div', { class: 'look-rows' }, rows.map(row => row.node)));
+      const refresh = () => {
+        card.classList.toggle('off', !now[power.path]);
+        // Only fog that moves has a closest point
+        for (const { setting, node } of rows) node.hidden = setting.path === 'fog.closest' && now['fog.movement'] === 'steady';
+      };
+      function show(path, value) {
+        now[path] = value;
+        refresh();
+        picture.changed();
+      }
+      refresh();
+      return card;
+    });
+
+    const page = h('div', null,
+      h('figure', { class: 'panel sky-picture' }, picture.canvas,
+        h('figcaption', null, picture.words, h('span', { text: 'A rough picture to choose by, not the real game. The hills stand 30, 70 and 160 blocks away.' }))),
+      h('div', { class: 'looks stagger' }, cards));
+    page.mounted = picture.start;
+    return page;
+  }
+
+  /** Paints a small night scene with the light, fog and sky in look, a map of setting paths to values. */
+  function skyPicture(look, accent) {
+    const canvas = h('canvas', { role: 'img', 'aria-label': 'What this mode looks like with these settings' });
+    const words = h('b');
+    const pen = canvas.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const mix = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
+    const times = (a, b) => a.map((v, i) => v * b[i] / 255);
+    const css = (c, alpha = 1) => `rgba(${c.map(Math.round).join(',')},${alpha})`;
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const color = group => look[group + '.enabled'] ? rgb(look[group + '.color']) : null;
+    // The same scene every time
+    let seed = 7;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const stars = Array.from({ length: 170 }, () => [random(), random() * 0.8, 0.6 + random() * 1.3, random() * 7]);
+    const clouds = Array.from({ length: 5 }, (_, i) => [i / 5 + random() * 0.1, 0.12 + random() * 0.2, 0.08 + random() * 0.09]);
+    const hills = [[160, 0.60, 0.15, 46], [70, 0.72, 0.12, 34], [30, 0.86, 0.06, 26]].map(([blocks, base, height, steps]) => ({
+      blocks, tops: Array.from({ length: steps }, (_, i) =>
+        base - height * (0.5 + 0.5 * Math.sin(i * 0.42 + blocks) * Math.cos(i * 0.17 + blocks * 2)) + random() * 0.012)
+    }));
+    const lamps = [0.16, 0.47, 0.8];
+
+    /** How many blocks away the fog is at this moment, or null without any. Seconds. */
+    function fogNow(time) {
+      if (!look['fog.enabled']) return null;
+      const far = look['fog.distance'];
+      const near = look['fog.closest'];
+      // A whole round of closing in takes ten seconds here
+      const way = look['fog.movement'] === 'breathing' ? 0.5 - 0.5 * Math.cos(time * Math.PI / 8)
+        : look['fog.movement'] === 'closing' ? clamp((time % 13) / 10) : 0;
+      return far + (near - far) * way;
+    }
+
+    function paint(time) {
+      const width = canvas.width;
+      const height = canvas.height;
+      const fog = fogNow(time);
+      const share = blocks => fog === null ? blocks / 1024 : clamp((blocks - fog / 4) / (fog * 0.75));
+      const tint = color('world-tint') || [122, 122, 255];
+      const glow = color('sunset-glow');
+      const low = mix([30, 42, 86], rgb(accent), 0.3);
+      const mist = color('fog-color') || mix(low, [150, 160, 185], 0.25);
+      const sky = fog === null ? 0.15 : clamp(1.15 - fog / 420);
+
+      let paintSky = pen.createLinearGradient(0, 0, 0, height * 0.75);
+      paintSky.addColorStop(0, css(mix([8, 11, 34], mist, sky * 0.75)));
+      paintSky.addColorStop(1, css(mix(low, mist, sky)));
+      pen.fillStyle = paintSky;
+      pen.fillRect(0, 0, width, height);
+
+      const bright = look['stars.enabled'] ? look['stars.brightness'] / 100 : 0.5;
+      pen.fillStyle = '#fff';
+      for (const [x, y, size, phase] of stars) {
+        pen.globalAlpha = clamp(bright * (1 - y * 0.6) * (0.85 + 0.15 * Math.sin(time * 2 + phase)));
+        pen.fillRect(x * width, y * height * 0.8, size * height / 260, size * height / 260);
+      }
+      pen.globalAlpha = 1;
+
+      if (glow) {
+        pen.save();
+        pen.translate(width * 0.8, height * 0.66);
+        pen.scale(1, 0.55);
+        const sun = pen.createRadialGradient(0, 0, 0, 0, 0, width * 0.42);
+        sun.addColorStop(0, css(glow, 0.95));
+        sun.addColorStop(0.45, css(glow, 0.4));
+        sun.addColorStop(1, css(glow, 0));
+        pen.fillStyle = sun;
+        pen.fillRect(-width, -height * 1.4, width * 2, height * 2.8);
+        pen.restore();
+      }
+
+      pen.fillStyle = css(times([205, 210, 225], tint), 0.42 * (1 - share(230)));
+      for (const [x, y, size] of clouds) {
+        const left = ((x + time * 0.004) % 1.2 - 0.1) * width;
+        pen.fillRect(left, y * height, size * width, height * 0.028);
+        pen.fillRect(left + size * width * 0.2, y * height - height * 0.022, size * width * 0.5, height * 0.03);
+      }
+
+      for (const { blocks, tops } of hills) {
+        const ground = times([92, 112, 104].map(v => v * (0.45 + 6 / blocks)), mix(tint, [255, 255, 255], 0.15));
+        const lost = share(blocks);
+        const across = pen.createLinearGradient(0, 0, width, 0);
+        across.addColorStop(0, css(mix(ground, mist, lost)));
+        across.addColorStop(0.45, css(mix(ground, mist, lost)));
+        across.addColorStop(0.85, css(mix(ground, glow ? mix(mist, glow, 0.6) : mist, lost)));
+        pen.fillStyle = across;
+        const step = width / tops.length;
+        tops.forEach((top, i) => pen.fillRect(Math.floor(i * step), top * height, Math.ceil(step) + 1, height));
+      }
+
+      const light = color('light-color') || [255, 216, 140];
+      for (const x of lamps) {
+        const near = hills[2].tops;
+        const foot = near[Math.floor(x * near.length)] * height;
+        const flame = foot - height * 0.115;
+        const reach = height * 0.36;
+        pen.globalCompositeOperation = 'lighter';
+        const shine = pen.createRadialGradient(x * width, flame, 0, x * width, flame, reach);
+        const flicker = 0.62 + 0.04 * Math.sin(time * 7 + x * 20);
+        shine.addColorStop(0, css(light, flicker));
+        shine.addColorStop(0.35, css(light, flicker * 0.36));
+        shine.addColorStop(1, css(light, 0));
+        pen.fillStyle = shine;
+        pen.fillRect(x * width - reach, flame - reach, reach * 2, reach * 2);
+        pen.globalCompositeOperation = 'source-over';
+        const block = height * 0.032;
+        pen.fillStyle = '#2a2018';
+        pen.fillRect(x * width - block * 0.2, flame, block * 0.4, foot - flame);
+        pen.fillStyle = css(mix(light, [255, 255, 255], 0.72));
+        pen.fillRect(x * width - block / 2, flame - block / 2, block, block);
+      }
+      words.textContent = fog === null ? 'No fog' : `Fog ${Math.round(fog)} blocks away`;
+    }
+
+    function fit() {
+      const scale = Math.min(2, devicePixelRatio || 1);
+      const width = Math.round(canvas.clientWidth * scale);
+      const height = Math.round(canvas.clientHeight * scale);
+      if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+      return width > 0 && height > 0;
+    }
+
+    let last = 0;
+    function frame(ms) {
+      if (!canvas.isConnected) return;
+      // 30 pictures a second is plenty
+      if (ms - last > 30 && fit()) {
+        last = ms;
+        paint(ms / 1000);
+      }
+      requestAnimationFrame(frame);
+    }
+    // Without motion, moving fog is shown halfway
+    const once = () => { if (fit()) paint(look['fog.movement'] === 'closing' ? 5 : 4); };
+    return {
+      canvas, words,
+      start: () => still ? once() : requestAnimationFrame(frame),
+      changed: () => { if (still) once(); }
+    };
+  }
+
+  // ---------- All settings ----------
+
   async function settings() {
     const id = at.mode;
     let data = await api('settings?mode=' + id);
     const groups = h('div', { class: 'stagger' });
     let term = '';
     const open = new Set();
-
-    function control(setting) {
-      if (!setting.editable) {
-        return h('div', { class: 'control', style: 'flex-direction:column;align-items:stretch;width:100%' },
-          h('pre', { text: String(setting.value) }),
-          h('span', { class: 'locked', text: 'Change this one in the file' }));
-      }
-      const save = async (input, value) => {
-        input.classList.remove('saved', 'failed');
-        void input.offsetWidth;
-        try {
-          await api('setting', { mode: id, path: setting.path, value });
-          setting.value = value;
-          input.classList.add('saved');
-          toast(`Saved ${pretty(setting.path.split('.').pop())}`);
-        } catch (error) {
-          if (input.type === 'checkbox') input.checked = setting.value;
-          else input.value = setting.value;
-          input.classList.add('failed');
-          fail(error);
-        }
-      };
-      if (setting.type === 'boolean') {
-        return h('div', { class: 'control' }, switchFor(setting.value, box => save(box, box.checked), setting.path));
-      }
-      if (setting.type === 'color') {
-        const picker = h('input', { type: 'color', value: setting.value, 'aria-label': setting.path });
-        picker.addEventListener('change', () => save(picker, picker.value));
-        return h('div', { class: 'control' }, picker);
-      }
-      const numeric = setting.type !== 'text';
-      const input = h('input', {
-        type: numeric ? 'number' : 'text', step: setting.type === 'whole' ? 1 : 'any', value: setting.value,
-        maxlength: numeric ? null : 200, 'aria-label': setting.path,
-        min: setting.min ?? null, max: setting.max ?? null
-      });
-      input.addEventListener('change', () => {
-        if (numeric && input.value === '') { input.value = setting.value; return; }
-        save(input, numeric ? Number(input.value) : input.value);
-      });
-      return h('div', { class: 'control' }, input);
-    }
+    // These have a tab of their own; a search still finds them
+    const elsewhere = new Set(LOOKS.map(([group]) => group));
 
     function list() {
       const byGroup = new Map();
@@ -1325,6 +1540,7 @@
         if (term && !(setting.path + ' ' + setting.help).toLowerCase().includes(term)) continue;
         const dot = setting.path.indexOf('.');
         const group = dot < 0 ? 'general' : setting.path.slice(0, dot);
+        if (!term && elsewhere.has(group)) continue;
         if (!byGroup.has(group)) byGroup.set(group, []);
         byGroup.get(group).push(setting);
       }
@@ -1338,7 +1554,7 @@
             return h('div', { class: 'setting' },
               h('div', null, h('strong', { text: pretty(dot < 0 ? s.path : s.path.slice(dot + 1)) }),
                 s.help ? h('p', { text: s.help, title: 'Click to read all of it', onclick: e => e.currentTarget.classList.toggle('all') }) : null),
-              control(s));
+              settingControl(id, s));
           }));
         };
         const node = h('div', { class: 'panel group', style: `--i:${i}` });
@@ -1378,7 +1594,7 @@
     });
     list();
     return h('div', null,
-      h('div', { class: 'toolbar' }, search, h('span', { class: 'count', text: 'Settings that run commands stay in the files.' })),
+      h('div', { class: 'toolbar' }, search, h('span', { class: 'count', text: 'Light, fog and sky are on the Look tab. Settings that run commands stay in the files.' })),
       groups);
   }
 

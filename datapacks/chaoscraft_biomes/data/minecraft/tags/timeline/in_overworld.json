@@ -7,6 +7,17 @@
     "chaoscraft:world_base",
     "chaoscraft:world_red",
     "chaoscraft:world_green",
-    "chaoscraft:world_blue"
+    "chaoscraft:world_blue",
+    "chaoscraft:fog_color_base",
+    "chaoscraft:fog_color_red",
+    "chaoscraft:fog_color_green",
+    "chaoscraft:fog_color_blue",
+    "chaoscraft:sunset_base",
+    "chaoscraft:sunset_red",
+    "chaoscraft:sunset_green",
+    "chaoscraft:sunset_blue",
+    "chaoscraft:stars_base",
+    "chaoscraft:stars_level",
+    "chaoscraft:fog"
   ]
 }

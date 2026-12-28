@@ -24,22 +24,25 @@ class ModeTintTest {
 
     @Test
     void fadesFromOneToTheOther() {
-        int[] off = ModeTint.dials(null);
-        int[] blue = ModeTint.dials("#2E5BFF");
-        assertArrayEquals(off, ModeTint.between(off, blue, 0));
-        assertArrayEquals(blue, ModeTint.between(off, blue, 1));
-        assertArrayEquals(new int[]{128, 23, 46, 128}, ModeTint.between(off, blue, 0.5f));
+        assertEquals(40, ModeColors.between(40, 200, 0));
+        assertEquals(120, ModeColors.between(40, 200, 0.5f));
+        assertEquals(200, ModeColors.between(40, 200, 1));
+    }
+
+    @Test
+    void withNoModeEveryDialIsOff() {
+        assertTrue(ModeColors.dials(null).values().stream().allMatch(at -> at == 0));
     }
 
     @Test
     void theDatapackHasEveryDial() {
         Path pack = Path.of("datapacks/chaoscraft_biomes/data/chaoscraft");
-        for (ModeTint tint : ModeTint.values()) {
-            for (String dial : ModeTint.DIALS) {
-                String file = tint.clock(dial) + ".json";
-                assertTrue(Files.exists(pack.resolve("world_clock").resolve(file)), "clock " + file);
-                assertTrue(Files.exists(pack.resolve("timeline").resolve(file)), "timeline " + file);
-            }
+        var dials = new java.util.ArrayList<>(ModeColors.dials(null).keySet());
+        dials.add(ModeFog.CLOCK);
+        assertEquals(19, dials.size());
+        for (String dial : dials) {
+            assertTrue(Files.exists(pack.resolve("world_clock").resolve(dial + ".json")), "clock " + dial);
+            assertTrue(Files.exists(pack.resolve("timeline").resolve(dial + ".json")), "timeline " + dial);
         }
     }
 }

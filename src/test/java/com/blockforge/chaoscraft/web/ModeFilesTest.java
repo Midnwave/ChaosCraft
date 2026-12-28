@@ -24,6 +24,9 @@ class ModeFilesTest {
             light-color:
               enabled: true
               color: '#FFD88C'
+            fog:
+              distance: 96
+              movement: steady
             on-start-commands:
               - say hello
             mobs:
@@ -88,6 +91,19 @@ class ModeFilesTest {
         assertNotNull(ModeFiles.set(file, "light-color.color", "blue"));
         assertNotNull(ModeFiles.set(file, "light-color.color", 5.0));
         assertNull(ModeFiles.set(file, "light-color.enabled", false));
+    }
+
+    @Test
+    void fogStaysInsideItsLimits() throws IOException {
+        File file = file();
+        assertEquals("choice", named(ModeFiles.settings(file), "fog.movement").type());
+        assertNull(ModeFiles.set(file, "fog.movement", "breathing"));
+        assertNotNull(ModeFiles.set(file, "fog.movement", "sideways"));
+        assertNotNull(ModeFiles.set(file, "fog.movement", 3.0));
+        assertNull(ModeFiles.set(file, "fog.distance", 24.0));
+        assertNotNull(ModeFiles.set(file, "fog.distance", 23.0), "that near, attacks could not be seen coming");
+        assertNotNull(ModeFiles.set(file, "fog.distance", 513.0));
+        assertEquals("breathing", named(ModeFiles.settings(file), "fog.movement").value());
     }
 
     @Test

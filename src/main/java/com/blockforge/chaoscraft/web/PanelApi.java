@@ -326,6 +326,12 @@ final class PanelApi {
                 s.addProperty("min", limits.least());
                 s.addProperty("max", limits.most());
             }
+            List<String> choices = ModeFiles.choices(setting.path());
+            if (choices != null) {
+                JsonArray options = new JsonArray();
+                choices.forEach(options::add);
+                s.add("options", options);
+            }
             switch (setting.value()) {
                 case Boolean b -> s.addProperty("value", b);
                 case Number n -> s.addProperty("value", n);

@@ -1,0 +1,22 @@
+{
+  "clock": "chaoscraft:sunset_base",
+  "tracks": {
+    "minecraft:visual/sunrise_sunset_color": {
+      "modifier": "alpha_blend",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#00000000"
+        },
+        {
+          "ticks": 255,
+          "value": "#ff000000"
+        },
+        {
+          "ticks": 300,
+          "value": "#00000000"
+        }
+      ]
+    }
+  }
+}

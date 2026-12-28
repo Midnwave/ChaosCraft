@@ -14,6 +14,7 @@ public class ModeTimer {
     private BukkitTask tickTask;
 
     private long remainingTicks = 0;
+    private long totalTicks = 0;
     private boolean running = false;
     private boolean paused = false;
     private Runnable onExpire;
@@ -28,6 +29,7 @@ public class ModeTimer {
     public void start(long seconds) {
         stop();
         this.remainingTicks = seconds * 20L;
+        this.totalTicks = remainingTicks;
         this.running = true;
         this.paused = false;
         startTickTask();
@@ -77,6 +79,7 @@ public class ModeTimer {
     public void addTime(long seconds) {
         if (running) {
             remainingTicks += seconds * 20L;
+            totalTicks = Math.max(totalTicks, remainingTicks);
         }
     }
 
@@ -110,6 +113,11 @@ public class ModeTimer {
 
     public long getRemainingSeconds() {
         return remainingTicks / 20L;
+    }
+
+    /** How much of the time is over, 0 to 1; 0 while the timer is not running. */
+    public double getProgress() {
+        return running && totalTicks > 0 ? 1 - (double) remainingTicks / totalTicks : 0;
     }
 
     // ---- Placeholder format methods ----

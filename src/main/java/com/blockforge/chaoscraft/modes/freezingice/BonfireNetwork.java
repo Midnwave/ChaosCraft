@@ -44,6 +44,8 @@ public class BonfireNetwork {
     private static final int DYING = 100;
     /** Fires are not lit closer together than this. */
     private static final double APART = 7;
+    /** Blocks outside the warmth where the fog is still thinner. */
+    private static final double GLOW = 8;
 
     private final ChaosCraftPlugin plugin;
     private final FreezingIceMode mode;
@@ -281,6 +283,12 @@ public class BonfireNetwork {
             if (dx * dx + dz * dz <= heat * heat && Math.abs(at.getY() - b.center.getY()) <= 4) return true;
         }
         return false;
+    }
+
+    /** How close this is to a fire: 1 inside its warmth, fading to 0 a few steps outside of it. */
+    public double warmth(Location at) {
+        double heat = Math.max(0.1, config.getBonfireHeatRadius());
+        return Math.max(0, Math.min(1, 1 - (distanceToFire(at) - heat) / GLOW));
     }
 
     /** Read-only snapshot of active bonfires. */

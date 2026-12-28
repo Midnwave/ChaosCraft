@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Fog, sunset glow and stars, with their own Look tab",
+      "changes": [
+        "Each mode has a new Look tab with everything about its light, fog and sky, and a small picture that shows roughly what you are choosing. Changes show in the game straight away, even in the middle of a round.",
+        "Fog: how far away it is, and whether it stays put, closes in all through the round, or breathes in and out. It never comes nearer than 24 blocks, so attacks and their warnings stay visible.",
+        "In Freezing Ice the fog thins out for each player who is near a campfire.",
+        "Sunset glow lights up the horizon in any color, at any time of day. Stars can be brighter, dimmer or gone. Fog can also have its own color instead of the biome's.",
+        "To start with: Doom and Corruption close in, Devil's Dream breathes, Freezing Ice is a whiteout, Chain and Fluffy have a light mist, and Blue Moon stays clear under bright stars. Seer only gets a purple horizon, and Tutorial looks as usual."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Every mode has its own light color",
       "changes": [
         "While a mode runs, every light source glows in the mode's color: torches, lava, glowstone, lamps and anything else that gives light. It fades in when the mode starts and out when it ends.",

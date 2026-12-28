@@ -11,7 +11,11 @@ public enum ModeTint {
     /** Every light source: torches, lava, glowstone, lamps. */
     LIGHT("light-color", "light"),
     /** Sun and moon light, clouds, dark places and night vision. */
-    WORLD("world-tint", "world");
+    WORLD("world-tint", "world"),
+    /** What the fog fades into, instead of the biome's own. */
+    FOG("fog-color", "fog_color"),
+    /** The glow over the horizon that is usually only there at dusk and dawn. */
+    SUNSET("sunset-glow", "sunset");
 
     static final List<String> DIALS = List.of("base", "red", "green", "blue");
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
@@ -48,12 +52,5 @@ public enum ModeTint {
         if (!isColor(color)) return new int[DIALS.size()];
         int rgb = Integer.parseInt(color.substring(1), 16);
         return new int[]{255, rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255};
-    }
-
-    /** @param done 0 is still {@code from}, 1 is {@code to} */
-    static int[] between(int[] from, int[] to, float done) {
-        int[] now = new int[from.length];
-        for (int i = 0; i < now.length; i++) now[i] = Math.round(from[i] + (to[i] - from[i]) * done);
-        return now;
     }
 }

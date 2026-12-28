@@ -26,10 +26,12 @@ public class ModeManager implements Listener {
     private final PendingCleanups pendingCleanups = new PendingCleanups();
     private final ModeView view = new ModeView();
     private final ModeColors colors;
+    private final ModeFog fog;
 
     public ModeManager(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
         this.colors = new ModeColors(plugin);
+        this.fog = new ModeFog(plugin);
     }
 
     // ---- Registration ----
@@ -82,6 +84,7 @@ public class ModeManager implements Listener {
 
         view.show(mode.getModeConfig().getViewDistance());
         colors.show(mode.getModeConfig());
+        fog.show(mode);
 
         // Timer is NOT started here — it's controlled by /cc function startmodetimer
         // in the on-start-commands. This allows each mode to set its own duration/flash.
@@ -152,6 +155,7 @@ public class ModeManager implements Listener {
         step("timer", () -> plugin.getModeTimer().stop());
         step("view distance", view::reset);
         step("light colors", colors::reset);
+        step("fog", fog::reset);
 
         // Track mode survivals for surviving players
         step("survival stats", () -> {
@@ -249,14 +253,15 @@ public class ModeManager implements Listener {
 
     // ---- Config reload ----
 
-    /** Puts a changed view distance or light color into effect if this is the mode that is running. */
+    /** Puts a changed view distance, color or fog into effect if this is the mode that is running. */
     public void refreshLook(AbstractMode mode) {
         if (mode != activeMode || !mode.isActive()) return;
         view.show(mode.getModeConfig().getViewDistance());
         colors.show(mode.getModeConfig());
+        fog.show(mode);
     }
 
-    /** Gets the light colors of the worlds that are already there ready. Later ones follow as they load. */
+    /** Gets the colors of the worlds that are already there ready. Later ones follow as they load. */
     public void settleColors() {
         plugin.getServer().getWorlds().forEach(colors::settle);
     }

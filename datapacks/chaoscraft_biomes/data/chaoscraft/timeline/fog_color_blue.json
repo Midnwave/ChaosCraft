@@ -1,0 +1,22 @@
+{
+  "clock": "chaoscraft:fog_color_blue",
+  "tracks": {
+    "minecraft:visual/fog_color": {
+      "modifier": "add",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#000000"
+        },
+        {
+          "ticks": 255,
+          "value": "#0000ff"
+        },
+        {
+          "ticks": 300,
+          "value": "#000000"
+        }
+      ]
+    }
+  }
+}

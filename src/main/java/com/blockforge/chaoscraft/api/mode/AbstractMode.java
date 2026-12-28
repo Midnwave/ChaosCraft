@@ -51,6 +51,18 @@ public abstract class AbstractMode {
     /** Called when a player changes dimension while this mode is active. */
     public abstract void onPlayerChangeDimension(Player player);
 
+    // ---- What the fog goes by ----
+
+    /** How far the round is, 0 to 1. */
+    public double roundProgress() {
+        return plugin.getModeTimer().getProgress();
+    }
+
+    /** How close this is to a fire that keeps the fog away: 1 right beside it, 0 out of its reach. */
+    public double warmth(org.bukkit.Location at) {
+        return 0;
+    }
+
     // ---- State management ----
 
     public String getName() {

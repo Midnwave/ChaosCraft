@@ -7,7 +7,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,6 +24,14 @@ public class ModeConfig {
     public static final int CURRENT_CONFIG_VERSION = 2;
     /** The furthest view distance Minecraft allows, chunks. */
     public static final int MOST_VIEW = 32;
+    /** How near and how far away a mode's fog can be, blocks. Any nearer would hide attacks and their warnings. */
+    public static final int NEAREST_FOG = 24;
+    public static final int FURTHEST_FOG = 512;
+    /** What {@code fog.movement} can be. */
+    public static final List<String> FOG_MOVEMENTS = Arrays.stream(ModeFog.Movement.values())
+            .map(movement -> movement.name().toLowerCase(Locale.ROOT)).toList();
+    /** What {@link #getStars} gives when a mode leaves the stars alone. */
+    static final int USUAL_STARS = -1;
 
     private final ChaosCraftPlugin plugin;
     private final String modeName;
@@ -62,6 +72,10 @@ public class ModeConfig {
             addColors(config);
             save();
         }
+        if (!config.contains("fog.distance")) {
+            addLook(modeName, config);
+            save();
+        }
     }
 
     private static void addViewDistance(FileConfiguration to) {
@@ -98,6 +112,63 @@ public class ModeConfig {
         to.set(ModeTint.WORLD.colorPath(), own == null ? "#FFFFFF" : own.get(1));
         to.setComments(ModeTint.WORLD.colorPath(), List.of(
                 "The color of that tint. Dark or strong colors make the whole world darker."));
+    }
+
+    /**
+     * How a mode's air and sky look to begin with.
+     *
+     * @param movement null for no fog
+     * @param sunset   null for the usual horizon
+     * @param stars    percent, or {@link #USUAL_STARS}
+     */
+    private record Look(String movement, int fog, int closest, String fogColor, String sunset, int stars) {}
+
+    private static final Look PLAIN = new Look(null, 96, 48, "#C0D8FF", null, USUAL_STARS);
+    private static final Map<String, Look> LOOKS = Map.of(
+            "bluemoon", new Look(null, 128, 64, "#0A2A8C", null, 100),
+            "doom", new Look("closing", 128, 48, "#5A1408", "#FF2A0A", USUAL_STARS),
+            "corruption", new Look("closing", 144, 56, "#3A1060", "#8A2BE2", USUAL_STARS),
+            "freezingice", new Look("steady", 56, 32, "#CFF3FF", null, 15),
+            "devilsdream", new Look("breathing", 80, 36, "#24380F", "#6FBF20", USUAL_STARS),
+            "fluffy", new Look("steady", 160, 96, "#FFD9EC", "#FF8FC8", USUAL_STARS),
+            "chain", new Look("steady", 96, 48, "#8A97A8", null, 0),
+            "seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS));
+
+    static void addLook(String modeName, FileConfiguration to) {
+        Look own = LOOKS.getOrDefault(modeName, PLAIN);
+        to.set("fog.enabled", own.movement() != null);
+        to.setComments("fog.enabled", List.of(
+                "Fog during this mode. Works straight away, also in the middle of a round."));
+        to.set("fog.distance", own.fog());
+        to.setComments("fog.distance", List.of(
+                "How many blocks away everything is gone in the fog: " + NEAREST_FOG + " to " + FURTHEST_FOG + ". Lower is thicker."));
+        to.set("fog.movement", own.movement() == null ? FOG_MOVEMENTS.getFirst() : own.movement());
+        to.setComments("fog.movement", List.of(
+                "steady = stays put. closing = comes closer all through the round. breathing = rolls in and out."));
+        to.set("fog.closest", own.closest());
+        to.setComments("fog.closest", List.of(
+                "How near closing or breathing fog gets, blocks: " + NEAREST_FOG + " to " + FURTHEST_FOG + ". Steady fog does not use this."));
+        if (modeName.equals("freezingice")) {
+            to.set("fog.clear-near-campfires", true);
+            to.setComments("fog.clear-near-campfires", List.of("Whether the fog thins out for players near a campfire."));
+        }
+        to.set(ModeTint.FOG.enabledPath(), false);
+        to.setComments(ModeTint.FOG.enabledPath(), List.of(
+                "Give the fog its own color, by day and by night. Off = the color of the biome you are in."));
+        to.set(ModeTint.FOG.colorPath(), own.fogColor());
+        to.setComments(ModeTint.FOG.colorPath(), List.of("That color. It also colors the sky close to the horizon."));
+        to.set(ModeTint.SUNSET.enabledPath(), own.sunset() != null);
+        to.setComments(ModeTint.SUNSET.enabledPath(), List.of(
+                "A glow over the horizon like at sunset, at any time of day. It is on the side where the sun goes down,",
+                "or comes up before noon, and colors the fog on that side too."));
+        to.set(ModeTint.SUNSET.colorPath(), own.sunset() == null ? "#FF8A3C" : own.sunset());
+        to.setComments(ModeTint.SUNSET.colorPath(), List.of("The color of that glow."));
+        to.set("stars.enabled", own.stars() != USUAL_STARS);
+        to.setComments("stars.enabled", List.of(
+                "Set how bright the stars are during this mode, by day and by night. Off = as usual."));
+        to.set("stars.brightness", own.stars() == USUAL_STARS ? 50 : own.stars());
+        to.setComments("stars.brightness", List.of(
+                "0 = no stars at all, 50 = a normal night, 100 = as bright as they get. Rain still hides them."));
     }
 
     public void save() {
@@ -195,6 +266,28 @@ public class ModeConfig {
         return config.getBoolean(tint.enabledPath(), false) ? config.getString(tint.colorPath()) : null;
     }
 
+    /** The mode's fog, or null when it has none. */
+    ModeFog.Fog getFog() {
+        return fog(config);
+    }
+
+    static ModeFog.Fog fog(FileConfiguration config) {
+        if (!config.getBoolean("fog.enabled", false)) return null;
+        return new ModeFog.Fog(ModeFog.Movement.of(config.getString("fog.movement")),
+                fogDistance(config.getDouble("fog.distance", 96)), fogDistance(config.getDouble("fog.closest", 48)),
+                config.getBoolean("fog.clear-near-campfires", false));
+    }
+
+    private static double fogDistance(double blocks) {
+        return Math.max(NEAREST_FOG, Math.min(FURTHEST_FOG, blocks));
+    }
+
+    /** How bright the stars are, percent, or {@link #USUAL_STARS}. */
+    int getStars() {
+        if (!config.getBoolean("stars.enabled", false)) return USUAL_STARS;
+        return Math.max(0, Math.min(100, config.getInt("stars.brightness", 50)));
+    }
+
     public int getMaxEventsPerPlayer() {
         return config.getInt("max-events-per-player", 5);
     }
@@ -250,6 +343,7 @@ public class ModeConfig {
 
         addViewDistance(defaults);
         addColors(defaults);
+        addLook(modeName, defaults);
 
         // ── Music ──────────────────────────────────────────────────────────────
         defaults.set("music.sound-id", "");

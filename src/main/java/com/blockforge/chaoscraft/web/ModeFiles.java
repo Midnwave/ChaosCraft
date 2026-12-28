@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -27,7 +28,13 @@ public final class ModeFiles {
 
     /** Numbers that only make sense inside a range. */
     private static final Map<String, Limits> LIMITS = Map.of(
-            "view-distance", new Limits(0, com.blockforge.chaoscraft.api.mode.ModeConfig.MOST_VIEW));
+            "view-distance", new Limits(0, ModeConfig.MOST_VIEW),
+            "fog.distance", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG),
+            "fog.closest", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG),
+            "stars.brightness", new Limits(0, 100));
+
+    /** Text that has to be one of a few words. */
+    private static final Map<String, List<String>> CHOICES = Map.of("fog.movement", ModeConfig.FOG_MOVEMENTS);
 
     /** Text that has to be a color. */
     private static final Set<String> COLORS = Arrays.stream(ModeTint.values())
@@ -36,6 +43,11 @@ public final class ModeFiles {
     /** The range a setting must stay in, or null when it has none of its own. */
     public static Limits limits(String path) {
         return LIMITS.get(path);
+    }
+
+    /** What a setting can be when it is one of a few words, otherwise null. */
+    public static List<String> choices(String path) {
+        return CHOICES.get(path);
     }
 
     public static List<Setting> settings(File file) throws IOException {
@@ -96,6 +108,13 @@ public final class ModeFiles {
                 if (!(wanted instanceof String text) || !ModeTint.isColor(text)) return "That needs a color like #3366FF";
                 value = text.toUpperCase(Locale.ROOT);
             }
+            case "choice" -> {
+                List<String> choices = choices(path);
+                if (!(wanted instanceof String) || !choices.contains(wanted)) {
+                    return "That needs to be one of: " + String.join(", ", choices);
+                }
+                value = wanted;
+            }
             default -> {
                 if (!(wanted instanceof String text)) return "That needs text";
                 if (text.length() > MOST_TEXT) return "That is too long";
@@ -145,6 +164,7 @@ public final class ModeFiles {
 
     private static String typeOf(String path, Object value) {
         if (COLORS.contains(path) && value instanceof String) return "color";
+        if (CHOICES.containsKey(path) && value instanceof String) return "choice";
         if (value instanceof Boolean) return "boolean";
         if (value instanceof Integer || value instanceof Long) return "whole";
         if (value instanceof Number) return "number";

@@ -1,58 +1,65 @@
 package com.blockforge.chaoscraft.api.mode;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.Arrays;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Colors the light for everyone while a mode runs. The dials of {@link ModeTint} are clocks in the
+ * Colors the light, the fog and the sky for everyone while a mode runs. The dials are clocks in the
  * biome datapack that never tick by themselves, and the game turns where they stand into color. So a
  * color can fade in, change or go at any moment, without a restart.
  */
 final class ModeColors {
+    static final String STARS_BASE = "stars_base";
+    static final String STARS_LEVEL = "stars_level";
+    /** Where a dial stands when it is all the way up. */
+    private static final int FULL = 255;
     private static final int FADE_TICKS = 40;
     private static final int STEP_TICKS = 2;
 
     private final ChaosCraftPlugin plugin;
-    private final Map<ModeTint, int[]> shown = new EnumMap<>(ModeTint.class);
+    private final Map<String, Integer> shown = dials(null);
     private BukkitTask fade;
     private boolean warned;
 
     ModeColors(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
-        for (ModeTint tint : ModeTint.values()) shown.put(tint, ModeTint.dials(null));
     }
 
     void show(ModeConfig config) {
-        Map<ModeTint, int[]> wanted = new EnumMap<>(ModeTint.class);
-        for (ModeTint tint : ModeTint.values()) wanted.put(tint, ModeTint.dials(config.getColor(tint)));
-        fadeTo(wanted);
+        fadeTo(dials(config));
     }
 
     /** Everything back to its usual color. */
     void reset() {
-        Map<ModeTint, int[]> none = new EnumMap<>(ModeTint.class);
-        for (ModeTint tint : ModeTint.values()) none.put(tint, ModeTint.dials(null));
-        fadeTo(none);
+        fadeTo(dials(null));
     }
 
     /** Stops a world's dials from ticking, and clears what a crash in the middle of a mode left behind. */
     void settle(World world) {
-        for (ModeTint tint : ModeTint.values()) turn(world, tint, shown.get(tint), true);
+        shown.forEach((dial, at) -> turn(world, dial, at, true));
+        turn(world, ModeFog.CLOCK, 0, true);
     }
 
-    private void fadeTo(Map<ModeTint, int[]> wanted) {
+    /** Where every dial stands for a mode, or for no mode at all when it is null. */
+    static Map<String, Integer> dials(ModeConfig config) {
+        Map<String, Integer> dials = new LinkedHashMap<>();
+        for (ModeTint tint : ModeTint.values()) {
+            int[] at = ModeTint.dials(config == null ? null : config.getColor(tint));
+            for (int i = 0; i < at.length; i++) dials.put(tint.clock(ModeTint.DIALS.get(i)), at[i]);
+        }
+        int stars = config == null ? ModeConfig.USUAL_STARS : config.getStars();
+        dials.put(STARS_BASE, stars == ModeConfig.USUAL_STARS ? 0 : FULL);
+        dials.put(STARS_LEVEL, stars == ModeConfig.USUAL_STARS ? 0 : Math.round(stars * FULL / 100f));
+        return dials;
+    }
+
+    private void fadeTo(Map<String, Integer> wanted) {
         if (fade != null) fade.cancel();
         fade = null;
         if (!plugin.isEnabled()) {
@@ -60,8 +67,8 @@ final class ModeColors {
             wanted.forEach(this::set);
             return;
         }
-        Map<ModeTint, int[]> from = new EnumMap<>(shown);
-        if (Arrays.stream(ModeTint.values()).allMatch(t -> Arrays.equals(from.get(t), wanted.get(t)))) return;
+        Map<String, Integer> from = new LinkedHashMap<>(shown);
+        if (from.equals(wanted)) return;
         fade = new BukkitRunnable() {
             private int age;
 
@@ -69,31 +76,31 @@ final class ModeColors {
             public void run() {
                 age += STEP_TICKS;
                 float done = Math.min(1f, (float) age / FADE_TICKS);
-                wanted.forEach((tint, to) -> set(tint, ModeTint.between(from.get(tint), to, done)));
+                wanted.forEach((dial, to) -> set(dial, between(from.get(dial), to, done)));
                 if (done >= 1) cancel();
             }
         }.runTaskTimer(plugin, STEP_TICKS, STEP_TICKS);
     }
 
-    private void set(ModeTint tint, int[] dials) {
-        if (Arrays.equals(shown.get(tint), dials)) return;
-        shown.put(tint, dials);
-        for (World world : Bukkit.getWorlds()) turn(world, tint, dials, false);
+    /** @param done 0 is still {@code from}, 1 is {@code to} */
+    static int between(int from, int to, float done) {
+        return Math.round(from + (to - from) * done);
     }
 
-    private void turn(World world, ModeTint tint, int[] dials, boolean stop) {
-        ServerLevel level = ((CraftWorld) world).getHandle();
-        var clocks = level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK);
-        for (int i = 0; i < dials.length; i++) {
-            var clock = clocks.get(ResourceKey.create(Registries.WORLD_CLOCK,
-                    Identifier.fromNamespaceAndPath("chaoscraft", tint.clock(ModeTint.DIALS.get(i)))));
-            if (clock.isEmpty()) {
-                if (!warned) plugin.getLogger().warning("Light colors are off: the biome datapack is missing or too old.");
-                warned = true;
-                return;
-            }
-            if (stop) level.clockManager().setPaused(clock.get(), true);
-            level.clockManager().setTotalTicks(clock.get(), dials[i]);
+    private void set(String dial, int at) {
+        if (shown.put(dial, at) == at) return;
+        for (World world : Bukkit.getWorlds()) turn(world, dial, at, false);
+    }
+
+    private void turn(World world, String dial, int at, boolean stop) {
+        var level = WorldClocks.level(world);
+        var clock = WorldClocks.find(level, dial);
+        if (clock == null) {
+            if (!warned) plugin.getLogger().warning("Mode colors are off: the biome datapack is missing or too old.");
+            warned = true;
+            return;
         }
+        if (stop) level.clockManager().setPaused(clock, true);
+        level.clockManager().setTotalTicks(clock, at);
     }
 }
