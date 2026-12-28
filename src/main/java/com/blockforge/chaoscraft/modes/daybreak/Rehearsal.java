@@ -490,18 +490,18 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         watch();
         DaybreakConfig config = mode.getSunConfig();
         int changed = mode.land().record().size();
-        boolean full = changed >= config.whole(SunSetting.MOST), lateInDay = mode.elapsed() >= mode.times().length();
+        boolean lateInDay = mode.elapsed() >= mode.times().length();
         report.accept("  the sun burned " + mode.heat().burned() + " blocks, " + changed + " changed in all, " + mostLava
                 + " were lava at once, and it made " + mode.director().made() + " attacks: " + String.join(", ", came.stream().sorted().toList()));
         if (lateInDay) {
             expect(config.on(SunSetting.BURN_BLOCKS), mode.heat().burned() > 0, "the sun burned no blocks");
-            expect(config.on(SunSetting.LAVA) && !full, mostLava > 0, "no lava came up in the shaft");
+            expect(config.on(SunSetting.LAVA), mostLava > 0, "no lava came up in the shaft");
             expect(config.whole(SunSetting.CLOUDS) > 0, mostClouds > 0, "there was no ash cloud");
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
-            expect(config.on(SunSetting.DRY) && !full, count(pond, Blocks.WATER) == 0, "the pond did not dry up");
-            expect(config.on(SunSetting.SCORCH) && !full, count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");
+            expect(config.on(SunSetting.DRY), count(pond, Blocks.WATER) == 0, "the pond did not dry up");
+            expect(config.on(SunSetting.SCORCH), count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");
             expect(config.on(SunSetting.LAST), parts.containsAll(EnumSet.allOf(LastMinute.Part.class)),
                     "the last minute was not complete, only " + parts);
             for (String id : mode.getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL)) {

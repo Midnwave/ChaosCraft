@@ -48,6 +48,9 @@ final class Land implements HeatMap.World {
     private static final int CLOSE_CHUNKS = 3;
     private static final int RESEND_CLOSE = 4, RESEND_FAR = 1;
     private static final int TOP_LASTS = 100;
+    /** Nothing burns when the disk has less room than this, in bytes, as the server has to save the world there as well. */
+    private static final long ROOM = 512L << 20;
+    private static final int LOOK_FOR_ROOM = 100;
     /** Marks a block the sun shines through, as a map cannot tell null from not known yet. */
     static final HeatMap.Stuff OPEN = new HeatMap.Stuff("", 0, false, false);
 
@@ -77,6 +80,7 @@ final class Land implements HeatMap.World {
     private int age;
     /** What changes cannot be written down, so nothing may: it could not be put back. */
     private boolean stuck;
+    private boolean cramped;
     private boolean complained;
 
     private LevelChunk last;
@@ -106,16 +110,18 @@ final class Land implements HeatMap.World {
 
     /** Once a tick, after everything: what changed goes to disk, before the server saves the world. */
     void flush() {
+        if (age % LOOK_FOR_ROOM == 1) cramped = record.room() < ROOM;
+        String problem = cramped ? "the disk is almost full" : null;
         try {
             record.flush();
-            stuck = false;
         } catch (IOException e) {
-            stuck = true;
-            if (complained) return;
-            complained = true;
-            log.warning("[Daybreak] Cannot write down what changes in the world. Is the disk full? The sun leaves all blocks alone until it works again: "
-                    + e.getMessage());
+            problem = e.getMessage();
         }
+        stuck = problem != null;
+        if (!stuck || complained) return;
+        complained = true;
+        log.warning("[Daybreak] Cannot write down what changes in the world, so the sun leaves all blocks alone until that works again: "
+                + problem);
     }
 
     private static List<StaleChunks.Spot> viewers(World world) {

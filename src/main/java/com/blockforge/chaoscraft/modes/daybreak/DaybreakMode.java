@@ -381,12 +381,11 @@ public final class DaybreakMode extends AbstractMode {
         boolean late = last.part() != LastMinute.Part.BEFORE;
         director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS) && last.part() != LastMinute.Part.FLASH,
                 config.ticks(SunSetting.ATTACK_PAUSE) / (late ? 2 : 1), config.whole(SunSetting.ATTACKS_MOST) + (late ? 1 : 0));
-        int most = config.whole(SunSetting.MOST);
         scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
-                config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0, most);
+                config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0);
         if (config.on(SunSetting.LAVA)) {
             lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
-                    elapsed() / config.ticks(SunSetting.LAVA_RISE), most * 2);
+                    elapsed() / config.ticks(SunSetting.LAVA_RISE));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
     }

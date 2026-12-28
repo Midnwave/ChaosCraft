@@ -98,12 +98,10 @@ final class Scorch {
      * @param reach   chunks around each player
      * @param seconds how long the land near players takes to die
      * @param sinking blocks of water that go each second, 0 for none
-     * @param most    when this many blocks have changed, nothing more is done
      */
-    void tick(Collection<? extends Player> players, boolean plants, int reach, double seconds, double sinking, int most) {
+    void tick(Collection<? extends Player> players, boolean plants, int reach, double seconds, double sinking) {
         age++;
         douse();
-        if (land.record().size() >= most) return;
         if (age % LOOK_EVERY == 1) look(players, plants, reach, (int) (seconds * 20), sinking > 0);
         if (plants) {
             for (int left = VISITS_PER_TICK; left > 0 && !visits.isEmpty() && visits.peek().at <= age; left--) {

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: no more limit on how many blocks change",
+      "changes": [
+        "The setting \"At most this many blocks change\" is gone from the Sun tab. The sun, the drying sea and the lava now go on for the whole round",
+        "How far it reaches around players is still a setting: \"How far around players (chunks)\"",
+        "Only when the server's disk is almost full (less than 512 MB left) do blocks stop changing, so there is always room to save the world"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: burned blocks are remembered on disk, not in memory",
       "changes": [
         "What every block was before the sun got to it is now only kept in a file on the server's disk. A round with 3 million changed blocks needs about 20 MB of memory for it instead of about 90",

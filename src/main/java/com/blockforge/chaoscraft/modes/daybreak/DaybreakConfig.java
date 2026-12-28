@@ -69,7 +69,9 @@ public final class DaybreakConfig {
     private static final int NEWEST = 3;
     /** What these were in the first version of the file. Where nobody has changed them, they become what is usual now. */
     static final Map<SunSetting, Double> AT_FIRST = Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0,
-            SunSetting.ATTACKS_MOST, 1.0, SunSetting.SCORCH_CHUNKS, 4.0, SunSetting.MOST, 500_000.0);
+            SunSetting.ATTACKS_MOST, 1.0, SunSetting.SCORCH_CHUNKS, 4.0);
+    /** How many blocks could change in a round, when they were all kept in memory. */
+    static final String OLD_LIMIT = "land.most-changes";
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
@@ -127,6 +129,7 @@ public final class DaybreakConfig {
         AT_FIRST.forEach((setting, was) -> {
             if (yaml.contains(setting.path()) && yaml.getDouble(setting.path()) == was) setting.write(yaml);
         });
+        yaml.set(OLD_LIMIT, null);
         // Tinted glass used to burn like any glass. The tables are staff's to change, so it only comes in when it is not there
         ConfigurationSection blocks = yaml.getConfigurationSection(SunBlocks.SECTION);
         if (blocks != null && !blocks.contains(SunBlocks.TINTED)) blocks.set(SunBlocks.TINTED, SunBlocks.USUAL.get(SunBlocks.TINTED));

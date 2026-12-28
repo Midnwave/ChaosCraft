@@ -101,10 +101,12 @@ class DaybreakConfigTest {
         file.set(SunSetting.ATTACK_PAUSE.path(), 14.0);
         file.set(SunSetting.ATTACKS_MOST.path(), 1);
         file.set(SunSetting.ATTACK_FIRST.path(), 40.0);
+        file.set(DaybreakConfig.OLD_LIMIT, 3_000_000);
         assertTrue(DaybreakConfig.renew(file));
         assertEquals(SunSetting.ATTACK_PAUSE.field().fallback(), file.getDouble(SunSetting.ATTACK_PAUSE.path()));
         assertEquals(SunSetting.ATTACKS_MOST.field().fallback(), file.getInt(SunSetting.ATTACKS_MOST.path()));
         assertEquals(40, file.getDouble(SunSetting.ATTACK_FIRST.path()), "what staff picked stays");
+        assertFalse(file.contains(DaybreakConfig.OLD_LIMIT), "there is no limit any more");
 
         // Only once: whoever wants it as it was can have it
         file.set(SunSetting.ATTACK_PAUSE.path(), 14.0);

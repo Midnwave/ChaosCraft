@@ -94,9 +94,8 @@ final class UnderLava {
      * @param chunks how many chunks wide the square around each player is
      * @param below  how many blocks under the ground it stops
      * @param risen  how much of the rise is over, 0 to 1
-     * @param most   when this many blocks have changed in all, nothing more is filled
      */
-    void tick(Collection<? extends Player> players, int chunks, int below, double risen, int most) {
+    void tick(Collection<? extends Player> players, int chunks, int below, double risen) {
         age++;
         if (age % LOOK_EVERY == 1) look(players, chunks, below);
         int target = below + (int) Math.ceil(DEPTH * (1 - Math.max(0, Math.min(1, risen))));
@@ -115,7 +114,7 @@ final class UnderLava {
                 continue;
             }
             pool.seen = age;
-            if (steps > 0 && age >= pool.next && land.record().size() < most && rise(entry.getKey(), pool, target)) steps--;
+            if (steps > 0 && age >= pool.next && rise(entry.getKey(), pool, target)) steps--;
         }
     }
 

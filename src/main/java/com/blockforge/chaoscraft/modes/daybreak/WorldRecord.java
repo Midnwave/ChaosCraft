@@ -351,6 +351,12 @@ class WorldRecord {
         while (bytes.hasRemaining()) at += changes.file.write(bytes, at);
     }
 
+    /** How many bytes are free on the disk with the file. One that does not say counts as empty. */
+    long room() {
+        long free = changes.path.toFile().getUsableSpace();
+        return free > 0 ? free : Long.MAX_VALUE;
+    }
+
     boolean has(long place) {
         return changes.has(place);
     }
