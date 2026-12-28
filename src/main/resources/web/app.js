@@ -15,7 +15,12 @@
     BLOCK_DISPLAY: 'Block display', ENVIRONMENTAL: 'Environmental', MODEL_ENGINE: 'ModelEngine', BOSS: 'Boss'
   };
   const HEAT = ['#5fd38d', '#7fd87a', '#a9db67', '#d3d957', '#f0cb4c', '#f7b043', '#fa923c', '#fb723a', '#fa5340', '#f4364c'];
-  // The one page that does not belong to a mode
+  // Pages that do not belong to a mode
+  const BADGES_PAGE = {
+    id: 'badges', title: 'Badges', color: '#ffb52e',
+    summary: 'What players can earn and wear by their name. Make new ones, set how and when they are earned, and give them out.'
+  };
+
   const PACKS_PAGE = {
     id: 'packs', title: 'Resource packs', color: '#4fc4b4',
     summary: 'The textures, sounds and models players download when they join. ChaosCraft sends them in order, and hosts the ones that are files on your server.'
@@ -25,7 +30,7 @@
     id: 'updates', title: 'Updates', color: '#f0cb4c',
     summary: 'What has changed in ChaosCraft, newest first. It lists what is in the build your server is running.'
   };
-  const PAGES = { packs: PACKS_PAGE, updates: UPDATES_PAGE };
+  const PAGES = { badges: BADGES_PAGE, packs: PACKS_PAGE, updates: UPDATES_PAGE };
 
   const ICONS = {
     chain: 'M10 14a4 4 0 0 1 0-5.6l2.4-2.4a4 4 0 0 1 5.6 5.6l-1.4 1.4M14 10a4 4 0 0 1 0 5.6L11.6 18A4 4 0 0 1 6 12.4L7.4 11',
@@ -42,6 +47,7 @@
     play: 'M7 5l12 7-12 7z',
     pause: 'M8 5v14M16 5v14',
     restart: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 3.5V8H9',
+    medal: 'M12 9.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8.3 10.8L4.8 3.5h4.4l2.8 5 2.8-5h4.4l-3.5 7.3M12 13v4',
     log: 'M12 7.5V12l3 2M3.8 12a8.2 8.2 0 1 0 2.5-5.9M4.5 3.5v4h4',
     dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1'
   };
@@ -208,9 +214,11 @@
       });
       nav.append(link);
     });
-    nav.append(h('a', { class: 'mode-link apart', href: '#/packs', 'data-mode': 'packs', style: `--i:${info.modes.length};--tint:${PACKS_PAGE.color}` },
+    nav.append(h('a', { class: 'mode-link apart', href: '#/badges', 'data-mode': 'badges', style: `--i:${info.modes.length};--tint:${BADGES_PAGE.color}` },
+      icon('medal'), h('span', { class: 'label' }, h('strong', { text: BADGES_PAGE.title }), h('small', { text: 'What players can earn' }))));
+    nav.append(h('a', { class: 'mode-link', href: '#/packs', 'data-mode': 'packs', style: `--i:${info.modes.length + 1};--tint:${PACKS_PAGE.color}` },
       icon('pack'), h('span', { class: 'label' }, h('strong', { text: PACKS_PAGE.title }), h('small', { text: 'What players download' }))));
-    nav.append(h('a', { class: 'mode-link', href: '#/updates', 'data-mode': 'updates', style: `--i:${info.modes.length + 1};--tint:${UPDATES_PAGE.color}` },
+    nav.append(h('a', { class: 'mode-link', href: '#/updates', 'data-mode': 'updates', style: `--i:${info.modes.length + 2};--tint:${UPDATES_PAGE.color}` },
       icon('log'), h('span', { class: 'label' }, h('strong', { text: UPDATES_PAGE.title }), h('small', { text: 'What has changed' }))));
   }
 
@@ -272,7 +280,7 @@
   function drawChips() {
     const box = $('#hero .chips');
     const m = mode();
-    if (!box || !m) return; // the packs and updates pages have none
+    if (!box || !m) return; // the pages without a mode have none
     box.replaceChildren(
       m.active ? h('span', { class: 'chip accent' }, h('span', { class: 'live', text: 'Running now' })) : h('span', { class: 'chip' }, 'Not running'),
       h('span', { class: 'chip accent' }, 'Difficulty ', h('b', { text: m.presetName })),
@@ -286,7 +294,7 @@
     const view = $('#view');
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
-      const builder = at.mode === 'packs' ? packs : at.mode === 'updates' ? updates
+      const builder = PAGES[at.mode] ? { badges, packs, updates }[at.mode]
         : { overview, difficulty, attacks, boss, mobs, look, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
@@ -1824,6 +1832,240 @@
         adder(), who()].filter(Boolean));
       // Only the first drawing animates in
       setTimeout(() => page.classList.remove('stagger'), 900);
+    }
+
+    draw();
+    return page;
+  }
+
+  // ---------- Badges ----------
+
+  async function badges() {
+    let data = await api('badges');
+    let group = 'All';
+    const page = h('div', { class: 'medal-page' });
+    const rowOf = new Map(data.icons.map((one, i) => [one.id, i]));
+    const rarity = id => data.rarities.find(r => r.id === id);
+
+    /** One of the drawn pictures, from the sheet that holds them all. */
+    const picture = (id, look, size) => h('span', { class: 'medal-pic', role: 'img', 'aria-label': data.icons[rowOf.get(id)]?.name || '',
+      style: `--s:${size}px;--row:${rowOf.get(id) ?? 0};--col:${data.rarities.findIndex(r => r.id === look)}` });
+    const people = n => `${n} player${n === 1 ? '' : 's'}`;
+
+    /** Sends a change. Returns the answer, or null when the server refused. */
+    async function send(path, body, done) {
+      try {
+        const answer = await api(path, body);
+        if (done) toast(done);
+        return answer;
+      } catch (error) {
+        fail(error);
+        return null;
+      }
+    }
+
+    /** A button that only acts on a second press. */
+    function careful(label, sure, act, cls = 'btn small ghost') {
+      let armed = null;
+      const button = h('button', { class: cls, type: 'button', onclick: () => {
+        if (armed) { clearTimeout(armed); armed = null; button.textContent = label; button.classList.remove('danger'); act(); return; }
+        button.textContent = sure;
+        button.classList.add('danger');
+        armed = setTimeout(() => { armed = null; button.textContent = label; button.classList.remove('danger'); }, 3000);
+      } }, label);
+      return button;
+    }
+
+    function card(one, i) {
+      const rare = rarity(one.rarity);
+      const has = one.count ? `${people(one.count)} (${one.share < 0.01 ? 'under 1' : Math.round(one.share * 100)}%)` : 'Nobody has it yet';
+      return h('article', { class: 'panel medal' + (one.over ? ' over' : ''), style: `--i:${i};--c:${rare.color}` },
+        picture(one.icon, one.rarity, 64),
+        h('div', { class: 'about' },
+          h('h3', { style: `color:${one.color}`, text: one.name }),
+          h('div', { class: 'moves' },
+            h('span', { class: 'move', style: `--c:${rare.color}`, text: rare.label }),
+            one.secret ? h('span', { class: 'move', style: '--c:#9a94a8', text: 'Secret' }) : null,
+            one.item ? h('span', { class: 'move', style: '--c:#63d8f0', text: pretty(one.item.toLowerCase()) }) : null),
+          h('p', { text: one.task }),
+          one.timing ? h('p', { class: 'timing', text: one.timing }) : null),
+        h('footer', null,
+          h('button', { class: 'btn small', onclick: () => holders(one) }, has),
+          h('button', { class: 'btn small', onclick: () => editor(one) }, 'Edit')));
+    }
+
+    // ---- Who has it ----
+
+    async function holders(one) {
+      let list;
+      try { list = (await api('badge-holders?id=' + encodeURIComponent(one.id))).holders; } catch (error) { fail(error); return; }
+      const body = h('div', { class: 'holders' });
+      const name = h('input', { type: 'text', maxlength: 16, placeholder: 'Player name', list: 'medal-players', 'aria-label': 'Player name' });
+      const day = time => new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+      const changed = answer => {
+        if (!answer) return;
+        list = answer.holders;
+        fill();
+        api('badges').then(fresh => { data = fresh; draw(); }).catch(() => { /* the numbers catch up later */ });
+      };
+      const fill = () => body.replaceChildren(...(list.length ? list.map(holder => h('div', { class: 'holder' },
+        h('strong', { text: holder.name }),
+        h('small', { text: (holder.by ? `Given by ${holder.by}, ` : 'Earned ') + day(holder.since) }),
+        careful('Take', 'Really take it?', async () =>
+          changed(await send('badge-take', { id: one.id, player: holder.id }, `Taken from ${holder.name}`)))))
+        : [h('p', { class: 'empty', text: 'Nobody has it yet.' })]));
+      fill();
+
+      openModal(h('form', { class: 'sheet', onsubmit: async event => {
+        event.preventDefault();
+        const player = name.value.trim();
+        if (!player) { name.focus(); return; }
+        const answer = await send('badge-give', { id: one.id, player }, `Given to ${player}`);
+        if (answer) name.value = '';
+        changed(answer);
+      } },
+      h('div', { class: 'medal-head' }, picture(one.icon, one.rarity, 48), h('h2', { style: `color:${one.color}`, text: one.name })),
+      h('div', { class: 'give' }, name, h('button', { class: 'btn primary', type: 'submit' }, 'Give it')),
+      h('datalist', { id: 'medal-players' }, data.players.map(p => h('option', { value: p }))),
+      h('p', { class: 'locked', text: 'Anyone who has been on the server can get it. Players who are away hear about it when they join.' }),
+      body), { medium: true });
+      name.focus();
+    }
+
+    // ---- Making and changing one ----
+
+    function editor(one) {
+      const now = one || { name: '', color: '#ffd24d', description: '', rarity: 'rare', how: 'given', icon: 'star', group: 'All' };
+      const box = (label, input, wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { text: label }), input);
+      const toggle = (label, value) => {
+        const input = h('input', { type: 'checkbox', checked: Boolean(value), 'aria-label': label });
+        return { input, node: h('div', { class: 'field toggle' }, h('span', { class: 'name', text: label }), h('label', { class: 'switch' }, input, h('i'))) };
+      };
+      // The browser's own time in the field, the exact moment to the server
+      const local = iso => {
+        if (!iso) return '';
+        const date = new Date(iso);
+        return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      };
+      const moment = input => input.value ? new Date(input.value).toISOString() : '';
+
+      const name = h('input', { type: 'text', value: now.name, maxlength: 40, placeholder: 'Night Owl' });
+      const color = h('input', { type: 'color', value: now.color });
+      const description = h('input', { type: 'text', value: now.description, maxlength: 200, placeholder: 'A line for whoever has it' });
+      const rare = options(h('select'), data.rarities.map(r => [r.id, r.label]), now.rarity);
+      const how = options(h('select'), data.ways.map(w => [w.id, w.label]), now.how);
+      const where = options(h('select'), [['any', 'Any mode'], ...info.modes.map(m => [m.id, m.title])], now.mode || 'any');
+      const amount = h('input', { type: 'number', min: 1, step: 'any', value: now.amount ?? 1 });
+      const amountLabel = h('label');
+      const placeholder = h('input', { type: 'text', value: now.placeholder || '', maxlength: 120, placeholder: '%vault_eco_balance%' });
+      const from = h('input', { type: 'datetime-local', value: local(now.from) });
+      const until = h('input', { type: 'datetime-local', value: local(now.until) });
+      const closed = toggle('Closed: nobody can earn it now', now.closed);
+      const secret = toggle('Secret until you have it', now.secret);
+      const item = h('input', { type: 'text', value: now.item ? now.item.toLowerCase() : '', maxlength: 60, placeholder: 'golden_apple' });
+
+      const whereBox = box('In which mode', where);
+      const amountBox = h('div', { class: 'field' }, amountLabel, amount);
+      const placeholderBox = box('Placeholder', placeholder);
+      const follow = fresh => {
+        const way = data.ways.find(w => w.id === how.value);
+        whereBox.hidden = !way.mode;
+        amountBox.hidden = !way.amount;
+        amountLabel.textContent = way.amount || '';
+        placeholderBox.hidden = way.id !== 'placeholder';
+        if (fresh) amount.value = way.usual;
+      };
+      how.addEventListener('change', () => follow(true));
+      follow(false);
+
+      let chosen = now.icon;
+      const preview = h('div', { class: 'medal-head' });
+      const gallery = h('div', { class: 'gallery' });
+      const paint = () => {
+        preview.replaceChildren(picture(chosen, rare.value, 64),
+          h('h2', { style: `color:${color.value}`, text: name.value.trim() || 'New badge' }));
+        gallery.replaceChildren(...data.icons.map(i => h('button', { type: 'button', title: i.name, class: i.id === chosen ? 'on' : null,
+          onclick: () => { chosen = i.id; paint(); } }, picture(i.id, rare.value, 32))));
+      };
+      for (const input of [name, color, rare]) input.addEventListener('input', paint);
+      paint();
+
+      const save = async () => {
+        if (!name.value.trim()) { name.classList.add('failed'); name.focus(); return; }
+        const badge = {
+          name: name.value.trim(), color: color.value, description: description.value.trim(), rarity: rare.value, how: how.value,
+          mode: where.value, amount: Number(amount.value) || 0, placeholder: placeholder.value.trim(), from: moment(from), until: moment(until),
+          closed: closed.input.checked, secret: secret.input.checked, icon: chosen, item: item.value.trim()
+        };
+        const answer = await send('badge-save', { id: one ? one.id : '', badge }, one ? 'Saved' : 'Your badge is ready');
+        if (!answer) return;
+        data = answer;
+        closeModal();
+        draw();
+      };
+
+      openModal(h('form', { class: 'sheet', novalidate: true, onsubmit: event => { event.preventDefault(); save(); } },
+        preview,
+        h('div', { class: 'fields' }, box('Name', name), box('Rarity', rare), box('Name colour', color), box('Description', description, true)),
+        h('div', { class: 'subhead' }, h('strong', { text: 'How it is earned' })),
+        h('div', { class: 'fields' }, box('What to do', how), whereBox, amountBox, placeholderBox),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Limited time' }), h('span', { class: 'locked', text: 'Your own time. Leave both empty for always' })),
+        h('div', { class: 'fields' }, box('Starts', from), box('Ends', until), closed.node, secret.node),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Picture' })),
+        gallery,
+        h('div', { class: 'fields' }, box('Show a normal Minecraft item instead (leave empty for the picture)', item, true)),
+        h('div', { class: 'actions' },
+          one ? careful('Delete badge', `Delete it for ${one.count ? people(one.count) : 'good'}?`, async () => {
+            const answer = await send('badge-delete', { id: one.id }, `Deleted ${one.name}`);
+            if (!answer) return;
+            data = answer;
+            closeModal();
+            draw();
+          }, 'btn ghost') : null,
+          h('button', { class: 'btn primary', type: 'submit' }, 'Save badge'))), { medium: true });
+      if (!one) name.focus();
+    }
+
+    // ---- The rest of the page ----
+
+    function settingsCard() {
+      const save = async patch => {
+        const answer = await send('badge-options', { options: Object.assign({}, data.options, patch) }, 'Saved');
+        if (answer) data = answer;
+        draw();
+      };
+      const line = (title, help, control) => h('div', { class: 'setting' },
+        h('div', null, h('strong', { text: title }), h('p', { class: 'all', text: help })), h('div', { class: 'control' }, control));
+      const tell = options(h('select', { 'aria-label': 'Tell everyone' }),
+        [...data.rarities.map((r, i) => [r.id, i ? r.label + ' and up' : 'Every badge']), ['never', 'Never']], data.options['announce-from']);
+      tell.addEventListener('change', () => save({ 'announce-from': tell.value }));
+      const sound = h('input', { type: 'text', value: data.options.sound, maxlength: 200, placeholder: 'No sound', 'aria-label': 'Sound' });
+      sound.addEventListener('change', () => save({ sound: sound.value.trim() }));
+      const flag = (key, label) => switchFor(data.options[key], b => save({ [key]: b.checked }), label);
+      return h('div', { class: 'panel' },
+        line('Tell everyone when someone earns', 'The player always hears about it. During a round the news waits until it is over.', tell),
+        line('Show a badge by the name', 'Players pick one of theirs in /badges. It shows in chat and the tab list.', flag('show-by-name', 'Show a badge by the name')),
+        line('Count rounds that staff stop early', 'Off means a round has to run to its end to count as survived.', flag('count-stopped-rounds', 'Count stopped rounds')),
+        line('Sound', 'Played to whoever earns a badge. Empty for none.', sound),
+        data.pictures ? null : h('footer', { class: 'pack-foot' }, h('span', { class: 'problem',
+          text: 'The pack called badges is not being sent, so players see normal items and stars instead of the pictures. Turn it on under Resource packs.' })));
+    }
+
+    let first = true;
+    function draw() {
+      const groups = ['All', ...new Set(['Modes', 'Challenges', 'From the staff', 'Limited time'].filter(g => data.badges.some(b => b.group === g)))];
+      if (!groups.includes(group)) group = 'All';
+      const shown = data.badges.filter(b => group === 'All' || b.group === group);
+      page.replaceChildren(
+        h('div', { class: 'section-title' }, h('h2', { text: `${data.badges.length} badges` }),
+          h('div', { class: 'segments' }, groups.map(g => h('button', { class: g === group ? 'on' : null, onclick: () => { group = g; draw(); } }, g))),
+          h('div', { class: 'right' }, h('button', { class: 'btn small primary', onclick: () => editor(null) }, 'Make a badge'))),
+        shown.length ? h('div', { class: 'medals' + (first ? ' stagger' : '') }, shown.map(card))
+          : h('div', { class: 'panel empty', text: 'No badges yet. Make one.' }),
+        h('div', { class: 'section-title' }, h('h2', { text: 'For every badge' })),
+        settingsCard());
+      first = false;
     }
 
     draw();

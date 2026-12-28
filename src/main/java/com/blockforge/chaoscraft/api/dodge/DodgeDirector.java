@@ -324,16 +324,23 @@ public class DodgeDirector implements RigHost {
         }
     }
 
-    /** Tells the mechanic who got through an attack untouched, then forgets the attack. */
+    /** Tells the mechanic and the badges who got through an attack untouched, then forgets the attack. */
     private void report(RigAttack attack) {
         Set<UUID> touched = struck.remove(attack);
-        if (mechanic == null) return;
-        mechanic.ended(attack);
+        if (mechanic != null) mechanic.ended(attack);
         if (attack.spec().harmless()) return;
+        var badges = plugin.getBadgeService();
         for (UUID id : attack.involved()) {
             Player player = Bukkit.getPlayer(id);
-            if (player != null && (touched == null || !touched.contains(id))) mechanic.survived(player);
+            if (player == null || touched != null && touched.contains(id)) continue;
+            if (mechanic != null) mechanic.survived(player);
+            if (badges != null) badges.dodged(player);
         }
+    }
+
+    @Override
+    public void slain(RigAttack boss, Set<UUID> fighters) {
+        if (active && plugin.getBadgeService() != null) plugin.getBadgeService().creatureBeaten(fighters);
     }
 
     private int breathingGap() {

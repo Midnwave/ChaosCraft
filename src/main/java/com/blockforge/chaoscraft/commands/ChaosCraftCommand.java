@@ -7,14 +7,11 @@ import com.blockforge.chaoscraft.updater.UpdateChecker;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -50,8 +47,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             "function", "entertitlescreen", "exittitlescreen", "item", "itemtag",
             "settings", "codes", "useragreement", "play",
             "kills", "setkills", "addkills", "setskills", "addskills", "setsurvivals", "addsurvivals",
-            "badges", "createbadge", "deletebadge", "assignbadge", "removebadge",
-            "setbadgelimited", "setbadgedescription", "shop"
+            "badge", "shop"
     );
 
     // Permission required for each subcommand (for tab-complete filtering and help display)
@@ -84,13 +80,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             Map.entry("addskills", "chaoscraft.admin"),
             Map.entry("setsurvivals", "chaoscraft.admin"),
             Map.entry("addsurvivals", "chaoscraft.admin"),
-            Map.entry("badges", "chaoscraft.badges.view"),
-            Map.entry("createbadge", "chaoscraft.badges.admin"),
-            Map.entry("deletebadge", "chaoscraft.badges.admin"),
-            Map.entry("assignbadge", "chaoscraft.badges.admin"),
-            Map.entry("removebadge", "chaoscraft.badges.admin"),
-            Map.entry("setbadgelimited", "chaoscraft.badges.admin"),
-            Map.entry("setbadgedescription", "chaoscraft.badges.admin"),
+            Map.entry("badge", "chaoscraft.badges.admin"),
             Map.entry("shop", "chaoscraft.shop.use")
     );
 
@@ -103,7 +93,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final List<String> FUNCTION_SUBS = List.of(
             "startmodetimer", "stopmodetimer", "addtime", "removetime", "pausetimer", "resumetimer",
             "verifyexittitlescreen",
-            "setbadgeobtaineditem", "setbadgeunobtaineditem", "setbadgenotobtainable",
             "setdoommodepos1", "setdoommodepos2",
             "setorbspawn",
             "startbluemoonskyeffect", "stopbluemoonskyeffect",
@@ -207,17 +196,16 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 yield new com.blockforge.chaoscraft.services.stats.StatsCommand(plugin, statsService)
                         .handle(sender, args[0], subArgs);
             }
-            case "badges", "createbadge", "deletebadge", "assignbadge", "removebadge",
-                 "setbadgelimited", "setbadgedescription" -> {
-                var badgeSvc = plugin.getBadgeService();
-                if (badgeSvc == null) {
-                    sender.sendMessage(Component.text("Badge service not available.", NamedTextColor.RED));
-                    yield true;
+            case "badge" -> {
+                var badges = badgeCommand();
+                if (!sender.hasPermission("chaoscraft.badges.admin")) {
+                    sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+                } else if (badges == null) {
+                    sender.sendMessage(Component.text("Badges are off; the server log says why.", NamedTextColor.RED));
+                } else {
+                    badges.staff(sender, subArgs);
                 }
-                var badgeGui = new com.blockforge.chaoscraft.services.badges.BadgeGUI(plugin, badgeSvc);
-                var calendarGui = new com.blockforge.chaoscraft.services.badges.CalendarGUI(plugin);
-                yield new com.blockforge.chaoscraft.services.badges.BadgeCommand(plugin, badgeSvc, badgeGui, calendarGui)
-                        .handle(sender, args[0], subArgs);
+                yield true;
             }
             case "shop" -> {
                 var shopSvc = plugin.getShopService();
@@ -272,6 +260,8 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         helpLine(sender, "/cc attack stop", "chaoscraft.admin", "Clear triggered attacks");
         helpLine(sender, "/cc panel", "chaoscraft.admin", "Open the web panel");
         helpLine(sender, "/cc packs", "chaoscraft.admin", "Resource packs: list, reload, send");
+        helpLine(sender, "/badges [player]", "chaoscraft.badges.view", "Open the badge menu");
+        helpLine(sender, "/cc badge <give|take|list>", "chaoscraft.badges.admin", "Give or take badges");
 
         Set<String> modeNames = plugin.getModeManager().getModeNames();
         for (String mode : modeNames) {
@@ -384,7 +374,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                         + plugin.getModeManager().getActiveModeName(), NamedTextColor.RED));
                 return true;
             }
-            plugin.getModeManager().endActiveMode();
+            plugin.getModeManager().stopActiveMode();
             sender.sendMessage(Component.text("Stopped mode: " + modeName, NamedTextColor.GREEN));
             return true;
         }
@@ -720,6 +710,13 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     // Function (startmodetimer, stopmodetimer)
     // ========================
 
+    /** Null when badges could not start. */
+    private com.blockforge.chaoscraft.services.badges.BadgeCommand badgeCommand() {
+        var badges = plugin.getBadgeService();
+        return badges == null ? null
+                : new com.blockforge.chaoscraft.services.badges.BadgeCommand(badges, plugin.getBadgeMenu());
+    }
+
     private boolean handleFunction(CommandSender sender, String[] args) {
         if (!sender.hasPermission("chaoscraft.admin")) {
             sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
@@ -727,7 +724,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length < 2) {
             sender.sendMessage(Component.text(
-                    "Usage: /cc function <startmodetimer|stopmodetimer|setbadgeobtaineditem|setbadgeunobtaineditem|setbadgenotobtainable>",
+                    "Usage: /cc function <startmodetimer|stopmodetimer|addtime|removetime|pausetimer|resumetimer>",
                     NamedTextColor.RED));
             return true;
         }
@@ -812,40 +809,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 // Run on-player-ready-commands if a mode is active
                 plugin.getModeManager().runPlayerReadyCommands(target);
                 sender.sendMessage(Component.text("Verified title screen exit for " + target.getName(), NamedTextColor.GREEN));
-            }
-            case "setbadgeobtaineditem", "setbadgeunobtaineditem", "setbadgenotobtainable" -> {
-                if (!sender.hasPermission("chaoscraft.function.badge") && !sender.hasPermission("chaoscraft.admin")) {
-                    sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-                    return true;
-                }
-                if (!(sender instanceof Player player)) {
-                    sender.sendMessage(Component.text("This command can only be used by a player.", NamedTextColor.RED));
-                    return true;
-                }
-                ItemStack heldItem = player.getInventory().getItemInMainHand();
-                if (heldItem.getType().isAir()) {
-                    sender.sendMessage(Component.text("Hold an item in your main hand.", NamedTextColor.RED));
-                    return true;
-                }
-                String badgeState = switch (args[1].toLowerCase()) {
-                    case "setbadgeobtaineditem"    -> "obtained";
-                    case "setbadgeunobtaineditem"  -> "unobtained";
-                    default                         -> "not_obtainable";
-                };
-                String friendlyState = switch (badgeState) {
-                    case "obtained"       -> "obtained";
-                    case "unobtained"     -> "unobtained";
-                    default               -> "not obtainable";
-                };
-                NamespacedKey key = new NamespacedKey(plugin, "badge_state");
-                var meta = heldItem.getItemMeta();
-                if (meta == null) {
-                    sender.sendMessage(Component.text("Unable to get item meta.", NamedTextColor.RED));
-                    return true;
-                }
-                meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, badgeState);
-                heldItem.setItemMeta(meta);
-                sender.sendMessage(Component.text("Item marked as " + friendlyState + " badge display item.", NamedTextColor.GREEN));
             }
             case "setdoommodepos1", "setdoommodepos2" -> {
                 if (!sender.hasPermission("chaoscraft.admin")) {
@@ -1058,6 +1021,10 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         if (requiredPerm != null && !sender.hasPermission(requiredPerm)) {
             return List.of();
         }
+        if (sub.equals("badge")) {
+            var badges = badgeCommand();
+            return badges == null ? List.of() : badges.staffTab(Arrays.copyOfRange(args, 1, args.length));
+        }
 
         // Modes subcommand tab completion
         if ("modes".equals(sub)) {
@@ -1102,21 +1069,6 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 case "function" -> filterStartsWith(FUNCTION_SUBS, args[1]);
                 default -> List.of();
             };
-        }
-        // Badge subcommand tab completion (args[0] = badge sub, args[1+] = badge args)
-        if (args.length >= 2) {
-            String badgeSub = args[0].toLowerCase();
-            if (List.of("createbadge", "deletebadge", "assignbadge", "removebadge",
-                    "setbadgelimited", "setbadgedescription").contains(badgeSub)) {
-                String[] badgeArgs = java.util.Arrays.copyOfRange(args, 1, args.length);
-                var badgeSvc = plugin.getBadgeService();
-                if (badgeSvc != null) {
-                    var badgeGui = new com.blockforge.chaoscraft.services.badges.BadgeGUI(plugin, badgeSvc);
-                    var calGui = new com.blockforge.chaoscraft.services.badges.CalendarGUI(plugin);
-                    return new com.blockforge.chaoscraft.services.badges.BadgeCommand(plugin, badgeSvc, badgeGui, calGui)
-                            .tabComplete(badgeSub, badgeArgs);
-                }
-            }
         }
 
         if (args.length == 3) {

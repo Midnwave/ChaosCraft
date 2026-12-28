@@ -172,7 +172,7 @@ public class ModeResultsService {
 
             for (String badge : badges) {
                 player.sendMessage(Component.text("  + ", NamedTextColor.GREEN)
-                        .append(Component.text("Badge: " + badge, NamedTextColor.LIGHT_PURPLE))
+                        .append(badgeName(badge))
                         .append(Component.text(" for " + reason, NamedTextColor.GRAY)));
             }
 
@@ -193,8 +193,7 @@ public class ModeResultsService {
                     player.sendMessage(Component.empty());
                     player.sendMessage(Component.text(" Boss Killed Bonus:", NamedTextColor.GOLD, TextDecoration.BOLD));
 
-                    String modeDisplayName2 = modeName.substring(0, 1).toUpperCase() + modeName.substring(1);
-                    String bossReason = "Beating " + modeDisplayName2;
+                    String bossReason = "Beating " + formatModeName(modeName);
 
                     if (bossMoney > 0) {
                         player.sendMessage(Component.text("  + ", NamedTextColor.GREEN)
@@ -211,7 +210,7 @@ public class ModeResultsService {
                     }
                     for (String badge : bossBadges) {
                         player.sendMessage(Component.text("  + ", NamedTextColor.GREEN)
-                                .append(Component.text("Badge: " + badge, NamedTextColor.LIGHT_PURPLE))
+                                .append(badgeName(badge))
                                 .append(Component.text(" for " + bossReason, NamedTextColor.GRAY)));
                     }
                 }
@@ -220,6 +219,13 @@ public class ModeResultsService {
 
         player.sendMessage(Component.empty());
         player.sendMessage(Component.text("═══════════════════════════════", NamedTextColor.DARK_GRAY));
+    }
+
+    private Component badgeName(String id) {
+        var service = plugin.getBadgeService();
+        var badge = service == null ? null : service.store().get(id);
+        return Component.text("Badge: ", NamedTextColor.LIGHT_PURPLE)
+                .append(badge == null ? Component.text(id) : service.name(badge));
     }
 
     /**
@@ -277,7 +283,7 @@ public class ModeResultsService {
         var badgeService = plugin.getBadgeService();
         if (badgeService != null) {
             for (String badgeId : section.getStringList("badges")) {
-                badgeService.grantBadge(player, badgeId);
+                badgeService.give(player, badgeId);
             }
         }
 
@@ -307,7 +313,7 @@ public class ModeResultsService {
 
         String badge = bonusSection.getString("badge", "");
         if (!badge.isEmpty() && plugin.getBadgeService() != null) {
-            plugin.getBadgeService().grantBadge(player, badge);
+            plugin.getBadgeService().give(player, badge);
         }
 
         for (String cmd : bonusSection.getStringList("commands")) {
@@ -327,13 +333,6 @@ public class ModeResultsService {
      * "bluemoon" → "Blue Moon", "devilsdream" → "Devils Dream", "chain" → "Chain"
      */
     private static String formatModeName(String name) {
-        // Known multi-word mode names
-        return switch (name.toLowerCase()) {
-            case "bluemoon" -> "Blue Moon";
-            case "devilsdream" -> "Devil's Dream";
-            case "freezingice" -> "Freezing Ice";
-            case "corruptedcorruption" -> "Corrupted Corruption";
-            default -> name.substring(0, 1).toUpperCase() + name.substring(1);
-        };
+        return ModeTitles.of(name);
     }
 }

@@ -1,390 +1,120 @@
 package com.blockforge.chaoscraft.services.badges;
 
-import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
+import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
-/**
- * Handles badge subcommands dispatched from the main /cc command.
- *
- * Subcommands:
- *   badges                                      — Opens the BadgeGUI for the sender
- *   createbadge <id> <display_name> <limited> <function> — Create a badge
- *   deletebadge <id>                            — Delete a badge
- *   assignbadge <id> <player>                   — Grant a badge to a player
- *   removebadge <id> <player>                   — Revoke a badge from a player
- *   setbadgelimited <id> <true/false>           — Toggle limited; if true opens CalendarGUI
- *   setbadgedescription <id> <description...>   — Set badge description
- */
-public class BadgeCommand {
+/** {@code /badges [player]} for everyone, {@code /cc badge give|take|list} for staff. */
+public final class BadgeCommand implements TabExecutor {
 
-    private final ChaosCraftPlugin plugin;
-    private final BadgeService badgeService;
-    private final BadgeGUI badgeGUI;
-    private final CalendarGUI calendarGUI;
+    private static final List<String> STAFF = List.of("give", "take", "list");
 
-    public BadgeCommand(ChaosCraftPlugin plugin, BadgeService badgeService,
-                        BadgeGUI badgeGUI, CalendarGUI calendarGUI) {
-        this.plugin = plugin;
-        this.badgeService = badgeService;
-        this.badgeGUI = badgeGUI;
-        this.calendarGUI = calendarGUI;
+    private final BadgeService badges;
+    private final BadgeMenu menu;
+
+    public BadgeCommand(BadgeService badges, BadgeMenu menu) {
+        this.badges = badges;
+        this.menu = menu;
     }
 
-    /**
-     * Handle a badge subcommand.
-     *
-     * @param sender the command sender
-     * @param sub    the subcommand name (e.g. "badges", "createbadge", etc.)
-     * @param args   the remaining arguments after the subcommand
-     * @return true if the command was handled
-     */
-    public boolean handle(CommandSender sender, String sub, String[] args) {
-        switch (sub.toLowerCase()) {
-            case "badges" -> {
-                return handleBadges(sender);
-            }
-            case "createbadge" -> {
-                return handleCreateBadge(sender, args);
-            }
-            case "deletebadge" -> {
-                return handleDeleteBadge(sender, args);
-            }
-            case "assignbadge" -> {
-                return handleAssignBadge(sender, args);
-            }
-            case "removebadge" -> {
-                return handleRemoveBadge(sender, args);
-            }
-            case "setbadgelimited" -> {
-                return handleSetBadgeLimited(sender, args);
-            }
-            case "setbadgedescription" -> {
-                return handleSetBadgeDescription(sender, args);
-            }
-            default -> {
-                return false;
-            }
-        }
-    }
-
-    /**
-     * Provide tab completions for badge subcommands.
-     */
-    public List<String> tabComplete(String sub, String[] args) {
-        switch (sub.toLowerCase()) {
-            case "createbadge" -> {
-                // createbadge <id> <display_name...> <true/false> <function>
-                if (args.length == 1) return List.of("<badge_id>");
-                if (args.length == 2) return List.of("<display_name...>");
-                // From arg 3+, offer true/false (limited) and function types
-                String lastArg = args[args.length - 1].toLowerCase();
-                List<String> suggestions = new ArrayList<>();
-                suggestions.addAll(List.of("true", "false"));
-                suggestions.addAll(List.of("dummy", "command:", "on_mode_survive:", "above_placeholderapi:", "greaterthanequal_placeholderapi:"));
-                return suggestions.stream().filter(s -> s.startsWith(lastArg)).collect(Collectors.toList());
-            }
-            case "deletebadge" -> {
-                if (args.length == 1) {
-                    return filterBadgeIds(args[0]);
-                }
-                return Collections.emptyList();
-            }
-            case "assignbadge" -> {
-                if (args.length == 1) return filterBadgeIds(args[0]);
-                if (args.length == 2) return filterPlayerNames(args[1]);
-                return Collections.emptyList();
-            }
-            case "removebadge" -> {
-                if (args.length == 1) return filterBadgeIds(args[0]);
-                if (args.length == 2) return filterPlayerNames(args[1]);
-                return Collections.emptyList();
-            }
-            case "setbadgelimited" -> {
-                if (args.length == 1) return filterBadgeIds(args[0]);
-                if (args.length == 2) {
-                    return List.of("true", "false").stream()
-                            .filter(s -> s.startsWith(args[1].toLowerCase()))
-                            .collect(Collectors.toList());
-                }
-                return Collections.emptyList();
-            }
-            case "setbadgedescription" -> {
-                if (args.length == 1) return filterBadgeIds(args[0]);
-                return Collections.emptyList();
-            }
-            default -> {
-                return Collections.emptyList();
-            }
-        }
-    }
-
-    /**
-     * Get all badge subcommand names for root tab completion.
-     */
-    public static List<String> getSubcommands() {
-        return List.of("badges", "createbadge", "deletebadge", "assignbadge",
-                "removebadge", "setbadgelimited", "setbadgedescription");
-    }
-
-    // ========================
-    // Subcommand Handlers
-    // ========================
-
-    private boolean handleBadges(CommandSender sender) {
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+                             @NotNull String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(Component.text("This command can only be used by players.", NamedTextColor.RED));
+            say(sender, "Only players can open the menu. Try /cc badge list <player>.", NamedTextColor.RED);
             return true;
         }
-        badgeGUI.open(player);
+        if (args.length == 0) {
+            menu.open(player, player);
+            return true;
+        }
+        UUID owner = badges.find(args[0]);
+        if (owner == null) say(sender, args[0] + " has never been here.", NamedTextColor.RED);
+        else menu.open(player, Bukkit.getOfflinePlayer(owner));
         return true;
     }
 
-    /**
-     * /cc createbadge <id> <display_name_with_spaces> <limited> <function>
-     * Display name is everything between id and limited (supports hex &#RRGGBB and spaces).
-     * The last two args are always limited (true/false) and function.
-     */
-    private boolean handleCreateBadge(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
+    @Override
+    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+                                      @NotNull String[] args) {
+        return args.length == 1 ? null : List.of(); // null: the players who are on
+    }
+
+    /** {@code args} is what follows /cc badge. The caller has checked that the sender is staff. */
+    public void staff(CommandSender sender, String[] args) {
+        String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (action.equals("list") && args.length <= 2) {
+            list(sender, args.length == 2 ? args[1] : null);
+            return;
         }
-
-        // Minimum: id, at least 1 word of display name, limited, function = 4 args
-        if (args.length < 4) {
-            sender.sendMessage(Component.text("Usage: /cc createbadge <id> <display_name...> <true/false> <function>", NamedTextColor.RED));
-            return true;
+        if (!action.equals("give") && !action.equals("take") || args.length != 3) {
+            say(sender, "/cc badge give <player> <badge>, /cc badge take <player> <badge>, /cc badge list [player]",
+                    NamedTextColor.YELLOW);
+            return;
         }
-
-        String id = args[0].toLowerCase();
-        String function = args[args.length - 1];
-        String limitedStr = args[args.length - 2];
-
-        boolean limited;
-        if (limitedStr.equalsIgnoreCase("true")) {
-            limited = true;
-        } else if (limitedStr.equalsIgnoreCase("false")) {
-            limited = false;
+        UUID player = badges.find(args[1]);
+        Badge badge = badges.store().get(args[2].toLowerCase(Locale.ROOT));
+        if (player == null) {
+            say(sender, args[1] + " has never been here.", NamedTextColor.RED);
+        } else if (badge == null) {
+            say(sender, "There is no badge called " + args[2] + ". /cc badge list shows them.", NamedTextColor.RED);
+        } else if (action.equals("give")) {
+            boolean given = badges.give(player, badge, sender.getName());
+            say(sender, given ? "Gave " + args[1] + " the badge " + badge.name()
+                    + (Bukkit.getPlayer(player) == null ? ". They will hear about it when they join." : ".")
+                    : args[1] + " already has the badge " + badge.name() + ".",
+                    given ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
         } else {
-            sender.sendMessage(Component.text("Limited must be 'true' or 'false'.", NamedTextColor.RED));
-            return true;
+            boolean taken = badges.take(player, badge);
+            say(sender, taken ? "Took the badge " + badge.name() + " from " + args[1] + "."
+                    : args[1] + " does not have the badge " + badge.name() + ".",
+                    taken ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
         }
-
-        // Display name is everything between args[1] and args[length-2]
-        StringBuilder displayNameBuilder = new StringBuilder();
-        for (int i = 1; i < args.length - 2; i++) {
-            if (displayNameBuilder.length() > 0) displayNameBuilder.append(" ");
-            displayNameBuilder.append(args[i]);
-        }
-        String displayName = displayNameBuilder.toString();
-
-        if (displayName.isEmpty()) {
-            sender.sendMessage(Component.text("Display name cannot be empty.", NamedTextColor.RED));
-            return true;
-        }
-
-        BadgeDefinition badge = new BadgeDefinition(id, displayName, limited, 0L,
-                "", function, Material.PAPER, 0);
-        badgeService.createBadge(badge);
-
-        sender.sendMessage(Component.text("Badge created: ", NamedTextColor.GREEN)
-                .append(BadgeService.parseDisplayName(displayName))
-                .append(Component.text(" (" + id + ")", NamedTextColor.GRAY)));
-        return true;
     }
 
-    private boolean handleDeleteBadge(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
+    private void list(CommandSender sender, String name) {
+        UUID player = name == null ? null : badges.find(name);
+        if (name != null && player == null) {
+            say(sender, name + " has never been here.", NamedTextColor.RED);
+            return;
         }
-
-        if (args.length < 1) {
-            sender.sendMessage(Component.text("Usage: /cc deletebadge <id>", NamedTextColor.RED));
-            return true;
+        var owned = player == null ? badges.store().all() : badges.badges(player).keySet();
+        say(sender, player == null ? owned.size() + " badges:" : name + " has " + owned.size() + " badges.",
+                NamedTextColor.GOLD);
+        Instant now = Instant.now();
+        for (Badge badge : owned) {
+            String timing = badge.timing(now);
+            sender.sendMessage(Component.text(" " + badge.id() + " ", NamedTextColor.GRAY).append(badges.name(badge))
+                    .append(Component.text(timing.isEmpty() ? "" : " (" + timing + ")", NamedTextColor.DARK_GRAY)));
         }
-
-        String id = args[0].toLowerCase();
-        if (badgeService.getBadgeDefinition(id) == null) {
-            sender.sendMessage(Component.text("Badge not found: " + id, NamedTextColor.RED));
-            return true;
-        }
-
-        badgeService.deleteBadge(id);
-        sender.sendMessage(Component.text("Badge deleted: " + id, NamedTextColor.GREEN));
-        return true;
     }
 
-    private boolean handleAssignBadge(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
-        }
-
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc assignbadge <id> <player>", NamedTextColor.RED));
-            return true;
-        }
-
-        String badgeId = args[0].toLowerCase();
-        String playerName = args[1];
-
-        BadgeDefinition badge = badgeService.getBadgeDefinition(badgeId);
-        if (badge == null) {
-            sender.sendMessage(Component.text("Badge not found: " + badgeId, NamedTextColor.RED));
-            return true;
-        }
-
-        Player target = Bukkit.getPlayer(playerName);
-        if (target == null) {
-            sender.sendMessage(Component.text("Player not found: " + playerName, NamedTextColor.RED));
-            return true;
-        }
-
-        boolean granted = badgeService.grantBadge(target, badgeId);
-        if (granted) {
-            sender.sendMessage(Component.text("Assigned badge ", NamedTextColor.GREEN)
-                    .append(BadgeService.parseDisplayName(badge.getDisplayName()))
-                    .append(Component.text(" to " + target.getName(), NamedTextColor.GREEN)));
-        } else {
-            sender.sendMessage(Component.text(target.getName() + " already has badge " + badgeId, NamedTextColor.YELLOW));
-        }
-        return true;
+    /** {@code args} is what follows /cc badge. */
+    public List<String> staffTab(String[] args) {
+        return switch (args.length) {
+            case 1 -> starting(STAFF, args[0]);
+            case 2 -> null; // the players who are on
+            case 3 -> args[0].equalsIgnoreCase("list") ? List.of()
+                    : starting(badges.store().all().stream().map(Badge::id).toList(), args[2]);
+            default -> List.of();
+        };
     }
 
-    private boolean handleRemoveBadge(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
-        }
-
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc removebadge <id> <player>", NamedTextColor.RED));
-            return true;
-        }
-
-        String badgeId = args[0].toLowerCase();
-        String playerName = args[1];
-
-        Player target = Bukkit.getPlayer(playerName);
-        if (target == null) {
-            sender.sendMessage(Component.text("Player not found: " + playerName, NamedTextColor.RED));
-            return true;
-        }
-
-        boolean revoked = badgeService.revokeBadge(target.getUniqueId(), badgeId);
-        if (revoked) {
-            sender.sendMessage(Component.text("Removed badge " + badgeId + " from " + target.getName(), NamedTextColor.GREEN));
-        } else {
-            sender.sendMessage(Component.text(target.getName() + " does not have badge " + badgeId, NamedTextColor.YELLOW));
-        }
-        return true;
+    private static List<String> starting(List<String> all, String typed) {
+        return all.stream().filter(one -> one.startsWith(typed.toLowerCase(Locale.ROOT))).toList();
     }
 
-    private boolean handleSetBadgeLimited(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
-        }
-
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc setbadgelimited <id> <true/false>", NamedTextColor.RED));
-            return true;
-        }
-
-        String badgeId = args[0].toLowerCase();
-        BadgeDefinition existing = badgeService.getBadgeDefinition(badgeId);
-        if (existing == null) {
-            sender.sendMessage(Component.text("Badge not found: " + badgeId, NamedTextColor.RED));
-            return true;
-        }
-
-        boolean limited = args[1].equalsIgnoreCase("true");
-
-        if (limited && sender instanceof Player player) {
-            // Open CalendarGUI to pick expiry date
-            sender.sendMessage(Component.text("Select the expiry date for badge " + badgeId + "...", NamedTextColor.YELLOW));
-            calendarGUI.open(player, (epochMillis) -> {
-                BadgeDefinition updated = new BadgeDefinition(
-                        existing.getId(), existing.getDisplayName(), true, epochMillis,
-                        existing.getDescription(), existing.getFunction(),
-                        existing.getIconMaterial(), existing.getCustomModelData()
-                );
-                badgeService.createBadge(updated);
-                player.sendMessage(Component.text("Badge " + badgeId + " set to limited with expiry date.", NamedTextColor.GREEN));
-            });
-        } else {
-            // Set to not limited (clear expiry)
-            BadgeDefinition updated = new BadgeDefinition(
-                    existing.getId(), existing.getDisplayName(), limited, 0L,
-                    existing.getDescription(), existing.getFunction(),
-                    existing.getIconMaterial(), existing.getCustomModelData()
-            );
-            badgeService.createBadge(updated);
-            sender.sendMessage(Component.text("Badge " + badgeId + " limited set to " + limited, NamedTextColor.GREEN));
-        }
-        return true;
-    }
-
-    private boolean handleSetBadgeDescription(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("chaoscraft.badges.admin")) {
-            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
-            return true;
-        }
-
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc setbadgedescription <id> <description...>", NamedTextColor.RED));
-            return true;
-        }
-
-        String badgeId = args[0].toLowerCase();
-        BadgeDefinition existing = badgeService.getBadgeDefinition(badgeId);
-        if (existing == null) {
-            sender.sendMessage(Component.text("Badge not found: " + badgeId, NamedTextColor.RED));
-            return true;
-        }
-
-        StringBuilder descBuilder = new StringBuilder();
-        for (int i = 1; i < args.length; i++) {
-            if (descBuilder.length() > 0) descBuilder.append(" ");
-            descBuilder.append(args[i]);
-        }
-
-        BadgeDefinition updated = new BadgeDefinition(
-                existing.getId(), existing.getDisplayName(), existing.isLimited(), existing.getExpiryDate(),
-                descBuilder.toString(), existing.getFunction(),
-                existing.getIconMaterial(), existing.getCustomModelData()
-        );
-        badgeService.createBadge(updated);
-        sender.sendMessage(Component.text("Badge " + badgeId + " description updated.", NamedTextColor.GREEN));
-        return true;
-    }
-
-    // ========================
-    // Helpers
-    // ========================
-
-    private List<String> filterBadgeIds(String prefix) {
-        String lower = prefix.toLowerCase();
-        return badgeService.getAllBadgeIds().stream()
-                .filter(id -> id.startsWith(lower))
-                .collect(Collectors.toList());
-    }
-
-    private List<String> filterPlayerNames(String prefix) {
-        String lower = prefix.toLowerCase();
-        return Bukkit.getOnlinePlayers().stream()
-                .map(Player::getName)
-                .filter(name -> name.toLowerCase().startsWith(lower))
-                .collect(Collectors.toList());
+    private static void say(CommandSender sender, String text, NamedTextColor color) {
+        sender.sendMessage(Component.text(text, color));
     }
 }

@@ -17,6 +17,8 @@ softdepend:
   - Vault
   - ItemsAdder
   - DynamicBackpacks
+  # Its chat format has to be on the line before a worn badge goes in front
+  - EssentialsChat
 
 commands:
   # ===== Core Commands =====
@@ -86,8 +88,8 @@ commands:
 
   # ===== Badges =====
   badges:
-    description: View your badges collection
-    usage: /badges
+    description: Your badges, or another player's
+    usage: /badges [player]
     permission: chaoscraft.badges.view
 
   # ===== Player-Facing =====
@@ -139,7 +141,6 @@ permissions:
       chaoscraft.ivory.test: true
       chaoscraft.badges.admin: true
       chaoscraft.shop.admin: true
-      chaoscraft.function.badge: true
       chaoscraft.tutorial.admin: true
 
   # ----- Mode System -----
@@ -246,10 +247,10 @@ permissions:
 
   # ----- Badges -----
   chaoscraft.badges.view:
-    description: View own badges (/cc badges)
+    description: Open the badge menu (/badges)
     default: true
   chaoscraft.badges.admin:
-    description: Create/delete/assign/revoke badges
+    description: Give and take badges (/cc badge)
     default: op
 
   # ----- Shop -----
@@ -258,9 +259,4 @@ permissions:
     default: true
   chaoscraft.shop.admin:
     description: Admin shop management (edit, add items, sections)
-    default: op
-
-  # ----- Function: Badge -----
-  chaoscraft.function.badge:
-    description: Mark held items with badge_state PDC tags via /cc function set badge*item commands
     default: op

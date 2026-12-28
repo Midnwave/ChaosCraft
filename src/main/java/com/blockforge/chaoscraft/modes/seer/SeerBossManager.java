@@ -643,6 +643,7 @@ public class SeerBossManager {
                     if (distToBoss > beamRange) continue;
                     // Must be within 2.5 blocks of beam line
                     if (distanceToLine(p.getLocation().add(0, 1, 0), from, to) <= 2.5) {
+                        if (plugin.getBadgeService() != null) plugin.getBadgeService().wasHit(p);
                         double absorption = p.getAbsorptionAmount();
                         if (absorption > 0) {
                             double newAbsorption = Math.max(0, absorption - beamDamage);

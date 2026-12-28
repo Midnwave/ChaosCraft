@@ -45,6 +45,8 @@ public final class PackService implements Listener {
     private final Map<String, PackShelf.Stamp> settling = new HashMap<>();
     private final Map<UUID, Map<UUID, String>> status = new ConcurrentHashMap<>();
     private final Set<UUID> ours = ConcurrentHashMap.newKeySet();
+    /** The names of the packs that go out to players. */
+    private volatile Set<String> sent = Set.of();
     private String lastSent = "";
     private BukkitTask watcher;
 
@@ -105,6 +107,8 @@ public final class PackService implements Listener {
             if (old != null && old.entry().hosted() && old.sha1() != null) keep.add(old.sha1());
         }
         ready = next;
+        sent = !book.enabled ? Set.of() : next.stream().filter(r -> r.entry().enabled() && r.sha1() != null)
+                .map(r -> r.entry().name()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         served.keySet().retainAll(keep);
         shelf.keepOnly(keep);
         resendIfChanged();
@@ -232,6 +236,21 @@ public final class PackService implements Listener {
             if (id(r.entry().name()).equals(packId)) return r.entry().name();
         }
         return "a pack";
+    }
+
+    /** Is there a pack with this name in the list, on or off? */
+    public synchronized boolean has(String name) {
+        return book != null && book.find(name) >= 0;
+    }
+
+    /** Is the pack with this name sent to players? */
+    public boolean sends(String name) {
+        return sent.contains(name);
+    }
+
+    /** Has this player's game loaded the pack with this name? */
+    public boolean loaded(Player player, String name) {
+        return "SUCCESSFULLY_LOADED".equals(status.getOrDefault(player.getUniqueId(), Map.of()).get(id(name)));
     }
 
     // ---------- Hosting ----------

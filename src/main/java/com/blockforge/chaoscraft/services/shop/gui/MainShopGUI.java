@@ -192,8 +192,8 @@ public class MainShopGUI {
         // Badges
         var badgeService = plugin.getBadgeService();
         if (badgeService != null) {
-            int earned = badgeService.getPlayerBadges(player.getUniqueId()).size();
-            int total = badgeService.getAllBadgeIds().size();
+            int earned = badgeService.badges(player.getUniqueId()).size();
+            int total = badgeService.store().all().size();
             lore.add(Component.text("Badges: ", NamedTextColor.GRAY)
                     .append(Component.text(earned + "/" + total, NamedTextColor.DARK_PURPLE))
                     .decoration(TextDecoration.ITALIC, false));

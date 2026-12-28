@@ -30,7 +30,7 @@ public class EndModeCommand implements CommandExecutor, TabCompleter {
         }
 
         String modeName = manager.getActiveModeName();
-        manager.endActiveMode();
+        manager.stopActiveMode();
         sender.sendMessage(Component.text("Mode ended: " + modeName, NamedTextColor.GREEN));
         return true;
     }

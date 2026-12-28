@@ -209,10 +209,13 @@ public class CategoryItemsGUI {
 
         if (shopItem.getBadgeRequired() != null && !shopItem.getBadgeRequired().isEmpty()) {
             if (!hasRequirements) lore.add(Component.empty());
-            boolean met = player.hasPermission("chaoscraft.badge." + shopItem.getBadgeRequired());
+            boolean met = shopService.hasBadgeFor(player, shopItem);
+            var badge = plugin.getBadgeService() == null ? null
+                    : plugin.getBadgeService().store().get(shopItem.getBadgeRequired());
+            String badgeName = badge == null ? shopItem.getBadgeRequired() : badge.name();
             Component req = met
-                    ? Component.text("Badge: " + shopItem.getBadgeRequired(), NamedTextColor.GREEN)
-                    : Component.text("Badge: " + shopItem.getBadgeRequired(), NamedTextColor.RED, TextDecoration.STRIKETHROUGH);
+                    ? Component.text("Badge: " + badgeName, NamedTextColor.GREEN)
+                    : Component.text("Badge: " + badgeName, NamedTextColor.RED, TextDecoration.STRIKETHROUGH);
             lore.add(req.decoration(TextDecoration.ITALIC, false));
         }
 

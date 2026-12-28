@@ -31,6 +31,10 @@ import java.util.Optional;
  *   %chaoscraft_armor_formatted%   - "15/20" (armor points / 20)
  *   %chaoscraft_air_formatted%     - "300/300" (air ticks, empty when full at 300)
  *   %chaoscraft_absorption_formatted% - absorption hearts, empty if 0
+ *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
+ *   %chaoscraft_badge_name%       - name of the badge the player wears
+ *   %chaoscraft_badges_count%     - how many badges the player has
+ *   %chaoscraft_has_badge_<id>%   - "true"/"false"
  */
 public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.PlaceholderExpansion {
 
@@ -84,6 +88,17 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
             // Mode info
             case "mode" -> manager.getActiveModeName();
             case "mode_active" -> String.valueOf(manager.isAnyModeActive());
+
+            // Badges
+            case "badge" -> player == null || plugin.getBadgeService() == null ? ""
+                    : plugin.getBadgeService().wornText(player.getUniqueId());
+            case "badge_name" -> {
+                var worn = player == null || plugin.getBadgeService() == null ? null
+                        : plugin.getBadgeService().worn(player.getUniqueId());
+                yield worn == null ? "" : worn.name();
+            }
+            case "badges_count" -> player == null || plugin.getBadgeService() == null ? "0"
+                    : String.valueOf(plugin.getBadgeService().badges(player.getUniqueId()).size());
 
             // Player survival
             case "survived" -> {
@@ -280,12 +295,12 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
             }
 
             default -> {
-                // Badge ownership check (%chaoscraft_has_badge_<id>%)
+                // Does the player have this badge (%chaoscraft_has_badge_<id>%)
                 if (identifier.startsWith("has_badge_")) {
                     String badgeId = identifier.substring("has_badge_".length());
                     var badgeSvc = plugin.getBadgeService();
                     if (badgeSvc != null && player != null) {
-                        yield String.valueOf(badgeSvc.hasBadge(player.getUniqueId(), badgeId));
+                        yield String.valueOf(badgeSvc.has(player.getUniqueId(), badgeId));
                     }
                     yield "false";
                 }

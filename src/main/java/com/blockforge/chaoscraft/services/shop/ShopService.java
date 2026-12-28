@@ -206,15 +206,15 @@ public class ShopService {
             }
         }
 
-        // Badge check — uses a badge service if available
-        if (shopItem.getBadgeRequired() != null && !shopItem.getBadgeRequired().isEmpty()) {
-            // Badge service integration point — for now, check via permission node
-            if (!player.hasPermission("chaoscraft.badge." + shopItem.getBadgeRequired())) {
-                return false;
-            }
-        }
+        return hasBadgeFor(player, shopItem);
+    }
 
-        return true;
+    /** Does the player have the badge an item asks for, or a permission that stands in for it? */
+    public boolean hasBadgeFor(Player player, ShopItem shopItem) {
+        String badge = shopItem.getBadgeRequired();
+        if (badge == null || badge.isEmpty() || player.hasPermission("chaoscraft.badge." + badge)) return true;
+        var badges = plugin.getBadgeService();
+        return badges != null && badges.has(player.getUniqueId(), badge);
     }
 
     // ========================

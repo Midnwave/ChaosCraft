@@ -185,12 +185,9 @@ public class ShopGUIListener implements Listener {
 
         // Player head (bottom-left) — open badges
         if (slot == MainShopGUI.getPlayerHeadSlot()) {
-            var badgeService = plugin.getBadgeService();
-            if (badgeService != null) {
-                Bukkit.getScheduler().runTask(plugin, (Runnable) () -> {
-                    player.closeInventory();
-                    new com.blockforge.chaoscraft.services.badges.BadgeGUI(plugin, badgeService).open(player);
-                });
+            var badgeMenu = plugin.getBadgeMenu();
+            if (badgeMenu != null) {
+                Bukkit.getScheduler().runTask(plugin, (Runnable) () -> badgeMenu.open(player, player));
             }
             return;
         }

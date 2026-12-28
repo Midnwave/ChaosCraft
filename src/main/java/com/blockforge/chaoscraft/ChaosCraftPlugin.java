@@ -77,6 +77,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     private com.blockforge.chaoscraft.updater.UpdateChecker updateChecker;
     private com.blockforge.chaoscraft.services.stats.PlayerStatsService playerStatsService;
     private com.blockforge.chaoscraft.services.badges.BadgeService badgeService;
+    private com.blockforge.chaoscraft.services.badges.BadgeMenu badgeMenu;
     private com.blockforge.chaoscraft.services.shop.ShopService shopService;
     private com.blockforge.chaoscraft.services.shop.gui.ShopGUIListener shopGUIListener;
     private com.blockforge.chaoscraft.services.mobspawn.MobSpawnService mobSpawnService;
@@ -190,8 +191,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
         playerStatsService.initialize();
 
         // Initialize Badge service
-        badgeService = new com.blockforge.chaoscraft.services.badges.BadgeService(this);
-        badgeService.initialize();
+        try {
+            badgeService = new com.blockforge.chaoscraft.services.badges.BadgeService(this);
+            badgeMenu = new com.blockforge.chaoscraft.services.badges.BadgeMenu(badgeService);
+        } catch (java.io.IOException | java.sql.SQLException e) {
+            getLogger().log(java.util.logging.Level.SEVERE, "[Badges] Badges are off", e);
+        }
 
         // Initialize Shop service
         shopService = new com.blockforge.chaoscraft.services.shop.ShopService(this);
@@ -229,10 +234,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
                     new com.blockforge.chaoscraft.services.stats.KillTrackingListener(this, playerStatsService), this);
         }
 
-        // Register Badge listener
         if (badgeService != null) {
             getServer().getPluginManager().registerEvents(
-                    new com.blockforge.chaoscraft.services.badges.BadgeListener(this, badgeService), this);
+                    new com.blockforge.chaoscraft.services.badges.BadgeWatch(badgeService), this);
+            getServer().getPluginManager().registerEvents(badgeMenu, this);
         }
 
         // Register Shop GUI listener
@@ -364,7 +369,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         // End active mode if running, then finish any terrain still being restored
         if (modeManager != null) {
             shutdownStep("active mode", () -> {
-                if (modeManager.isAnyModeActive()) modeManager.endActiveMode();
+                if (modeManager.isAnyModeActive()) modeManager.stopActiveMode();
             });
             shutdownStep("terrain restore", () -> modeManager.getPendingCleanups().finishAll());
         }
@@ -477,17 +482,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
             todoCmd.setTabCompleter(todoHandler);
         }
 
-        // /badges command (standalone, opens badge GUI)
+        // /badges command
         var badgesCmd = getCommand("badges");
         if (badgesCmd != null && badgeService != null) {
-            badgesCmd.setExecutor((sender, cmd, label, args) -> {
-                if (!(sender instanceof Player player)) {
-                    sender.sendMessage(net.kyori.adventure.text.Component.text("Players only.", net.kyori.adventure.text.format.NamedTextColor.RED));
-                    return true;
-                }
-                new com.blockforge.chaoscraft.services.badges.BadgeGUI(this, badgeService).open(player);
-                return true;
-            });
+            var handler = new com.blockforge.chaoscraft.services.badges.BadgeCommand(badgeService, badgeMenu);
+            badgesCmd.setExecutor(handler);
+            badgesCmd.setTabCompleter(handler);
         }
 
         // /points command
@@ -541,6 +541,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         webService.start();
         // After the panel: it hosts the pack files
         packService.load();
+        if (badgeService != null) badgeService.addPack();
 
         long totalMs = System.currentTimeMillis() - reloadStart;
         getLogger().info("ChaosCraft configuration reloaded in " + totalMs + "ms");
@@ -788,6 +789,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public com.blockforge.chaoscraft.api.mode.ModeRestrictionListener getModeRestrictionListener() { return modeRestrictionListener; }
     public com.blockforge.chaoscraft.services.stats.PlayerStatsService getPlayerStatsService() { return playerStatsService; }
     public com.blockforge.chaoscraft.services.badges.BadgeService getBadgeService() { return badgeService; }
+    public com.blockforge.chaoscraft.services.badges.BadgeMenu getBadgeMenu() { return badgeMenu; }
     public com.blockforge.chaoscraft.services.shop.ShopService getShopService() { return shopService; }
     public com.blockforge.chaoscraft.services.shop.gui.ShopGUIListener getShopGUIListener() { return shopGUIListener; }
     public com.blockforge.chaoscraft.updater.UpdateChecker getUpdateChecker() { return updateChecker; }

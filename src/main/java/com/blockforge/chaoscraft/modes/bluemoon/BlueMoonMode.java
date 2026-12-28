@@ -252,6 +252,13 @@ public class BlueMoonMode extends AbstractMode implements DodgeMode {
     public DodgeDirector getDirector() { return director; }
     public DodgeScheduler getAttackScheduler() { return attackScheduler; }
     public BlueMoonBossManager getBossManager() { return bossManager; }
+
+    @Override
+    public org.bukkit.entity.LivingEntity getBoss() {
+        return bossManager.isBossAlive() && bossManager.getBossEntity() instanceof org.bukkit.entity.LivingEntity boss
+                ? boss : null;
+    }
+
     public LunarGimmickManager getGimmickManager() { return gimmickManager; }
     public BlueMoonSkyEffect getSkyEffect() { return skyEffect; }
     public long getTickCounter() { return tickCounter; }

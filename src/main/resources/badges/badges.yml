@@ -1,0 +1,135 @@
+# The badges a server starts with. They are copied to plugins/ChaosCraft/badges.yml once;
+# after that they are changed there, or on the web panel.
+version: 2
+options:
+  sound: 'minecraft:ui.toast.challenge_complete'
+  announce-from: rare
+  show-by-name: true
+  count-stopped-rounds: false
+badges:
+
+  # ---- One for every mode ----
+  tutorial:
+    {name: 'Tutorial', color: '#8FD694', description: 'Learned the ropes and lived.',
+     rarity: common, how: survive, mode: tutorial, amount: 1, icon: tutorial}
+  freezing_ice:
+    {name: 'Freezing Ice', color: '#A5E8FF', description: 'Kept the fire going until morning.',
+     rarity: uncommon, how: survive, mode: freezingice, amount: 1, icon: freezing_ice}
+  chain:
+    {name: 'Chain', color: '#E8A060', description: 'Slipped every shackle.',
+     rarity: uncommon, how: survive, mode: chain, amount: 1, icon: chain}
+  fluffy:
+    {name: 'Fluffy', color: '#FFA6DA', description: 'It was not as cute as it looked.',
+     rarity: uncommon, how: survive, mode: fluffy, amount: 1, icon: fluffy}
+  corrupted_corruption:
+    {name: 'Corrupted Corruption', color: '#B85CFF', description: 'The world rotted. You did not.',
+     rarity: rare, how: survive, mode: corruption, amount: 1, icon: corruption}
+  devils_dream:
+    {name: 'Devil''s Dream', color: '#FF4A3D', description: 'Woke up from his dream.',
+     rarity: rare, how: survive, mode: devilsdream, amount: 1, icon: devils_dream}
+  doom:
+    {name: 'Doom', color: '#FF7A1F', description: 'Stayed above the lava.',
+     rarity: rare, how: survive, mode: doom, amount: 1, icon: doom}
+  seer:
+    {name: 'The Seer', color: '#D08CFF', description: 'She saw you. You are still here.',
+     rarity: rare, how: survive, mode: seer, amount: 1, icon: seer}
+  blue_moon:
+    {name: 'Blue Moon', color: '#6C93FF', description: 'Outran the moon until it set.',
+     rarity: rare, how: survive, mode: bluemoon, amount: 1, icon: blue_moon}
+  master_of_chaos:
+    {name: 'Master of Chaos', color: '#FFC83D', description: 'There is no mode left that you have not survived.',
+     rarity: legendary, how: all-modes, icon: crown}
+
+  # ---- Surviving ----
+  survivor:
+    {name: 'Survivor', color: '#7ED07E', description: 'Getting used to this.',
+     rarity: uncommon, how: survive, mode: any, amount: 10, icon: heart}
+  hard_to_kill:
+    {name: 'Hard to Kill', color: '#5CB8FF', description: 'Chaos knows your name by now.',
+     rarity: rare, how: survive, mode: any, amount: 50, icon: shield}
+  unkillable:
+    {name: 'Unkillable', color: '#FFB52E', description: 'A hundred rounds, and still standing.',
+     rarity: legendary, how: survive, mode: any, amount: 100, icon: diamond}
+  untouchable:
+    {name: 'Untouchable', color: '#E9F6FF', description: 'Everything missed.',
+     rarity: epic, how: untouched, mode: any, amount: 10, icon: ghost}
+  last_one_standing:
+    {name: 'Last One Standing', color: '#FFD36B', description: 'Somebody had to see how it ends.',
+     rarity: epic, how: last-standing, mode: any, amount: 3, icon: flag}
+  by_a_thread:
+    {name: 'By a Thread', color: '#FF6B7D', description: 'One more hit would have done it.',
+     rarity: rare, how: close-call, mode: any, amount: 10, secret: true, icon: broken_heart}
+
+  # ---- Dodging ----
+  light_feet:
+    {name: 'Light on Your Feet', color: '#BFE3A0', description: 'The first hundred are the hardest.',
+     rarity: common, how: dodge, mode: any, amount: 100, icon: winged_boot}
+  slippery:
+    {name: 'Slippery', color: '#7FD8C8', description: 'Hard to hit, harder to catch.',
+     rarity: uncommon, how: dodge, mode: any, amount: 500, icon: wind}
+  never_there:
+    {name: 'Never There', color: '#B78CFF', description: 'By the time it lands, you are somewhere else.',
+     rarity: epic, how: dodge, mode: any, amount: 2500, icon: bolt}
+  in_the_zone:
+    {name: 'In the Zone', color: '#62B8FF', description: 'Fifteen came. None landed.',
+     rarity: rare, how: streak, mode: any, amount: 15, icon: target}
+  flawless:
+    {name: 'Flawless', color: '#D06BFF', description: 'Thirty in a row, without a scratch.',
+     rarity: epic, how: streak, mode: any, amount: 30, icon: star}
+
+  # ---- Fighting ----
+  brawler:
+    {name: 'Brawler', color: '#D8D2C4', description: 'They came for you. Bad idea.',
+     rarity: common, how: kills, mode: any, amount: 50, icon: sword}
+  one_player_army:
+    {name: 'One-Player Army', color: '#6FB0FF', description: 'The mobs have started to avoid you.',
+     rarity: rare, how: kills, mode: any, amount: 500, icon: crossed_swords}
+  giant_slayer:
+    {name: 'Giant Slayer', color: '#8FD66B', description: 'The bigger they are.',
+     rarity: uncommon, how: creatures, mode: any, amount: 1, icon: horned_skull}
+  monster_hunter:
+    {name: 'Monster Hunter', color: '#C07BFF', description: 'They tell stories about you.',
+     rarity: epic, how: creatures, mode: any, amount: 25, icon: skull}
+  moonbreaker:
+    {name: 'Moonbreaker', color: '#7FA8FF', description: 'Brought down the Blue Moon itself.',
+     rarity: legendary, how: boss, mode: bluemoon, amount: 1, icon: broken_moon}
+  out_of_sight:
+    {name: 'Out of Sight', color: '#C88BFF', description: 'The Seer did not see that coming.',
+     rarity: legendary, how: boss, mode: seer, amount: 1, icon: blinded_eye}
+
+  # ---- From the staff ----
+  bug_hunter:
+    {name: 'Bug Hunter', color: '#9BE07A', description: 'Found something broken and told us.',
+     rarity: rare, how: given, icon: bug}
+  helper:
+    {name: 'Helper', color: '#6FD6FF', description: 'Helped make the server better.',
+     rarity: epic, how: given, icon: wrench}
+  event_winner:
+    {name: 'Event Winner', color: '#FFD24D', description: 'Won a server event.',
+     rarity: epic, how: given, icon: trophy}
+
+  # ---- Limited time ----
+  new_year_2027:
+    {name: 'New Year 2027', color: '#FFE08A', description: 'Was here when the year turned.',
+     rarity: rare, how: join, from: '2026-12-31 00:00', until: '2027-01-04 00:00', icon: firework}
+  april_fools_2025:
+    {name: 'April Fools 2025', color: '#FF7BE5', description: 'Earned during April Fools 2025.',
+     rarity: rare, how: given, closed: true, icon: tnt}
+  hallows_2024:
+    {name: 'Hallows 2024', color: '#FF9A3D', description: 'Earned during the Halloween event of 2024.',
+     rarity: epic, how: given, closed: true, icon: pumpkin}
+  anniversary_2024:
+    {name: 'Anniversary 2024', color: '#FFD84D', description: 'Earned during the server''s anniversary in 2024.',
+     rarity: epic, how: given, closed: true, icon: cake}
+  hallows_2023:
+    {name: 'Hallows 2023', color: '#FF8800', description: 'Earned during the Halloween event of 2023.',
+     rarity: epic, how: given, closed: true, icon: bat}
+  blue_moon_event_2023:
+    {name: 'Blue Moon 2023', color: '#7C8CFF', description: 'Earned during the Blue Moon event of 2023.',
+     rarity: epic, how: given, closed: true, icon: full_moon}
+  calamity_event_2:
+    {name: 'Calamity Event II', color: '#FF5A33', description: 'Earned during the second Calamity event.',
+     rarity: legendary, how: given, closed: true, icon: explosion}
+  calamity_event_1:
+    {name: 'Calamity Event I', color: '#FF4444', description: 'Earned during the first Calamity event.',
+     rarity: legendary, how: given, closed: true, icon: comet}

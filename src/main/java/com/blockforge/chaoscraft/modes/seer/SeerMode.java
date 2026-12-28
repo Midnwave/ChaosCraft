@@ -168,6 +168,13 @@ public class SeerMode extends AbstractMode {
     public AttackRegistry getAttackRegistry() { return attackRegistry; }
     public SeerScheduler getAttackScheduler() { return attackScheduler; }
     public SeerBossManager getBossManager() { return bossManager; }
+
+    @Override
+    public org.bukkit.entity.LivingEntity getBoss() {
+        return bossManager.isBossAlive() && bossManager.getBossEntity() instanceof org.bukkit.entity.LivingEntity boss
+                ? boss : null;
+    }
+
     public SeerOrbManager getOrbManager() { return orbManager; }
     public long getTickCounter() { return tickCounter; }
 

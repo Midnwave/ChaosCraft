@@ -121,6 +121,7 @@ public class ModeManager implements Listener {
         // Call mode's onStart — this starts attacks, schedulers, music
         activeMode.onStart();
         activeMode.setState(ModeState.ACTIVE);
+        if (plugin.getBadgeService() != null) plugin.getBadgeService().roundStarted(activeMode);
 
         // Start Mode Points session
         var pointsService = plugin.getModePointsService();
@@ -131,12 +132,22 @@ public class ModeManager implements Listener {
         plugin.getLogger().info("Mode fully started: " + activeMode.getName());
     }
 
+    /** The round has run its course. */
+    public void endActiveMode() {
+        end(true);
+    }
+
+    /** Staff or a shutdown end the round before it is over, so surviving it does not count for a badge. */
+    public void stopActiveMode() {
+        end(false);
+    }
+
     /**
      * End the currently active mode. Every step runs on its own, so one failing
      * step never stops the rest of the cleanup. Also safe to call while the
      * server is shutting down, when nothing new can be scheduled.
      */
-    public void endActiveMode() {
+    private void end(boolean finished) {
         if (activeMode == null || activeMode.getState() == ModeState.ENDING) return;
 
         final AbstractMode mode = activeMode;
@@ -166,6 +177,10 @@ public class ModeManager implements Listener {
                     statsService.incrementModeSurvivals(p.getUniqueId());
                 }
             }
+        });
+
+        step("badges", () -> {
+            if (plugin.getBadgeService() != null) plugin.getBadgeService().roundEnded(mode, finished);
         });
 
         // Give rewards to survivors

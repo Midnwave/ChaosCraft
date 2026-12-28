@@ -229,7 +229,7 @@ main { padding: 28px clamp(16px, 3.4vw, 48px) 80px; min-width: 0; max-width: 132
 }
 @keyframes ripple { to { transform: scale(3); opacity: 0; } }
 
-input[type="text"], input[type="number"], input[type="search"], select, textarea {
+input[type="text"], input[type="number"], input[type="search"], input[type="datetime-local"], select, textarea {
   background: #100e15; color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px;
   font: inherit; padding: 7px 11px; transition: border-color 0.2s, box-shadow 0.2s; max-width: 100%;
 }
@@ -673,6 +673,35 @@ input[type="range"]:disabled { cursor: default; }
 .look-row .control { display: flex; align-items: center; gap: 12px; }
 .look-row:has(.sliding) { grid-template-columns: minmax(0, 1fr); }
 .look-row input[type="number"] { width: 78px; text-align: right; }
+
+/* Badges */
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.medal { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 12px 16px; padding: 16px; transition: border-color 0.3s, transform 0.3s var(--spring); }
+.medal:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); transform: translateY(-3px); }
+.medal:hover .medal-pic { transform: scale(1.1) rotate(-4deg); }
+.medal.over > .medal-pic, .medal.over .about { opacity: 0.6; }
+.medal .about { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.medal h3 { font-size: 16px; overflow-wrap: anywhere; }
+.medal p { color: var(--muted); font-size: 13px; }
+.medal .timing { color: var(--accent); }
+.medal.over .timing { color: var(--faint); }
+.medal footer { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+.medal-pic {
+  display: inline-block; flex: none; width: var(--s); height: var(--s); image-rendering: pixelated; transition: transform 0.35s var(--spring);
+  background: url(/badges.png) calc(var(--col) * var(--s) * -1) calc(var(--row) * var(--s) * -1) / calc(var(--s) * 6) auto no-repeat;
+}
+.medal-head { display: flex; align-items: center; gap: 16px; }
+.gallery { display: flex; flex-wrap: wrap; gap: 6px; }
+.gallery button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #100e15; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.gallery button:hover { border-color: var(--line-strong); }
+.gallery button:hover .medal-pic { transform: scale(1.15); }
+.gallery button.on { border-color: var(--accent); background: var(--soft); }
+.give { display: flex; gap: 10px; }
+.give input { flex: 1; min-width: 0; }
+.holders { display: flex; flex-direction: column; max-height: 46vh; overflow-y: auto; }
+.holder { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid var(--line); }
+.holder small { flex: 1; color: var(--faint); font-size: 12.5px; }
+.sheet input[type="datetime-local"] { color-scheme: dark; }
 
 @media (max-width: 1000px) {
   .overview { grid-template-columns: minmax(0, 1fr); }

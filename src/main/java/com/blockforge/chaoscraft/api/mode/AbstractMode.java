@@ -113,6 +113,11 @@ public abstract class AbstractMode {
 
     // ---- Boss killed tracking ----
 
+    /** The mode's boss while it is up, or null. */
+    public org.bukkit.entity.LivingEntity getBoss() {
+        return null;
+    }
+
     /** Mark that the boss was killed during this session. Call from BossManager.onBossDeath(). */
     public void setBossKilled(boolean killed) { this.bossKilled = killed; }
 

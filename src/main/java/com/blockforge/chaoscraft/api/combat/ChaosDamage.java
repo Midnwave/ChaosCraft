@@ -42,6 +42,12 @@ public final class ChaosDamage implements Listener {
     private double asked;
     private double takeHealth;
     private double takeAbsorption;
+    private java.util.function.Consumer<Player> whenHit = player -> {};
+
+    /** Told about everyone a hit or a drain landed on. */
+    public void whenHit(java.util.function.Consumer<Player> listener) {
+        whenHit = listener;
+    }
 
     /**
      * @param percent     share of max health before armour
@@ -101,6 +107,7 @@ public final class ChaosDamage implements Listener {
             }
             if (takeHealth > 0) player.setHealth(Math.max(0, player.getHealth() - takeHealth));
         }
+        if (landed) whenHit.accept(player);
         return landed;
     }
 
@@ -128,6 +135,7 @@ public final class ChaosDamage implements Listener {
         } finally {
             hurting = null;
         }
+        if (landed) whenHit.accept(player);
         return landed;
     }
 

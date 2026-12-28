@@ -97,6 +97,10 @@ public class DevGUI implements Listener {
         slot = addPlaceholder(inv, slot, "%chaoscraft_mode%", "Active mode name or 'none'");
         slot = addPlaceholder(inv, slot, "%chaoscraft_mode_active%", "true/false if any mode is active");
         slot = addPlaceholder(inv, slot, "%chaoscraft_survived%", "true/false if player survived current mode");
+        slot = addPlaceholder(inv, slot, "%chaoscraft_badge%", "Picture of the badge a player wears");
+        slot = addPlaceholder(inv, slot, "%chaoscraft_badge_name%", "Name of the badge a player wears");
+        slot = addPlaceholder(inv, slot, "%chaoscraft_badges_count%", "How many badges a player has");
+        slot = addPlaceholder(inv, slot, "%chaoscraft_has_badge_<id>%", "true/false if the player has that badge");
 
         // Title screen placeholders
         slot = addPlaceholder(inv, slot, "%chaoscraft_loadingstatus%", "Title screen loading stage name");

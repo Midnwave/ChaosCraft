@@ -13,8 +13,6 @@ import com.blockforge.chaoscraft.api.dodge.RigAttack;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
-import com.blockforge.chaoscraft.modes.bluemoon.BlueMoonMode;
-import com.blockforge.chaoscraft.modes.seer.SeerMode;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -22,7 +20,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
@@ -47,6 +44,7 @@ final class PanelApi {
     private final int sessionSeconds;
     private final JsonObject modeInfo;
     private final MobsApi mobs;
+    private final BadgesApi badges;
 
     PanelApi(ChaosCraftPlugin plugin, PanelAuth auth, int sessionSeconds) {
         this.plugin = plugin;
@@ -54,6 +52,7 @@ final class PanelApi {
         this.sessionSeconds = sessionSeconds;
         this.modeInfo = readModeInfo();
         this.mobs = new MobsApi(plugin);
+        this.badges = new BadgesApi(plugin);
     }
 
     void handle(WebServer.Request request) throws Exception {
@@ -99,6 +98,11 @@ final class PanelApi {
                 }
                 case "mob-catalog" -> request.json(onMain(mobs::catalog));
                 case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
+                case "badges" -> request.json(onMain(badges::all));
+                case "badge-holders" -> {
+                    String badge = request.query("id");
+                    request.json(onMain(() -> badges.holders(badge)));
+                }
                 case "updates" -> request.json(updates());
                 default -> throw new WebServer.Refused(404, "Not found");
             }
@@ -134,6 +138,11 @@ final class PanelApi {
             case "pack-change" -> request.json(onMain(() -> changePack(session, body)));
             case "pack-options" -> request.json(onMain(() -> packOptions(session, body)));
             case "pack-send" -> request.json(onMain(() -> sendPacks(session)));
+            case "badge-save" -> request.json(onMain(() -> badges.save(session.who(), body)));
+            case "badge-delete" -> request.json(onMain(() -> badges.delete(session.who(), body)));
+            case "badge-give" -> request.json(onMain(() -> badges.give(session.who(), body)));
+            case "badge-take" -> request.json(onMain(() -> badges.take(session.who(), body)));
+            case "badge-options" -> request.json(onMain(() -> badges.options(session.who(), body)));
             default -> throw new WebServer.Refused(404, "Not found");
         }
     }
@@ -374,7 +383,7 @@ final class PanelApi {
         result.add("fields", fields);
         result.addProperty("note", BossFields.note(id));
         result.addProperty("damageScale", Difficulty.damage(id));
-        LivingEntity up = livingBoss(mode);
+        LivingEntity up = mode.getBoss();
         if (up != null) {
             JsonObject now = new JsonObject();
             now.addProperty("health", up.getHealth());
@@ -383,14 +392,6 @@ final class PanelApi {
             result.add("now", now);
         }
         return result;
-    }
-
-    /** The boss that is up in this mode, or null. */
-    private static LivingEntity livingBoss(AbstractMode mode) {
-        Entity boss = null;
-        if (mode instanceof BlueMoonMode m && m.getBossManager().isBossAlive()) boss = m.getBossManager().getBossEntity();
-        if (mode instanceof SeerMode m && m.getBossManager().isBossAlive()) boss = m.getBossManager().getBossEntity();
-        return boss instanceof LivingEntity living ? living : null;
     }
 
     // ---- Changing ----

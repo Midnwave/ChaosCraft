@@ -19,7 +19,8 @@ public final class WebService {
             "/app.css", "app.css",
             "/app.js", "app.js",
             "/preview.js", "preview.js",
-            "/favicon.svg", "favicon.svg");
+            "/favicon.svg", "favicon.svg",
+            "/badges.png", "badges.png");
 
     private final ChaosCraftPlugin plugin;
     private WebServer server;
@@ -108,6 +109,7 @@ public final class WebService {
             String type = name.endsWith(".html") ? "text/html; charset=utf-8"
                     : name.endsWith(".css") ? "text/css; charset=utf-8"
                     : name.endsWith(".svg") ? "image/svg+xml"
+                    : name.endsWith(".png") ? "image/png"
                     : "text/javascript; charset=utf-8";
             request.send(200, type, in.readAllBytes());
         }

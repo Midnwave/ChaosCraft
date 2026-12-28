@@ -2,6 +2,22 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Badges, redone from scratch",
+      "changes": [
+        "There is a badge for surviving each mode, one for surviving them all, and more for dodging, streaks, kills, big creatures, bosses, being the last one alive and getting through a round untouched. 38 in total, each with its own drawn picture.",
+        "/badges opens the new menu: what there is, how to earn it, how far along you are and how many players have it.",
+        "Click a badge you have to wear it. It shows by your name in chat and the tab list.",
+        "Everyone hears about it when someone earns a rare badge or better. During a round the news waits until it is over.",
+        "New Badges page on the web panel: make badges, change them, set when they can be earned, pick a picture, and give or take them. Players who are away can get one too.",
+        "Badges can be limited to a time. New Year 2027 is the first: join between December 31 and January 3.",
+        "The badges of old events stay for whoever has them, but nobody can earn them any more. The badges for modes that are not in ChaosCraft are gone.",
+        "A round counts if you were in it for at least half, the difficulty can hurt you, and staff did not stop it early.",
+        "Shop items that need a badge now accept the badge itself.",
+        "For staff: /cc badge give, take and list replace the old badge commands."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Moon Billiards catches runners more often",
       "changes": [
         "In Blue Moon, Moon Billiards and Constellations no longer aim ahead of runners. Tests showed that aiming ahead made both of them miss more."
