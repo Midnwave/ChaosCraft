@@ -109,6 +109,7 @@ public class Captcha extends SysJob {
 
     @Override
     protected void work(int t, Frame f) {
+        if (t == 2) f.sign("JUMP on every VIRUS", 6, Sys.DATA);
         for (Actor actor : stage.actors) {
             boolean up = actor.air > 0.3f;
             boolean was = aloft.getOrDefault(actor.id, false);
@@ -136,7 +137,7 @@ public class Captcha extends SysJob {
             if (round < rounds) {
                 deal();
                 shownAt = t + 16;
-                f.tally(round % 2 == 0 ? "Now JUMP on every VIRUS" : "Now JUMP on every FLOWER", Sys.DATA);
+                f.sign(round % 2 == 0 ? "Now JUMP on every VIRUS" : "Now JUMP on every FLOWER", 6, Sys.DATA);
                 f.sound("block.note_block.pling", 0, 2, 0, 3f, 1.4f);
             }
         }

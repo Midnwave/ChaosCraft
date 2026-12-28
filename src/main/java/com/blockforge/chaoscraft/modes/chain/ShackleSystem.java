@@ -3,7 +3,6 @@ package com.blockforge.chaoscraft.modes.chain;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -18,7 +17,6 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.time.Duration;
 import java.util.*;
 
 /**
@@ -112,9 +110,6 @@ public final class ShackleSystem {
 
         player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.2f, 0.6f);
-        player.showTitle(Title.title(Component.empty(),
-                Component.text("Hauled off!", NamedTextColor.RED),
-                Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
         if (!ChainDamage.harmless(config)) {
             boolean percent = config.isShackleHaulPercent();
             ChainDamage.hurt(plugin, config, player, percent,

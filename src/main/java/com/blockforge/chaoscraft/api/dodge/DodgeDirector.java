@@ -11,13 +11,11 @@ import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.time.Duration;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -552,13 +550,9 @@ public class DodgeDirector implements RigHost {
     private void announce(Player player, DodgeSpec spec) {
         player.playSound(player.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.4f);
         Component name = Component.text(spec.name(), NamedTextColor.GOLD);
-        if (coaching()) {
-            player.showTitle(Title.title(name, Component.text(spec.howTo(), NamedTextColor.GRAY),
-                    Title.Times.times(Duration.ofMillis(100), Duration.ofSeconds(2), Duration.ofMillis(300))));
-        } else {
-            // The name alone says what is coming without saying how to beat it
-            player.sendActionBar(name);
-        }
+        // The name alone says what is coming without saying how to beat it
+        if (coaching()) name = name.append(Component.text(": " + spec.howTo(), NamedTextColor.GRAY));
+        player.sendActionBar(name);
     }
 
     // ---- Choosing ----

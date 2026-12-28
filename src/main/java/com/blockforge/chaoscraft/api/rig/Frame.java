@@ -120,21 +120,21 @@ public final class Frame {
         cues.add(new Cue(Cue.Kind.PARTICLE, key, x, y, z, count, spread, 0, 0, 0));
     }
 
-    /** A tip on what to do to survive, put in front of the players the attack is for. Only with coaching on. */
+    /** A tip on what to do to survive, above the hotbar of the players the attack is for. Only with coaching on. */
     public void notice(String text, int rgb) {
         cues.add(new Cue(Cue.Kind.NOTICE, text, 0, 0, 0, 1, 0, 0, 0, rgb));
     }
 
     /**
-     * Words that are not a tip: a count of how far along someone is, how it went, or what the puzzle
-     * itself asks. Shown the same way as a notice, whether or not coaching is on.
+     * A caption for the panel's preview: how far along someone is, or what just changed. Players never
+     * see it, so anything they need to know to survive goes on a {@link #sign}.
      */
     public void tally(String text, int rgb) {
         cues.add(new Cue(Cue.Kind.TALLY, text, 0, 0, 0, 1, 0, 0, 0, rgb));
     }
 
     /**
-     * Words that are part of the puzzle itself, floating in the world. Unlike a notice they are there
+     * Words that are part of the puzzle itself, floating over the attack. Unlike a notice they are there
      * whether or not coaching is on: without them nobody could know what to do.
      */
     public void sign(String text, float y, int rgb) {

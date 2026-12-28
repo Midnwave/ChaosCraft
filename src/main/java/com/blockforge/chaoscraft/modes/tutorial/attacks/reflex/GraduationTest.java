@@ -139,7 +139,7 @@ class GraduationTest extends Drill {
                 }
                 String[] words = {"JUMP!", "DUCK!", "STEP ASIDE!", "FREEZE!", "DON'T LOOK!"};
                 int[] colours = {0xFF9020, 0x40C0FF, 0xFF4040, 0xFFFFFF, 0xFFE040};
-                f.tally(words[kind], colours[kind]);
+                f.sign(words[kind], 6.5f, colours[kind]);
                 f.sound("block.note_block.chime", 0, 3, BZ, 5f, 0.7f + kind * 0.25f);
                 f.particle("WHITE_SMOKE", 0, 3.4f, BZ - 0.4f, 20, 1.2f);
             }

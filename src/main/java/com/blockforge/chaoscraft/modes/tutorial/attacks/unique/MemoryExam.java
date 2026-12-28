@@ -118,7 +118,7 @@ class MemoryExam extends DodgeScript {
                 f.particle("END_ROD", x(tile), 0.6f, z(tile), 15, cell / 4);
             }
         }
-        if (t == first - 36) f.tally("Pencils down. Stand on answer 1", 0xFF8040);
+        if (t == first - 36) f.sign("Pencils down. Stand on answer 1", 6, 0xFF8040);
 
         for (int i = 0; i < answers.length; i++) {
             int beat = beatOf(i);
@@ -142,7 +142,7 @@ class MemoryExam extends DodgeScript {
                         wrong.add(actor.id);
                     }
                 }
-                if (i + 1 < answers.length) f.tally("Now answer " + (i + 2), 0xFF8040);
+                if (i + 1 < answers.length) f.sign("Now answer " + (i + 2), 6, 0xFF8040);
             }
             if (t >= beat && t < beat + 12) {
                 for (int k = 0; k < 9; k++) {

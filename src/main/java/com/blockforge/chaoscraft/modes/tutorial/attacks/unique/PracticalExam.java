@@ -78,7 +78,7 @@ class PracticalExam extends LessonJob {
         passedAt = t;
         String[] words = {"", "Station 2: carry the egg to the nest", "Station 3: stand on the scales",
                 "Station 4: punch the ball back"};
-        f.tally(words[station], 0xFFD84A);
+        f.sign(words[station], 6.5f, 0xFFD84A);
         if (station == 3) {
             ball = new Tasks.Volley(0, 2.6f, EXAMINER - 1, MARK_AT[0], MARK_AT[1], t + 34, beat(44, 34), 16);
         }
@@ -86,7 +86,7 @@ class PracticalExam extends LessonJob {
 
     @Override
     protected void work(int t, Frame f) {
-        if (t == stage.warn() - 30) f.notice("Station 1: break both pots", 0xFFD84A);
+        if (t == 2) f.sign("Station 1: break both pots", 6.5f, 0xFFD84A);
         if (t >= stage.warn() && (t - stage.warn()) % gap == 0) {
             for (Actor actor : stage.actors) stamps.add(actor.pos.x, actor.pos.z, fit(1.15f), t + 32);
         }

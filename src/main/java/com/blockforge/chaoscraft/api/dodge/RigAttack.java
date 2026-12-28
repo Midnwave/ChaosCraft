@@ -9,7 +9,6 @@ import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -32,7 +31,6 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.time.Duration;
 import java.util.*;
 
 /**
@@ -294,12 +292,9 @@ public final class RigAttack extends AbstractAttack {
         } catch (ReflectiveOperationException | RuntimeException e) {
             plugin.debug("[Boss] No death animation for " + spec.id() + ": " + e.getMessage());
         }
-        Component name = Component.text(spec.name() + " destroyed!", NamedTextColor.GOLD);
         for (UUID id : boss.fighters()) {
             Player player = Bukkit.getPlayer(id);
-            if (player == null) continue;
-            player.showTitle(Title.title(Component.empty(), name));
-            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+            if (player != null) player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
         }
         host.slain(this, boss.fighters());
     }
@@ -570,7 +565,6 @@ public final class RigAttack extends AbstractAttack {
             if (wasHit.contains(id)) continue;
             Player player = Bukkit.getPlayer(id);
             if (player == null || isExempt(player)) continue;
-            player.sendActionBar(Component.text("Dodged the " + spec.name() + "!", NamedTextColor.GREEN));
             player.playSound(player.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.6f);
         }
     }
@@ -768,14 +762,10 @@ public final class RigAttack extends AbstractAttack {
                 if (host.coaching()) notice(cue.key(), cue.color());
                 continue;
             }
-            if (cue.kind() == Frame.Cue.Kind.TALLY) {
-                notice(cue.key(), cue.color());
-                continue;
-            }
+            if (cue.kind() == Frame.Cue.Kind.TALLY) continue;
             Location at = toWorld(cue.x(), cue.y(), cue.z());
             if (cue.kind() == Frame.Cue.Kind.SIGN) {
                 sign(at, cue.key(), cue.color());
-                notice(cue.key(), cue.color());
                 continue;
             }
             if (cue.kind() == Frame.Cue.Kind.SOUND) {
@@ -1009,11 +999,10 @@ public final class RigAttack extends AbstractAttack {
     }
 
     private void notice(String text, int colour) {
-        Title shown = Title.title(Component.empty(), Component.text(text, TextColor.color(colour)),
-                Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(200)));
+        Component shown = Component.text(text, TextColor.color(colour));
         for (UUID id : involved) {
             Player player = Bukkit.getPlayer(id);
-            if (player != null) player.showTitle(shown);
+            if (player != null) player.sendActionBar(shown);
         }
     }
 

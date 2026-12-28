@@ -68,7 +68,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "The rot overruns you!");
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.8f, 1.4f);
             dust(player, 0x4B0082, 80);
             hurt(player, "was overrun by the corruption");
@@ -110,7 +109,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "The moon takes you!");
             player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.6f);
             hurt(player, "was taken by the blue moon");
             if (player.isDead()) return;
@@ -158,7 +156,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "You go up in flames!");
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1.2f, 0.6f);
             player.getWorld().spawnParticle(Particle.FLAME, player.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.08);
             if (!ModeDamage.harmless(director.modeName(), director.settings())) {
@@ -202,7 +199,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "The nightmare catches you!");
             player.playSound(player.getLocation(), Sound.ENTITY_PHANTOM_BITE, 1.4f, 0.5f);
             dust(player, 0x660000, 60);
             hurt(player, "was caught by the nightmare");
@@ -253,7 +249,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "You swell up like a balloon!");
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PUFFER_FISH_BLOW_UP, 1.2f, 1.2f);
             player.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 30, 3, false, false));
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0, false, false));
@@ -320,7 +315,6 @@ public final class Mechanics {
 
         @Override
         protected void burst(Player player) {
-            announce(player, "Full marks!");
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
             player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 40,
                     0.3, 0.5, 0.3, 0.2);

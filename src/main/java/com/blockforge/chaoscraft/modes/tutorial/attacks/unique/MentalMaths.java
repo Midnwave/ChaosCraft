@@ -78,7 +78,7 @@ class MentalMaths extends LessonJob {
     }
 
     private void ask(Frame f) {
-        f.tally("What is " + left[solved] + " + " + right[solved] + "?", 0xFFD84A);
+        f.sign("What is " + left[solved] + " + " + right[solved] + "?", 6.5f, 0xFFD84A);
         f.sound("block.note_block.bell", 0, 3, 6, 4f, 1f);
     }
 

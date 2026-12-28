@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "No more subtitles during modes",
+      "changes": [
+        "Attacks no longer put subtitles on your screen. Lines like \"Her back is turned\" are gone for good, whatever the coaching setting is.",
+        "The \"Dodged the ...\" message after an attack is gone too, and so are the ones for a beaten creature, being hauled off, or a status that fills up.",
+        "A few puzzle attacks cannot be solved without words, such as the sums in Mental Maths. They now float over the attack itself.",
+        "With coaching switched on, tips only appear above your hotbar."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Fog, sunset glow and stars, with their own Look tab",
       "changes": [
         "Each mode has a new Look tab with everything about its light, fog and sky, and a small picture that shows roughly what you are choosing. Changes show in the game straight away, even in the middle of a round.",

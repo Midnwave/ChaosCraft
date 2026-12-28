@@ -81,7 +81,7 @@ class TrueOrFalse extends LessonJob {
     protected void work(int t, Frame f) {
         if (t == launch) {
             launch();
-            f.tally(a + " + " + b + " = " + c + " ?", 0xFFD84A);
+            f.sign(a + " + " + b + " = " + c + " ?", 6.5f, 0xFFD84A);
         }
         if (ball != null && !settled) {
             if (ball.update(f, t)) {

@@ -11,14 +11,12 @@ import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.time.Duration;
 import java.util.*;
 
 /**
@@ -203,11 +201,6 @@ public abstract class StatusMechanic {
         if (share <= 0 || ModeDamage.harmless(director.modeName(), director.settings())) return;
         ModeDamage.hurt(plugin, director.modeName(), director.settings(), player, true,
                 share * director.settings().damageMultiplier(), death);
-    }
-
-    protected final void announce(Player player, String words) {
-        player.showTitle(Title.title(Component.empty(), Component.text(words, colour),
-                Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
     }
 
     /** Stacks per hit, scaled by the difficulty's knob. A half share means half the hits add one. */
