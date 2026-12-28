@@ -75,9 +75,14 @@ public abstract class DodgeScript {
         return stage.walled();
     }
 
-    /** True when the attack moves after players who walk out of {@link #fence}. */
+    /** True when the attack goes after players who walk out of {@link #fence}. */
     public final boolean follows() {
         return stage.follows();
+    }
+
+    /** True when it goes after them by coming up again ahead, not by sliding along. */
+    public final boolean cutsOff() {
+        return stage.cutsOff();
     }
 
     /** Marks scenery that draws the edge players are held to, so it only shows when they are. */

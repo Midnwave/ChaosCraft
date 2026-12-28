@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Attacks cut you off, and creatures come after you",
+      "changes": [
+        "About 360 attacks that stand on the ground, like towers, floor puzzles, doors and cages, now cut you off. Walk out and they fold into the floor and rise again ahead of you.",
+        "The attack waits while it moves, so leaving skips nothing, and you get a short moment before it can hurt again.",
+        "Everything that rolls, floats, creeps or falls still slides after you.",
+        "ModelEngine creatures now come after you too. They are quicker than walking but slower than sprinting, so you can outrun them.",
+        "Each attack has a new setting for when players walk off: 0 stays put, 1 slides after them, 2 cuts them off. Creatures also have their own speed setting. Blue Moon is unchanged."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Moving-wall attacks keep their chain edge, and you can switch it off",
       "changes": [
         "Twelve attacks where walls come at you still hold you inside, because walking round the end of the wall would beat them. They are The Lying Doors, The Toll Gate, Z-Fight, Open Port, The Endless Hallway, Geyser Wall, Hell's Loom, The Branding Arches, Sakura Gale, Fizz Lift, Falling Schoolhouse and Rolling Shelves.",

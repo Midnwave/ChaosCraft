@@ -27,6 +27,11 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
      */
     public enum Category { BLOCK_DISPLAY, DODGE, ENVIRONMENTAL, MODEL_ENGINE, UNIQUE, CLASSIC }
 
+    /** "keep-up": it slides along with players who walk out of its area. */
+    public static final int COMES_ALONG = 1;
+    /** "keep-up": it folds away and comes up again ahead of them. */
+    public static final int CUTS_OFF = 2;
+
     /** The same attacks, counted in another category. */
     public static List<DodgeSpec> in(Category category, List<DodgeSpec> specs) {
         return specs.stream().map(spec -> new DodgeSpec(spec.id, spec.name, spec.kind, spec.tier, spec.moves,
@@ -35,7 +40,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
 
     /** The same attacks, none of them coming after anyone: for modes where players are already on the run. */
     public static List<DodgeSpec> stayingPut(List<DodgeSpec> specs) {
-        return specs.stream().map(spec -> spec.with("follow", 0)).toList();
+        return specs.stream().map(spec -> spec.with("keep-up", 0)).toList();
     }
 
     /**
@@ -43,9 +48,21 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
      * which walking round the end of would beat.
      */
     public static List<DodgeSpec> fenced(List<DodgeSpec> specs, String... ids) {
+        return with(specs, "chain-edge", 1, ids);
+    }
+
+    /**
+     * The same attacks, with those named cutting players off instead of sliding after them: things
+     * that stand on the ground, which look better coming up again ahead than being dragged along.
+     */
+    public static List<DodgeSpec> cuttingOff(List<DodgeSpec> specs, String... ids) {
+        return with(specs, "keep-up", CUTS_OFF, ids);
+    }
+
+    private static List<DodgeSpec> with(List<DodgeSpec> specs, String setting, double value, String... ids) {
         List<String> missing = new ArrayList<>(List.of(ids));
         List<DodgeSpec> result = specs.stream()
-                .map(spec -> missing.remove(spec.id) ? spec.with("chain-edge", 1) : spec).toList();
+                .map(spec -> missing.remove(spec.id) ? spec.with(setting, value) : spec).toList();
         if (!missing.isEmpty()) throw new IllegalArgumentException("No attack called " + missing);
         return result;
     }
@@ -90,11 +107,18 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
             put(options, option("damage", damage, 0, 100000, "Damage per hit, half hearts (amount mode)"));
             put(options, option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of health (percent mode)"));
             put(options, option("shackles", 1, 0, 3, "Shackles or status stacks added per hit"));
-            // Walking off is no way out of most attacks: they come along. Bosses have their own legs,
-            // and simple "do not stand there" attacks are meant to be walked away from.
-            boolean follows = kind != Kind.MODEL && !moves.contains(Move.AREA);
-            put(options, option("follow", follows ? 1 : 0, 0, 1,
-                    "Comes after players who walk off (1 = yes, 0 = no)"));
+            // Walking off is no way out of most attacks. Only simple "do not stand there" attacks
+            // are meant to be walked away from.
+            boolean creature = kind == Kind.MODEL;
+            put(options, option("keep-up", moves.contains(Move.AREA) ? 0 : COMES_ALONG, 0,
+                    creature ? COMES_ALONG : CUTS_OFF, creature
+                            ? "Comes after players who walk off (1 = yes, 0 = no)"
+                            : "When players walk off (0 = stays put, 1 = slides after them, 2 = cuts them off)"));
+            // Slower than a sprint, so a creature can be outrun but not strolled away from
+            if (creature) {
+                put(options, option("keep-up-speed", 4.8, 0, 16,
+                        "How fast it comes after them, blocks a second (walking is 4.3, sprinting 5.6)"));
+            }
             // Not "walls": many attacks already count their walls under that name
             put(options, option("chain-edge", 0, 0, 1, "Chain edge that keeps players inside (1 = yes, 0 = no)"));
         }

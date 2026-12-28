@@ -53,7 +53,7 @@ final class RigRenderer {
             Vector3f t = new Vector3f();
             Quaternionf r = new Quaternionf();
             Vector3f s = new Vector3f();
-            place(boxes.get(i), turn, t, r, s);
+            place(boxes.get(i), turn, 1, t, r, s);
             translations[i] = t;
             rotations[i] = r;
             scales[i] = s;
@@ -82,6 +82,15 @@ final class RigRenderer {
 
     /** Moves every display to where its box now is, gliding there over the given number of ticks. */
     void pose(List<HitMath.Box> boxes, float heading, int ticks) {
+        draw(boxes, heading, ticks, 1);
+    }
+
+    /** Every block sinks to the floor under it and shrinks away. {@link #pose} brings them back up. */
+    void fold(List<HitMath.Box> boxes, float heading, int ticks) {
+        draw(boxes, heading, ticks, 0);
+    }
+
+    private void draw(List<HitMath.Box> boxes, float heading, int ticks, float shown) {
         Quaternionf turn = new Quaternionf().rotateY(heading);
         Vector3f t = new Vector3f();
         Quaternionf r = new Quaternionf();
@@ -89,7 +98,7 @@ final class RigRenderer {
         for (int i = 0; i < displays.length; i++) {
             BlockDisplay display = displays[i];
             if (display == null || !display.isValid()) continue;
-            place(boxes.get(i), turn, t, r, s);
+            place(boxes.get(i), turn, shown, t, r, s);
             // Still hidden: nothing to see, so nothing to send
             if (s.lengthSquared() == 0 && scales[i].lengthSquared() == 0) continue;
             if (t.distanceSquared(translations[i]) < 1e-6f && s.distanceSquared(scales[i]) < 1e-6f
@@ -123,13 +132,17 @@ final class RigRenderer {
         }
     }
 
-    /** A display draws a block from 0 to 1, so it is scaled to the box and shifted back by half. */
-    private static void place(HitMath.Box box, Quaternionf turn, Vector3f translation, Quaternionf rotation,
-                              Vector3f scale) {
+    /**
+     * A display draws a block from 0 to 1, so it is scaled to the box and shifted back by half.
+     *
+     * @param shown 1 as it is, 0 folded into the floor
+     */
+    private static void place(HitMath.Box box, Quaternionf turn, float shown, Vector3f translation,
+                              Quaternionf rotation, Vector3f scale) {
         rotation.set(turn).mul(box.rot);
-        if (box.present) scale.set(box.half).mul(2);
+        if (box.present) scale.set(box.half).mul(2 * shown);
         else scale.zero();
-        turn.transform(translation.set(box.center));
+        turn.transform(translation.set(box.center.x, box.center.y * shown, box.center.z));
         translation.sub(rotation.transform(new Vector3f(scale).mul(0.5f)));
     }
 

@@ -687,7 +687,7 @@ public class DodgeDirector implements RigHost {
             case "warning-ticks" -> value * settings.warningMultiplier() * knob(Knob.WARNING);
             case "speed" -> value * settings.speedMultiplier() * knob(Knob.SPEED);
             case "size" -> value * settings.sizeMultiplier() * knob(Knob.SIZE);
-            case "follow" -> value * knob(Knob.FOLLOW);
+            case "keep-up" -> value * knob(Knob.FOLLOW);
             default -> value;
         };
     }

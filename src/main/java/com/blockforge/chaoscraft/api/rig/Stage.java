@@ -41,9 +41,15 @@ public class Stage {
         return isOn("chain-edge");
     }
 
-    /** Whether the attack comes along when the players it is after walk out of its area. */
+    /** Whether the attack goes after the players it is for when they walk out of its area. */
     public boolean follows() {
-        return isOn("follow");
+        return isOn("keep-up");
+    }
+
+    /** Whether it does that by coming up again ahead of them, instead of sliding along. */
+    public boolean cutsOff() {
+        Double value = options.get("keep-up");
+        return value != null && value >= DodgeSpec.CUTS_OFF - 0.5;
     }
 
     private boolean isOn(String name) {

@@ -78,6 +78,7 @@ public final class Checks {
             Sim partner = new Sim(2);
             partner.actor.pos.set(6, 0, 0);
             players.add(partner);
+            players.forEach(player -> player.alone = false);
         }
         DodgeScript script = spec.script().get();
         Stage stage = new Stage(new Random(seed), players.get(0).actor, options);
@@ -115,7 +116,9 @@ public final class Checks {
                 if (first < 0) first = t;
                 early |= t < EARLIEST;
             }
-            for (int i = 0; i < players.size(); i++) players.get(i).after(step, coaches[i], script, t);
+            for (int i = 0; i < players.size(); i++) {
+                if (players.get(i).after(step, coaches[i], script, t)) play.spare(t + 1 + CutOff.GRACE);
+            }
         }
         return new Run(hits, first, early);
     }
@@ -130,8 +133,9 @@ public final class Checks {
                 dodging(spec, depth, problems);
                 presets(spec, depth, problems);
                 // Attacks that follow or wall players in promise that running off is no way out
-                boolean noWayOut = spec.defaults().getOrDefault("follow", 0.0) >= 0.5
-                        || spec.defaults().getOrDefault("chain-edge", 0.0) >= 0.5;
+                // Creatures come after them too, but a sprint does outrun those
+                boolean noWayOut = spec.defaults().getOrDefault("chain-edge", 0.0) >= 0.5
+                        || spec.defaults().getOrDefault("keep-up", 0.0) >= 0.5 && spec.kind() != DodgeSpec.Kind.MODEL;
                 if (noWayOut && !spec.moves().contains(DodgeSpec.Move.AREA)
                         && !spec.moves().contains(DodgeSpec.Move.STAND_STILL)) {
                     runningAway(spec, depth, problems);

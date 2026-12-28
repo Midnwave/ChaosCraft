@@ -177,6 +177,18 @@ public final class DodgeCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.chain.attacks.unique.ChainUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.chain.attacks.classic.ChainClassics.LIST);
-        return DodgeSpec.fenced(all, "lying_doors", "toll_gate");
+        // These stand on the ground, so they come up again ahead of a player who walks out.
+        // Everything else rolls, floats, creeps or falls, and slides after them.
+        return DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "lying_doors", "toll_gate"),
+                "breaking_bridge", "chain_gang", "chain_shot", "clapping_pillory", "crush_chamber",
+                "crushing_walls", "cut_me_loose", "drawn_and_quartered", "flash_keg", "furnace_gargoyles",
+                "furnace_vents", "gaolers_hounds", "giant_key", "great_bell", "guillotine_rhythm", "hourglass_dome",
+                "iron_masks", "iron_turnstile", "jailbreak", "lantern_light", "let_them_out", "lights_out",
+                "lockdown_bells", "lowering_axe", "mirror_prisoner", "one_cell_each", "one_chain_one_fate",
+                "one_true_key", "orbit_cage", "pendulum_court", "powder_trail", "prism_lighthouse",
+                "quench_the_forge", "ram_gauntlet", "ramming_bars", "rattling_chains", "restless_gallows",
+                "sentence_cells", "shell_game", "slamming_cage", "sleeping_warder", "spoon_tunnel", "tether_post",
+                "tumbler_lock", "unfolding_pyramid", "wardens_hospitality", "wardens_memory", "warder_crossbows",
+                "which_chain", "winch_watch");
     }
 }

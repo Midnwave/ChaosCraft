@@ -69,10 +69,14 @@ public final class Sim {
 
     /** Has been inside the fence, so the chain has hold of them. */
     private boolean held;
+    /** With company the attack stays for whoever is still inside, so nobody gets cut off alone. */
+    public boolean alone = true;
+    private int cuts;
+    private int outside;
 
     /**
      * What a chain edge or a following attack does in the game: once inside the area, you stay inside
-     * it. An attack that comes along is the same thing seen from the attack.
+     * it. An attack that slides along is the same thing seen from the attack.
      */
     public void hold(Fence fence) {
         if (fence == null) return;
@@ -80,8 +84,30 @@ public final class Sim {
         else if (held) fence.hold(actor.pos);
     }
 
-    /** Everything that happens to the stand-in after a tick has been checked for hits. */
-    public void after(Play.Step step, Coach coach, DodgeScript script, int tick) {
+    /** The attack comes up again ahead: they are back inside its near edge, still going. */
+    private boolean cutOff(Fence fence) {
+        if (fence == null) return false;
+        if (fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
+            held = true;
+            outside = 0;
+            return false;
+        }
+        if (!held || !CutOff.due(fence, actor.pos, ++outside)) return false;
+        cuts++;
+        outside = 0;
+        Vector3f before = new Vector3f(actor.pos).sub(new Vector3f(actor.velocity).mul(CutOff.FOLD));
+        Vector3f spot = CutOff.landing(fence, before, actor.pos);
+        actor.pos.x = spot.x + actor.velocity.x * (CutOff.MOVE + CutOff.RISE);
+        actor.pos.z = spot.z + actor.velocity.z * (CutOff.MOVE + CutOff.RISE);
+        return true;
+    }
+
+    /**
+     * Everything that happens to the stand-in after a tick has been checked for hits.
+     *
+     * @return true when the attack has just cut it off, so nothing should hurt for a moment
+     */
+    public boolean after(Play.Step step, Coach coach, DodgeScript script, int tick) {
         for (Frame.Push push : step.frame().pushes) push(push);
         if (coach.strike() != null) {
             for (Frame.Target target : step.frame().targets) {
@@ -92,7 +118,9 @@ public final class Sim {
                 }
             }
         }
+        if (!script.walled() && script.cutsOff() && alone && cuts < CutOff.MOST) return cutOff(script.fence(tick));
         if (script.walled() || script.follows()) hold(script.fence(tick));
+        return false;
     }
 
     /** How a run went. */
@@ -114,7 +142,7 @@ public final class Sim {
                 hits++;
                 if (first < 0) first = t;
             }
-            sim.after(step, coach, script, t);
+            if (sim.after(step, coach, script, t)) play.spare(t + 1 + CutOff.GRACE);
         }
         return new Result(hits, first);
     }

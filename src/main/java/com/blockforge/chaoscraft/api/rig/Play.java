@@ -18,6 +18,13 @@ public final class Play {
     private final Map<UUID, Integer> immune = new HashMap<>();
     private final int immunityTicks;
     private BiPredicate<Vector3f, Actor> worldCover = (eye, actor) -> false;
+    /** Nothing hurts before this tick. */
+    private int harmlessUntil;
+
+    /** Gives everyone a moment to read an attack that has just come up in front of them. */
+    public void spare(int untilTick) {
+        harmlessUntil = Math.max(harmlessUntil, untilTick);
+    }
 
     /** Lets real terrain count as cover against gazes, on top of the structure's own blocks. */
     public void worldCover(BiPredicate<Vector3f, Actor> cover) {
@@ -54,7 +61,7 @@ public final class Play {
 
         Hit[] earlier = HitMath.pair(frame.hits, previousHits);
         List<Actor> touched = new ArrayList<>();
-        for (Actor actor : actors) {
+        for (Actor actor : tick < harmlessUntil ? List.<Actor>of() : actors) {
             Integer until = immune.get(actor.id);
             if (until != null && tick < until) continue;
             if (touches(frame, earlier, actor, cover)) {

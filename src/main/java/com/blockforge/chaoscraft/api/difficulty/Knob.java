@@ -35,7 +35,7 @@ public enum Knob {
     SHACKLES("shackles", "Status per hit", "Shackles in Chain, the mode's own status elsewhere: 0 turns it off.",
             0, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     FOLLOW("follow", "Attacks come after you",
-            "Walk out of an attack's area and it comes with you. Off: walking away works.",
+            "Walk out of an attack's area and it slides after you or cuts you off. Off: walking away works.",
             0, 1, 1, Scope.DODGE, Kind.SWITCH),
     MAX_TIER("max-tier", "Hardest attacks", "1 easy only, 2 up to medium, 3 everything.",
             1, 3, 3, Scope.DODGE, Kind.WHOLE),

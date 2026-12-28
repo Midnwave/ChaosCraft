@@ -53,7 +53,7 @@ public final class RigAttack extends AbstractAttack {
     private static final int DYING_TICKS = 40;
     /** Further outside than this in one go means a pearl or a teleport: a way out they paid for. */
     private static final float GOT_AWAY = 10;
-    /** The fastest an attack comes after someone, blocks a tick: faster than any sprint. */
+    /** The fastest an attack slides after someone, blocks a tick: faster than any sprint. */
     private static final float FASTEST_CHASE = 0.8f;
 
     private final DodgeSpec spec;
@@ -77,6 +77,16 @@ public final class RigAttack extends AbstractAttack {
     private final Set<UUID> wasHit = new HashSet<>();
     /** Players who have been inside the attack's area, so it keeps up with them or holds them. */
     private final Set<UUID> held = new HashSet<>();
+    /** The player it is cutting off right now, or null. */
+    private UUID cutting;
+    private Vector3f cutFrom;
+    private int cutStarted;
+    private int cuts;
+    /** Ticks in a row that everyone it is after has been outside. */
+    private int outside;
+    /** Ticks the script has waited while the attack was on its way somewhere else. */
+    private int waited;
+    private Play.Step shown;
     private ModelHost model;
     private BossFight boss;
     /** The floating words of a puzzle, when the attack has one. */
@@ -232,6 +242,7 @@ public final class RigAttack extends AbstractAttack {
         play = new Play(script, script.immunityTicks());
         play.worldCover(this::wallBetween);
         Play.Step step = play.step(0, gather());
+        shown = step;
         renderer = new RigRenderer(origin, script.bones(), step.boxes(), heading,
                 List.of("chaoscraft_display", TAG, "cc:" + config.getModeName()), spawnedEntities);
         config.setDurationTicks(script.duration());
@@ -294,14 +305,23 @@ public final class RigAttack extends AbstractAttack {
     }
 
     @Override
-    protected void onTick(int ticksAlive) {
+    protected void onTick(int alive) {
         if (play == null || dying) return;
+        if (cutting != null) {
+            // The script waits until it is up again, so walking out never skips a strike
+            waited++;
+            config.setDurationTicks(config.getDurationTicks() + 1);
+            cutOff(alive - cutStarted, alive - waited);
+            return;
+        }
+        int ticksAlive = alive - waited;
         stage.intensity = host.intensity();
         float next = host.nextThreat(origin);
         stage.nextThreat = Float.isNaN(next) ? Float.NaN : wrap(next - heading);
 
         strikes();
         Play.Step step = play.step(ticksAlive, gather());
+        shown = step;
         int every = Math.max(1, host.updateTicks());
         if (ticksAlive % every == 0) renderer.pose(step.boxes(), heading, every);
         animate(step.frame().figure);
@@ -313,8 +333,8 @@ public final class RigAttack extends AbstractAttack {
     }
 
     /**
-     * Walking off is no way out: the attack comes along, or, where someone has switched the chain
-     * edge on, it hauls them back.
+     * Walking off is no way out: the attack slides after them or comes up again ahead of them, or,
+     * where the chain edge is on, it hauls them back.
      */
     private void keepUp(int tick) {
         if (spec.harmless() || !script.walled() && !script.follows()) return;
@@ -345,7 +365,9 @@ public final class RigAttack extends AbstractAttack {
             }
         }
         // While anyone it is after is still inside, it stays where it is under them
-        if (occupied || leaver == null) return;
+        outside = occupied || leaver == null ? 0 : outside + 1;
+        if (outside == 0) return;
+        boolean creature = spec.kind() == DodgeSpec.Kind.MODEL;
 
         Actor actor = actors.get(leaver.getUniqueId());
         Vector3f inside = new Vector3f(actor.pos);
@@ -358,12 +380,97 @@ public final class RigAttack extends AbstractAttack {
             return;
         }
         if (over < 1e-3f) return;
-        if (over > FASTEST_CHASE) gap.mul(FASTEST_CHASE / over);
+        if (script.cutsOff() && !creature && cuts < CutOff.MOST) {
+            // Nearly over: not worth coming up again for
+            boolean time = script.duration() - tick > CutOff.GRACE * 3;
+            if (time && CutOff.due(fence, actor.pos, outside)) startCuttingOff(leaver, actor);
+            return;
+        }
+        float fastest = creature ? stage.option("keep-up-speed") / 20 : FASTEST_CHASE;
+        if (over > fastest) gap.mul(fastest / over);
         turn.transform(gap);
         // Up and down hills with them, so a low sweep is still low where they are
         double floor = actor.air < 3 ? leaver.getLocation().getY() - actor.air : origin.getY();
         shift(gap.x, Math.max(-0.5, Math.min(0.5, floor - origin.getY())), gap.z);
         if (tick % 5 == 0) chasing(leaver);
+    }
+
+    /** Folds into the floor, to come up again ahead of someone who walked out. */
+    private void startCuttingOff(Player leaver, Actor actor) {
+        cutting = leaver.getUniqueId();
+        cutFrom = new Vector3f(actor.pos);
+        cutStarted = getTicksAlive();
+        cuts++;
+        outside = 0;
+        renderer.fold(shown.boxes(), heading, CutOff.FOLD);
+        targets(List.of());
+        props(List.of());
+        if (sign != null && sign.isValid()) sign.setTeleportDuration(0);
+        burst(areaMiddle(getTicksAlive() - waited), 30, 0.7f);
+    }
+
+    /**
+     * One tick of getting from here to there. Everything is drawn folded away while it moves, so
+     * nothing is seen flying across the yard.
+     *
+     * @param age  ticks since it started
+     * @param tick where the script is waiting
+     */
+    private void cutOff(int age, int tick) {
+        gather();
+        if (age == CutOff.FOLD + 1) land(tick);
+        if (age == CutOff.FOLD + CutOff.MOVE) renderer.pose(shown.boxes(), heading, CutOff.RISE);
+        // What was about to strike is marked out again while it comes up
+        double amount = host.particleAmount();
+        if (age > CutOff.FOLD + CutOff.MOVE && age % 4 == 0 && amount > 0) {
+            for (Frame.Warning warning : shown.frame().warnings) outline(origin.getWorld(), warning, amount);
+        }
+        if (age < CutOff.TOTAL) return;
+        cutting = null;
+        if (sign != null && sign.isValid()) sign.setTeleportDuration(2);
+        play.spare(tick + 1 + CutOff.GRACE);
+    }
+
+    /** Sets it down ahead of whoever it is after, or back where it was if they are gone or came back. */
+    private void land(int tick) {
+        Player leaver = Bukkit.getPlayer(cutting);
+        Actor actor = actors.get(cutting);
+        Fence fence = script.fence(tick);
+        if (actor == null || fence == null || !playing(leaver)
+                || fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
+            return;
+        }
+        Vector3f inside = new Vector3f(actor.pos);
+        fence.hold(inside);
+        // A sprinter gets a little further while it folds away; anything more is a pearl
+        if (inside.distance(actor.pos.x, inside.y, actor.pos.z) > GOT_AWAY + 3) {
+            held.remove(cutting);
+            return;
+        }
+        Vector3f gap = new Vector3f(actor.pos).sub(CutOff.landing(fence, cutFrom, actor.pos));
+        gap.y = 0;
+        turn.transform(gap);
+        double floor = actor.air < 3 ? leaver.getLocation().getY() - actor.air : origin.getY();
+        shift(gap.x, floor - origin.getY(), gap.z);
+        burst(areaMiddle(tick), 70, 0.5f);
+        leaver.playSound(leaver.getLocation(), Sound.ENTITY_EVOKER_FANGS_ATTACK, SoundCategory.HOSTILE, 0.8f, 0.6f);
+    }
+
+    /** The middle of the floor it plays out on, in the world. */
+    private Location areaMiddle(int tick) {
+        Fence fence = script.fence(tick);
+        return fence == null ? origin.clone() : toWorld(fence.x(), 0, fence.z());
+    }
+
+    /** Dust thrown up where it sinks or rises. */
+    private void burst(Location at, int particles, float pitch) {
+        at.getWorld().playSound(at, voice(), SoundCategory.HOSTILE, 1.6f, pitch);
+        int count = (int) Math.ceil(particles * host.particleAmount());
+        Particle particle = trail();
+        if (count > 0 && Effects.showable(particle)) {
+            at.getWorld().spawnParticle(particle, at.clone().add(0, 0.3, 0), count, 3, 0.3, 3, 0.05,
+                    Effects.data(particle), true);
+        }
     }
 
     /** Moves the whole set: what is drawn now, and where everything from here on is measured from. */
@@ -379,8 +486,17 @@ public final class RigAttack extends AbstractAttack {
 
     /** Something to hear and see while it comes after you, in the mode's own voice. */
     private void chasing(Player player) {
-        String mode = config.getModeName();
-        Sound sound = switch (mode) {
+        Location at = player.getLocation().add(0, 0.15, 0);
+        at.getWorld().playSound(at, voice(), SoundCategory.HOSTILE, 0.8f, 0.7f);
+        int count = (int) Math.ceil(8 * host.particleAmount());
+        Particle particle = trail();
+        if (count > 0 && Effects.showable(particle)) {
+            at.getWorld().spawnParticle(particle, at, count, 0.4, 0.1, 0.4, 0.02, Effects.data(particle), true);
+        }
+    }
+
+    private Sound voice() {
+        return switch (config.getModeName()) {
             case "chain" -> Sound.BLOCK_CHAIN_STEP;
             case "bluemoon" -> Sound.BLOCK_AMETHYST_BLOCK_CHIME;
             case "corruption" -> Sound.BLOCK_SCULK_SPREAD;
@@ -390,7 +506,10 @@ public final class RigAttack extends AbstractAttack {
             case "freezingice" -> Sound.BLOCK_SNOW_BREAK;
             default -> Sound.BLOCK_WOOD_STEP;
         };
-        Particle particle = switch (mode) {
+    }
+
+    private Particle trail() {
+        return switch (config.getModeName()) {
             case "chain" -> Particle.CRIT;
             case "bluemoon" -> Particle.END_ROD;
             case "corruption" -> Particle.REVERSE_PORTAL;
@@ -400,12 +519,6 @@ public final class RigAttack extends AbstractAttack {
             case "freezingice" -> Particle.SNOWFLAKE;
             default -> Particle.HAPPY_VILLAGER;
         };
-        Location at = player.getLocation().add(0, 0.15, 0);
-        at.getWorld().playSound(at, sound, SoundCategory.HOSTILE, 0.8f, 0.7f);
-        int count = (int) Math.ceil(8 * host.particleAmount());
-        if (count > 0 && Effects.showable(particle)) {
-            at.getWorld().spawnParticle(particle, at, count, 0.4, 0.1, 0.4, 0.02, Effects.data(particle), true);
-        }
     }
 
     /** The chain edge: players this attack is for are hauled back when they walk out. */

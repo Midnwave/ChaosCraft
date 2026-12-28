@@ -75,6 +75,8 @@ public final class PreviewBuilder {
         List<Frame.Warning> outlines = List.of();
         int outlinedAt = 0;
 
+        // The picture stays put, so the stand-in is kept in it rather than cut off
+        for (Sim player : players) player.alone = false;
         for (int t = 0; t < ticks; t++) {
             // The orrery needs something to point at
             stage.nextThreat = spec.harmless() ? (t / 90) * 2.1f % 6.28f - 3.14f : Float.NaN;

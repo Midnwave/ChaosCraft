@@ -25,6 +25,16 @@ public final class FluffyCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.fluffy.attacks.unique.FluffyUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.fluffy.attacks.classic.FluffyClassics.LIST);
-        return DodgeSpec.fenced(all, "sakura_gale", "fizz_lift");
+        // These stand on the ground, so they come up again ahead of a player who walks out.
+        // Everything else rolls, floats, creeps or falls, and slides after them.
+        return DodgeSpec.cuttingOff(DodgeSpec.fenced(all, "sakura_gale", "fizz_lift"),
+                "axolotl_rescue", "ballerina_music_box", "birthday_turntable", "brolly_shower", "bunny_pinata",
+                "candy_cannons", "candy_factory", "candy_glass", "choo_choo_cover", "count_backwards",
+                "counting_sheep", "cuckoo_clock", "domino_snake", "fizzy_or_still", "fright_boxes",
+                "glitter_cannon", "gum_shoes", "honey_flood", "jelly_quake", "lollipop_timber", "lucky_dice",
+                "marsh_bounce", "marshmallow_squeeze", "marshmallow_toast", "mirror_mirror", "musical_cushions",
+                "panda_sneeze", "paper_bag", "peekaboo", "pollen_run", "popup_book", "present_shuffle",
+                "rainbow_errand", "ready_or_not", "say_cheese", "simon_squeaks", "snap_traps", "soap_rafts",
+                "squeaky_floor", "teapot_party", "teddy_swing", "toy_piano", "trick_candles", "trickster_bunnies");
     }
 }

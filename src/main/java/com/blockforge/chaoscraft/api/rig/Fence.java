@@ -18,12 +18,38 @@ public sealed interface Fence {
     /** Moves a point to the nearest spot inside. True when it had to move. */
     boolean hold(Vector3f feet);
 
+    /**
+     * Where someone heading this way comes in: just inside the near edge, with the middle ahead of
+     * them. An attack that cuts a player off is set down so that they are standing here.
+     *
+     * @param dx     which way they are going; any length but zero
+     * @param margin how far inside, blocks
+     */
+    default Vector3f entry(float dx, float dz, float margin) {
+        float length = (float) Math.sqrt(dx * dx + dz * dz);
+        float ux = dx / length;
+        float uz = dz / length;
+        float edge = edge(ux, uz);
+        float back = Math.max(edge / 2, edge - margin);
+        Vector3f spot = new Vector3f(x() - ux * back, 0, z() - uz * back);
+        hold(spot);
+        return spot;
+    }
+
+    /** From the middle to the edge along a direction of length one. */
+    float edge(float ux, float uz);
+
     /** A round yard; with an inner radius it is a ring, and the middle is off limits. */
     record Circle(float x, float z, float radius, float inner) implements Fence {
         @Override
         public boolean contains(float px, float pz, float slack) {
             double distance = Math.hypot(px - x, pz - z);
             return distance <= radius + slack && distance >= inner - slack;
+        }
+
+        @Override
+        public float edge(float ux, float uz) {
+            return radius;
         }
 
         @Override
@@ -48,6 +74,13 @@ public sealed interface Fence {
         @Override
         public boolean contains(float px, float pz, float slack) {
             return Math.abs(px - x) <= halfX + slack && Math.abs(pz - z) <= halfZ + slack;
+        }
+
+        @Override
+        public float edge(float ux, float uz) {
+            float alongX = Math.abs(ux) < 1e-4f ? Float.MAX_VALUE : halfX / Math.abs(ux);
+            float alongZ = Math.abs(uz) < 1e-4f ? Float.MAX_VALUE : halfZ / Math.abs(uz);
+            return Math.min(alongX, alongZ);
         }
 
         @Override
