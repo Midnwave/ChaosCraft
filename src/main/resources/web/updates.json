@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 5: shade, supplies and company",
+      "changes": [
+        "Four times a day thick clouds hide the sun for 25 seconds. Nothing burns then, and supply crates come down in the open",
+        "Small clouds of ash drift over the land: whoever is in the shadow of one is safe",
+        "Crates land with a parachute while players prepare and in every shade break. They are found by their smoke, burn up in the sun, and what is in them is a table in daybreak.yml",
+        "Instead of crates, or with them, everybody can get a kit. Things from crates and the kit are only lent: they and the blocks built with them are gone when the round is over",
+        "More than 3 players close together heat each other up. Who stays in one place for 90 seconds is found by the sun, which burns that place faster",
+        "Sun sickness: who is on fire for too long glows and heats everyone near them, until they rest alone in the shade or drink water or milk",
+        "Where someone burns, a figure of ash stays behind and falls apart when it is touched"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 4: the land dies",
       "changes": [
         "Grass turns to dirt, plants burn away, and trees catch fire, lose their leaves and are left as black trunks.",

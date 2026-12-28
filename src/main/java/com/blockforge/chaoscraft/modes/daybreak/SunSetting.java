@@ -79,6 +79,54 @@ public enum SunSetting {
     LATE_GRACE(Group.PLAYERS, "player-heat.late-grace-seconds", "Safe after coming in late (seconds)",
             "So nobody burns before they have looked around.", NUMBER, 0, 300, 15),
 
+    STATUES(Group.PLAYERS, "player-heat.statues", "Ash statues",
+            "Where someone burns, a figure of ash stays behind until somebody touches it. Only players who have the"
+                    + " daybreak resource pack see it.", true),
+
+    BREAKS(Group.SHADE, "shade.breaks", "Shade breaks",
+            "How many times thick clouds hide the sun, spread evenly from sunrise to the last minute. Nothing burns then.",
+            WHOLE, 0, 20, 4),
+    BREAK_SECONDS(Group.SHADE, "shade.break-seconds", "Each one lasts (seconds)", "", NUMBER, 5, 300, 25),
+    CLOUDS(Group.SHADE, "clouds.around-players", "Ash clouds around each player",
+            "Small clouds that drift over the land. Whoever is in the shadow of one is safe.", WHOLE, 0, 12, 3),
+    CLOUD_SIZE(Group.SHADE, "clouds.radius-blocks", "How wide their shade is (blocks from its middle)", "",
+            NUMBER, 1, 20, 4.5),
+    CLOUD_SPEED(Group.SHADE, "clouds.speed", "How fast they drift (blocks a second)", "Players walk 4.3 blocks a second.",
+            NUMBER, 0, 10, 1.2),
+
+    CRATES(Group.SUPPLIES, "crates.enabled", "Supply crates",
+            "They fall in the open and are found by their smoke. What is in them is in the crate table.", true),
+    CRATES_PREPARE(Group.SUPPLIES, "crates.while-preparing", "While preparing, for each player", "", WHOLE, 0, 20, 3),
+    CRATES_BREAK(Group.SUPPLIES, "crates.each-shade-break", "In every shade break, for each player", "", WHOLE, 0, 10, 1),
+    CRATES_MOST(Group.SUPPLIES, "crates.most", "At most this many at once", "", WHOLE, 1, 60, 16),
+    CRATE_DISTANCE(Group.SUPPLIES, "crates.distance-blocks", "How far from players they land (blocks)", "At most.",
+            WHOLE, 5, 80, 24),
+    CRATE_LASTS(Group.SUPPLIES, "crates.last-in-sun-seconds", "They burn up in the sun after (seconds)", "",
+            NUMBER, 1, 600, 20),
+    KIT(Group.SUPPLIES, "kit.enabled", "Everybody gets a kit",
+            "When preparing begins, or when they come in later. What is in it is in the kit table.", false),
+    LEND(Group.SUPPLIES, "supplies.only-lent", "Things from crates and the kit vanish at the end",
+            "Also the blocks built with them. Off = players keep them.", true),
+
+    CROWDS(Group.HARDER, "crowds.enabled", "Crowds get hot", "Too many players close together heat each other up, also in the shade.",
+            true),
+    CROWD_SIZE(Group.HARDER, "crowds.fine", "So many together are fine", "", WHOLE, 1, 100, 3),
+    CROWD_REACH(Group.HARDER, "crowds.distance-blocks", "Together means this close (blocks)", "", NUMBER, 1, 40, 6),
+    CROWD_WARMTH(Group.HARDER, "crowds.warmth", "Heat for each one too many (points a second)",
+            "Players are full at 100. In the shade they lose 100 in the time set under Players in the sun.", NUMBER, 0, 200, 5),
+    CAMPERS(Group.HARDER, "campers.enabled", "The sun finds who stays in one place", "It aims there and burns that place faster.",
+            true),
+    CAMP_SECONDS(Group.HARDER, "campers.seconds", "After so long in one place (seconds)", "", NUMBER, 5, 3600, 90),
+    CAMP_REACH(Group.HARDER, "campers.distance-blocks", "One place means within (blocks)", "", NUMBER, 1, 60, 8),
+    CAMP_SPEED(Group.HARDER, "campers.speed", "Blocks there burn this much faster", "", NUMBER, 1, 10, 1.5),
+    SICKNESS(Group.HARDER, "sickness.enabled", "Sun sickness",
+            "Who is on fire for too long glows and heats everyone near them. Resting alone in the shade cures it, and so"
+                    + " does drinking water, milk or any potion.", true),
+    SICK_AFTER(Group.HARDER, "sickness.after-seconds", "Sick after being on fire for (seconds)", "", NUMBER, 0.5, 120, 4),
+    SICK_REACH(Group.HARDER, "sickness.distance-blocks", "It is felt this far (blocks)", "", NUMBER, 1, 30, 4),
+    SICK_WARMTH(Group.HARDER, "sickness.warmth", "Heat for those near them (points a second)", "", NUMBER, 0, 200, 14),
+    SICK_CURE(Group.HARDER, "sickness.cure-seconds", "Alone in the shade until cured (seconds)", "", NUMBER, 1, 600, 15),
+
     SCORCH(Group.LAND, "land.scorch", "Grass, plants and trees burn",
             "Grass turns to dirt, trees catch fire and are left as black trunks.", true),
     SCORCH_CHUNKS(Group.LAND, "land.reach-chunks", "How far around players (chunks)", "", WHOLE, 1, 10, 4),
@@ -107,6 +155,9 @@ public enum SunSetting {
         static final String SKY = "The sky";
         static final String BLOCKS = "Blocks in the sun";
         static final String PLAYERS = "Players in the sun";
+        static final String SHADE = "Shade";
+        static final String SUPPLIES = "Supplies";
+        static final String HARDER = "Harder to survive";
         static final String LAND = "The land";
         static final String LAVA = "Lava below";
     }

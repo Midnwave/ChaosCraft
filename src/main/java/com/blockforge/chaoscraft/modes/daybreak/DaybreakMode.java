@@ -7,6 +7,7 @@ import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakConfig.Text;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
@@ -20,6 +21,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.util.Vector;
@@ -44,6 +46,10 @@ public final class DaybreakMode extends AbstractMode {
     private static final int WELCOME_TICKS = 40;
     /** If the start commands have not started the timer by now, they are not going to. */
     private static final int TIMER_BY = 60;
+    /** The game lets clouds go away over this many ticks. */
+    private static final int CLEARS = 100;
+    /** Points of heat that something to drink takes away. */
+    private static final double COOLED = 40;
 
     /** The timer HUD has this many places for its little sun. */
     static final int STEPS = 24;
@@ -64,6 +70,16 @@ public final class DaybreakMode extends AbstractMode {
     private UnderLava lava;
     private LandGuard guard;
     private Healing healing;
+    private final Supplies supplies;
+    private ShadeClouds clouds;
+    private Crates crates;
+    private Company company;
+    private AshStatues statues;
+    private ShadeBreaks breaks;
+    /** Which shade break it is now, or -1. */
+    private int breakNow;
+    /** How much of the drawn sun is behind clouds, 0 to 1. */
+    private double veil;
     private SunTimes times;
     private int prepareLeft;
     private boolean sunUp;
@@ -79,6 +95,7 @@ public final class DaybreakMode extends AbstractMode {
         this.config = new DaybreakConfig(modeConfig, fresh);
         this.sky = new SkyClock(modeConfig.getModeFolder(), plugin.getLogger());
         this.face = new SunFace(plugin);
+        this.supplies = new Supplies(plugin, this);
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -97,6 +114,9 @@ public final class DaybreakMode extends AbstractMode {
         timed = false;
         songPlayed = false;
         jumpTo = -1;
+        breaks = ShadeBreaks.of(config, times);
+        breakNow = -1;
+        veil = 0;
         world = findWorld();
         if (world == null) {
             plugin.getLogger().severe("[Daybreak] Cannot start: there is no world called " + config.text(Text.WORLD));
@@ -108,7 +128,11 @@ public final class DaybreakMode extends AbstractMode {
         }
         Bukkit.getPluginManager().registerEvents(listener, plugin);
         sky.begin(world);
-        for (Player player : players()) warn(player);
+        supplies.begin();
+        for (Player player : players()) {
+            warn(player);
+            supplies.kit(player);
+        }
     }
 
     private Path recordFile() {
@@ -134,6 +158,11 @@ public final class DaybreakMode extends AbstractMode {
         scorch = new Scorch(land);
         lava = new UnderLava(land);
         guard = new LandGuard(plugin, config, land);
+        clouds = new ShadeClouds(plugin, land);
+        land.shade(clouds::over);
+        crates = new Crates(this, land);
+        company = new Company(this);
+        statues = new AshStatues(plugin);
         return true;
     }
 
@@ -160,6 +189,8 @@ public final class DaybreakMode extends AbstractMode {
         land.tick(config.number(SunSetting.DOOMED));
         if (sunUp) day();
         else prepare();
+        crates.tick(SunLine.toSun(sky.angle()), strength() > 0);
+        statues.tick(players());
         showSun();
         land.flush();
     }
@@ -174,6 +205,12 @@ public final class DaybreakMode extends AbstractMode {
         if (!sunUp && !songPlayed) return;
         double size = 40 + 35 * Math.sin(Math.PI * elapsed() / times.length());
         if (sunUp) size *= 1 + 1.6 * Math.exp(-sinceSunrise / 14.0);
+        veil = Math.clamp(veil + (sky.isCloudy() ? 0.025 : -0.025), 0, 1);
+        if (veil == 1) {
+            face.end();
+            return;
+        }
+        size *= 1 - veil;
         var packs = plugin.getPackService();
         face.follow(players().stream().filter(player -> packs.loaded(player, SunPack.NAME)).toList(),
                 sky.angle(), size * config.number(SunSetting.SUN_SIZE), SunFace.Look.SUN);
@@ -193,6 +230,7 @@ public final class DaybreakMode extends AbstractMode {
                     Placeholder.unparsed("time", SunTimes.clock(prepareLeft)));
             for (Player player : players()) player.sendActionBar(text);
         }
+        crates.prepare(targets(), 1 - (double) prepareLeft / times.prepare());
         if (config.on(SunSetting.BELL) && prepareLeft > 0
                 && (prepareLeft % 1200 == 0 && prepareLeft < times.prepare() || prepareLeft == 600)) {
             for (Player player : players()) {
@@ -219,7 +257,33 @@ public final class DaybreakMode extends AbstractMode {
         boolean moves = config.on(SunSetting.MOVE_SUN) && !timer.isPaused() && elapsed() < times.length();
         sky.follow(config.on(SunSetting.MOVE_SUN) ? times.dayTime(elapsed()) : times.dayTime(times.length() / 2.0),
                 moves ? times.daySpeed() : 0);
-        if (!timer.isPaused()) shine();
+        if (timer.isPaused()) return;
+        shade();
+        shine();
+    }
+
+    /** Lets the clouds close and open again. */
+    private void shade() {
+        int now = breaks.at(elapsed());
+        double left = breaks.left(elapsed());
+        if (now != breakNow) {
+            breakNow = now;
+            if (now >= 0) {
+                for (Player player : players()) {
+                    player.playSound(player, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.AMBIENT, 0.8f, 0.5f);
+                    player.playSound(player, Sound.ENTITY_BREEZE_IDLE_AIR, SoundCategory.AMBIENT, 1f, 0.5f);
+                }
+                crates.shade(targets());
+            }
+        }
+        // The sky takes 5 seconds to clear, so everyone sees the sun come back before it burns
+        boolean cloudy = now >= 0 && left > CLEARS;
+        if (cloudy != sky.isCloudy()) sky.cloudy(cloudy);
+        if (now >= 0 && left <= 60 && Math.round(left) % 20 == 0) {
+            for (Player player : players()) {
+                player.playSound(player, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, SoundCategory.AMBIENT, 0.7f, (float) (2 - left / 60));
+            }
+        }
     }
 
     /** What the sun does to blocks and players. */
@@ -233,8 +297,11 @@ public final class DaybreakMode extends AbstractMode {
             heat.tick(way, strength * config.number(SunSetting.BURN_SPEED) * Difficulty.of(NAME).get(Knob.PACE),
                     () -> watchers(targets), rules);
         }
-        meter.tick(targets, world.getPlayers(), way, strength,
-                player -> config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
+        clouds.tick(targets, way, config.whole(SunSetting.CLOUDS), config.number(SunSetting.CLOUD_SIZE),
+                config.number(SunSetting.CLOUD_SPEED));
+        meter.tick(targets, world.getPlayers(), way, strength, player -> company.warmth(player)
+                + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
+        company.tick(targets, way, strength > 0);
         int most = config.whole(SunSetting.MOST);
         scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0, most);
@@ -247,15 +314,15 @@ public final class DaybreakMode extends AbstractMode {
 
     /** How strong the sun is: 1 at sunrise and sunset and the most at noon. 0 when it cannot be seen. */
     double strength() {
-        if (!sunUp || sky.isCloudy() || elapsed() >= times.length()) return 0;
+        if (!sunUp || breakNow >= 0 || sky.isCloudy() || elapsed() >= times.length()) return 0;
         double high = Math.sin(Math.PI * elapsed() / times.length());
         return 1 + (config.number(SunSetting.NOON) - 1) * high * high;
     }
 
-    private static List<HeatMap.Watcher> watchers(List<Player> targets) {
+    private List<HeatMap.Watcher> watchers(List<Player> targets) {
         return targets.stream().map(player -> {
             Location feet = player.getLocation();
-            return new HeatMap.Watcher(feet.getX(), feet.getY() + player.getHeight() / 2, feet.getZ(), 1);
+            return new HeatMap.Watcher(feet.getX(), feet.getY() + player.getHeight() / 2, feet.getZ(), company.speed(player));
         }).toList();
     }
 
@@ -273,6 +340,11 @@ public final class DaybreakMode extends AbstractMode {
         if (land != null) {
             cleanupStep("cracks", heat::end);
             cleanupStep("player heat", meter::end);
+            cleanupStep("sun sickness", company::end);
+            cleanupStep("statues", statues::end);
+            cleanupStep("ash clouds", clouds::end);
+            cleanupStep("crates", crates::end);
+            cleanupStep("supplies", () -> supplies.end(world));
             cleanupStep("land", () -> {
                 land.record().close();
                 // Nothing may flow or fall until all of it is back
@@ -303,11 +375,38 @@ public final class DaybreakMode extends AbstractMode {
         if (world == null || !player.getWorld().equals(world)) return;
         if (isPreparing()) warn(player);
         else meter.spare(player, config.ticks(SunSetting.LATE_GRACE));
+        supplies.kit(player);
     }
 
     @Override
     public void onPlayerDeath(Player player) {
-        if (meter != null) meter.reset(player);
+        if (land == null) return;
+        if (sunUp && player.getWorld().equals(world) && config.on(SunSetting.STATUES)) statues.leave(player);
+        left(player);
+    }
+
+    /** They died or went away: nothing of the sun stays on them. */
+    void left(Player player) {
+        if (land == null) return;
+        meter.reset(player);
+        company.leave(player);
+    }
+
+    /** They drank something. */
+    void drank(Player player) {
+        if (land == null || !player.getWorld().equals(world)) return;
+        meter.add(player, -COOLED);
+        company.cure(player);
+    }
+
+    /** Somebody clicked or hit something. @return whether it was one of ours */
+    boolean touched(Player player, Entity entity) {
+        return land != null && (crates.touched(player, entity) || statues.hit(entity));
+    }
+
+    /** Tells a player what to do, above the hotbar and only when the difficulty has tips on. */
+    void tip(Player player, String text) {
+        if (Difficulty.of(NAME).on(Knob.COACHING)) player.sendActionBar(Component.text(text, NamedTextColor.GOLD));
     }
 
     @Override
@@ -427,6 +526,27 @@ public final class DaybreakMode extends AbstractMode {
 
     HeatMeter meter() {
         return meter;
+    }
+
+    Supplies supplies() {
+        return supplies;
+    }
+
+    /** The crates of this round, or null when none runs. */
+    Crates crates() {
+        return land == null ? null : crates;
+    }
+
+    ShadeClouds clouds() {
+        return clouds;
+    }
+
+    Company company() {
+        return company;
+    }
+
+    AshStatues statues() {
+        return statues;
     }
 
     SunTimes times() {

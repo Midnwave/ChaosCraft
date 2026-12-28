@@ -1,7 +1,10 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import net.minecraft.core.BlockPos;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.entity.Enemy;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -10,7 +13,13 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 /** What is different in the world while Daybreak runs. Only registered for as long as it does. */
 final class DaybreakListener implements Listener {
@@ -31,16 +40,22 @@ final class DaybreakListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         if (event instanceof BlockMultiPlaceEvent several) {
-            for (BlockState replaced : several.getReplacedBlockStates()) placed(replaced.getBlock());
+            for (BlockState replaced : several.getReplacedBlockStates()) placed(replaced, event.getItemInHand());
         } else {
-            placed(event.getBlockPlaced());
+            placed(event.getBlockReplacedState(), event.getItemInHand());
         }
     }
 
-    private void placed(Block block) {
+    private void placed(BlockState before, ItemStack from) {
+        Block block = before.getBlock();
         if (!onOurLand(block)) return;
         mode.heat().map().forget(block.getX(), block.getY(), block.getZ());
-        mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+        if (mode.supplies().isLent(from)) {
+            mode.land().lent(new BlockPos(block.getX(), block.getY(), block.getZ()), ((CraftBlockState) before).getHandle(),
+                    mode.land().state(block.getX(), block.getY(), block.getZ()));
+        } else {
+            mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -56,6 +71,39 @@ final class DaybreakListener implements Listener {
     public void onPour(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
         if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+    }
+
+    /** Something to drink cools, and cures who is sick with the sun. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrink(PlayerItemConsumeEvent event) {
+        switch (event.getItem().getType()) {
+            case POTION, MILK_BUCKET, HONEY_BOTTLE -> mode.drank(event.getPlayer());
+            default -> {
+                // Food does not help
+            }
+        }
+    }
+
+    /** Glowing and burning would be saved with them. */
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        mode.left(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onTouch(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        if (mode.touched(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onHit(PrePlayerAttackEntityEvent event) {
+        if (mode.touched(event.getPlayer(), event.getAttacked())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (mode.crates() != null) mode.crates().closed(event.getInventory());
     }
 
     private boolean onOurLand(Block block) {

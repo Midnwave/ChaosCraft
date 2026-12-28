@@ -11,6 +11,8 @@ package com.blockforge.chaoscraft.modes.daybreak;
  */
 record SunTimes(int prepare, int intro, int length, int dawn, int dusk) {
     static final int DAY = 24000;
+    /** How long the last minute is. */
+    private static final int LAST_MINUTE = 1200;
     /** The darkest the wait begins, a while after midnight. */
     private static final int NIGHT = 18700;
     /** The last of the night: the sky is about to turn, the sun is not there yet. */
@@ -22,6 +24,11 @@ record SunTimes(int prepare, int intro, int length, int dawn, int dusk) {
         int prepare = config.ticks(SunSetting.PREPARE);
         return new SunTimes(prepare, Math.min(prepare, config.ticks(SunSetting.INTRO)),
                 config.ticks(SunSetting.LENGTH), config.whole(SunSetting.DAWN), config.whole(SunSetting.DUSK));
+    }
+
+    /** When the last minute begins, in ticks after sunrise. */
+    int lastMinute() {
+        return Math.max(0, length - LAST_MINUTE);
     }
 
     /** The song's intro has to begin now for it to be over at sunrise. */

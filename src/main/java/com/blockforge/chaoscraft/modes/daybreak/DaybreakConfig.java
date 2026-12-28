@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,7 @@ public final class DaybreakConfig {
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
     private SunBlocks blocks;
+    private final Map<SupplyTable.Of, SupplyTable> supplies = new EnumMap<>(SupplyTable.Of.class);
 
     /** @param fresh the file was only just made, so nobody has picked anything in it yet */
     DaybreakConfig(ModeConfig file, boolean fresh) {
@@ -77,6 +79,10 @@ public final class DaybreakConfig {
         }
         if (!yaml.isConfigurationSection(SunBlocks.SECTION)) added = true;
         blocks = new SunBlocks(SunBlocks.read(yaml), number(SunSetting.OTHER_BLOCKS));
+        for (SupplyTable.Of of : SupplyTable.Of.values()) {
+            if (!yaml.isConfigurationSection(of.section)) added = true;
+            supplies.put(of, new SupplyTable(SupplyTable.read(yaml, of)));
+        }
         if (added) file.save();
     }
 
@@ -113,6 +119,11 @@ public final class DaybreakConfig {
     /** How long each block lasts. A new one every time the file is read. */
     SunBlocks blocks() {
         return blocks;
+    }
+
+    /** What is in a crate, or in the kit. */
+    SupplyTable supplies(SupplyTable.Of of) {
+        return supplies.get(of);
     }
 
     public double number(SunSetting setting) {

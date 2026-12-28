@@ -4,7 +4,7 @@
 
 Writes:
 
-    src/main/resources/daybreak/pack.zip   the resource pack: the drawn sun, its eye and the ash cloud
+    src/main/resources/daybreak/pack.zip   the resource pack: the drawn sun, its eye, the ash cloud and the ash figure
     betterhud/daybreak/...                 the timer HUD, laid out like the server's BetterHud folder
 """
 import json
@@ -164,6 +164,64 @@ def cloud():
     return picture
 
 
+# Where each side of a body part is on a skin: left, top, width, height
+def sides(left, top, wide, high, deep):
+    return {'top': (left + deep, top, wide, deep), 'bottom': (left + deep + wide, top, wide, deep),
+            'right': (left, top + deep, deep, high), 'front': (left + deep, top + deep, wide, high),
+            'left': (left + deep + wide, top + deep, deep, high),
+            'back': (left + 2 * deep + wide, top + deep, wide, high)}
+
+
+BODY = {'head': sides(0, 0, 8, 8, 8), 'body': sides(16, 16, 8, 12, 4), 'right_arm': sides(40, 16, 4, 12, 4),
+        'left_arm': sides(32, 48, 4, 12, 4), 'right_leg': sides(0, 16, 4, 12, 4), 'left_leg': sides(16, 48, 4, 12, 4)}
+# Hollow eyes and an open mouth
+FACE = '''
+........
+........
+.oo..oo.
+.oo..oo.
+........
+..oooo..
+..oooo..
+...oo...
+'''
+
+
+def ash_figure():
+    """A skin for someone the sun has burned to ash: grey, cracked, with a last glow in the deepest cracks."""
+    picture = blank(64, 64)
+    rng = random.Random(21)
+    for part, faces in BODY.items():
+        for side, (left, top, wide, high) in faces.items():
+            low = {'head': 0, 'body': 8}.get(part, 8 if 'arm' in part else 20)
+            for y in range(high):
+                for x in range(wide):
+                    down = 0 if side == 'top' else (low + y) / 32
+                    grey = mix(rgb(0xA8A29B), rgb(0x55504C), min(1, down))
+                    if side in ('left', 'back'):
+                        grey = mix(grey, rgb(0x000000), 0.1)
+                    grain = rng.choice((-14, -7, 0, 0, 0, 7, 12))
+                    picture[top + y][left + x] = (*(max(0, min(255, c + grain)) for c in grey[:3]), 255)
+            # A crack wanders down each side
+            for _ in range(max(1, wide * high // 40)):
+                x, y = rng.randrange(wide), rng.randrange(max(1, high // 2))
+                for step in range(rng.randint(3, 3 + high // 2)):
+                    if not (0 <= x < wide and 0 <= y < high):
+                        break
+                    glows = rng.random() < 0.22
+                    picture[top + y][left + x] = rgb(rng.choice((0xE8641A, 0xB83E10))) if glows else rgb(0x2A2624)
+                    y += rng.choice((0, 1, 1))
+                    x += rng.choice((-1, 0, 1))
+    left, top, _, _ = BODY['head']['front']
+    for y, line in enumerate(FACE.strip('\n').split('\n')):
+        for x, dot in enumerate(line):
+            if dot == 'o':
+                picture[top + y][left + x] = rgb(0x171412)
+    for x, y in ((2, 3), (5, 3)):  # an ember deep in each eye
+        picture[top + y][left + x] = rgb(0x8A2C0C)
+    return picture
+
+
 def flat(texture):
     """A single sheet, lit by itself, that is seen from both sides."""
     face = {'uv': [0, 0, 16, 16], 'texture': '#0'}
@@ -187,6 +245,8 @@ def write_pack():
         files[f'assets/chaoscraft/models/item/daybreak/{name}.json'] = flat(f'chaoscraft:item/daybreak/{name}')
         files[f'assets/chaoscraft/items/daybreak/{name}.json'] = {
             'model': {'type': 'minecraft:model', 'model': f'chaoscraft:item/daybreak/{name}'}}
+    looks['ash_figure'] = [ash_figure()]
+    files['assets/chaoscraft/textures/entity/daybreak/ash.png'] = png(looks['ash_figure'][0])
     PACK.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(PACK, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as pack:
         for path in sorted(files):
@@ -457,6 +517,15 @@ def main():
         for line in (0, 1):
             paste(row, looks[name][min(line * 3, len(looks[name]) - 1)], index * SUN, line * SUN)
     (folder / 'daybreak-suns.png').write_bytes(png(big(row, 4)))
+    # The figure from the front and from behind, put together from its skin
+    skin = looks['ash_figure'][0]
+    figure = blank(40, 34, (0x3A, 0x4A, 0x66, 255))
+    for side, x in (('front', 2), ('back', 21)):
+        for part, dx, dy in (('head', 4, 0), ('body', 4, 8), ('right_arm', 0, 8), ('left_arm', 12, 8), ('right_leg', 4, 20),
+                             ('left_leg', 8, 20)):
+            left, top, wide, high = BODY[part][side]
+            paste(figure, [line[left:left + wide] for line in skin[top:top + high]], x + dx, 1 + dy)
+    (folder / 'daybreak-ash.png').write_bytes(png(big(figure, 12)))
     hud = blank(270, 72, (0x3A, 0x4A, 0x66, 255))
     paste(hud, pictures['bar'], 7, 2)
     under = 2 + BAR[1] + 1

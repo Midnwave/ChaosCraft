@@ -68,6 +68,11 @@ final class HeatMeter {
         return body != null && body.light > 0;
     }
 
+    /** Are they so hot that they are on fire? */
+    boolean burning(Player player) {
+        return of(player) >= 100;
+    }
+
     private Body body(Player player) {
         return bodies.computeIfAbsent(player.getUniqueId(), id -> new Body());
     }

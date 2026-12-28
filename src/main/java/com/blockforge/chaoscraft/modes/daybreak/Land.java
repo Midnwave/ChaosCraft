@@ -50,6 +50,11 @@ final class Land implements HeatMap.World {
 
     private record Top(int y, int until) {}
 
+    /** Is something in front of the sun on this line? See {@link HeatMap.World#cloudy}. */
+    interface BiIntPredicate {
+        boolean over(double p, int z);
+    }
+
     final World world;
     final ServerLevel level;
     private final WorldRecord record;
@@ -57,11 +62,14 @@ final class Land implements HeatMap.World {
     private final StaleChunks stale = new StaleChunks();
     /** What players put down in this round and is still there. */
     private final Set<Long> placed = new HashSet<>();
+    /** Blocks from crates and the kit, which are only lent. */
+    private final Set<Long> lent = new HashSet<>();
     private final Supplier<SunBlocks> table;
     private final Map<BlockState, HeatMap.Stuff> stuff = new IdentityHashMap<>();
     private final Map<Long, Top> tops = new HashMap<>();
     private final long seed = System.nanoTime();
     private SunBlocks known;
+    private BiIntPredicate shade = (p, z) -> false;
     private double doomed;
     private int age;
     private boolean complained;
@@ -147,6 +155,12 @@ final class Land implements HeatMap.World {
         return chunk == null ? level.getMinY() : chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
     }
 
+    /** The highest block of this column that something could stand on, leaves left out. */
+    int ground(int x, int z) {
+        LevelChunk chunk = chunk(x >> 4, z >> 4);
+        return chunk == null ? level.getMinY() : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
+    }
+
     @Override
     public HeatMap.Stuff at(int x, int y, int z) {
         BlockState state = state(x, y, z);
@@ -211,7 +225,12 @@ final class Land implements HeatMap.World {
 
     @Override
     public boolean cloudy(double p, int z) {
-        return false;
+        return shade.over(p, z);
+    }
+
+    /** What drifts over the land and gives shade. */
+    void shade(BiIntPredicate shade) {
+        this.shade = shade;
     }
 
     // ---- Changing ----
@@ -268,6 +287,7 @@ final class Land implements HeatMap.World {
     /** A player put a block down. */
     void playerPlaced(int x, int y, int z) {
         placed.add(HeatMap.pack(x, y, z));
+        lent.remove(HeatMap.pack(x, y, z));
     }
 
     void playerBroke(int x, int y, int z) {
@@ -276,12 +296,22 @@ final class Land implements HeatMap.World {
 
     /** A block that is only lent for the round, from a crate or the kit: it goes away again at the end. */
     void lent(BlockPos pos, BlockState before, BlockState now) {
-        note(HeatMap.pack(pos.getX(), pos.getY(), pos.getZ()), before, now);
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        placed.add(place);
+        lent.add(place);
+        note(place, before, now);
+    }
+
+    /** A block was broken. @return whether it was one that was only lent */
+    boolean takeLent(int x, int y, int z) {
+        return lent.remove(HeatMap.pack(x, y, z));
     }
 
     /** What players built and is still there, so that putting the land back leaves it alone. */
     Set<Long> built() {
-        return placed;
+        Set<Long> built = new HashSet<>(placed);
+        built.removeAll(lent);
+        return built;
     }
 
     WorldRecord record() {
