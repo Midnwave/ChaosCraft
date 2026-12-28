@@ -1,18 +1,21 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode.Part;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** Staff commands: {@code /cc modes daybreak <status|skip|reload>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes daybreak <status|skip|attack|reload>}. Starting and stopping work as for any mode. */
 public final class DaybreakCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "reload");
+    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "reload");
     private static final List<String> PARTS = Arrays.stream(Part.values()).map(DaybreakCommand::name).toList();
 
     private final ChaosCraftPlugin plugin;
@@ -26,6 +29,7 @@ public final class DaybreakCommand {
         switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
             case "status" -> status(sender, mode);
             case "skip" -> skip(sender, mode, args);
+            case "attack" -> attack(sender, mode, args);
             case "reload" -> {
                 plugin.reloadModeSettings(mode);
                 say(sender, "daybreak.yml reloaded.", NamedTextColor.GREEN);
@@ -34,6 +38,7 @@ public final class DaybreakCommand {
                 say(sender, "/cc modes daybreak start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak status: how the round is doing", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak skip <" + String.join("|", PARTS) + ">: jump to that part", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak attack <which> [player]: make the sun do that now", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak reload: read daybreak.yml again", NamedTextColor.GOLD);
             }
         }
@@ -48,7 +53,9 @@ public final class DaybreakCommand {
             say(sender, "The sun is up for " + SunTimes.clock((long) mode.elapsed()) + " of "
                     + SunTimes.clock(mode.times().length()) + ", at " + Math.round(mode.sky().angle())
                     + " degrees from its highest point. It has burned " + mode.heat().burned() + " blocks and changed "
-                    + mode.land().record().size() + ", " + mode.lava().blocks() + " of them to lava.", NamedTextColor.YELLOW);
+                    + mode.land().record().size() + ", " + mode.lava().blocks() + " of them to lava, and made "
+                    + mode.director().made() + " attacks. There are " + mode.crates().count() + " crates and "
+                    + mode.clouds().count() + " ash clouds.", NamedTextColor.YELLOW);
         }
     }
 
@@ -67,8 +74,34 @@ public final class DaybreakCommand {
         }
     }
 
+    private void attack(CommandSender sender, DaybreakMode mode, String[] args) {
+        if (args.length < 2) {
+            say(sender, "Which attack? " + String.join(", ", attacks()), NamedTextColor.RED);
+            return;
+        }
+        if (!mode.isActive() || mode.getSunWorld() == null || mode.isPreparing()) {
+            say(sender, "The sun is not up. Start Daybreak and use /cc modes daybreak skip prepare.", NamedTextColor.RED);
+            return;
+        }
+        Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player self ? self : null;
+        if (target == null || !target.getWorld().equals(mode.getSunWorld())) {
+            say(sender, "Name a player who is in the world of Daybreak.", NamedTextColor.RED);
+            return;
+        }
+        String problem = mode.director().start(args[1].toLowerCase(Locale.ROOT), target);
+        if (problem != null) say(sender, problem + ".", NamedTextColor.RED);
+        else say(sender, "The sun does " + args[1].toLowerCase(Locale.ROOT) + " to " + target.getName() + ".", NamedTextColor.GREEN);
+    }
+
+    private List<String> attacks() {
+        return plugin.getModeManager().getMode(DaybreakMode.NAME).getAttackRegistry().getIds(1, AttackType.ENVIRONMENTAL);
+    }
+
     public List<String> complete(String[] args) {
-        return args.length == 2 && args[0].equalsIgnoreCase("skip") ? PARTS : List.of();
+        String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 2) return action.equals("skip") ? PARTS : action.equals("attack") ? attacks() : List.of();
+        if (args.length == 3 && action.equals("attack")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        return List.of();
     }
 
     private static String name(Part part) {

@@ -128,6 +128,29 @@ final class SunHeat implements HeatMap.Fate {
         return light;
     }
 
+    /**
+     * What keeps the sun off a spot.
+     *
+     * @param far how far its sunny side is from the spot, on the way to the sun
+     */
+    record Shade(int x, int y, int z, double far, Stuff stuff) {}
+
+    /** The outermost block between a spot and the sun, or null when the sun is on it. Clouds do not count. */
+    Shade shade(double x, double y, double z, Vector way) {
+        if (way.getY() < 0.03) return null;
+        int slice = (int) Math.floor(z);
+        double far = Math.min(HeatMap.REACH, (roof(x, way, slice) + 1 - y) / way.getY());
+        if (far <= 0) return null;
+        HeatMap.Line line = new HeatMap.Line(x + way.getX() * far, y + way.getY() * far, way.getX(), way.getY());
+        int endX = (int) Math.floor(x), endY = (int) Math.floor(y);
+        for (; line.gone < far && !(line.x == endX && line.y == endY); line.step()) {
+            Stuff stuff = land.at(line.x, line.y, slice);
+            if (stuff == null || stuff.keeps() && heat.through(line.x, line.y, slice)) continue;
+            return new Shade(line.x, line.y, slice, far - line.gone, stuff);
+        }
+        return null;
+    }
+
     private int roof(double x, Vector way, int z) {
         double other = x + way.getX() * HeatMap.REACH;
         int highest = Integer.MIN_VALUE;

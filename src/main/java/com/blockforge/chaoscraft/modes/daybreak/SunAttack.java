@@ -1,0 +1,263 @@
+package com.blockforge.chaoscraft.modes.daybreak;
+
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackConfig;
+import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Firework;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Player;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+/**
+ * Something the sun does to one player and whoever is with them. Each kind has an answer of its own:
+ * something solid in between, a repair from inside, a door held shut. They run until {@link #finish}.
+ */
+abstract class SunAttack extends AbstractAttack {
+    static final String FILES = "modes/" + DaybreakMode.NAME + "/attacks";
+    /** Not one of them runs longer than this, whatever happens. */
+    private static final int LONGEST = 2400;
+    /** The tag on its fireworks: what they do is worked out here and not by the game. */
+    static final String ROCKET = "chaoscraft_sun_rocket";
+    static final Color GOLD = Color.fromRGB(0xFFC94A), FIRE = Color.fromRGB(0xFF7A1A), WHITE = Color.fromRGB(0xFFF6D8);
+
+    protected final DaybreakMode mode;
+
+    /** @param howTo what to do about it, for the panel and for coaching */
+    protected SunAttack(DaybreakMode mode, String id, String howTo, int cooldownSeconds) {
+        // Without a mode it can only be looked at
+        super(mode == null ? null : mode.plugin(), new AttackConfig(id, AttackType.ENVIRONMENTAL, 1, FILES));
+        this.mode = mode;
+        config.setOptionsOnly(true);
+        config.setDesignType(howTo);
+        config.setCooldownTicks(cooldownSeconds * 20);
+        config.setDurationTicks(LONGEST);
+        // The circle that hurts belongs to the older attacks
+        config.setDamage(0);
+        config.setDamageRadius(0);
+    }
+
+    // ---- Settings ----
+
+    /** It hurts: half hearts, or a share of health when staff pick that. */
+    protected final void hurts(double amount, double percent) {
+        config.defineOption("damage", amount, 0, 100_000, "Damage of one hit (half hearts)");
+        config.defineOption("damage-percent", percent, 0, 100, "Damage of one hit (% of health)");
+    }
+
+    protected final double get(String option) {
+        return config.getOption(option);
+    }
+
+    protected final int whole(String option) {
+        return (int) Math.round(get(option));
+    }
+
+    /** A time to see it coming, longer or shorter by the difficulty. */
+    protected static int warning(double ticks) {
+        return (int) Math.round(ticks * Difficulty.of(DaybreakMode.NAME).get(Knob.WARNING));
+    }
+
+    /** How fast something moves, by the difficulty. */
+    protected static double speed(double usual) {
+        return usual * Difficulty.of(DaybreakMode.NAME).get(Knob.SPEED);
+    }
+
+    // ---- When ----
+
+    /** Can it do anything to this player right now? */
+    boolean possible(Player target) {
+        return true;
+    }
+
+    /** Nothing else may go on next to it. */
+    boolean alone() {
+        return false;
+    }
+
+    protected final void finish() {
+        config.setDurationTicks(0);
+    }
+
+    /** The one it is after, or null when they are gone; then it is over. */
+    protected final Player target() {
+        Player target = getTargetPlayer();
+        if (target != null && target.isOnline() && !target.isDead() && target.getWorld().equals(world())) return target;
+        finish();
+        return null;
+    }
+
+    /** Somebody hit or clicked something. @return whether it belongs to this */
+    boolean touched(Player player, Entity entity) {
+        return false;
+    }
+
+    @Override
+    protected void onCleanup() {
+        // Everything it made is taken away with it
+    }
+
+    // ---- The world ----
+
+    protected final World world() {
+        return mode.land().world;
+    }
+
+    /** The way to the sun. */
+    protected final Vector way() {
+        return mode.way();
+    }
+
+    protected static Location middle(Player player) {
+        return player.getLocation().add(0, player.getHeight() * 0.55, 0);
+    }
+
+    /** Is there nothing solid between two places? */
+    protected final boolean clear(Location from, Location to) {
+        Vector line = to.toVector().subtract(from.toVector());
+        double far = line.length();
+        return far < 0.01 || world().rayTraceBlocks(from, line, far, FluidCollisionMode.NEVER, true) == null;
+    }
+
+    /** What something that flies this way hits first, or null. */
+    protected final RayTraceResult block(Location from, Vector along, double far) {
+        return world().rayTraceBlocks(from, along, far, FluidCollisionMode.NEVER, true);
+    }
+
+    /** A place towards the sun where things can start from, as far off as the land is loaded. */
+    protected final Location sunward(Location from, double far) {
+        Vector way = way();
+        for (double d = far; d > 12; d -= 6) {
+            Location at = from.clone().add(way.clone().multiply(d));
+            if (at.isChunkLoaded() && at.getBlock().isPassable()) return at;
+        }
+        return from.clone().add(way.clone().multiply(12));
+    }
+
+    // ---- Harm ----
+
+    protected final void hurt(Player player, String death) {
+        hurt(player, 1, death);
+    }
+
+    /** One hit. @param share of the damage in the settings */
+    protected final void hurt(Player player, double share, String death) {
+        if (isExempt(player)) return;
+        var damage = plugin.getChaosDamage();
+        if (config.isPercentDamage()) {
+            damage.hurt(player, get("damage-percent") * share * Difficulty.damage(DaybreakMode.NAME), 0.5, 60, death);
+        } else {
+            damage.hurtFlat(player, get("damage") * share * Difficulty.flatDamage(DaybreakMode.NAME), 1, death);
+        }
+    }
+
+    /** Points of heat for a player; nothing when the difficulty has no harm in it. */
+    protected final void heat(Player player, double points) {
+        if (!isExempt(player) && Difficulty.damage(DaybreakMode.NAME) > 0) mode.meter().add(player, points);
+    }
+
+    // ---- What it looks like ----
+
+    protected final void play(Location at, Sound sound, double volume, double pitch) {
+        at.getWorld().playSound(at, sound, SoundCategory.HOSTILE, (float) volume, (float) pitch);
+    }
+
+    /** A straight row of dots. */
+    protected final void line(Location from, Location to, Color color, float size, double gap) {
+        Vector step = to.toVector().subtract(from.toVector());
+        int dots = (int) Math.min(60, Math.ceil(step.length() / gap));
+        if (dots == 0) return;
+        step.multiply(1.0 / dots);
+        Location at = from.clone();
+        var dust = new Particle.DustOptions(color, size);
+        for (int i = 0; i <= dots; i++, at.add(step)) world().spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, dust, true);
+    }
+
+    /** A block that is stretched into a rod along a line, from {@code start} on. */
+    protected static Transformation rod(Vector along, double start, double length, double wide) {
+        Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), along.toVector3f().normalize());
+        Vector3f corner = turn.transform(new Vector3f((float) -wide / 2, (float) start, (float) -wide / 2));
+        return new Transformation(corner, turn, new Vector3f((float) wide, (float) length, (float) wide), new Quaternionf());
+    }
+
+    protected final BlockDisplay show(Location at, Material block, Transformation shape, int glide) {
+        BlockDisplay display = at.getWorld().spawn(at, BlockDisplay.class, shown -> {
+            shown.setBlock(block.createBlockData());
+            shown.setTransformation(shape);
+            shown.setBrightness(new Display.Brightness(15, 15));
+            shown.setTeleportDuration(glide);
+            shown.setViewRange(3);
+            shown.setPersistent(false);
+            shown.addScoreboardTag("chaoscraft_display");
+            shown.addScoreboardTag("cc:" + DaybreakMode.NAME);
+        });
+        spawnedEntities.add(display);
+        return display;
+    }
+
+    protected static void reshape(BlockDisplay display, Transformation shape, int ticks) {
+        display.setInterpolationDelay(0);
+        display.setInterpolationDuration(ticks);
+        display.setTransformation(shape);
+    }
+
+    /** A firework that flies straight on until it is told to go off. */
+    protected final Firework firework(Location from, Vector way, FireworkEffect.Type shape) {
+        Firework made = from.getWorld().spawn(from, Firework.class, firework -> {
+            var meta = firework.getFireworkMeta();
+            meta.addEffect(FireworkEffect.builder().with(shape).withColor(GOLD, FIRE).withFade(Color.fromRGB(0x7A1C04))
+                    .withTrail().build());
+            firework.setFireworkMeta(meta);
+            firework.setShotAtAngle(true);
+            firework.setTicksToDetonate(110);
+            firework.setVelocity(way);
+            firework.setPersistent(false);
+            firework.addScoreboardTag(ROCKET);
+        });
+        spawnedEntities.add(made);
+        return made;
+    }
+
+    /** Something players can hit or click, seen by {@link #touched}. */
+    protected final Interaction handle(Location at, double wide, double high) {
+        Interaction handle = at.getWorld().spawn(at, Interaction.class, touch -> {
+            touch.setInteractionWidth((float) wide);
+            touch.setInteractionHeight((float) high);
+            touch.setResponsive(true);
+            touch.setPersistent(false);
+            touch.addScoreboardTag("chaoscraft_display");
+            touch.addScoreboardTag("cc:" + DaybreakMode.NAME);
+        });
+        spawnedEntities.add(handle);
+        return handle;
+    }
+
+    protected final void drop(Entity entity) {
+        if (entity == null) return;
+        entity.remove();
+        spawnedEntities.remove(entity);
+    }
+
+    protected final List<Player> players() {
+        return mode.targets();
+    }
+}

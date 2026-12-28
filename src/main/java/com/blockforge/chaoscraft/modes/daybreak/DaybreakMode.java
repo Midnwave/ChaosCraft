@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
@@ -48,6 +49,8 @@ public final class DaybreakMode extends AbstractMode {
     private static final int TIMER_BY = 60;
     /** The game lets clouds go away over this many ticks. */
     private static final int CLEARS = 100;
+    /** Ticks the sun takes to go down in a false sunset. */
+    static final int FALLS = 60;
     /** Points of heat that something to drink takes away. */
     private static final double COOLED = 40;
 
@@ -76,6 +79,14 @@ public final class DaybreakMode extends AbstractMode {
     private Company company;
     private AshStatues statues;
     private ShadeBreaks breaks;
+    private final AttackRegistry attacks;
+    private SunDirector director;
+    /** How long the false night has been going on, or -1. */
+    private int nightFor = -1;
+    /** The world's time when it began. */
+    private double nightFrom;
+    /** The way to the sun, or to where it was when the false night began. */
+    private Vector way = SunLine.toSun(-90);
     /** Which shade break it is now, or -1. */
     private int breakNow;
     /** How much of the drawn sun is behind clouds, 0 to 1. */
@@ -96,6 +107,9 @@ public final class DaybreakMode extends AbstractMode {
         this.sky = new SkyClock(modeConfig.getModeFolder(), plugin.getLogger());
         this.face = new SunFace(plugin);
         this.supplies = new Supplies(plugin, this);
+        this.attacks = new AttackRegistry(plugin);
+        SunDirector.all(this).forEach(attacks::register);
+        attacks.reloadConfigs();
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -163,6 +177,9 @@ public final class DaybreakMode extends AbstractMode {
         crates = new Crates(this, land);
         company = new Company(this);
         statues = new AshStatues(plugin);
+        director = new SunDirector(this, attacks);
+        director.rest(config.ticks(SunSetting.ATTACK_FIRST));
+        nightFor = -1;
         return true;
     }
 
@@ -189,7 +206,7 @@ public final class DaybreakMode extends AbstractMode {
         land.tick(config.number(SunSetting.DOOMED));
         if (sunUp) day();
         else prepare();
-        crates.tick(SunLine.toSun(sky.angle()), strength() > 0);
+        crates.tick(way, strength() > 0);
         statues.tick(players());
         showSun();
         land.flush();
@@ -255,8 +272,16 @@ public final class DaybreakMode extends AbstractMode {
             plugin.getModeTimerHud().startHud(times.length() / 20, config.whole(SunSetting.FLASH), 0);
         }
         boolean moves = config.on(SunSetting.MOVE_SUN) && !timer.isPaused() && elapsed() < times.length();
-        sky.follow(config.on(SunSetting.MOVE_SUN) ? times.dayTime(elapsed()) : times.dayTime(times.length() / 2.0),
-                moves ? times.daySpeed() : 0);
+        double time = config.on(SunSetting.MOVE_SUN) ? times.dayTime(elapsed()) : times.dayTime(times.length() / 2.0);
+        if (nightFor < 0) {
+            sky.follow(time, moves ? times.daySpeed() : 0);
+            way = SunLine.toSun(sky.angle());
+        } else {
+            // It falls out of the sky, and stays down
+            if (nightFor == 0) nightFrom = time;
+            double fall = times.falseNight() - nightFrom, fallen = Math.min(1, (double) nightFor++ / FALLS);
+            sky.follow(nightFrom + fall * fallen, fallen < 1 ? fall / FALLS : 0);
+        }
         if (timer.isPaused()) return;
         shade();
         shine();
@@ -288,7 +313,6 @@ public final class DaybreakMode extends AbstractMode {
 
     /** What the sun does to blocks and players. */
     private void shine() {
-        Vector way = SunLine.toSun(sky.angle());
         double strength = strength();
         List<Player> targets = targets();
         if (config.on(SunSetting.BURN_BLOCKS)) {
@@ -302,6 +326,8 @@ public final class DaybreakMode extends AbstractMode {
         meter.tick(targets, world.getPlayers(), way, strength, player -> company.warmth(player)
                 + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
         company.tick(targets, way, strength > 0);
+        director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS), config.ticks(SunSetting.ATTACK_PAUSE),
+                config.whole(SunSetting.ATTACKS_MOST));
         int most = config.whole(SunSetting.MOST);
         scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0, most);
@@ -314,7 +340,7 @@ public final class DaybreakMode extends AbstractMode {
 
     /** How strong the sun is: 1 at sunrise and sunset and the most at noon. 0 when it cannot be seen. */
     double strength() {
-        if (!sunUp || breakNow >= 0 || sky.isCloudy() || elapsed() >= times.length()) return 0;
+        if (!sunUp || breakNow >= 0 || nightFor >= 0 || sky.isCloudy() || elapsed() >= times.length()) return 0;
         double high = Math.sin(Math.PI * elapsed() / times.length());
         return 1 + (config.number(SunSetting.NOON) - 1) * high * high;
     }
@@ -338,6 +364,7 @@ public final class DaybreakMode extends AbstractMode {
         cleanupStep("sky", sky::end);
         cleanupStep("drawn sun", face::end);
         if (land != null) {
+            cleanupStep("attacks", director::end);
             cleanupStep("cracks", heat::end);
             cleanupStep("player heat", meter::end);
             cleanupStep("sun sickness", company::end);
@@ -401,7 +428,7 @@ public final class DaybreakMode extends AbstractMode {
 
     /** Somebody clicked or hit something. @return whether it was one of ours */
     boolean touched(Player player, Entity entity) {
-        return land != null && (crates.touched(player, entity) || statues.hit(entity));
+        return land != null && (crates.touched(player, entity) || director.touched(player, entity) || statues.hit(entity));
     }
 
     /** Tells a player what to do, above the hotbar and only when the difficulty has tips on. */
@@ -458,6 +485,27 @@ public final class DaybreakMode extends AbstractMode {
         return timer.isRunning() ? timer.getTotalTicks() - timer.getRemainingTicks() : times.length();
     }
 
+    /** Ticks until the sun is hidden or the last minute begins. */
+    double sunLeft() {
+        double now = elapsed();
+        for (int i = 0; i < breaks.count(); i++) {
+            if (breaks.start(i) > now) return breaks.start(i) - now;
+        }
+        return Math.max(0, times.lastMinute() - now);
+    }
+
+    /** The way to the sun. */
+    Vector way() {
+        return way.clone();
+    }
+
+    /** Lets the sun fall out of the sky, or puts it back at once. The timer goes on as if nothing happened. */
+    void night(boolean on) {
+        if (on == nightFor >= 0) return;
+        nightFor = on ? 0 : -1;
+        plugin.getModeManager().refreshLook(this);
+    }
+
     /** Jumps to a part of the round, for trying it out. */
     void skipTo(Part part) {
         if (isPreparing()) {
@@ -472,7 +520,7 @@ public final class DaybreakMode extends AbstractMode {
 
     @Override
     public String color(ModeTint tint) {
-        if (isPreparing()) {
+        if (isPreparing() || nightFor >= 0) {
             // The night is as dark as any, until the song says the sun is near
             if (tint == ModeTint.WORLD) return null;
             if (tint == ModeTint.SUNSET && !songPlayed) return null;
@@ -539,6 +587,19 @@ public final class DaybreakMode extends AbstractMode {
 
     ShadeClouds clouds() {
         return clouds;
+    }
+
+    SunDirector director() {
+        return director;
+    }
+
+    ChaosCraftPlugin plugin() {
+        return plugin;
+    }
+
+    @Override
+    public AttackRegistry getAttackRegistry() {
+        return attacks;
     }
 
     Company company() {

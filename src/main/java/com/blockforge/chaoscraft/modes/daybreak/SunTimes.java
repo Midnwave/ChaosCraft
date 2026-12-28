@@ -56,6 +56,11 @@ record SunTimes(int prepare, int intro, int length, int dawn, int dusk) {
         return dawn + Math.max(0, Math.min(length, elapsed)) * daySpeed();
     }
 
+    /** The world's time in the middle of a night that is not real. */
+    double falseNight() {
+        return DAY + dusk + 1100;
+    }
+
     /** "3:20" for what is left, counting a second that has begun as a whole one. */
     static String clock(long ticks) {
         long seconds = (Math.max(0, ticks) + 19) / 20;

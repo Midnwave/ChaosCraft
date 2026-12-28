@@ -287,6 +287,16 @@ final class Crates {
         remove(crate);
     }
 
+    /** Lets every crate that is not real vanish. */
+    void fade() {
+        for (Crate crate : List.copyOf(crates)) {
+            if (crate.fooled == null) continue;
+            crates.remove(crate);
+            world.spawnParticle(Particle.CLOUD, crate.at(world).add(0, 0.6, 0), 20, 0.4, 0.4, 0.4, 0.02);
+            remove(crate);
+        }
+    }
+
     // ---- Its picture ----
 
     private void build(Crate crate) {

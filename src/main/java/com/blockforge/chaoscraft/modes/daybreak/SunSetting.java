@@ -63,6 +63,9 @@ public enum SunSetting {
     HEAL_BLOCKS(Group.BLOCKS, "world.heal-blocks-per-tick", "Blocks put back per tick",
             "At the end, when the world becomes what it was.", WHOLE, 20, 20000, 800),
 
+    REPAIR(Group.BLOCKS, "sun.repair", "Cracked blocks can be repaired",
+            "Right-click one with the same kind of block, which is used up. Sneak to put a block against it instead.", true),
+
     PLAYERS_HEAT(Group.PLAYERS, "player-heat.enabled", "The sun heats players",
             "In the sun their heat rises, in the shade it falls. When it is full they burn.", true),
     HEAT_SECONDS(Group.PLAYERS, "player-heat.seconds-to-burn", "In the sun until they burn (seconds)",
@@ -107,6 +110,14 @@ public enum SunSetting {
             "When preparing begins, or when they come in later. What is in it is in the kit table.", false),
     LEND(Group.SUPPLIES, "supplies.only-lent", "Things from crates and the kit vanish at the end",
             "Also the blocks built with them. Off = players keep them.", true),
+
+    ATTACKS(Group.ATTACKS, "attacks.enabled", "The sun attacks",
+            "Rockets, beams, spears and more. Each one and its numbers are on the Attacks tab.", true),
+    ATTACK_FIRST(Group.ATTACKS, "attacks.first-after-seconds", "The first one comes after (seconds)", "From sunrise.",
+            NUMBER, 0, 600, 25),
+    ATTACK_PAUSE(Group.ATTACKS, "attacks.pause-seconds", "Time between two of them (seconds)",
+            "For players who are together. The difficulty changes it as well.", NUMBER, 1, 300, 14),
+    ATTACKS_MOST(Group.ATTACKS, "attacks.at-once", "At once on players who are together", "", WHOLE, 1, 12, 1),
 
     CROWDS(Group.HARDER, "crowds.enabled", "Crowds get hot", "Too many players close together heat each other up, also in the shade.",
             true),
@@ -157,6 +168,7 @@ public enum SunSetting {
         static final String PLAYERS = "Players in the sun";
         static final String SHADE = "Shade";
         static final String SUPPLIES = "Supplies";
+        static final String ATTACKS = "Attacks of the sun";
         static final String HARDER = "Harder to survive";
         static final String LAND = "The land";
         static final String LAVA = "Lava below";

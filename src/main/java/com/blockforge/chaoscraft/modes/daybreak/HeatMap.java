@@ -307,6 +307,12 @@ final class HeatMap {
         return block != null && block.through;
     }
 
+    /** How far a block is cracked, 0 to 9, or -1. */
+    int stage(int x, int y, int z) {
+        Hot block = hot.get(pack(x, y, z));
+        return block == null ? -1 : block.stage;
+    }
+
     /** Heats a block from outside the rays, such as by an attack. */
     void heat(int x, int y, int z, double share) {
         Stuff stuff = world.at(x, y, z);

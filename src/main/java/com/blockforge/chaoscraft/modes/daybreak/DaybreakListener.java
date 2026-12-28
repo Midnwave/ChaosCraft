@@ -2,6 +2,9 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.minecraft.core.BlockPos;
+import org.bukkit.GameMode;
+import org.bukkit.Particle;
+import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.craftbukkit.block.CraftBlockState;
@@ -9,13 +12,16 @@ import org.bukkit.entity.Enemy;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -71,6 +77,30 @@ final class DaybreakListener implements Listener {
     public void onPour(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
         if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ());
+    }
+
+    /** A cracked block is as good as new with another one of its kind. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onRepair(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() == null || block == null
+                || event.getItem() == null || event.getItem().getType() != block.getType()
+                || event.getPlayer().isSneaking() || !onOurLand(block) || !mode.getSunConfig().on(SunSetting.REPAIR)) return;
+        var heat = mode.heat().map();
+        if (heat.stage(block.getX(), block.getY(), block.getZ()) < 1) return;
+        event.setCancelled(true);
+        heat.forget(block.getX(), block.getY(), block.getZ());
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE) event.getItem().subtract();
+        event.getPlayer().swingHand(event.getHand());
+        var middle = block.getLocation().add(0.5, 0.5, 0.5);
+        block.getWorld().playSound(middle, block.getBlockData().getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 1f, 0.8f);
+        block.getWorld().spawnParticle(Particle.WAX_ON, middle, 10, 0.4, 0.4, 0.4, 0);
+    }
+
+    /** What the sun's fireworks do is worked out by the attack they belong to. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBlast(EntityDamageByEntityEvent event) {
+        if (event.getDamager().getScoreboardTags().contains(SunAttack.ROCKET)) event.setCancelled(true);
     }
 
     /** Something to drink cools, and cures who is sick with the sun. */

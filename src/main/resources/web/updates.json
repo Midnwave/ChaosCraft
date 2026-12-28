@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak, part 6: the sun attacks",
+      "changes": [
+        "Nine attacks that come from the sun itself, each with its own answer instead of a dodge",
+        "Sun Rockets fly from where the sun really stands: have something solid in between. Drill Volley hits one block until it breaks: repair it from inside",
+        "Searching Beam sweeps over the shelter and shines in through holes. Bouncing Light goes round corners off iron, gold, copper and glass, and shards of mirror look for a way in",
+        "Sun Spear sticks in the roof and burns through until somebody pulls it out. Ember Seeds grow on the roof and eat it until they are chopped off",
+        "Solar Wind blows doors open unless somebody sneaks at the door to hold it. False Sunset goes dark and snaps back, and Mirage shows crates and clouds that are not there",
+        "New: a cracked block is repaired with a right click with the same kind of block",
+        "Every number of every attack is on the Attacks tab, and /cc modes daybreak attack <which> tries one out"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak, part 5: shade, supplies and company",
       "changes": [
         "Four times a day thick clouds hide the sun for 25 seconds. Nothing burns then, and supply crates come down in the open",

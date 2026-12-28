@@ -257,6 +257,13 @@ final class Land implements HeatMap.World {
         return true;
     }
 
+    /** Changes how a block stands, like a door that is blown open. It is still whose it was. */
+    void swing(BlockPos pos, BlockState to) {
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        boolean theirs = placed.contains(place);
+        if (set(pos, to, Tell.BLOCK) && theirs) placed.add(place);
+    }
+
     private void note(long place, BlockState from, BlockState to) {
         try {
             record.changed(place, Block.getId(from), Block.getId(to));
