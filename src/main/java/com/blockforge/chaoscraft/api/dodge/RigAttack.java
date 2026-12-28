@@ -131,8 +131,10 @@ public final class RigAttack extends AbstractAttack {
             case MODEL -> 1200;
         });
         for (DodgeSpec.Option option : spec.options()) {
-            config.defineOption(option.name(), option.value(), option.min(), option.max(), option.label());
+            config.defineOption(option.name(), option.value(), option.min(), option.max(), option.label(), option.words());
         }
+        // Before that these hit once and were gone, so an old file's numbers would be far off
+        if (spec.category() == DodgeSpec.Category.CLASSIC) config.setOptionsSince(8);
         return config;
     }
 
@@ -158,6 +160,24 @@ public final class RigAttack extends AbstractAttack {
     /** Everyone it was aimed at. */
     public Set<UUID> involved() {
         return Collections.unmodifiableSet(involved);
+    }
+
+    /** Is this one of the simple attacks, that stay and hurt whoever is within their radius? */
+    public boolean simple() {
+        return spec.category() == DodgeSpec.Category.CLASSIC;
+    }
+
+    /** Whether it still takes all of its players' attention, or is only standing about by now. */
+    public boolean engaged() {
+        if (!isActive()) return false;
+        return script == null || script.engagedTicks() >= script.duration()
+                || getTicksAlive() - waited < script.engagedTicks();
+    }
+
+    /** Asks it to make room for another attack. Most have to be played to the end and ignore this. */
+    public void leave() {
+        int ticks = isActive() && script != null ? script.leave() : -1;
+        if (ticks >= 0) config.setDurationTicks(Math.min(config.getDurationTicks(), getTicksAlive() + ticks));
     }
 
     public int blockCount() {
@@ -225,6 +245,11 @@ public final class RigAttack extends AbstractAttack {
             public int stacks(Actor actor) {
                 Player player = Bukkit.getPlayer(actor.id);
                 return player == null ? 0 : host.stacks(player);
+            }
+
+            @Override
+            public float floor(float x, float z, float near) {
+                return (float) (floorBelow(toWorld(x, near, z)).getY() - origin.getY());
             }
         };
         if (target != null) involved.add(target.getUniqueId());
@@ -333,7 +358,7 @@ public final class RigAttack extends AbstractAttack {
      */
     private void keepUp(int tick) {
         if (spec.harmless() || !script.walled() && !script.follows()) return;
-        Fence fence = script.fence(tick);
+        Fence fence = script.leash(tick);
         if (fence == null) return;
         if (script.walled()) holdIn(fence, tick);
         else follow(fence, tick);
@@ -381,7 +406,9 @@ public final class RigAttack extends AbstractAttack {
             if (time && CutOff.due(fence, actor.pos, outside)) startCuttingOff(leaver, actor);
             return;
         }
-        float fastest = creature ? stage.option("keep-up-speed") / 20 : FASTEST_CHASE;
+        // A creature has a pace of its own, but nobody outruns it for good, whatever they drank
+        float fastest = creature ? Math.min(FASTEST_CHASE, Math.max(stage.option("keep-up-speed") / 20,
+                (float) Math.hypot(actor.velocity.x, actor.velocity.z) * 1.15f)) : FASTEST_CHASE;
         if (over > fastest) gap.mul(fastest / over);
         turn.transform(gap);
         // Up and down hills with them, so a low sweep is still low where they are
@@ -430,7 +457,7 @@ public final class RigAttack extends AbstractAttack {
     private void land(int tick) {
         Player leaver = Bukkit.getPlayer(cutting);
         Actor actor = actors.get(cutting);
-        Fence fence = script.fence(tick);
+        Fence fence = script.leash(tick);
         if (actor == null || fence == null || !playing(leaver)
                 || fence.contains(actor.pos.x, actor.pos.z, 0.15f)) {
             return;
@@ -817,7 +844,7 @@ public final class RigAttack extends AbstractAttack {
         int skip = amount >= 1 ? 1 : (int) Math.round(1 / amount);
         for (int i = 0; i < points.size(); i += skip) {
             float[] p = points.get(i);
-            world.spawnParticle(Particle.DUST, toWorld(p[0], p[1], p[2]), 1, 0, 0, 0, 0, dust, true);
+            world.spawnParticle(Particle.DUST, toWorld(p[0], p[1] + warning.y(), p[2]), 1, 0, 0, 0, 0, dust, true);
         }
     }
 
@@ -1014,6 +1041,36 @@ public final class RigAttack extends AbstractAttack {
             String tip = script.coach(tick, actor).tip();
             if (!tip.isEmpty()) player.sendActionBar(Component.text(tip, NamedTextColor.YELLOW));
         }
+    }
+
+    // ---- Debug mode ----
+
+    @Override
+    protected Location debugSpot() {
+        return (origin == null ? getCenter() : origin).clone().add(0, 4, 0);
+    }
+
+    /** The same as {@link #debugInfo}, on one line for the console. */
+    public String describe() {
+        return spec.name() + " (" + spec.id() + "): " + String.join(", ", facts());
+    }
+
+    /** What kind of attack it is and what it does right now, difficulty included, a line each. */
+    public List<String> facts() {
+        return AttackFacts.of(spec, tuned(), config.isPercentDamage(), host.damageOf(this));
+    }
+
+    /** What kind of attack this is, what it does to people and what it does about them walking off. */
+    @Override
+    protected Component debugInfo() {
+        List<String> lines = facts();
+        Component text = Component.text(lines.get(0), simple() ? NamedTextColor.RED : NamedTextColor.GOLD)
+                .append(Component.newline())
+                .append(Component.text(spec.name() + " (" + spec.id() + ")", NamedTextColor.WHITE));
+        for (String line : lines.subList(1, lines.size())) {
+            text = text.append(Component.newline()).append(Component.text(line, NamedTextColor.YELLOW));
+        }
+        return text;
     }
 
     // ---- Coordinates and tuning ----

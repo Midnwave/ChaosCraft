@@ -283,7 +283,7 @@ public class AttackRegistry {
                 String id = cfg.getAttackId();
                 ConfigurationSection section = yaml.getConfigurationSection(id);
                 if (section != null) {
-                    cfg.loadFrom(section);
+                    cfg.loadFrom(section, fileVersion);
                     if (versionUpgrade) {
                         // Re-save section to pick up any new keys
                         ConfigurationSection updated = yaml.createSection(id);

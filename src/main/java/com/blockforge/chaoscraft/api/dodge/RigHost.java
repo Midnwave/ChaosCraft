@@ -15,6 +15,9 @@ public interface RigHost {
     /** World heading (radians, 0 = +z) toward the next big threat as seen from a place, or NaN. */
     float nextThreat(Location from);
 
+    /** What one hit of this attack takes before armour, with everything the mode does to it: half hearts or percent. */
+    double damageOf(RigAttack attack);
+
     /** A player who can be hurt was touched. */
     void hit(Player player, RigAttack attack);
 

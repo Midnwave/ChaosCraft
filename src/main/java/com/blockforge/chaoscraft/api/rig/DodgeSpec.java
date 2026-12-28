@@ -22,8 +22,8 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
     /**
      * The sets every mode is filled with. DODGE asks for a particular move, BLOCK_DISPLAY is a big
      * structure that strikes, ENVIRONMENTAL turns the arena against you, MODEL_ENGINE is a creature,
-     * UNIQUE is something only that mode could have, and CLASSIC is the simple kind: it appears, shows
-     * its ring and hits.
+     * UNIQUE is something only that mode could have, and CLASSIC is the simple kind: it appears, stays a
+     * while and hurts whoever is within its radius ({@link Aura}).
      */
     public enum Category { BLOCK_DISPLAY, DODGE, ENVIRONMENTAL, MODEL_ENGINE, UNIQUE, CLASSIC }
 
@@ -40,7 +40,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
 
     /** The same attacks, none of them coming after anyone: for modes where players are already on the run. */
     public static List<DodgeSpec> stayingPut(List<DodgeSpec> specs) {
-        return specs.stream().map(spec -> spec.with("keep-up", 0)).toList();
+        return specs.stream().map(spec -> spec.with("keep-up", 0).with(Aura.CHASE, 0)).toList();
     }
 
     /**
@@ -59,6 +59,22 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
         return with(specs, "keep-up", CUTS_OFF, ids);
     }
 
+    /**
+     * The same attacks, some of them harder to get away from by running about: one a line,
+     * {@code id aim-ahead keep-up-room}. The numbers come from trying them out on stand-in players who
+     * run in circles or hide in corners, and are the gentlest that catch them.
+     */
+    public static List<DodgeSpec> sharpened(List<DodgeSpec> specs, String table) {
+        List<DodgeSpec> result = specs;
+        for (String row : table.split("\n")) {
+            if (row.isBlank()) continue;
+            String[] cell = row.trim().split("\\s+");
+            result = with(result, "aim-ahead", Double.parseDouble(cell[1]), cell[0]);
+            result = with(result, "keep-up-room", Double.parseDouble(cell[2]), cell[0]);
+        }
+        return result;
+    }
+
     private static List<DodgeSpec> with(List<DodgeSpec> specs, String setting, double value, String... ids) {
         List<String> missing = new ArrayList<>(List.of(ids));
         List<DodgeSpec> result = specs.stream()
@@ -70,7 +86,7 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
     /** This attack with one of its settings starting at another value. */
     private DodgeSpec with(String setting, double value) {
         List<Option> changed = options.stream().map(option -> option.name().equals(setting)
-                ? new Option(setting, value, option.min(), option.max(), option.label()) : option).toList();
+                ? option.at(value) : option).toList();
         return new DodgeSpec(id, name, kind, tier, moves, harmless, howTo, changed, script, category);
     }
 
@@ -85,11 +101,31 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
         REFLECT, GATHER, CARRY, HOLD, HUDDLE, SCATTER, LURE, UNMASK, ORDER
     }
 
-    /** A tunable number with safe limits. */
-    public record Option(String name, double value, double min, double max, String label) {}
+    /**
+     * A tunable number with safe limits.
+     *
+     * @param words for one that is really a choice: what 0, 1, 2... stand for. Empty for a plain number.
+     */
+    public record Option(String name, double value, double min, double max, String label, List<String> words) {
+
+        /** The same option starting at another value. */
+        public Option at(double other) {
+            return new Option(name, other, min, max, label, words);
+        }
+    }
 
     public static Option option(String name, double value, double min, double max, String label) {
-        return new Option(name, value, min, max, label);
+        return new Option(name, value, min, max, label, List.of());
+    }
+
+    /** One of a few ways, counted from 0. The panel shows the words instead of a number. */
+    public static Option choice(String name, int value, String label, String... words) {
+        return new Option(name, value, 0, words.length - 1, label, List.of(words));
+    }
+
+    /** Something that is on or off: 1 or 0 in the files, a switch on the panel. */
+    public static Option toggle(String name, boolean on, String label) {
+        return choice(name, on ? 1 : 0, label, "off", "on");
     }
 
     /**
@@ -110,17 +146,20 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
             // Walking off is no way out of most attacks. Only simple "do not stand there" attacks
             // are meant to be walked away from.
             boolean creature = kind == Kind.MODEL;
-            put(options, option("keep-up", moves.contains(Move.AREA) ? 0 : COMES_ALONG, 0,
-                    creature ? COMES_ALONG : CUTS_OFF, creature
-                            ? "Comes after players who walk off (1 = yes, 0 = no)"
-                            : "When players walk off (0 = stays put, 1 = slides after them, 2 = cuts them off)"));
-            // Slower than a sprint, so a creature can be outrun but not strolled away from
+            boolean follows = !moves.contains(Move.AREA);
+            put(options, creature ? toggle("keep-up", follows, "Comes after players who walk off")
+                    : choice("keep-up", follows ? COMES_ALONG : 0, "When players walk off",
+                    "stays put", "slides after them", "cuts them off"));
             if (creature) {
-                put(options, option("keep-up-speed", 4.8, 0, 16,
-                        "How fast it comes after them, blocks a second (walking is 4.3, sprinting 5.6)"));
+                put(options, option("keep-up-speed", 8, 0, 16, "How fast it comes after them, blocks a second "
+                        + "(sprinting is 5.6). It goes faster still after anyone who is faster"));
             }
+            put(options, option("keep-up-room", 1, 0.3, 1,
+                    "Room to move before it comes along (1 = its whole area, 0.5 = half way to the edge)"));
+            put(options, option("aim-ahead", 0, 0, 40,
+                    "How far ahead of a runner it aims, in ticks (0 = at where they are now)"));
             // Not "walls": many attacks already count their walls under that name
-            put(options, option("chain-edge", 0, 0, 1, "Chain edge that keeps players inside (1 = yes, 0 = no)"));
+            put(options, toggle("chain-edge", false, "Chain edge that keeps players inside"));
         }
         if (kind == Kind.MODEL) {
             put(options, option("health", 500, 20, 200000, "Boss health for one player, half hearts"));

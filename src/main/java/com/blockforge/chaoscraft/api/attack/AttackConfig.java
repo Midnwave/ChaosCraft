@@ -29,7 +29,7 @@ public class AttackConfig {
      * On load, if the file version is lower, the file is re-saved with new keys
      * while preserving user-edited values.
      */
-    public static final int CURRENT_CONFIG_VERSION = 7;
+    public static final int CURRENT_CONFIG_VERSION = 8;
 
     private final String attackId;
     private final AttackType type;
@@ -80,27 +80,42 @@ public class AttackConfig {
     // Attacks driven only by their options leave the radius-damage keys out of the file
     private boolean optionsOnly = false;
 
+    // Options saved by a file version older than this meant something else, and are not read
+    private int optionsSince = 0;
+
     /** One tunable number of an attack. */
     public static final class Option {
         private double value;
         private final double min;
         private final double max;
         private final String label;
+        private final List<String> words;
 
-        private Option(double value, double min, double max, String label) {
+        private Option(double value, double min, double max, String label, List<String> words) {
             this.value = value;
             this.min = min;
             this.max = max;
             this.label = label;
+            this.words = words;
         }
 
         public double value() { return value; }
         public double min() { return min; }
         public double max() { return max; }
         public String label() { return label; }
+        /** What 0, 1, 2... stand for when this is a choice; empty for a plain number. */
+        public List<String> words() { return words; }
 
         private void set(double wanted) {
             if (!Double.isNaN(wanted)) value = Math.max(min, Math.min(max, wanted));
+        }
+
+        /** What the value may be, as the comment in the file says it. */
+        private String range() {
+            if (words.isEmpty()) return tidy(min) + " to " + tidy(max);
+            List<String> each = new ArrayList<>();
+            for (int i = 0; i < words.size(); i++) each.add(i + " = " + words.get(i));
+            return String.join(", ", each);
         }
     }
 
@@ -115,6 +130,11 @@ public class AttackConfig {
      * Load values from a ConfigurationSection.
      */
     public void loadFrom(ConfigurationSection section) {
+        loadFrom(section, CURRENT_CONFIG_VERSION);
+    }
+
+    /** @param fileVersion the config-version of the file the section came from */
+    public void loadFrom(ConfigurationSection section, int fileVersion) {
         if (section == null) return;
         String mode = section.getString("damage-mode");
         if (mode != null) percentDamage = mode.equalsIgnoreCase("percent");
@@ -136,6 +156,7 @@ public class AttackConfig {
         for (Map.Entry<String, Double> hit : hitDamage.entrySet()) {
             hit.setValue(section.getDouble("hit-damage." + hit.getKey(), hit.getValue()));
         }
+        if (fileVersion < optionsSince) return;
         for (Map.Entry<String, Option> option : options.entrySet()) {
             option.getValue().set(section.getDouble("options." + option.getKey(), option.getValue().value));
         }
@@ -201,7 +222,7 @@ public class AttackConfig {
 
         ConfigurationSection section = config.getConfigurationSection(attackId);
         if (section != null) {
-            loadFrom(section);
+            loadFrom(section, config.getInt("config-version", 0));
         } else {
             // Attack not in file yet — add it with defaults
             saveToFile(plugin);
@@ -323,7 +344,7 @@ public class AttackConfig {
         config.setComments(p + "damage-mode", List.of(
                 "amount = hits take a set number of half hearts. percent = hits take a share of max health."));
         options.forEach((name, option) -> config.setComments(p + "options." + name, List.of(
-                option.label + " (" + tidy(option.min) + " to " + tidy(option.max) + ")")));
+                option.label + " (" + option.range() + ")")));
         if (optionsOnly) {
             config.setComments(p + "enabled", List.of("Set to false and this attack is never picked."));
             config.setComments(p + "chance", List.of("How often it is picked compared with the others (2.0 = twice as often)."));
@@ -460,7 +481,12 @@ public class AttackConfig {
 
     /** Add a knob. Call from the attack's constructor, before the file is loaded. */
     public void defineOption(String name, double value, double min, double max, String label) {
-        options.put(name, new Option(value, min, max, label));
+        defineOption(name, value, min, max, label, List.of());
+    }
+
+    /** @param words what 0, 1, 2... stand for, when it is a choice instead of a number */
+    public void defineOption(String name, double value, double min, double max, String label, List<String> words) {
+        options.put(name, new Option(value, min, max, label, words));
     }
 
     public double getOption(String name) {
@@ -482,6 +508,9 @@ public class AttackConfig {
     }
 
     public void setOptionsOnly(boolean optionsOnly) { this.optionsOnly = optionsOnly; }
+
+    /** For an attack whose options changed their meaning: older files' values are left behind. */
+    public void setOptionsSince(int version) { this.optionsSince = version; }
 
     public boolean isOptionsOnly() { return optionsOnly; }
 

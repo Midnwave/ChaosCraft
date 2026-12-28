@@ -118,8 +118,8 @@ public final class Sim {
                 }
             }
         }
-        if (!script.walled() && script.cutsOff() && alone && cuts < CutOff.MOST) return cutOff(script.fence(tick));
-        if (script.walled() || script.follows()) hold(script.fence(tick));
+        if (!script.walled() && script.cutsOff() && alone && cuts < CutOff.MOST) return cutOff(script.leash(tick));
+        if (script.walled() || script.follows()) hold(script.leash(tick));
         return false;
     }
 

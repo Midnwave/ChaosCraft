@@ -32,6 +32,7 @@ public abstract class DodgeScript {
 
     public final Frame frame(int tick) {
         Frame frame = new Frame(bones.size());
+        stage.aim(leash(tick));
         frame(tick, frame);
         boolean walled = walled();
         if (!walled) {
@@ -55,6 +56,19 @@ public abstract class DodgeScript {
 
     /** Length of the whole attack in ticks. */
     public abstract int duration();
+
+    /**
+     * How long it keeps its players too busy for anything else to be sent at them. Shorter than
+     * {@link #duration} for something that stays behind once they are out of it.
+     */
+    public int engagedTicks() {
+        return duration();
+    }
+
+    /** Asked to go early, to make room for something else: the ticks it needs for that, or -1 if it stays. */
+    public int leave() {
+        return -1;
+    }
 
     /** Poses the bones for one tick. Called once per tick, in order. */
     protected abstract void frame(int tick, Frame f);
@@ -93,6 +107,15 @@ public abstract class DodgeScript {
     /** The floor this attack plays out on during a tick, or null for no particular patch. */
     public Fence fence(int tick) {
         return null;
+    }
+
+    /**
+     * The part of {@link #fence} players can move about in before the attack comes along. Smaller than
+     * the whole of it for attacks that hardly reach their own edge, so that it is no place to hide.
+     */
+    public final Fence leash(int tick) {
+        Fence fence = fence(tick);
+        return fence == null || walled() || !follows() ? fence : fence.drawnIn(stage.room());
     }
 
     /**

@@ -7,6 +7,7 @@ import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.mechanic.StatusMechanic;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import net.kyori.adventure.text.Component;
@@ -48,6 +49,8 @@ public class DodgeDirector implements RigHost {
     private final Map<String, Integer> knownBlocks = new HashMap<>();
     /** Threats that have already had their chance of an extra attack on top. */
     private final Set<RigAttack> offered = new HashSet<>();
+    /** Attacks that are only still standing about, and have already let go of their players. */
+    private final Set<RigAttack> settled = new HashSet<>();
     private Plan plan;
     private StatusMechanic mechanic;
     /** Who each running attack has touched, so the mechanic knows who got through it. */
@@ -190,6 +193,7 @@ public class DodgeDirector implements RigHost {
         states.clear();
         clear();
         offered.clear();
+        settled.clear();
         cooldownUntil.clear();
         struck.clear();
         if (mechanic != null) mechanic.clear();
@@ -214,6 +218,11 @@ public class DodgeDirector implements RigHost {
 
     public List<AbstractAttack> activeAttacks() {
         return running.stream().map(r -> (AbstractAttack) r.attack()).toList();
+    }
+
+    /** What every attack on its way right now is and does, a line each. */
+    public List<String> describeRunning() {
+        return running.stream().map(run -> run.attack().describe()).toList();
     }
 
     public void setGapTicks(int ticks) {
@@ -296,15 +305,16 @@ public class DodgeDirector implements RigHost {
         List<RigAttack> ended = new ArrayList<>();
         while (it.hasNext()) {
             Running run = it.next();
-            if (run.attack().isActive()) continue;
-            it.remove();
-            ended.add(run.attack());
-            offered.remove(run.attack());
-            if (run.role().occupies()) {
+            if (run.role().occupies() && !run.attack().engaged() && settled.add(run.attack())) {
                 for (UUID id : run.attack().involved()) {
                     states.computeIfAbsent(id, key -> new State()).freeAt = tick + breathingGap();
                 }
             }
+            if (run.attack().isActive()) continue;
+            it.remove();
+            ended.add(run.attack());
+            offered.remove(run.attack());
+            settled.remove(run.attack());
             if (run.role() == Role.ARENA) nextArena = tick + arenaInterval();
             if (run.role() == Role.BOSS) nextBoss = tick + bossInterval();
         }
@@ -360,7 +370,10 @@ public class DodgeDirector implements RigHost {
     private void overlay() {
         if (find(Role.OVERLAY) != null) return;
         for (Running run : running) {
-            if (run.role() != Role.THREAT || tick - run.startedAt() < 40 || !leavesRoom(run.attack().spec())) continue;
+            if (run.role() != Role.THREAT || !busy(run) || tick - run.startedAt() < 40
+                    || !leavesRoom(run.attack().spec())) {
+                continue;
+            }
             if (!offered.add(run.attack())) continue;
             if (random.nextDouble() >= settings.overlayChance() * knob(Knob.AT_ONCE)) continue;
             Player target = run.attack().involved().stream().map(Bukkit::getPlayer)
@@ -418,7 +431,7 @@ public class DodgeDirector implements RigHost {
 
     private void threat(List<Player> players) {
         int wanted = Math.max(1, (int) Math.ceil(players.size() * settings.threatsPerPlayer() * knob(Knob.AT_ONCE)));
-        long threats = running.stream().filter(r -> r.role() == Role.THREAT).count();
+        long threats = running.stream().filter(r -> r.role() == Role.THREAT && busy(r)).count();
         if (threats >= wanted) return;
 
         // Whoever has been waiting longest goes next
@@ -480,6 +493,8 @@ public class DodgeDirector implements RigHost {
             attack.cleanup();
             return null;
         }
+        if (role.occupies() && !attack.simple()) clearTheWay(attack);
+        plugin.debug("[Attack] " + attack.describe());
         running.add(new Running(attack, role, tick));
         knownBlocks.put(attack.getId(), attack.blockCount());
         cooldownUntil.put(attack.getId(), tick + attack.getConfig().getCooldownTicks());
@@ -491,6 +506,15 @@ public class DodgeDirector implements RigHost {
             }
         }
         return attack;
+    }
+
+    /** Whatever is still standing about its players goes, so it cannot be in the only safe spot. */
+    private void clearTheWay(RigAttack attack) {
+        for (Running run : running) {
+            if (run.attack().simple() && !Collections.disjoint(run.attack().involved(), attack.involved())) {
+                run.attack().leave();
+            }
+        }
     }
 
     private static RigAttack instance(RigAttack template) {
@@ -561,6 +585,8 @@ public class DodgeDirector implements RigHost {
         int budget = (int) (knob(Knob.BLOCK_LIMIT) * Math.min(settings.maxBlocks(),
                 700 + 350 * Math.max(1, states.size())));
         int used = running.stream().mapToInt(r -> r.attack().blockCount()).sum();
+        boolean enoughSimple = running.stream().filter(r -> r.attack().simple()
+                && r.attack().involved().contains(target.getUniqueId())).count() >= settings.simpleAtOnce();
 
         List<RigAttack> options = new ArrayList<>();
         List<Double> weights = new ArrayList<>();
@@ -569,6 +595,7 @@ public class DodgeDirector implements RigHost {
         for (RigAttack rig : attacks()) {
             if (!wanted.test(rig.spec())) continue;
             if (!rig.getConfig().isEnabled() || rig.getConfig().getChance() <= 0) continue;
+            if (enoughSimple && rig.simple()) continue;
             if (cooldownUntil.getOrDefault(rig.getId(), 0) > tick) continue;
             if (used + knownBlocks.getOrDefault(rig.getId(), 250) > budget && used > 0) continue;
             if (rig.spec().kind() == DodgeSpec.Kind.MODEL && !rig.ready()) continue;
@@ -577,22 +604,19 @@ public class DodgeDirector implements RigHost {
             if (weight <= 0) continue;
             options.add(rig);
             weights.add(weight);
-            if (isSimple(rig)) simple += weight;
+            if (rig.simple()) simple += weight;
             else others += weight;
         }
         double scale = Mix.simpleScale(simple, others, settings.simplePerDodge() * knob(Knob.MIX_CLASSIC));
         double roll = random.nextDouble() * (others + simple * scale);
         for (int i = 0; i < options.size(); i++) {
-            double weight = weights.get(i) * (isSimple(options.get(i)) ? scale : 1);
+            double weight = weights.get(i) * (options.get(i).simple() ? scale : 1);
             roll -= weight;
             if (weight > 0 && roll <= 0) return options.get(i);
         }
         return null;
     }
 
-    private static boolean isSimple(RigAttack rig) {
-        return rig.spec().category() == DodgeSpec.Category.CLASSIC;
-    }
 
     /** The difficulty's mix: more or less of one set of attacks among the others. */
     private double mix(DodgeSpec spec) {
@@ -615,7 +639,7 @@ public class DodgeDirector implements RigHost {
     private boolean clashes(DodgeSpec spec, Player target) {
         Location here = target.getLocation();
         for (Running run : running) {
-            if (!run.role().occupies()) continue;
+            if (!busy(run)) continue;
             Location there = run.attack().origin();
             if (there == null || there.getWorld() != here.getWorld() || there.distanceSquared(here) > CLASH * CLASH) {
                 continue;
@@ -644,9 +668,13 @@ public class DodgeDirector implements RigHost {
                 && !mode.isExempt(player);
     }
 
+    /** Does it take up its players' attention right now? */
+    private static boolean busy(Running run) {
+        return run.role().occupies() && run.attack().engaged();
+    }
+
     private boolean isBusy(Player player) {
-        return running.stream().anyMatch(r -> r.role().occupies()
-                && r.attack().involved().contains(player.getUniqueId()));
+        return running.stream().anyMatch(r -> busy(r) && r.attack().involved().contains(player.getUniqueId()));
     }
 
     private static List<Player> near(List<Player> players, Player center, double range) {
@@ -690,6 +718,9 @@ public class DodgeDirector implements RigHost {
             case "speed" -> value * settings.speedMultiplier() * knob(Knob.SPEED);
             case "size" -> value * settings.sizeMultiplier() * knob(Knob.SIZE);
             case "keep-up" -> value * knob(Knob.FOLLOW);
+            case Aura.RADIUS -> value * settings.simpleRadius();
+            case Aura.EVERY -> value * settings.simpleInterval();
+            case Aura.LASTS -> value * settings.simpleDuration();
             default -> value;
         };
     }
@@ -718,6 +749,19 @@ public class DodgeDirector implements RigHost {
         return (float) Math.atan2(toward.getX() - from.getX(), toward.getZ() - from.getZ());
     }
 
+    /** One hit with the mode's own settings on it, but not yet the difficulty's. */
+    private double damage(RigAttack attack) {
+        return (attack.getConfig().isPercentDamage() ? attack.damagePercent() : attack.damageAmount())
+                * settings.damageMultiplier() * (attack.simple() ? settings.simpleDamage() : 1);
+    }
+
+    @Override
+    public double damageOf(RigAttack attack) {
+        if (ModeDamage.harmless(modeName(), settings)) return 0;
+        return damage(attack) * (attack.getConfig().isPercentDamage() ? Difficulty.damage(modeName())
+                : Difficulty.flatDamage(modeName()));
+    }
+
     @Override
     public void hit(Player player, RigAttack attack) {
         DodgeSpec spec = attack.spec();
@@ -731,7 +775,7 @@ public class DodgeDirector implements RigHost {
         boolean percent = attack.getConfig().isPercentDamage();
         double worse = mechanic == null ? 1 : mechanic.damageTaken(player);
         boolean landed = ModeDamage.hurt(plugin, modeName(), settings, player, percent,
-                (percent ? attack.damagePercent() : attack.damageAmount()) * settings.damageMultiplier() * worse,
+                damage(attack) * worse,
                 "was caught by the " + spec.name());
         if (!landed || player.isDead()) return;
         String tip = coaching() ? ". " + spec.howTo() : "";

@@ -44,8 +44,12 @@ public final class Frame {
     public record Figure(float x, float y, float z, float yaw, String animation, int since, float speed,
                          float scale) {}
 
-    /** An outline on the floor showing where danger is about to be. Never hurts. */
-    public record Warning(Hit zone, int color) {}
+    /**
+     * An outline on the floor showing where danger is about to be. Never hurts.
+     *
+     * @param y how far above (or below) the attack's own floor it is drawn
+     */
+    public record Warning(Hit zone, int color, float y) {}
 
     /** Shoves whoever stands inside the circle this tick; a positive vy throws them up. */
     public record Push(float x, float z, float radius, float vx, float vy, float vz) {}
@@ -108,7 +112,11 @@ public final class Frame {
     }
 
     public void warn(Hit zone, int rgb) {
-        warnings.add(new Warning(zone, rgb));
+        warn(zone, rgb, 0);
+    }
+
+    public void warn(Hit zone, int rgb, float y) {
+        warnings.add(new Warning(zone, rgb, y));
     }
 
     public void sound(String key, float x, float y, float z, float volume, float pitch) {

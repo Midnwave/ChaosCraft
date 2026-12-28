@@ -14,7 +14,7 @@ public final class Extremes {
 
     /** Knobs every attack has; the presets already scale these and are checked on their own. */
     private static final Set<String> COMMON = Set.of("warning-ticks", "speed", "size", "damage", "damage-percent",
-            "shackles", "health", "hitbox", "keep-up", "keep-up-speed", "chain-edge");
+            "shackles", "health", "hitbox", "keep-up", "keep-up-speed", "keep-up-room", "aim-ahead", "chain-edge");
 
     /** Problems by "id [setting]". Empty when every allowed setting works. */
     public static List<String> check(DodgeSpec spec, Checks.Lists lists) {
@@ -51,7 +51,7 @@ public final class Extremes {
     private static DodgeSpec with(DodgeSpec spec, Map<String, Double> changes) {
         List<DodgeSpec.Option> options = spec.options().stream()
                 .map(o -> changes.containsKey(o.name())
-                        ? new DodgeSpec.Option(o.name(), changes.get(o.name()), o.min(), o.max(), o.label())
+                        ? o.at(changes.get(o.name()))
                         : o)
                 .toList();
         return new DodgeSpec(spec.id(), spec.name(), spec.kind(), spec.tier(), spec.moves(), spec.harmless(),

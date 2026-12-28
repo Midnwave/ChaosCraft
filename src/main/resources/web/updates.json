@@ -1,6 +1,16 @@
 {
   "updates": [
     {
+      "date": "2026-12-28",
+      "title": "Simple attacks hurt within a radius",
+      "changes": [
+        "All 320 simple attacks (40 in each mode) now appear, stay for a while and keep hurting whoever stands inside their damage radius, instead of hitting once.",
+        "Each one has its own damage, damage radius, ticks between hits, and how long it stays.",
+        "Each mode can change all of its simple attacks at once: damage, radius, ticks between hits, how long they stay and how many can be out together.",
+        "Debug mode (/cc debug) labels every attack with its name and type, and shows damage, radius and ticks for the simple ones. /cc debug attacks lists what is running right now."
+      ]
+    },
+    {
       "date": "2026-12-27",
       "title": "No more subtitles during modes",
       "changes": [

@@ -142,15 +142,12 @@ public abstract class AbstractAttack {
     private org.bukkit.entity.TextDisplay debugLabel;
     private void renderDebugLabel() {
         if (center == null || center.getWorld() == null) return;
-        Location labelLoc = center.clone().add(0, 3, 0);
-
-        String labelText = config.getType().name() + "\n" + config.getAttackId();
+        Location labelLoc = debugSpot();
 
         if (debugLabel == null || !debugLabel.isValid()) {
             debugLabel = center.getWorld().spawn(labelLoc, org.bukkit.entity.TextDisplay.class, td -> {
                 td.setPersistent(false);
-                td.text(net.kyori.adventure.text.Component.text(labelText)
-                        .color(net.kyori.adventure.text.format.NamedTextColor.YELLOW));
+                td.text(debugInfo());
                 td.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
                 td.setSeeThrough(true);
                 td.setBackgroundColor(org.bukkit.Color.fromARGB(128, 0, 0, 0));
@@ -162,6 +159,17 @@ public abstract class AbstractAttack {
         } else {
             debugLabel.teleport(labelLoc);
         }
+    }
+
+    /** What the debug label says about this attack. */
+    protected net.kyori.adventure.text.Component debugInfo() {
+        return net.kyori.adventure.text.Component.text(config.getType().name() + "\n" + config.getAttackId(),
+                net.kyori.adventure.text.format.NamedTextColor.YELLOW);
+    }
+
+    /** Where the debug label floats. */
+    protected Location debugSpot() {
+        return center.clone().add(0, 3, 0);
     }
 
     /**

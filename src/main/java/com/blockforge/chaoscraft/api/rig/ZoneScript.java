@@ -63,6 +63,6 @@ public abstract class ZoneScript extends DodgeScript {
     @Override
     public Coach coach(int t, Actor me) {
         if (dodger == null) dodger = new Dodger(this::at, lead());
-        return dodger.coach(t, me, fence(t));
+        return dodger.coach(t, me, leash(t));
     }
 }

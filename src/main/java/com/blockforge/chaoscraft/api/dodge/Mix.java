@@ -1,6 +1,6 @@
 package com.blockforge.chaoscraft.api.dodge;
 
-/** How often the simple appear-and-hit attacks come up next to the ones that have to be dodged. */
+/** How often the simple attacks, that hurt within a radius, come up next to the ones that have to be dodged. */
 final class Mix {
     private Mix() {}
 

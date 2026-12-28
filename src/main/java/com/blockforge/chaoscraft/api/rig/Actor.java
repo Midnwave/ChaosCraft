@@ -24,6 +24,16 @@ public final class Actor {
         this.id = id;
     }
 
+    /** Takes on everything about another player. */
+    void copy(Actor other) {
+        pos.set(other.pos);
+        velocity.set(other.velocity);
+        facing.set(other.facing);
+        sneaking = other.sneaking;
+        air = other.air;
+        still = other.still;
+    }
+
     /** Call once a tick, after position and velocity are set. */
     public void settle() {
         boolean resting = Math.hypot(velocity.x, velocity.z) < 0.04 && air <= 0.3f;

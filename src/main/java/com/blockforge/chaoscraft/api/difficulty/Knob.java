@@ -21,7 +21,7 @@ public enum Knob {
     MIX_MODELS("mix-models", "Model share", "How often ModelEngine attacks are picked.",
             0, 3, 1, Scope.ALL, Kind.MULTIPLIER),
     MIX_CLASSIC("mix-classic", "Classic share",
-            "How often the simple appear-and-hit attacks are picked.", 0, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
+            "How often the simple attacks, that hurt within a radius, are picked.", 0, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     HARMLESS("harmless", "No damage", "Attacks, mobs and hazards never hurt.", 0, 1, 0, Scope.ALL, Kind.SWITCH),
 
     WARNING("warning", "Warning time", "How long you see an attack coming.",

@@ -19,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * Main /chaoscraft (alias: /cc) command.
@@ -96,7 +97,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final List<String> TIMER_SUBS = List.of("set", "add", "remove", "pause", "resume");
     private static final List<String> DEVS_SUBS = List.of("gui");
     private static final List<String> EXEMPT_SUBS = List.of("add", "remove", "list");
-    private static final List<String> DEBUG_SUBS = List.of("attacks");
+    private static final List<String> DEBUG_SUBS = List.of("on", "off", "attacks");
     private static final List<String> UPDATE_SUBS = List.of("check", "download");
     private static final List<String> MODE_ACTIONS = List.of("start", "stop");
     private static final List<String> FUNCTION_SUBS = List.of(
@@ -284,7 +285,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Dev
         helpSection(sender, "Developer", NamedTextColor.RED);
         helpLine(sender, "/cc devs gui", "chaoscraft.devs", "Open the developer GUI (commands, permissions, placeholders)");
-        helpLine(sender, "/cc debug <attacks>", "chaoscraft.devs", "Debug info for subsystems");
+        helpLine(sender, "/cc debug [on|off|attacks]", "chaoscraft.devs", "Label every attack in game, or list the running ones");
 
         // Services
         helpSection(sender, "Services", NamedTextColor.GREEN);
@@ -575,19 +576,25 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
             return true;
         }
-        if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: /cc debug <attacks>", NamedTextColor.RED));
-            return true;
-        }
-
-        switch (args[1].toLowerCase()) {
+        switch (args.length < 2 ? (plugin.isDebug() ? "off" : "on") : args[1].toLowerCase()) {
+            case "on" -> {
+                plugin.setDebug(true);
+                sender.sendMessage(Component.text("Debug mode: ON", NamedTextColor.GREEN));
+            }
+            case "off" -> {
+                plugin.setDebug(false);
+                sender.sendMessage(Component.text("Debug mode: OFF", NamedTextColor.RED));
+            }
             case "attacks" -> {
-                var manager = plugin.getModeManager();
-                if (!manager.isAnyModeActive()) {
-                    sender.sendMessage(Component.text("No active mode.", NamedTextColor.RED));
+                List<String> running = plugin.getModeManager().getAllModes().stream()
+                        .flatMap(mode -> mode instanceof DodgeMode dodge
+                                ? dodge.getDirector().describeRunning().stream() : Stream.empty())
+                        .toList();
+                if (running.isEmpty()) {
+                    sender.sendMessage(Component.text("No attacks are running.", NamedTextColor.GRAY));
                     return true;
                 }
-                sender.sendMessage(Component.text("Active attack debug — not yet implemented.", NamedTextColor.YELLOW));
+                running.forEach(line -> sender.sendMessage(Component.text(line, NamedTextColor.YELLOW)));
             }
             default -> sender.sendMessage(Component.text("Unknown debug target: " + args[1], NamedTextColor.RED));
         }

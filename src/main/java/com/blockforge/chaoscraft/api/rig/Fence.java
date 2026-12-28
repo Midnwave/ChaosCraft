@@ -8,6 +8,9 @@ import org.joml.Vector3f;
  */
 public sealed interface Fence {
 
+    /** The least room anyone is left with, blocks from the middle. */
+    float SMALLEST = 0.75f;
+
     float x();
 
     float z();
@@ -39,6 +42,9 @@ public sealed interface Fence {
     /** From the middle to the edge along a direction of length one. */
     float edge(float ux, float uz);
 
+    /** The same patch with its outer edge drawn in, to this share of the way out from the middle. */
+    Fence drawnIn(float share);
+
     /** A round yard; with an inner radius it is a ring, and the middle is off limits. */
     record Circle(float x, float z, float radius, float inner) implements Fence {
         @Override
@@ -50,6 +56,11 @@ public sealed interface Fence {
         @Override
         public float edge(float ux, float uz) {
             return radius;
+        }
+
+        @Override
+        public Fence drawnIn(float share) {
+            return share >= 1 ? this : new Circle(x, z, Math.max(inner + SMALLEST, radius * share), inner);
         }
 
         @Override
@@ -81,6 +92,12 @@ public sealed interface Fence {
             float alongX = Math.abs(ux) < 1e-4f ? Float.MAX_VALUE : halfX / Math.abs(ux);
             float alongZ = Math.abs(uz) < 1e-4f ? Float.MAX_VALUE : halfZ / Math.abs(uz);
             return Math.min(alongX, alongZ);
+        }
+
+        @Override
+        public Fence drawnIn(float share) {
+            return share >= 1 ? this
+                    : new Box(x, z, Math.max(SMALLEST, halfX * share), Math.max(SMALLEST, halfZ * share));
         }
 
         @Override

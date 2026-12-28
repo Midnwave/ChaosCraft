@@ -803,8 +803,18 @@ public class ChaosCraftPlugin extends JavaPlugin {
         return 19 - inCycle; // 19→0 countdown
     }
 
+    /** Debug mode labels every attack in the game and writes about it in the console. */
+    public boolean isDebug() {
+        return getConfig().getBoolean("debug", false);
+    }
+
+    public void setDebug(boolean on) {
+        getConfig().set("debug", on);
+        saveConfig();
+    }
+
     public void debug(String message) {
-        if (getConfig().getBoolean("debug", false)) {
+        if (isDebug()) {
             getLogger().log(Level.INFO, "[DEBUG] " + message);
         }
     }
