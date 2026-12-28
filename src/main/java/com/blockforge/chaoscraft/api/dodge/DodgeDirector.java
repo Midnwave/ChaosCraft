@@ -7,7 +7,6 @@ import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.mechanic.StatusMechanic;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
-import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.CleanseShrine;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 import net.kyori.adventure.text.Component;
@@ -725,9 +724,6 @@ public class DodgeDirector implements RigHost {
             case "speed" -> value * settings.speedMultiplier() * knob(Knob.SPEED);
             case "size" -> value * settings.sizeMultiplier() * knob(Knob.SIZE);
             case "keep-up" -> value * knob(Knob.FOLLOW);
-            case Aura.RADIUS -> value * settings.simpleRadius();
-            case Aura.EVERY -> value * settings.simpleInterval();
-            case Aura.LASTS -> value * settings.simpleDuration();
             default -> value;
         };
     }
@@ -759,7 +755,7 @@ public class DodgeDirector implements RigHost {
     /** One hit with the mode's own settings on it, but not yet the difficulty's. */
     private double damage(RigAttack attack) {
         return (attack.getConfig().isPercentDamage() ? attack.damagePercent() : attack.damageAmount())
-                * settings.damageMultiplier() * (attack.simple() ? settings.simpleDamage() : 1);
+                * settings.damageMultiplier();
     }
 
     @Override

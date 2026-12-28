@@ -10,6 +10,7 @@ import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.dodge.DodgeMode;
 import com.blockforge.chaoscraft.api.dodge.RigAttack;
+import com.blockforge.chaoscraft.api.dodge.SimpleAttacks;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
@@ -125,6 +126,8 @@ final class PanelApi {
             case "setting" -> request.json(onMain(() -> setSetting(session, body)));
             case "boss-setting" -> request.json(onMain(() -> setBoss(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
+            case "simple-attacks" -> request.json(onMain(() -> setSimpleAttacks(session, body)));
+            case "simple-attacks-reset" -> request.json(onMain(() -> resetSimpleAttacks(session, body)));
             case "try" -> request.json(onMain(() -> tryAttack(session, body)));
             case "debug" -> request.json(onMain(() -> setDebug(session, body)));
             case "mob-spawning" -> request.json(onMain(() -> changeMobs(session, body, mobs::spawning, "changed the mob limits")));
@@ -478,30 +481,7 @@ final class PanelApi {
                 .filter(a -> a.getId().equals(id) && a.getType().name().equals(type))
                 .findFirst().orElse(null);
         if (attack == null) throw new WebServer.Refused(404, "There is no attack called that");
-        JsonElement raw = body.get("value");
-        if (raw == null || !raw.isJsonPrimitive()) throw new WebServer.Refused(400, "No value");
-
-        Object value;
-        if (name.equals("damage-mode")) {
-            value = string(body, "value");
-            if (!value.equals("amount") && !value.equals("percent")) {
-                throw new WebServer.Refused(400, "Damage is either an amount or a percent");
-            }
-        } else if (name.equals("enabled")) {
-            if (!raw.getAsJsonPrimitive().isBoolean()) throw new WebServer.Refused(400, "That needs on or off");
-            value = raw.getAsBoolean();
-        } else {
-            Field field = fields(attack.getConfig()).stream().filter(f -> f.name().equals(name)).findFirst()
-                    .orElseThrow(() -> new WebServer.Refused(404, "This attack has no setting called that"));
-            double wanted = number(body, "value");
-            if (wanted < field.min() || wanted > field.max()) {
-                throw new WebServer.Refused(400, "Keep it between " + plain(field.min()) + " and " + plain(field.max()));
-            }
-            if (field.whole() && wanted != Math.rint(wanted)) {
-                throw new WebServer.Refused(400, "That needs a whole number");
-            }
-            value = wanted == Math.rint(wanted) && Math.abs(wanted) < 1e9 ? (Object) (int) wanted : (Object) wanted;
-        }
+        Object value = attackValue(attack.getConfig(), name, body);
 
         ModeFiles.setAttack(attack.getConfig().getConfigFile(plugin), id, name, value);
         registry.reloadConfigs();
@@ -512,6 +492,76 @@ final class PanelApi {
     }
 
     /** What a simple attack does in the game right now, the same lines debug mode shows after its kind. */
+    /** The value sent for one setting of an attack, refused when the attack cannot have it. */
+    private static Object attackValue(AttackConfig config, String name, JsonObject body) {
+        if (name.equals("damage-mode")) {
+            String mode = string(body, "value");
+            if (!mode.equals("amount") && !mode.equals("percent")) {
+                throw new WebServer.Refused(400, "Damage is either an amount or a percent");
+            }
+            return mode;
+        }
+        if (name.equals("enabled")) return flag(body, "value");
+        Field field = fields(config).stream().filter(f -> f.name().equals(name)).findFirst()
+                .orElseThrow(() -> new WebServer.Refused(404, "This attack has no setting called that"));
+        double wanted = number(body, "value");
+        if (wanted < field.min() || wanted > field.max()) {
+            throw new WebServer.Refused(400, "Keep it between " + plain(field.min()) + " and " + plain(field.max()));
+        }
+        if (field.whole() && wanted != Math.rint(wanted)) {
+            throw new WebServer.Refused(400, "That needs a whole number");
+        }
+        return tidy(wanted);
+    }
+
+    /** Whole numbers are written without a trailing ".0". */
+    private static Object tidy(double value) {
+        return value == Math.rint(value) && Math.abs(value) < 1e9 ? (Object) (int) value : (Object) value;
+    }
+
+    /** Gives every simple attack of a mode the same value for one setting. */
+    private JsonObject setSimpleAttacks(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        String name = string(body, "field");
+        Map<RigAttack, Map<String, Object>> changes = new LinkedHashMap<>();
+        for (RigAttack attack : simpleAttacks(mode)) {
+            changes.put(attack, Map.of(name, attackValue(attack.getConfig(), name, body)));
+        }
+        saveSimple(mode, changes);
+        log(session, "set " + name + " of all simple attacks in " + mode.getName() + " to " + body.get("value"));
+        return attacks(mode);
+    }
+
+    /** Puts every simple attack of a mode back to the numbers it came with. */
+    private JsonObject resetSimpleAttacks(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = mode(string(body, "mode"));
+        Map<RigAttack, Map<String, Object>> changes = new LinkedHashMap<>();
+        for (RigAttack attack : simpleAttacks(mode)) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("damage-mode", "amount");
+            attack.spec().options().forEach(option -> values.put("options." + option.name(), tidy(option.value())));
+            changes.put(attack, values);
+        }
+        saveSimple(mode, changes);
+        log(session, "put the simple attacks in " + mode.getName() + " back to how they came");
+        return attacks(mode);
+    }
+
+    private static List<RigAttack> simpleAttacks(AbstractMode mode) {
+        List<RigAttack> simple = SimpleAttacks.of(mode.getAttackRegistry());
+        if (simple.isEmpty()) throw new WebServer.Refused(404, "This mode has no simple attacks");
+        return simple;
+    }
+
+    private void saveSimple(AbstractMode mode, Map<RigAttack, Map<String, Object>> changes) throws IOException {
+        Map<File, Map<String, Map<String, Object>>> files = new LinkedHashMap<>();
+        changes.forEach((attack, values) -> files
+                .computeIfAbsent(attack.getConfig().getConfigFile(plugin), file -> new LinkedHashMap<>())
+                .put(attack.getId(), values));
+        for (var file : files.entrySet()) ModeFiles.setAttacks(file.getKey(), file.getValue());
+        mode.getAttackRegistry().reloadConfigs();
+    }
+
     private static JsonArray facts(RigAttack attack) {
         JsonArray lines = new JsonArray();
         attack.facts().stream().skip(1).forEach(lines::add);

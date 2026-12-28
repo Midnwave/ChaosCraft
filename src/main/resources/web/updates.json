@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "The simple attacks box sets real numbers",
+      "changes": [
+        "All simple attacks on the Attacks tab now shows every setting an attack has: damage, damage radius, ticks between hits, how long it stays, how fast it follows and the rest. What you type is written to all of them.",
+        "The multipliers are gone. What they were set to has been worked into the attacks themselves, so nothing changed strength.",
+        "Where the attacks differ, the box shows the lowest and highest until you set one number for all.",
+        "A button puts them all back to how they came."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Clearer words on badges",
       "changes": [
         "A badge that can no longer be earned now says Unobtainable.",

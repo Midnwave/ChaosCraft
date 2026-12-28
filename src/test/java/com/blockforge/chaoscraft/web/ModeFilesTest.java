@@ -28,7 +28,6 @@ class ModeFilesTest {
               distance: 96
               movement: steady
             simple:
-              radius-multiplier: 1.0
               at-once: 4
             on-start-commands:
               - say hello
@@ -112,8 +111,8 @@ class ModeFilesTest {
     @Test
     void simpleAttacksStaySensible() throws IOException {
         File file = file();
-        assertNull(ModeFiles.set(file, "simple.radius-multiplier", 2.5));
-        assertEquals("That needs to be 0.2 to 5", ModeFiles.set(file, "simple.radius-multiplier", 0.1));
+        assertNull(ModeFiles.set(file, "simple.at-once", 12.0));
+        assertEquals("That needs to be 1 to 12", ModeFiles.set(file, "simple.at-once", 13.0));
         assertNotNull(ModeFiles.set(file, "simple.at-once", 0.0));
         assertNotNull(ModeFiles.set(file, "simple.at-once", 2.5));
     }

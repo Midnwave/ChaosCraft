@@ -293,6 +293,8 @@ public class ChaosCraftPlugin extends JavaPlugin {
         // Register event listeners
         getServer().getPluginManager().registerEvents(modeManager, this);
         modeManager.settleColors();
+        modeManager.getAllModes().forEach(mode ->
+                com.blockforge.chaoscraft.api.dodge.SimpleAttacks.settle(this, mode));
         // Remove mode displays left behind by an older version or a crash
         for (org.bukkit.World world : getServer().getWorlds()) {
             com.blockforge.chaoscraft.api.display.DisplayBuilder.cleanupAllDisplaysInWorld(world);
@@ -534,6 +536,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
             reloadModeFiles(mode);
             refreshMobSpawning(mode);
             if (mode.getAttackRegistry() != null) mode.getAttackRegistry().reloadConfigs();
+            com.blockforge.chaoscraft.api.dodge.SimpleAttacks.settle(this, mode);
             getLogger().info("[Reload] " + mode.getName() + " in " + (System.currentTimeMillis() - t) + "ms");
         }
 

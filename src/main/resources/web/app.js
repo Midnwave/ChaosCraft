@@ -607,13 +607,31 @@
     return h('div', { class: 'segments' }, buttons);
   }
 
-  /** The inputs of one attack. told hears what the attack does in the game once something is saved. */
-  function fieldInputs(modeId, attack, inGame, told) {
-    const save = async (field, value) => {
-      const answer = await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: field.name, value });
-      field.value = value;
-      if (answer.facts) told?.(answer.facts);
+  /** Several attacks as if they were one. A setting they do not agree on has a span instead of a value. */
+  function together(attacks) {
+    const same = values => values.every(v => v === values[0]);
+    const modes = attacks.map(a => a.damageMode);
+    return {
+      every: true, name: `All ${attacks.length} simple attacks`, damageMode: same(modes) ? modes[0] : 'mixed',
+      fields: attacks[0].fields.filter(f => attacks.every(a => a.fields.some(o => o.name === f.name))).map(f => {
+        const values = attacks.map(a => a.fields.find(o => o.name === f.name).value);
+        return Object.assign({}, f, same(values) ? {} : { value: null, span: [Math.min(...values), Math.max(...values)] });
+      })
     };
+  }
+
+  /** The inputs of one attack, or of several together. told hears the server's answer once something is saved. */
+  function fieldInputs(modeId, attack, inGame, told) {
+    const send = (name, value) => attack.every
+      ? api('simple-attacks', { mode: modeId, field: name, value })
+      : api('attack', { mode: modeId, type: attack.type, id: attack.id, field: name, value });
+    const save = async (field, value) => {
+      const answer = await send(field.name, value);
+      field.value = value;
+      field.span = null;
+      told?.(answer);
+    };
+    const written = field => field.span ? '' : tidy(field.value);
     const tried = (field, value) => save(field, value).then(() => true, error => { fail(error); return false; });
 
     const boxes = attack.fields.map(field => {
@@ -624,17 +642,26 @@
           ? h('div', { class: 'field wide toggle' }, label, switchFor(field.value >= 0.5, async box => {
             if (!await tried(field, box.checked ? 1 : 0)) box.checked = !box.checked;
           }, field.label))
-          : h('div', { class: 'field wide' }, label, wordButtons(field.words, Math.round(field.value), i => tried(field, i)));
+          : h('div', { class: 'field wide' }, label, wordButtons(field.words, field.span ? -1 : Math.round(field.value), i => tried(field, i)));
         return { field, label, box, tell: () => {} };
       }
       const input = h('input', {
-        type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: tidy(field.value),
-        title: `${tidy(field.min)} to ${tidy(field.max)}`
+        type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: written(field),
+        placeholder: field.span ? 'Each its own' : null, title: `${tidy(field.min)} to ${tidy(field.max)}`
       });
       // What a damage number does in the game once the difficulty is on it
-      const note = inGame && (field.only || field.percentLabel) ? h('small', { class: 'ingame' }) : null;
+      const hurts = inGame && (field.only || field.percentLabel);
+      const note = hurts || field.span ? h('small', { class: 'ingame' }) : null;
       const tell = () => {
         if (!note) return;
+        if (field.span) {
+          note.textContent = `Now ${tidy(field.span[0])} to ${tidy(field.span[1])}`;
+          return;
+        }
+        if (!hurts) {
+          note.textContent = '';
+          return;
+        }
         const percent = (field.only || attack.damageMode) === 'percent';
         const scale = percent ? inGame.percent : inGame.amount;
         const hit = percent ? Math.min(field.value * scale, inGame.cap) : field.value * scale;
@@ -652,7 +679,7 @@
           tell();
           input.classList.add('saved');
         } catch (error) {
-          input.value = tidy(field.value);
+          input.value = written(field);
           input.classList.add('failed');
           fail(error);
         }
@@ -673,10 +700,10 @@
     const choices = [['amount', 'Set amount'], ['percent', '% of health']].map(([mode, text]) => {
       const button = h('button', { onclick: async () => {
         try {
-          const answer = await api('attack', { mode: modeId, type: attack.type, id: attack.id, field: 'damage-mode', value: mode });
-          if (answer.facts) told?.(answer.facts);
+          const answer = await send('damage-mode', mode);
           attack.damageMode = mode;
           show();
+          told?.(answer);
           toast(`${attack.name}: damage is ${mode === 'amount' ? 'a set amount' : 'a share of health'}`);
         } catch (error) {
           fail(error);
@@ -688,7 +715,7 @@
     const show = () => {
       choices.forEach(c => c.button.classList.toggle('on', c.mode === attack.damageMode));
       boxes.forEach(({ field, label, box, tell }) => {
-        box.hidden = Boolean(field.only) && field.only !== attack.damageMode;
+        box.hidden = Boolean(field.only) && attack.damageMode !== 'mixed' && field.only !== attack.damageMode;
         label.textContent = attack.damageMode === 'percent' && field.percentLabel ? field.percentLabel : field.label;
         tell();
       });
@@ -713,12 +740,8 @@
     }, `Use ${attack.name}`);
   }
 
-  /** The mode-wide settings of simple attacks, in plain words. */
-  const SIMPLE = {
-    'director.simple-per-dodge': 'How many per dodge attack', 'simple.damage-multiplier': 'Damage',
-    'simple.radius-multiplier': 'Damage radius', 'simple.interval-multiplier': 'Ticks between hits',
-    'simple.duration-multiplier': 'How long they stay', 'simple.at-once': 'Most at once'
-  };
+  /** How often simple attacks come in a mode, in plain words. */
+  const SIMPLE = { 'director.simple-per-dodge': 'How many per dodge attack', 'simple.at-once': 'Most at once' };
 
   async function attacks() {
     const id = at.mode;
@@ -747,7 +770,10 @@
       };
       if (facts) tell(attack.facts);
       const tune = h('button', { class: 'btn small', onclick: () => {
-        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame, facts && tell));
+        if (!fields.childElementCount) fields.append(...fieldInputs(id, attack, data.inGame, facts && (answer => {
+          tell(answer.facts);
+          drawShared();
+        })));
         node.classList.toggle('open');
       } }, 'Tune');
       node = h('div', { class: 'panel attack' + (attack.enabled ? '' : ' disabled'), style: `--i:${i}` },
@@ -837,27 +863,42 @@
 
     // What counts for every simple attack of the mode at once, above their own cards
     const simple = h('div', { class: 'panel simple-all', hidden: true });
-    const shared = all.some(a => a.category === 'CLASSIC')
-      ? (await api('settings?mode=' + id)).settings.filter(s => SIMPLE[s.path]) : [];
-    if (shared.length) {
-      let later;
-      const saved = setting => value => {
-        if (setting.value !== value) return; // still being chosen
-        clearTimeout(later);
-        later = setTimeout(async () => {
-          // The cards say what the attacks do with this on top
-          const fresh = await api('attacks?mode=' + id).catch(() => null);
-          if (!fresh) return;
-          const byId = new Map(fresh.attacks.map(a => [a.id, a.facts]));
-          for (const a of all) if (a.facts) a.facts = byId.get(a.id) || a.facts;
-          list(false);
-        }, 300);
-      };
-      simple.append(h('h3', { text: 'All simple attacks' }),
-        h('p', { text: 'Something appears, stays, and hurts everyone within its radius every so many ticks. These change all of them in this mode; Tune on a card changes just that one.' }),
-        h('div', { class: 'look-rows' }, shared.map(setting => h('div', { class: 'look-row' },
+    const classics = all.filter(a => a.category === 'CLASSIC');
+    const sharedFields = h('div', { class: 'fields' });
+    /** The server's answer to a change of all of them: every attack as it now is. */
+    const adopt = answer => {
+      const byId = new Map(answer.attacks.map(a => [a.type + a.id, a]));
+      for (const a of classics) Object.assign(a, byId.get(a.type + a.id));
+      list(false);
+    };
+    function drawShared() {
+      sharedFields.replaceChildren(...fieldInputs(id, together(classics), data.inGame, adopt));
+    }
+    if (classics.length) {
+      const often = (await api('settings?mode=' + id)).settings.filter(s => SIMPLE[s.path]);
+      const reset = () => openModal(h('div', null,
+        h('h2', { text: `Put all ${classics.length} back to how they came?` }),
+        h('p', { style: 'color:var(--muted);margin:10px 0 18px',
+          text: 'Damage, radius, ticks between hits and everything else about these attacks goes back to what each one came with. This also undoes what you set on single ones.' }),
+        h('div', { style: 'display:flex;gap:10px;justify-content:flex-end' },
+          h('button', { class: 'btn', onclick: () => closeModal() }, 'Keep mine'),
+          h('button', { class: 'btn primary', onclick: async () => {
+            closeModal();
+            try {
+              adopt(await api('simple-attacks-reset', { mode: id }));
+              drawShared();
+              toast('Simple attacks are back to how they came');
+            } catch (error) { fail(error); }
+          } }, 'Put them back'))), { narrow: true });
+      simple.append(
+        h('header', null, h('h3', { text: 'All simple attacks' }),
+          h('button', { class: 'btn small ghost', onclick: reset }, 'Back to how they came')),
+        h('p', { text: `Something appears, stays, and hurts everyone within its radius every so many ticks. What you set here is written to all ${classics.length} of them in this mode. Tune on a card changes just that one.` }),
+        h('div', { class: 'look-rows' }, often.map(setting => h('div', { class: 'look-row' },
           h('label', null, h('strong', { text: SIMPLE[setting.path] }), h('small', { text: setting.help })),
-          settingControl(id, setting, saved(setting))))));
+          settingControl(id, setting, () => {})))),
+        sharedFields);
+      drawShared();
     }
 
     list(true);

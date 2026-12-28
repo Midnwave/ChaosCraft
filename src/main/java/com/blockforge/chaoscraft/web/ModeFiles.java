@@ -33,10 +33,6 @@ public final class ModeFiles {
             Map.entry("fog.closest", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG)),
             Map.entry("stars.brightness", new Limits(0, 100)),
             Map.entry("director.simple-per-dodge", new Limits(0, 10)),
-            Map.entry("simple.damage-multiplier", new Limits(0, 10)),
-            Map.entry("simple.radius-multiplier", new Limits(0.2, 5)),
-            Map.entry("simple.interval-multiplier", new Limits(0.2, 5)),
-            Map.entry("simple.duration-multiplier", new Limits(0.2, 5)),
             Map.entry("simple.at-once", new Limits(1, 12)));
 
     /** Text that has to be one of a few words. */
@@ -145,10 +141,17 @@ public final class ModeFiles {
 
     /** Changes one value of one attack in a shared attack file. The caller checks the value. */
     public static void setAttack(File file, String attackId, String field, Object value) throws IOException {
+        setAttacks(file, Map.of(attackId, Map.of(field, value)));
+    }
+
+    /** Changes values of several attacks in a shared attack file, by attack and then by name. */
+    public static void setAttacks(File file, Map<String, Map<String, Object>> changes) throws IOException {
         YamlConfiguration config = load(file);
-        ConfigurationSection section = config.getConfigurationSection(attackId);
-        if (section == null) section = config.createSection(attackId);
-        section.set(field, value);
+        changes.forEach((attackId, values) -> {
+            ConfigurationSection section = config.getConfigurationSection(attackId);
+            if (section == null) section = config.createSection(attackId);
+            values.forEach(section::set);
+        });
         config.save(file);
     }
 

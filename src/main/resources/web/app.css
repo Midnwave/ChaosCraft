@@ -399,7 +399,9 @@ input[type="range"]:disabled { cursor: default; }
 .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
 .facts li:first-child { font-weight: 600; color: var(--accent); }
 .simple-all { padding: 16px 18px 18px; margin-bottom: 16px; }
+.simple-all > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .simple-all > p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.simple-all > .fields { padding: 14px 0 0; margin-top: 14px; border-top: 1px solid var(--line); }
 .simple-all .look-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }
 .simple-all[hidden] { display: none; }
 .moves { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }

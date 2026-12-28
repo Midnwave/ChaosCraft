@@ -166,11 +166,6 @@ public class ChainConfig {
                 "Chance that spears are thrown in on top of a jumping or sneaking attack, 0 to 1.");
         added |= add("director.simple-per-dodge", 1.8,
                 "Simple attacks (things that stay and hurt within a radius) sent for every dodge attack. 1 = as many, 0 = none.");
-        added |= add("simple.damage-multiplier", 1.0, "Scales the damage of every simple attack.");
-        added |= add("simple.radius-multiplier", 1.0, "Scales the damage radius of every simple attack.");
-        added |= add("simple.interval-multiplier", 1.0,
-                "Scales the ticks between their hits: 2 = half as often, 0.5 = twice as often.");
-        added |= add("simple.duration-multiplier", 1.0, "Scales how long simple attacks stay.");
         added |= add("simple.at-once", 4, "Most simple attacks standing around one player at the same time.");
         added |= add("director.announce-ticks", 15, "How far ahead the sky orrery points at the next threat.");
         added |= add("director.arena-events", true, "Big set pieces that cross the arena.");

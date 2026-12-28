@@ -82,11 +82,6 @@ public final class DirectorSettings {
         added |= add(c, "director.overlay-chance", 0.35, "Chance of a second small attack on top of one that leaves you room.");
         added |= add(c, "director.simple-per-dodge", Mix.SIMPLE_PER_DODGE,
                 "Simple attacks (things that stay and hurt within a radius) sent for every dodge attack. 1 = as many, 0 = none.");
-        added |= add(c, "simple.damage-multiplier", 1.0, "Scales the damage of every simple attack.");
-        added |= add(c, "simple.radius-multiplier", 1.0, "Scales the damage radius of every simple attack.");
-        added |= add(c, "simple.interval-multiplier", 1.0,
-                "Scales the ticks between their hits: 2 = half as often, 0.5 = twice as often.");
-        added |= add(c, "simple.duration-multiplier", 1.0, "Scales how long simple attacks stay.");
         added |= add(c, "simple.at-once", 4, "Most simple attacks standing around one player at the same time.");
         added |= add(c, "director.arena-events", true, "Big environmental set pieces.");
         added |= add(c, "director.arena-interval-ticks", defaults.arenaIntervalTicks(), "Time between those set pieces.");
@@ -145,10 +140,6 @@ public final class DirectorSettings {
     public double simplePerDodge() {
         return Math.max(0, config().getDouble("director.simple-per-dodge", Mix.SIMPLE_PER_DODGE));
     }
-    public double simpleDamage() { return Math.max(0, config().getDouble("simple.damage-multiplier", 1.0)); }
-    public double simpleRadius() { return Math.max(0.1, config().getDouble("simple.radius-multiplier", 1.0)); }
-    public double simpleInterval() { return Math.max(0.1, config().getDouble("simple.interval-multiplier", 1.0)); }
-    public double simpleDuration() { return Math.max(0.1, config().getDouble("simple.duration-multiplier", 1.0)); }
     public int simpleAtOnce() { return Math.max(1, config().getInt("simple.at-once", 4)); }
     public boolean arenaEvents() { return config().getBoolean("director.arena-events", true); }
     public int arenaIntervalTicks() { return config().getInt("director.arena-interval-ticks", defaults.arenaIntervalTicks()); }
