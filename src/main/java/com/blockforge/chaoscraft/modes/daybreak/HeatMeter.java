@@ -25,7 +25,8 @@ import java.util.function.ToDoubleFunction;
  */
 final class HeatMeter {
     private static final int EVERY = 5;
-    private static final int BURN_EVERY = 20;
+    /** Burning is seen and heard at most this often, however often it hurts. */
+    private static final int SHOWN_EVERY = 10;
     /** Half the width of a world border nobody ever sees. */
     private static final double BORDER = 29_999_984;
     /** The edges are never fully red, so that players can still see where to run. */
@@ -35,6 +36,7 @@ final class HeatMeter {
         private double heat;
         private double light;
         private int burning;
+        private int shown = -SHOWN_EVERY;
         private double red;
         private int safeUntil;
         private boolean onFire;
@@ -136,10 +138,18 @@ final class HeatMeter {
     }
 
     private void burn(Player player, Body body, double strength) {
-        if (body.burning++ % BURN_EVERY != 0) return;
-        double damage = config.number(SunSetting.BURN_DAMAGE) * Difficulty.flatDamage(DaybreakMode.NAME)
-                * Math.max(1, Math.sqrt(strength));
-        plugin.getChaosDamage().hurtFlat(player, damage, config.number(SunSetting.BURN_ARMOR), "was burned away by the sun");
+        if (body.burning++ % Math.max(1, config.whole(SunSetting.BURN_EVERY)) != 0) return;
+        double more = Math.max(1, Math.sqrt(strength)), armor = config.number(SunSetting.BURN_ARMOR);
+        String death = "was burned away by the sun";
+        if (config.on(SunSetting.BURN_AS_SHARE)) {
+            plugin.getChaosDamage().hurt(player, 100 * config.number(SunSetting.BURN_SHARE) * Difficulty.damage(DaybreakMode.NAME)
+                    * more, armor, 100, death);
+        } else {
+            plugin.getChaosDamage().hurtFlat(player, config.number(SunSetting.BURN_DAMAGE) * Difficulty.flatDamage(DaybreakMode.NAME)
+                    * more, armor, death);
+        }
+        if (age - body.shown < SHOWN_EVERY) return;
+        body.shown = age;
         Location middle = player.getLocation().add(0, 1, 0);
         player.getWorld().spawnParticle(Particle.FLAME, middle, 14, 0.3, 0.6, 0.3, 0.02);
         player.getWorld().spawnParticle(Particle.LARGE_SMOKE, middle, 6, 0.3, 0.6, 0.3, 0.02);

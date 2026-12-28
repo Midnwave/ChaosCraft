@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: choose how burning hurts",
+      "changes": [
+        "On the Sun tab, under Players in the sun, you can now pick whether burning takes raw damage or a % of max health.",
+        "Both amounts have their own number, and a new setting says every how many ticks it hurts (20 ticks = 1 second)."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the roof cracks",
       "changes": [
         "Ember Seeds no longer grows magma on your roof. Sparks settle in the roof and the blocks themselves crack, more and more, until they break.",
