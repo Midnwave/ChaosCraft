@@ -25,6 +25,6 @@ public final class DevilsDreamCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.devilsdream.attacks.unique.DevilsDreamUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.devilsdream.attacks.classic.DevilsDreamClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "endless_hallway");
     }
 }

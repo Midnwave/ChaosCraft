@@ -177,6 +177,6 @@ public final class DodgeCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.chain.attacks.unique.ChainUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.chain.attacks.classic.ChainClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "lying_doors", "toll_gate");
     }
 }

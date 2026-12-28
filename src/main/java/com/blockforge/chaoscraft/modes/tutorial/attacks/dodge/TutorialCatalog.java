@@ -25,6 +25,6 @@ public final class TutorialCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.tutorial.attacks.unique.TutorialUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.tutorial.attacks.classic.TutorialClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "falling_schoolhouse", "rolling_shelves");
     }
 }

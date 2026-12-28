@@ -35,12 +35,26 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
 
     /** The same attacks, none of them coming after anyone: for modes where players are already on the run. */
     public static List<DodgeSpec> stayingPut(List<DodgeSpec> specs) {
-        return specs.stream().map(spec -> {
-            List<Option> options = spec.options.stream().map(option -> option.name().equals("follow")
-                    ? new Option("follow", 0, option.min(), option.max(), option.label()) : option).toList();
-            return new DodgeSpec(spec.id, spec.name, spec.kind, spec.tier, spec.moves, spec.harmless, spec.howTo,
-                    options, spec.script, spec.category);
-        }).toList();
+        return specs.stream().map(spec -> spec.with("follow", 0)).toList();
+    }
+
+    /**
+     * The same attacks, with the chain edge switched on for those named: walls that come at you,
+     * which walking round the end of would beat.
+     */
+    public static List<DodgeSpec> fenced(List<DodgeSpec> specs, String... ids) {
+        List<String> missing = new ArrayList<>(List.of(ids));
+        List<DodgeSpec> result = specs.stream()
+                .map(spec -> missing.remove(spec.id) ? spec.with("chain-edge", 1) : spec).toList();
+        if (!missing.isEmpty()) throw new IllegalArgumentException("No attack called " + missing);
+        return result;
+    }
+
+    /** This attack with one of its settings starting at another value. */
+    private DodgeSpec with(String setting, double value) {
+        List<Option> changed = options.stream().map(option -> option.name().equals(setting)
+                ? new Option(setting, value, option.min(), option.max(), option.label()) : option).toList();
+        return new DodgeSpec(id, name, kind, tier, moves, harmless, howTo, changed, script, category);
     }
 
     /**
@@ -81,7 +95,8 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
             boolean follows = kind != Kind.MODEL && !moves.contains(Move.AREA);
             put(options, option("follow", follows ? 1 : 0, 0, 1,
                     "Comes after players who walk off (1 = yes, 0 = no)"));
-            put(options, option("walls", 0, 0, 1, "Chain edge that keeps players inside (1 = yes, 0 = no)"));
+            // Not "walls": many attacks already count their walls under that name
+            put(options, option("chain-edge", 0, 0, 1, "Chain edge that keeps players inside (1 = yes, 0 = no)"));
         }
         if (kind == Kind.MODEL) {
             put(options, option("health", 500, 20, 200000, "Boss health for one player, half hearts"));

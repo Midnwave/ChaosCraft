@@ -25,6 +25,6 @@ public final class FluffyCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.fluffy.attacks.unique.FluffyUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.fluffy.attacks.classic.FluffyClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "sakura_gale", "fizz_lift");
     }
 }

@@ -38,7 +38,7 @@ public class Stage {
 
     /** Whether a chain edge keeps players inside the attack's area. Off unless someone switches it on. */
     public boolean walled() {
-        return isOn("walls");
+        return isOn("chain-edge");
     }
 
     /** Whether the attack comes along when the players it is after walk out of its area. */

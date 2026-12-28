@@ -25,6 +25,6 @@ public final class DoomCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.doom.attacks.unique.DoomUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.doom.attacks.classic.DoomClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "geyser_wall", "hells_loom", "toll_arches");
     }
 }

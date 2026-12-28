@@ -25,6 +25,6 @@ public final class CorruptionCatalog {
         all.addAll(DodgeSpec.in(DodgeSpec.Category.UNIQUE,
                 com.blockforge.chaoscraft.modes.corruption.attacks.unique.CorruptionUnique.LIST));
         all.addAll(com.blockforge.chaoscraft.modes.corruption.attacks.classic.CorruptionClassics.LIST);
-        return List.copyOf(all);
+        return DodgeSpec.fenced(all, "z_fight", "open_port");
     }
 }

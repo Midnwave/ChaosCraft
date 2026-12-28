@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-27",
+      "title": "Moving-wall attacks keep their chain edge, and you can switch it off",
+      "changes": [
+        "Twelve attacks where walls come at you still hold you inside, because walking round the end of the wall would beat them. They are The Lying Doors, The Toll Gate, Z-Fight, Open Port, The Endless Hallway, Geyser Wall, Hell's Loom, The Branding Arches, Sakura Gale, Fizz Lift, Falling Schoolhouse and Rolling Shelves.",
+        "The Chain edge setting now works on every attack. It shared a name with the wall count of some attacks, so a few were fenced when they should not have been and could not be switched off."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "A Boss tab on the panel, and Blue Moon hits that only take health",
       "changes": [
         "Blue Moon and Seer have a new Boss tab: health, damage per hit, timing, flying, and phases and tornados or orbs. Changes reach a boss that is already up, apart from the few marked for the next round.",
