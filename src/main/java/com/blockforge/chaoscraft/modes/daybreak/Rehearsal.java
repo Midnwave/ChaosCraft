@@ -62,6 +62,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private static final int HALF = 3, ROOF = 5;
     /** The part of the day it spends in the vault. */
     private static final double VAULT_FROM = 0.5, VAULT_UNTIL = 0.88;
+    /** So far under the house are the two rooms where the lava is tried out. */
+    private static final int DEEP = 28;
     /** No animal or villager is this near to the house, if there is such a place. */
     private static final double APART = 9;
     private static final int LISTED = 12;
@@ -96,6 +98,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private boolean secondRound, openedCrate, firstStatue, secondStatue;
     /** The middle of the floor of the vault, or null while it is not there. */
     private BlockPos vault;
+    /** Two rooms deep under the ground: one in the rock, where the lava has to come, and one lined with obsidian. */
+    private BlockPos cave, cellar;
+    private boolean caught, gnawed;
     /** What has got into it already, so that each is only told once. */
     private final Set<String> intruders = new HashSet<>();
 
@@ -445,6 +450,35 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
     }
 
+    /** Digs the two rooms, too deep for the lava to leave anyone alone there. */
+    private void digBelow() {
+        cave = home.offset(9, -DEEP, -7);
+        cellar = home.offset(9, -DEEP, 6);
+        Land land = mode.land();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 0; dy <= 4; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    boolean shell = isShell(dx, dy, dz);
+                    land.set(cave.offset(dx, dy, dz), shell ? Blocks.STONE.defaultBlockState() : Land.AIR, Land.Tell.CHUNK);
+                    land.build(cellar.offset(dx, dy, dz), shell ? Blocks.OBSIDIAN.defaultBlockState() : Land.AIR, false);
+                }
+            }
+        }
+    }
+
+    private boolean isIn(BlockPos room) {
+        return room != null && nobody.at().distanceSquared(new Location(world, room.getX() + 0.5, room.getY() + 1, room.getZ() + 0.5)) < 1;
+    }
+
+    /** Lava has to come through rock, but not through a floor that is still whole. */
+    private void searchBelow() {
+        boolean wet = mode.lava().holds(nobody.at());
+        if (isIn(cave)) caught |= wet;
+        if (!isIn(cellar)) return;
+        gnawed |= mode.heat().map().stage(cellar.getX(), cellar.getY(), cellar.getZ()) >= 0;
+        if (wet && mode.getSunConfig().on(SunSetting.WALLS) && intruders.add("lava")) problem("lava got into a cellar with a whole floor of obsidian");
+    }
+
     /** One more house stands in the sun all day, as if somebody had used the command during the round. */
     private void lendHouse() {
         String name = HousePlan.NAMES.get((int) (Math.random() * HousePlan.NAMES.size()));
@@ -502,6 +536,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         cloudy |= mode.sky().isCloudy();
         searchVault();
         if (nobody == null) return;
+        searchBelow();
         mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
         if (mode.isPreparing() || mode.strength() <= 0) return;
         double share = mode.elapsed() / mode.times().length();
@@ -521,6 +556,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             // It does not go unseen
             for (int i = 0; i < MENDS; i++) mode.grudge().mended(nobody.player, feet());
         }
+        if (cave == null && share > 0.41) digBelow();
         if (!secondRound && share > VAULT_FROM) {
             secondRound = true;
             buildVault();
@@ -558,8 +594,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (out > 0) {
             at.add(0, 0, out * 36);
             at.setY(mode.land().ground(at.getBlockX(), at.getBlockZ()) + 1);
-        } else if (share > 0.45 && share < 0.49) {
-            at.setY(Math.max(world.getMinHeight() + 6, at.getY() - 40));
+        } else if (cave != null && share > 0.42 && share < 0.49) {
+            BlockPos room = share < 0.45 ? cellar : cave;
+            return new Location(world, room.getX() + 0.5, room.getY() + 1, room.getZ() + 0.5);
         }
         return at;
     }
@@ -598,6 +635,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (lateInDay) {
             expect(config.on(SunSetting.BURN_BLOCKS), mode.heat().burned() > 0, "the sun burned no blocks");
             expect(config.on(SunSetting.LAVA), mostLava > 0, "no lava came up in the shaft");
+            boolean hunts = config.on(SunSetting.LAVA) && config.on(SunSetting.LAVA_HUNTS) && config.whole(SunSetting.LAVA_TOO_DEEP) < DEEP - 6;
+            expect(hunts, caught, "the lava did not come for the stand-in deep in the rock");
+            expect(hunts && config.on(SunSetting.WALLS), gnawed, "the lava did not gnaw at the floor of the cellar");
             expect(config.whole(SunSetting.CLOUDS) > 0, mostClouds > 0, "there was no ash cloud");
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");

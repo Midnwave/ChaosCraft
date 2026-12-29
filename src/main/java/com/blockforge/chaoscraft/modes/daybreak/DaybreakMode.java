@@ -197,7 +197,7 @@ public final class DaybreakMode extends AbstractMode {
         heat = new SunHeat(land);
         meter = new HeatMeter(plugin, config, heat);
         scorch = new Scorch(land);
-        lava = new UnderLava(land);
+        lava = new UnderLava(this, land);
         guard = new LandGuard(plugin, config, land);
         clouds = new ShadeClouds(plugin, land);
         land.shade(clouds::over);
@@ -386,8 +386,9 @@ public final class DaybreakMode extends AbstractMode {
         scorch.tick(players(), config.on(SunSetting.SCORCH), config.whole(SunSetting.SCORCH_CHUNKS),
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0);
         if (config.on(SunSetting.LAVA)) {
-            lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
-                    elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED), config.on(SunSetting.WALLS));
+            lava.tick(targets, new UnderLava.Rules(config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
+                    elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED), config.on(SunSetting.WALLS),
+                    config.on(SunSetting.LAVA_HUNTS), config.whole(SunSetting.LAVA_TOO_DEEP), config.number(SunSetting.LAVA_HUNT_SPEED)));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
     }

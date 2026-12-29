@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the lava comes for who hides too deep",
+      "changes": [
+        "Whoever is more than 12 blocks under the surface is hunted by the lava. It melts its way up to them through solid rock, also where there is no cave, and follows them until they go up again",
+        "The surface is the land as the world made it. A shaft that was dug or a roof that was placed no longer counts, which is why lava did not come at places like y 37 before",
+        "You hear it coming, smoke rises from the floor, and the ground turns to magma just before it breaks through",
+        "A floor somebody built holds it back until it has melted through it, and it can be repaired",
+        "What is dug after the lava has risen fills up as well, from wherever lava is beside it",
+        "New on the Sun tab under Lava below: a switch for the hunt, how deep is too deep, and how fast it comes"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: attacks have to break walls first",
       "changes": [
         "Attacks of the sun no longer go through walls, roofs or floors, or begin inside a closed house. They have to break a hole first and then come in through it",

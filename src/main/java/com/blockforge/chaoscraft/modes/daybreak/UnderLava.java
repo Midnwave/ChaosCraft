@@ -22,6 +22,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The lava under the players. In the chunks around each of them it fills caves and cellars, up to a few
@@ -32,10 +33,13 @@ import java.util.Set;
  * layer of a chunk at a time, and a changed chunk is sent again whole.
  *
  * <p>It seeps up through the land, but not through a floor that somebody has built. It gets into a cellar when its
- * floor or a wall has a hole.
+ * floor or a wall has a hole. What is dug later fills up as well, from where the lava already is.
+ *
+ * <p>Who hides too far under the surface is hunted by it: there it melts its way up to them through the rock, see
+ * {@link LavaChase}.
  */
-final class UnderLava {
-    private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
+final class UnderLava implements LavaChase.Rock {
+    private static final BlockState LAVA = Blocks.LAVA.defaultBlockState(), MAGMA = Blocks.MAGMA_BLOCK.defaultBlockState();
     /** It begins this much below its place. Deeper caves are left empty unless someone is down there. */
     private static final int DEPTH = 24;
     /** A chunk someone has just come near fills up this many layers at a time, so it is seen coming. */
@@ -47,8 +51,30 @@ final class UnderLava {
     private static final int LOOK_EVERY = 10;
     /** It runs on by a block every so many ticks where it finds a hole. */
     private static final int FLOW_EVERY = 12;
+    /** How often it gnaws at what is built in its way, and is heard while it is coming. */
+    private static final int GNAW_EVERY = 10, HEARD_EVERY = 24;
 
     private record Spot(int x, int z) {}
+
+    /**
+     * How it behaves.
+     *
+     * @param chunks    how many chunks wide the square around each player is
+     * @param below     how many blocks under the ground it stops
+     * @param risen     how much of the rise is over, 0 to 1
+     * @param speed     how fast it comes up where it is behind, in blocks a second
+     * @param held      what players built keeps it out until there is a hole
+     * @param hunts     it comes for who is too deep
+     * @param tooDeep   who is more than this many blocks under the surface
+     * @param huntSpeed how fast it comes for them, in blocks a second
+     */
+    record Rules(int chunks, int below, double risen, double speed, boolean held, boolean hunts, int tooDeep, double huntSpeed) {}
+
+    /** The lava that is after one player. */
+    private static final class Hunt {
+        private final LavaChase chase = new LavaChase();
+        private int next;
+    }
 
     /** The lava of one chunk. */
     private static final class Pool {
@@ -64,13 +90,22 @@ final class UnderLava {
         /** The lowest ground around each 4 by 4 columns. */
         private final int[] low = new int[16];
         private final List<BlockPos> filled = new ArrayList<>();
+        /** What was there where it has melted something. */
+        private final Map<BlockPos, BlockState> melted = new HashMap<>();
         /** Air that is high enough up for lava, but that it cannot get to. */
         private final Set<BlockPos> dry = new HashSet<>();
     }
 
+    private final DaybreakMode mode;
     private final Land land;
     private final LowGround ground;
     private final Map<Spot, Pool> pools = new HashMap<>();
+    private final Map<UUID, Hunt> hunts = new HashMap<>();
+    /** It comes for somebody now, so it may be higher than it is elsewhere. */
+    private boolean hunting;
+    /** How fast it gnaws at this moment. */
+    private double gnaws;
+    private int below;
     private Set<Spot> near = Set.of();
     private int age;
     /** Ticks between two steps up where it is behind. */
@@ -78,12 +113,13 @@ final class UnderLava {
     /** Floors and walls keep it out. */
     private boolean held;
 
-    UnderLava(Land land) {
+    UnderLava(DaybreakMode mode, Land land) {
+        this.mode = mode;
         this.land = land;
         this.ground = new LowGround(this::groundOf);
     }
 
-    /** The highest block of a column that is not water, a plant, a tree or something players put there. */
+    /** The highest block of a column that is not water, a plant, a tree or something that was built. */
     private int groundOf(int x, int z) {
         LevelChunk chunk = land.chunk(x >> 4, z >> 4);
         if (chunk == null) return LowGround.UNKNOWN;
@@ -91,28 +127,28 @@ final class UnderLava {
         for (int bottom = land.level.getMinY(); y > bottom; y--) {
             BlockState state = chunk.getBlockState(x, y, z);
             if (state.isAir() || state.liquid() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
-                    || land.placed(x, y, z)
+                    || land.built(x, y, z)
                     || state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) continue;
             break;
         }
         return y;
     }
 
-    /**
-     * One tick.
-     *
-     * @param chunks how many chunks wide the square around each player is
-     * @param below  how many blocks under the ground it stops
-     * @param risen  how much of the rise is over, 0 to 1
-     * @param speed  how fast it comes up where it is behind, in blocks a second
-     * @param held   what players built keeps it out until there is a hole
-     */
-    void tick(Collection<? extends Player> players, int chunks, int below, double risen, double speed, boolean held) {
+    /** One tick. */
+    void tick(Collection<? extends Player> players, Rules rules) {
         age++;
-        this.held = held;
-        pause = (int) Math.max(1, Math.round(20 * CATCH_UP_LAYERS / speed));
-        if (age % LOOK_EVERY == 1) look(players, chunks, below);
-        int target = below + (int) Math.ceil(DEPTH * (1 - Math.max(0, Math.min(1, risen))));
+        held = rules.held;
+        below = rules.below;
+        pause = (int) Math.max(1, Math.round(20 * CATCH_UP_LAYERS / rules.speed));
+        if (age % LOOK_EVERY == 1) look(players, rules.chunks);
+        for (Player player : players) {
+            hunt(player, rules);
+            if (!hunts.containsKey(player.getUniqueId()) && (age + player.getEntityId()) % FLOW_EVERY == 0) {
+                LavaChase.spread(this, mode.room(player).cells(), Integer.MAX_VALUE);
+            }
+        }
+        if (age % LOOK_EVERY == 0) hunts.keySet().retainAll(players.stream().map(Player::getUniqueId).toList());
+        int target = below + (int) Math.ceil(DEPTH * (1 - Math.max(0, Math.min(1, rules.risen))));
         int steps = STEPS_PER_TICK;
         boolean drained = false;
         for (Iterator<Map.Entry<Spot, Pool>> all = pools.entrySet().iterator(); all.hasNext(); ) {
@@ -133,7 +169,7 @@ final class UnderLava {
         }
     }
 
-    private void look(Collection<? extends Player> players, int chunks, int below) {
+    private void look(Collection<? extends Player> players, int chunks) {
         near = new HashSet<>();
         for (Player player : players) {
             Location at = player.getLocation();
@@ -191,7 +227,8 @@ final class UnderLava {
             int x = (spot.x << 4) + (i & 15), z = (spot.z << 4) + (i >> 4), low = pool.low[i >> 6 << 2 | (i & 15) >> 2];
             if (low == LowGround.UNKNOWN) continue;
             BlockState there = land.state(x, low - level, z);
-            if (there == null || !there.isAir()) continue;
+            // A ravine is not underground
+            if (there == null || !there.isAir() || land.open(x, low - level, z)) continue;
             BlockPos pos = new BlockPos(x, low - level, z);
             if (!seeps(pos)) pool.dry.add(pos);
             else if (land.set(pos, LAVA, Land.Tell.CHUNK)) pool.filled.add(pos);
@@ -242,6 +279,105 @@ final class UnderLava {
             if (there != null && there.is(Blocks.LAVA)) land.set(pos, Land.AIR, Land.Tell.CHUNK);
         }
         pool.filled.clear();
+        pool.melted.forEach((pos, before) -> {
+            BlockState there = land.state(pos.getX(), pos.getY(), pos.getZ());
+            if (there != null && (there.is(Blocks.LAVA) || there == MAGMA)) land.set(pos, before, Land.Tell.CHUNK);
+        });
+        pool.melted.clear();
+    }
+
+    // ---- Who is too deep ----
+
+    /** Comes for someone, or leaves them alone again once they are up where it does not get. */
+    private void hunt(Player player, Rules rules) {
+        Location feet = player.getLocation();
+        int x = feet.getBlockX(), y = feet.getBlockY(), z = feet.getBlockZ();
+        int surface = rules.hunts ? ground.surface(x, z) : LowGround.UNKNOWN;
+        Hunt hunt = hunts.get(player.getUniqueId());
+        int deep = surface == LowGround.UNKNOWN ? 0 : surface - y;
+        if (deep <= (hunt == null ? rules.tooDeep : Math.min(rules.tooDeep, below))) {
+            hunts.remove(player.getUniqueId());
+            return;
+        }
+        if (hunt == null) {
+            hunts.put(player.getUniqueId(), hunt = new Hunt());
+            player.playSound(player, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.AMBIENT, 0.8f, 0.5f);
+            player.playSound(player, Sound.BLOCK_LAVA_AMBIENT, SoundCategory.AMBIENT, 1.5f, 0.5f);
+            mode.tip(player, "Too deep! Lava is coming up under you");
+        }
+        hunting = true;
+        if (age >= hunt.next) {
+            hunt.next = age + (int) Math.max(1, Math.round(20 / rules.huntSpeed));
+            hunt.chase.rise(this, x, y, z, mode.room(player).cells(), held);
+        }
+        if (held && age % GNAW_EVERY == 0) {
+            gnaws = GNAW_EVERY / 20.0 * mode.grudge().burns(player);
+            hunt.chase.gnaw(this, x, z);
+        }
+        hunting = false;
+        if (age % HEARD_EVERY == 0) {
+            float near = (float) Math.clamp(1 - (y - hunt.chase.level()) / (double) LavaChase.START, 0, 1);
+            player.playSound(feet.clone().subtract(0, 2, 0), Sound.BLOCK_LAVA_POP, SoundCategory.AMBIENT, 0.6f + near, 0.5f + 0.7f * near);
+            land.world.spawnParticle(Particle.SMOKE, feet.clone().add(0, 0.1, 0), 4 + (int) (14 * near), 1.2, 0.05, 1.2, 0.01);
+        }
+    }
+
+    @Override
+    public LavaChase.What at(int x, int y, int z) {
+        BlockState state = land.state(x, y, z);
+        if (state == null) return LavaChase.What.FIRM;
+        if (state.isAir()) return LavaChase.What.FREE;
+        if (state.is(Blocks.LAVA)) return LavaChase.What.LAVA;
+        if (state.hasBlockEntity()) return LavaChase.What.FIRM;
+        HeatMap.Stuff stuff = land.at(x, y, z);
+        // Water, plants, torches and thin bars are nothing to it
+        if (stuff == null) return LavaChase.What.FREE;
+        if (stuff.seconds() == Double.POSITIVE_INFINITY) return LavaChase.What.FIRM;
+        return land.built(x, y, z) ? LavaChase.What.BUILT : LavaChase.What.LAND;
+    }
+
+    @Override
+    public int top(int x, int z) {
+        if (hunting) {
+            int here = ground.here(x, z);
+            return here == LowGround.UNKNOWN ? LowGround.UNKNOWN : here - below;
+        }
+        Pool pool = pools.get(new Spot(x >> 4, z >> 4));
+        int low = pool == null ? LowGround.UNKNOWN : pool.low[(z & 15) >> 2 << 2 | (x & 15) >> 2];
+        return low == LowGround.UNKNOWN ? LowGround.UNKNOWN : low - pool.level;
+    }
+
+    @Override
+    public void pour(int x, int y, int z) {
+        put(new BlockPos(x, y, z), LAVA);
+    }
+
+    @Override
+    public void glow(int x, int y, int z) {
+        put(new BlockPos(x, y, z), MAGMA);
+        land.world.spawnParticle(Particle.LAVA, x + 0.5, y + 1.1, z + 0.5, 1);
+    }
+
+    private void put(BlockPos pos, BlockState what) {
+        Pool pool = pools.get(new Spot(pos.getX() >> 4, pos.getZ() >> 4));
+        BlockState before = land.state(pos.getX(), pos.getY(), pos.getZ());
+        if (pool == null || before == null || !land.set(pos, what, Land.Tell.BLOCK)) return;
+        mode.heat().map().forget(pos.getX(), pos.getY(), pos.getZ());
+        if (before.isAir()) pool.filled.add(pos);
+        else pool.melted.putIfAbsent(pos, before);
+    }
+
+    @Override
+    public void gnaw(int x, int y, int z) {
+        HeatMap.Stuff stuff = land.at(x, y, z);
+        if (stuff == null) return;
+        mode.heat().map().heat(x, y, z, gnaws / stuff.seconds());
+        if (Math.random() < 0.1) land.world.playSound(new Location(land.world, x, y, z), Sound.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.BLOCKS, 1.2f, 0.6f);
+    }
+
+    /** Is it coming for this player? */
+    boolean hunts(Player player) {
+        return hunts.containsKey(player.getUniqueId());
     }
 
     /** Are they in lava, of any kind? */
@@ -270,6 +406,6 @@ final class UnderLava {
     }
 
     int blocks() {
-        return pools.values().stream().mapToInt(pool -> pool.filled.size()).sum();
+        return pools.values().stream().mapToInt(pool -> pool.filled.size() + pool.melted.size()).sum();
     }
 }

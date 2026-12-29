@@ -66,6 +66,30 @@ class LowGroundTest {
     }
 
     @Test
+    void shaftsAndCellarsAreNoGround() {
+        for (int size : new int[]{1, 2, 3, 5, 8}) {
+            for (int from = 0; from < 4; from++) {
+                int at = from, wide = size;
+                IntBinaryOperator dug = (x, z) -> x >= at && x < at + wide && z >= at && z < at + wide ? 37 : 70;
+                LowGround low = new LowGround(dug::applyAsInt);
+                assertEquals(70, low.around(at, at), "a hole of " + size + " at " + from);
+                assertEquals(70, low.surface(at, at));
+                assertEquals(70, low.here(at, at));
+            }
+        }
+    }
+
+    @Test
+    void aValleyIsGround() {
+        LowGround low = new LowGround((x, z) -> x >= 0 && x < 20 ? 40 : 70);
+        assertEquals(40, low.around(10, 5));
+        assertEquals(40, low.here(10, 5));
+        assertEquals(40, low.surface(10, 5));
+        assertEquals(70, low.surface(40, 5));
+        assertEquals(70, low.surface(-9, 5), "beside it the surface is where people stand");
+    }
+
+    @Test
     void whatIsNotLoadedDoesNotCount() {
         LowGround low = new LowGround((x, z) -> x >= 16 ? LowGround.UNKNOWN : 75);
         assertEquals(75, low.around(15, 8));

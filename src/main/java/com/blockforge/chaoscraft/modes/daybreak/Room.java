@@ -95,6 +95,13 @@ final class Room {
         return way;
     }
 
+    /** Every place of it, or as many as it has looked at. */
+    List<Cell> cells() {
+        List<Cell> cells = new ArrayList<>(from.size());
+        for (long at : from.keySet()) cells.add(new Cell(HeatMap.unpackX(at), HeatMap.unpackY(at), HeatMap.unpackZ(at)));
+        return cells;
+    }
+
     boolean holds(int x, int y, int z) {
         return from.containsKey(HeatMap.pack(x, y, z));
     }
