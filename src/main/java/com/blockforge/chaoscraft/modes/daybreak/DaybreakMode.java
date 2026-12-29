@@ -71,6 +71,7 @@ public final class DaybreakMode extends AbstractMode {
 
     private World world;
     private Land land;
+    private Rooms rooms;
     private SunHeat heat;
     private HeatMeter meter;
     private Scorch scorch;
@@ -192,6 +193,7 @@ public final class DaybreakMode extends AbstractMode {
             plugin.getLogger().log(Level.SEVERE, "[Daybreak] Cannot start: what the sun burns could not be put back", e);
             return false;
         }
+        rooms = new Rooms(land);
         heat = new SunHeat(land);
         meter = new HeatMeter(plugin, config, heat);
         scorch = new Scorch(land);
@@ -385,7 +387,7 @@ public final class DaybreakMode extends AbstractMode {
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0);
         if (config.on(SunSetting.LAVA)) {
             lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
-                    elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED));
+                    elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED), config.on(SunSetting.WALLS));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
     }
@@ -697,6 +699,11 @@ public final class DaybreakMode extends AbstractMode {
 
     SunHeat heat() {
         return heat;
+    }
+
+    /** What kind of room a player is in. */
+    Room room(Player player) {
+        return rooms.of(player);
     }
 
     UnderLava lava() {

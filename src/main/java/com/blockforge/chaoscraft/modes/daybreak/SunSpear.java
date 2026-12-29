@@ -110,7 +110,7 @@ final class SunSpear extends SunAttack {
         play(tip, Sound.BLOCK_ANVIL_LAND, 0.8, 0.6);
         world().spawnParticle(Particle.LAVA, tip, 14, 0.3, 0.3, 0.3, 0);
         for (Player player : players()) {
-            if (middle(player).distance(tip) < 1.6) hurt(player, "was pinned down by the sun");
+            if (middle(player).distance(tip) < 1.6 && reaches(tip.clone().add(way.clone().multiply(0.3)), middle(player))) hurt(player, "was pinned down by the sun");
         }
     }
 
@@ -137,7 +137,7 @@ final class SunSpear extends SunAttack {
         if (ticks % 40 == 0) play(tip, Sound.BLOCK_FURNACE_FIRE_CRACKLE, 1.6, 0.6);
         if (ticks % 10 != 0) return;
         double share = get("block-heat") / 2;
-        // The block the point is in, and a little less for those around it
+        // The block the point is in, and a little less for those around it. What is behind it has its turn when it is gone
         Location in = tip.clone().subtract(way.clone().multiply(0.3));
         int x = in.getBlockX(), y = in.getBlockY(), z = in.getBlockZ();
         boolean solid = !in.getBlock().isPassable();
@@ -146,7 +146,7 @@ final class SunSpear extends SunAttack {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
                         int steps = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
-                        if (steps < 2) mode.heat().map().heat(x + dx, y + dy, z + dz, steps == 0 ? share : share * 0.45);
+                        if (steps < 2 && dx * way.getX() + dy * way.getY() + dz * way.getZ() > -0.5) mode.heat().map().heat(x + dx, y + dy, z + dz, steps == 0 ? share : share * 0.45);
                     }
                 }
             }

@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +30,9 @@ import java.util.Set;
  *
  * <p>Levels here count down from the ground: 6 is six blocks under it. Only air turns to lava, one
  * layer of a chunk at a time, and a changed chunk is sent again whole.
+ *
+ * <p>It seeps up through the land, but not through a floor that somebody has built. It gets into a cellar when its
+ * floor or a wall has a hole.
  */
 final class UnderLava {
     private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
@@ -41,6 +45,8 @@ final class UnderLava {
     private static final int DRAIN_AFTER = 300;
     private static final int STEPS_PER_TICK = 16;
     private static final int LOOK_EVERY = 10;
+    /** It runs on by a block every so many ticks where it finds a hole. */
+    private static final int FLOW_EVERY = 12;
 
     private record Spot(int x, int z) {}
 
@@ -58,6 +64,8 @@ final class UnderLava {
         /** The lowest ground around each 4 by 4 columns. */
         private final int[] low = new int[16];
         private final List<BlockPos> filled = new ArrayList<>();
+        /** Air that is high enough up for lava, but that it cannot get to. */
+        private final Set<BlockPos> dry = new HashSet<>();
     }
 
     private final Land land;
@@ -67,6 +75,8 @@ final class UnderLava {
     private int age;
     /** Ticks between two steps up where it is behind. */
     private int pause = 1;
+    /** Floors and walls keep it out. */
+    private boolean held;
 
     UnderLava(Land land) {
         this.land = land;
@@ -95,9 +105,11 @@ final class UnderLava {
      * @param below  how many blocks under the ground it stops
      * @param risen  how much of the rise is over, 0 to 1
      * @param speed  how fast it comes up where it is behind, in blocks a second
+     * @param held   what players built keeps it out until there is a hole
      */
-    void tick(Collection<? extends Player> players, int chunks, int below, double risen, double speed) {
+    void tick(Collection<? extends Player> players, int chunks, int below, double risen, double speed, boolean held) {
         age++;
+        this.held = held;
         pause = (int) Math.max(1, Math.round(20 * CATCH_UP_LAYERS / speed));
         if (age % LOOK_EVERY == 1) look(players, chunks, below);
         int target = below + (int) Math.ceil(DEPTH * (1 - Math.max(0, Math.min(1, risen))));
@@ -116,6 +128,7 @@ final class UnderLava {
                 continue;
             }
             pool.seen = age;
+            if (!pool.dry.isEmpty() && (age + entry.getKey().hashCode()) % FLOW_EVERY == 0) flow(pool);
             if (steps > 0 && age >= pool.next && rise(entry.getKey(), pool, target)) steps--;
         }
     }
@@ -180,9 +193,47 @@ final class UnderLava {
             BlockState there = land.state(x, low - level, z);
             if (there == null || !there.isAir()) continue;
             BlockPos pos = new BlockPos(x, low - level, z);
-            if (land.set(pos, LAVA, Land.Tell.CHUNK)) pool.filled.add(pos);
+            if (!seeps(pos)) pool.dry.add(pos);
+            else if (land.set(pos, LAVA, Land.Tell.CHUNK)) pool.filled.add(pos);
         }
         return pool.filled.size() > before;
+    }
+
+    /** Does it come up here out of what is below? */
+    private boolean seeps(BlockPos pos) {
+        if (!held) return true;
+        for (int down = 1; down <= DEPTH; down++) {
+            int y = pos.getY() - down;
+            BlockState under = land.state(pos.getX(), y, pos.getZ());
+            if (under == null || under.liquid()) return true;
+            if (land.at(pos.getX(), y, pos.getZ()) != null) return !land.built(pos.getX(), y, pos.getZ());
+        }
+        return true;
+    }
+
+    /** Runs into what it could not get to before, where lava is under it or next to it by now. */
+    private void flow(Pool pool) {
+        List<BlockPos> now = new ArrayList<>();
+        for (Iterator<BlockPos> all = pool.dry.iterator(); all.hasNext(); ) {
+            BlockPos pos = all.next();
+            BlockState there = land.state(pos.getX(), pos.getY(), pos.getZ());
+            if (there == null) continue;
+            if (there.is(Blocks.LAVA)) all.remove();
+            else if (there.isAir() && (!held || isBeside(pos))) now.add(pos);
+        }
+        for (BlockPos pos : now) {
+            pool.dry.remove(pos);
+            if (land.set(pos, LAVA, Land.Tell.BLOCK)) pool.filled.add(pos);
+        }
+    }
+
+    private boolean isBeside(BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (side == Direction.UP) continue;
+            BlockState next = land.state(pos.getX() + side.getStepX(), pos.getY() + side.getStepY(), pos.getZ() + side.getStepZ());
+            if (next != null && next.is(Blocks.LAVA)) return true;
+        }
+        return false;
     }
 
     private void drain(Pool pool) {

@@ -170,6 +170,24 @@ abstract class SunAttack extends AbstractAttack {
         return far < 0.01 || world().rayTraceBlocks(from, line, far, FluidCollisionMode.NEVER, true) == null;
     }
 
+    /** Do walls keep the attacks out until they are broken? Staff can switch that off. */
+    protected final boolean wallsHold() {
+        return mode.getSunConfig().on(SunSetting.WALLS);
+    }
+
+    /** Can an attack get from one place to the other without breaking anything? */
+    protected final boolean reaches(Location from, Location to) {
+        return !wallsHold() || clear(from, to);
+    }
+
+    /**
+     * Has this player closed themselves in? Then nothing may begin in there with them: it has to break a wall,
+     * the roof or the floor first.
+     */
+    protected final boolean sealed(Player player) {
+        return wallsHold() && mode.room(player).sealed();
+    }
+
     /** What something that flies this way hits first, or null. */
     protected final RayTraceResult block(Location from, Vector along, double far) {
         return world().rayTraceBlocks(from, along, far, FluidCollisionMode.NEVER, true);
@@ -193,6 +211,7 @@ abstract class SunAttack extends AbstractAttack {
 
     /** One hit. @param share of the damage in the settings */
     protected final void hurt(Player player, double share, String death) {
+        if (mode.rehearsal() != null) mode.rehearsal().reached(player, getId());
         if (isExempt(player)) return;
         var damage = plugin.getChaosDamage();
         boolean percent = config.isPercentDamage();

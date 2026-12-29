@@ -121,7 +121,7 @@ final class DrillVolley extends SunAttack {
         play(goal, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.4, 0.7);
         world().spawnParticle(Particle.EXPLOSION, goal, 2, 0.3, 0.3, 0.3, 0);
         for (Player player : players()) {
-            if (middle(player).distance(goal) > 2.6) continue;
+            if (middle(player).distance(goal) > 2.6 || !reaches(goal, middle(player))) continue;
             hurt(player, "sat behind the wrong block");
             heat(player, 15);
         }

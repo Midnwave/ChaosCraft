@@ -9,6 +9,9 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The sun softens the ground until a volcano grows out of it. It throws magma until somebody puts a block in its mouth. */
 final class SunVolcano extends FireAttack {
     private static final int GROWS_EVERY = 7;
@@ -93,6 +96,8 @@ final class SunVolcano extends FireAttack {
     private void layer(int up) {
         double wide = (high - up) * 0.9 + 1.3;
         int out = (int) Math.ceil(wide), x0 = foot.getBlockX(), y = foot.getBlockY() + up, z0 = foot.getBlockZ();
+        Location throat = new Location(world(), x0 + 0.5, y + 0.5, z0 + 0.5);
+        List<BlockPos> rock = new ArrayList<>();
         for (int x = -out; x <= out; x++) {
             for (int z = -out; z <= out; z++) {
                 double far = Math.hypot(x, z);
@@ -100,10 +105,13 @@ final class SunVolcano extends FireAttack {
                 BlockPos at = new BlockPos(x0 + x, y, z0 + z);
                 BlockState there = mode.land().state(at.getX(), at.getY(), at.getZ());
                 if (there == null || !there.isAir() && mode.land().at(at.getX(), at.getY(), at.getZ()) != null) continue;
-                double kind = Math.random();
-                mode.land().set(at, (kind < 0.25 ? Blocks.MAGMA_BLOCK : kind < 0.6 ? Blocks.BLACKSTONE : Blocks.SMOOTH_BASALT).defaultBlockState(),
-                        Land.Tell.BLOCK);
+                // It does not grow on behind a wall
+                if (far == 0 || reaches(throat, new Location(world(), at.getX() + 0.5, y + 0.5, at.getZ() + 0.5))) rock.add(at);
             }
+        }
+        for (BlockPos at : rock) {
+            double kind = Math.random();
+            mode.land().set(at, (kind < 0.25 ? Blocks.MAGMA_BLOCK : kind < 0.6 ? Blocks.BLACKSTONE : Blocks.SMOOTH_BASALT).defaultBlockState(), Land.Tell.BLOCK);
         }
         play(foot.clone().add(0, up, 0), Sound.BLOCK_BASALT_PLACE, 2, 0.5);
         world().spawnParticle(Particle.LARGE_SMOKE, foot.clone().add(0, up + 1, 0), 8, wide / 2, 0.2, wide / 2, 0.02);

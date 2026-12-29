@@ -44,7 +44,8 @@ import java.util.logging.LogRecord;
 
 /**
  * Plays a whole round with nobody there, as fast as the server can. A {@link StandIn} sits in a small
- * house, goes for a walk and deep under the ground, and every attack comes at it. When the land has been
+ * house, goes for a walk and deep under the ground, and every attack comes at it. Then all of them come again while it
+ * is in a vault that nothing can break, where none may get to it. When the land has been
  * put back, each block is compared with what was there before, and nothing may be left lying around. It
  * also says how much of the server's time a tick of the mode takes.
  */
@@ -59,6 +60,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private static final int ATTACK_EVERY = 90, TRIES = 12;
     private static final int MEND_EVERY = 1200, MENDS = 12, ANSWER_EVERY = 15;
     private static final int HALF = 3, ROOF = 5;
+    /** The part of the day it spends in the vault. */
+    private static final double VAULT_FROM = 0.5, VAULT_UNTIL = 0.88;
     /** No animal or villager is this near to the house, if there is such a place. */
     private static final double APART = 9;
     private static final int LISTED = 12;
@@ -91,6 +94,10 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private final Set<String> came = new HashSet<>();
     private int nextAttack = 300;
     private boolean secondRound, openedCrate, firstStatue, secondStatue;
+    /** The middle of the floor of the vault, or null while it is not there. */
+    private BlockPos vault;
+    /** What has got into it already, so that each is only told once. */
+    private final Set<String> intruders = new HashSet<>();
 
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
@@ -389,6 +396,55 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
     }
 
+    /** A small closed room of bedrock, to the east of the house. */
+    private void buildVault() {
+        Land land = mode.land();
+        int x = home.getX() + 16, z = home.getZ() - 3;
+        BlockPos middle = new BlockPos(x, land.ground(x, z), z);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 0; dy <= 4; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockState want = isShell(dx, dy, dz) ? Blocks.BEDROCK.defaultBlockState() : Land.AIR;
+                    BlockPos at = middle.offset(dx, dy, dz);
+                    land.build(at, want, false);
+                    mode.heat().map().forget(at.getX(), at.getY(), at.getZ());
+                    if (land.state(at.getX(), at.getY(), at.getZ()) == want) continue;
+                    report.accept("  the vault could not be built, there is something with contents at " + at.getX() + " " + at.getY() + " " + at.getZ());
+                    return;
+                }
+            }
+        }
+        vault = middle;
+    }
+
+    private static boolean isShell(int dx, int dy, int dz) {
+        return Math.abs(dx) == 2 || Math.abs(dz) == 2 || dy == 0 || dy == 4;
+    }
+
+    private boolean isInVault() {
+        return vault != null && nobody != null && nobody.at().distanceSquared(new Location(world, vault.getX() + 0.5, vault.getY() + 1, vault.getZ() + 0.5)) < 1;
+    }
+
+    /** An attack has hurt somebody. In the vault it must not, unless staff let attacks go through walls. */
+    void reached(Player player, String attack) {
+        if (nobody == null || player != nobody.player || !isInVault() || !mode.getSunConfig().on(SunSetting.WALLS)) return;
+        if (intruders.add(attack)) problem(attack + " got at the stand-in through walls that nothing can break");
+    }
+
+    /** Is there still nothing but air in the vault? */
+    private void searchVault() {
+        if (!isInVault() || !mode.getSunConfig().on(SunSetting.WALLS)) return;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = 1; dy <= 3; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockState there = mode.land().state(vault.getX() + dx, vault.getY() + dy, vault.getZ() + dz);
+                    if (there == null || there.isAir() || !intruders.add(there.toString())) continue;
+                    problem(there + " turned up in the closed vault during " + mode.director().names());
+                }
+            }
+        }
+    }
+
     /** One more house stands in the sun all day, as if somebody had used the command during the round. */
     private void lendHouse() {
         String name = HousePlan.NAMES.get((int) (Math.random() * HousePlan.NAMES.size()));
@@ -444,6 +500,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         mostCrates = Math.max(mostCrates, mode.crates().count());
         parts.add(mode.last().part());
         cloudy |= mode.sky().isCloudy();
+        searchVault();
         if (nobody == null) return;
         mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
         if (mode.isPreparing() || mode.strength() <= 0) return;
@@ -464,8 +521,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             // It does not go unseen
             for (int i = 0; i < MENDS; i++) mode.grudge().mended(nobody.player, feet());
         }
-        if (!secondRound && share > 0.5) {
+        if (!secondRound && share > VAULT_FROM) {
             secondRound = true;
+            buildVault();
             refill();
         }
         if (tick >= nextAttack && !attacks.isEmpty() && mode.strength() > 0) attack(tick);
@@ -492,8 +550,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
     }
 
-    /** At home most of the day, with a walk in the morning and a while deep under the ground. */
+    /** At home until noon, with a walk in the morning and a while deep under the ground. Then in the vault, and home again. */
     private Location where(double share) {
+        if (vault != null && share < VAULT_UNTIL) return new Location(world, vault.getX() + 0.5, vault.getY() + 1, vault.getZ() + 0.5);
         double out = share < 0.30 || share > 0.40 ? 0 : Math.clamp(Math.min(share - 0.30, 0.40 - share) / 0.02, 0, 1);
         Location at = feet();
         if (out > 0) {
@@ -510,7 +569,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         String id = attacks.poll(), problem = mode.director().start(id, nobody.player);
         if (problem == null) {
             came.add(id);
-        } else if (tries.merge(id, 1, Integer::sum) < TRIES) {
+        } else if (!came.contains(id) && tries.merge(id, 1, Integer::sum) < TRIES) {
             attacks.add(id);
             nextAttack = tick + 60;
             // Some need a house that is whole

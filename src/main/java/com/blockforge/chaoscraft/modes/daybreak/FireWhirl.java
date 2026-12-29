@@ -19,7 +19,7 @@ final class FireWhirl extends FireAttack {
     private Vector drift = new Vector(0.1, 0, 0);
 
     FireWhirl(DaybreakMode mode) {
-        super(mode, "fire_whirl", "A whirl of fire hunts whoever it hears. Sneak and it loses you; run and it comes after you.", 55);
+        super(mode, "fire_whirl", "A whirl of fire hunts whoever it hears. Sneak and it loses you; run and it comes after you. Walls keep it out while they stand.", 55);
         hurts(10, 18);
         config.defineOption("radius", 3.2, 0.5, 12, "Who is within this many blocks of its middle is in it");
         config.defineOption("every-ticks", 8, 1, 100, "Who is in it is hurt every so many ticks");
@@ -57,13 +57,21 @@ final class FireWhirl extends FireAttack {
         if (ticks % Math.max(1, whole("every-ticks")) == 0) {
             for (Player player : near(target)) {
                 Location feet = player.getLocation();
-                if (flat(feet, at) > get("radius") || feet.getY() < at.getY() - 2 || feet.getY() > at.getY() + HIGH) continue;
+                if (flat(feet, at) > get("radius") || feet.getY() < at.getY() - 2 || feet.getY() > at.getY() + HIGH
+                        || !blowsAt(player)) continue;
                 hurt(player, "was carried off by a whirl of fire");
                 heat(player, get("heat"));
                 if (!isExempt(player)) player.setVelocity(new Vector(random(-0.3, 0.3), get("lift"), random(-0.3, 0.3)));
             }
         }
         if (ticks > get("seconds") * 20) over();
+    }
+
+    /** Is there no wall and no roof between the middle of the whirl and a player? */
+    private boolean blowsAt(Player player) {
+        Location body = middle(player), axis = at.clone();
+        axis.setY(Math.clamp(body.getY(), at.getY() + 0.5, at.getY() + HIGH));
+        return reaches(axis, body);
     }
 
     private void hunt(Player target) {

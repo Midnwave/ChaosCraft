@@ -16,7 +16,7 @@ final class EchoBlasts extends FireAttack {
     private final Deque<Step> trail = new ArrayDeque<>();
 
     EchoBlasts(DaybreakMode mode) {
-        super(mode, "echo_blasts", "Where you walk goes off a moment later. Never turn back, and lead it away from your house.", 45);
+        super(mode, "echo_blasts", "Where you walk goes off a moment later. Never turn back, lead it away from your house, or shut yourself in.", 45);
         blasts(17, 30, 2.7, 26);
         config.defineOption("seconds", 12, 2, 80, "How long your steps glow (seconds)");
         config.defineOption("delay-ticks", 34, 5, 200, "Ticks until a step goes off");
@@ -33,6 +33,12 @@ final class EchoBlasts extends FireAttack {
         return true;
     }
 
+    /** It cannot follow anyone into a closed house. */
+    @Override
+    boolean possible(Player target) {
+        return !sealed(target);
+    }
+
     @Override
     protected void onSpawn(Location center) {
         play(center, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.8, 0.5);
@@ -43,7 +49,7 @@ final class EchoBlasts extends FireAttack {
         Player target = target();
         if (target == null) return;
         boolean walking = ticks <= get("seconds") * 20;
-        if (walking && ticks % Math.max(1, whole("gap-ticks")) == 0) {
+        if (walking && ticks % Math.max(1, whole("gap-ticks")) == 0 && !sealed(target)) {
             trail.add(new Step(target.getLocation().add(0, 0.4, 0), ticks));
             play(target.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8, 0.6);
         }

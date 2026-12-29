@@ -17,7 +17,7 @@ final class ScorchedFront extends FireAttack {
     private int done;
 
     ScorchedFront(DaybreakMode mode) {
-        super(mode, "scorched_front", "A wall of fire sweeps over the land and takes the top off it. Be at least three blocks under the ground or under a roof.", 60);
+        super(mode, "scorched_front", "A wall of fire sweeps over the land and takes the top off it. Be under a roof or a piece of land that is thicker than what it takes.", 60);
         hurts(26, 46);
         config.defineOption("width", 40, 6, 90, "How wide it is (blocks)");
         config.defineOption("reach", 32, 6, 60, "It begins this far away, and goes as far on the other side (blocks)");
@@ -55,9 +55,11 @@ final class ScorchedFront extends FireAttack {
         for (; done <= gone; done++) take((int) Math.floor(x - side * done));
         for (Player player : near(target)) {
             Location at = player.getLocation();
-            if (Math.abs(at.getX() - (x - side * gone)) > step + 0.6 || Math.abs(at.getZ() - z) > get("width") / 2 || !burned.add(player.getUniqueId())) continue;
+            if (Math.abs(at.getX() - (x - side * gone)) > step + 0.6 || Math.abs(at.getZ() - z) > get("width") / 2 || burned.contains(player.getUniqueId())) continue;
+            // It has already taken off what it can here, so what is still over them has held
             Location top = ground(at.getX(), at.getZ());
-            if (top == null || at.getY() <= top.getY() - get("depth") - 0.9) continue;
+            if (top == null || top.getY() > at.getY() + (wallsHold() ? 1 : get("depth") + 0.9)) continue;
+            burned.add(player.getUniqueId());
             hurt(player, "was under the wall of fire");
             heat(player, get("heat"));
         }
@@ -80,9 +82,11 @@ final class ScorchedFront extends FireAttack {
         for (int bz = (int) z - half; bz <= z + half; bz++) {
             Location top = ground(bx, bz);
             if (top == null) continue;
-            // From below, or the top would already be gone when the next one is looked for
-            for (int down = layers; down >= 1; down--) {
-                if (Math.random() < 0.92) melt(bx, top.getBlockY() - down, bz, get("power"));
+            for (int down = 1; down <= layers; down++) {
+                int y = top.getBlockY() - down;
+                if (Math.random() < 0.92) melt(bx, y, bz, get("power"));
+                // Whatever holds keeps it off all that is below
+                if (wallsHold() && mode.land().at(bx, y, bz) != null) break;
             }
         }
     }

@@ -141,7 +141,10 @@ final class MagmaWave extends FireAttack {
             Location feet = player.getLocation();
             for (Lane lane : lanes) {
                 if (feet.getZ() < lane.z - 0.3 || feet.getZ() > lane.z + LANE + 0.3 || Math.abs(feet.getX() - (from - side * gone)) > 1.1 + step
-                        || feet.getY() < lane.y - 1.5 || feet.getY() > lane.y + get("height") || !hit.add(player.getUniqueId())) continue;
+                        || feet.getY() < lane.y - 1.5 || feet.getY() > lane.y + get("height")
+                        // From a little behind its front, where it has eaten everything
+                        || !reaches(at(lane, gone - 0.6).add(0, Math.clamp(feet.getY() + 1 - lane.y, 0.5, get("height")), 0), middle(player))
+                        || !hit.add(player.getUniqueId())) continue;
                 hurt(player, "was swallowed by a wave of magma");
                 heat(player, get("heat"));
                 break;

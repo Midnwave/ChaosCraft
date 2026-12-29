@@ -152,7 +152,7 @@ final class Phoenix extends FireAttack {
         bird.size = 0.05;
         bird.age = 4;
         move(bird, under);
-        for (BlockDisplay wing : wings) wing.teleport(under);
+        for (BlockDisplay wing : wings) wing.setViewRange(0);
         handle.teleport(on);
     }
 
@@ -169,6 +169,7 @@ final class Phoenix extends FireAttack {
         }
         if (near < 1) return;
         drop(ashes);
+        for (BlockDisplay wing : wings) wing.setViewRange(3);
         hits = 0;
         bird.size = 1;
         move(bird, to.clone().add(0, 0.6, 0));

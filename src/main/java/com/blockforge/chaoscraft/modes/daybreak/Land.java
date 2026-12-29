@@ -144,6 +144,11 @@ final class Land implements HeatMap.World {
         for (StaleChunks.Spot spot : stale.due(close, far)) world.refreshChunk(spot.x(), spot.z());
     }
 
+    /** Ticks since the round began. */
+    int age() {
+        return age;
+    }
+
     // ---- Reading ----
 
     /** The chunk when it is loaded, or null. */
@@ -212,6 +217,37 @@ final class Land implements HeatMap.World {
     private static final List<TagKey<Block>> ROCK = List.of(BlockTags.OVERWORLD_CARVER_REPLACEABLES, BlockTags.NETHER_CARVER_REPLACEABLES,
             BlockTags.COAL_ORES, BlockTags.IRON_ORES, BlockTags.COPPER_ORES, BlockTags.GOLD_ORES, BlockTags.REDSTONE_ORES,
             BlockTags.LAPIS_ORES, BlockTags.DIAMOND_ORES, BlockTags.EMERALD_ORES);
+
+    /** What else the land is made of, besides rock and trees. */
+    private static final Set<Block> GROWN = Set.of(Blocks.CLAY, Blocks.DRIPSTONE_BLOCK, Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST,
+            Blocks.SMOOTH_BASALT, Blocks.BLACKSTONE, Blocks.MAGMA_BLOCK, Blocks.SCULK, Blocks.BEDROCK, Blocks.BROWN_MUSHROOM_BLOCK,
+            Blocks.RED_MUSHROOM_BLOCK, Blocks.MUSHROOM_STEM);
+
+    /** Is there something that somebody has built, in this round or long ago? */
+    boolean built(int x, int y, int z) {
+        if (placed(x, y, z)) return true;
+        BlockState state = state(x, y, z);
+        if (state == null || state.isAir() || state.liquid()) return false;
+        HeatMap.Stuff what = at(x, y, z);
+        if (what == null) return isRailing(state);
+        return !what.rock() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.ICE) && !GROWN.contains(state.getBlock());
+    }
+
+    /** Is there something solid that belongs to the land? */
+    boolean natural(int x, int y, int z) {
+        return at(x, y, z) != null && !built(x, y, z);
+    }
+
+    /** Can something that flies get through here? The sun shines through bars and fences, but nothing else does. */
+    boolean passes(int x, int y, int z) {
+        BlockState state = state(x, y, z);
+        return state == null || at(x, y, z) == null && !isRailing(state);
+    }
+
+    private static boolean isRailing(BlockState state) {
+        if (state.is(BlockTags.FENCE_GATES)) return !state.getValue(BlockStateProperties.OPEN);
+        return state.is(BlockTags.BARS) || state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS);
+    }
 
     @Override
     public boolean placed(int x, int y, int z) {

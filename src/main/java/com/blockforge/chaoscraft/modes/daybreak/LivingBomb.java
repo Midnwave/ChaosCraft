@@ -15,12 +15,17 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
-/** The sun gets into single blocks around you until they swell and go off. A few hits, or breaking them, put them out. */
+/**
+ * The sun gets into single blocks around you until they swell and go off. A few hits, or breaking them, put them out.
+ * Whoever has shut themselves in only has to fear for the outside of their walls, until one of them gives in.
+ */
 final class LivingBomb extends FireAttack {
     private static final int SEEK = 7;
 
     private static final class Bomb {
         private final int x, y, z;
+        /** The free side of it, which the sun came in by. */
+        private BlockFace side;
         private BlockDisplay skin;
         private int hits;
 
@@ -32,6 +37,10 @@ final class LivingBomb extends FireAttack {
 
         private Location middle(org.bukkit.World world) {
             return new Location(world, x + 0.5, y + 0.5, z + 0.5);
+        }
+
+        private Location before(org.bukkit.World world) {
+            return middle(world).add(side.getDirection().multiply(0.75));
         }
     }
 
@@ -60,9 +69,13 @@ final class LivingBomb extends FireAttack {
         return !find(target, 1).isEmpty();
     }
 
-    /** Blocks that can be seen from where someone is, those that players built first. */
+    /**
+     * Blocks that can be seen from where someone is, or that are on the outside of what they have shut themselves in.
+     * Those that players built come first.
+     */
     private List<Bomb> find(Player target, int most) {
         Location eye = target.getEyeLocation();
+        Room room = sealed(target) ? mode.room(target) : null;
         List<Bomb> built = new ArrayList<>(), others = new ArrayList<>();
         for (int x = eye.getBlockX() - SEEK; x <= eye.getBlockX() + SEEK; x++) {
             for (int y = eye.getBlockY() - 3; y <= eye.getBlockY() + 4; y++) {
@@ -80,15 +93,29 @@ final class LivingBomb extends FireAttack {
         for (Bomb bomb : built) {
             if (chosen.size() >= most || ++looked > 160) break;
             if (chosen.stream().allMatch(other -> Math.abs(other.x - bomb.x) + Math.abs(other.y - bomb.y) + Math.abs(other.z - bomb.z) > 3)
-                    && seen(eye, bomb)) chosen.add(bomb);
+                    && (room == null ? seen(eye, bomb) : outer(room, bomb))) chosen.add(bomb);
         }
         return chosen;
     }
 
+    private static final BlockFace[] SIDES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+
     private boolean seen(Location eye, Bomb bomb) {
-        for (BlockFace face : new BlockFace[]{BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+        for (BlockFace face : SIDES) {
             if (mode.land().at(bomb.x + face.getModX(), bomb.y + face.getModY(), bomb.z + face.getModZ()) != null) continue;
+            bomb.side = face;
             if (clear(eye, bomb.middle(world()).add(face.getDirection().multiply(0.6)))) return true;
+        }
+        return false;
+    }
+
+    /** Has it a side that is free and not in the room? */
+    private boolean outer(Room room, Bomb bomb) {
+        for (BlockFace face : SIDES) {
+            int x = bomb.x + face.getModX(), y = bomb.y + face.getModY(), z = bomb.z + face.getModZ();
+            if (mode.land().at(x, y, z) != null || room.holds(x, y, z)) continue;
+            bomb.side = face;
+            return true;
         }
         return false;
     }
@@ -129,8 +156,10 @@ final class LivingBomb extends FireAttack {
         if (left <= 0) {
             for (Bomb bomb : bombs) {
                 drop(bomb.skin);
-                melt(bomb.x, bomb.y, bomb.z, 1e6);
-                blast(bomb.middle(world()), "did not find the block that glowed");
+                melt(bomb.x, bomb.y, bomb.z, wallsHold() ? get("power") : 1e6);
+                // A block that holds keeps the blast on its other side
+                boolean gone = mode.land().at(bomb.x, bomb.y, bomb.z) == null;
+                blast(gone ? bomb.middle(world()) : bomb.before(world()), "did not find the block that glowed");
             }
             bombs.clear();
         }

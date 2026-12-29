@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -23,12 +24,16 @@ import java.util.Set;
 final class SunPour extends FireAttack {
     private record Cell(BlockPos at, int far) {}
 
+    private static final Vector UP = new Vector(0, 1, 0);
+
     /** Deep places fill up first, then those near to the middle. */
     private final PriorityQueue<Cell> edge = new PriorityQueue<>(Comparator.<Cell>comparingInt(cell -> cell.at.getY()).thenComparingInt(cell -> cell.far));
     private final Set<BlockPos> seen = new HashSet<>();
     private final List<BlockPos> filled = new ArrayList<>();
     private Location below;
-    private Vector up;
+    /** The height it comes from, and how deep it falls now. */
+    private double top, bottom;
+    private BlockDisplay outer, inner;
 
     SunPour(DaybreakMode mode) {
         super(mode, "sun_pour", "Molten sun pours down, eats its way in and runs downhill. Get away, and hold it back with a wall or a pit.", 60);
@@ -54,8 +59,7 @@ final class SunPour extends FireAttack {
             finish();
             return;
         }
-        Location from = sky(below, 58);
-        up = from.toVector().subtract(below.toVector());
+        top = sky(below, 58).getY();
         play(below, Sound.ITEM_BUCKET_EMPTY_LAVA, 2.5, 0.5);
     }
 
@@ -66,14 +70,15 @@ final class SunPour extends FireAttack {
         int from = warning(40);
         if (ticks < from) {
             if (ticks % 4 == 0) ring(below, get("width"), FIRE, 1.4f);
-            line(below.clone().add(up.clone().multiply(1 - (double) ticks / from)), below.clone().add(up), GOLD, 2, 3);
+            Location high = below.clone();
+            high.setY(top);
+            Location tip = high.clone();
+            tip.setY(top - (top - below.getY()) * ticks / from);
+            line(tip, high, GOLD, 2, 3);
             return;
         }
-        if (ticks == from) {
-            show(below, Material.MAGMA_BLOCK, rod(up, -4, up.length() + 4, get("width") * 1.1), 0);
-            show(below, Material.SHROOMLIGHT, rod(up, -4, up.length() + 4, get("width") * 0.7), 0);
-        }
         Location now = surface();
+        reach(now);
         if (ticks % 2 == 0) world().spawnParticle(Particle.LAVA, now, 3, 0.7, 0.2, 0.7, 0);
         world().spawnParticle(Particle.FLAME, now, 6, 0.9, 0.3, 0.9, 0.05);
         if (ticks % 14 == 0) play(now, Sound.BLOCK_LAVA_AMBIENT, 2, 0.6);
@@ -95,11 +100,30 @@ final class SunPour extends FireAttack {
         return at;
     }
 
+    /** Lets the picture end where it falls on something, and not on the other side of it. */
+    private void reach(Location now) {
+        if (outer != null && now.getY() == bottom) return;
+        bottom = now.getY();
+        double high = top - bottom, wide = get("width");
+        if (outer == null) {
+            outer = show(now, Material.MAGMA_BLOCK, rod(UP, 0, high, wide * 1.1), 0);
+            inner = show(now, Material.SHROOMLIGHT, rod(UP, 0, high, wide * 0.7), 0);
+            return;
+        }
+        for (BlockDisplay part : List.of(outer, inner)) part.teleport(now);
+        reshape(outer, rod(UP, 0, high, wide * 1.1), 0);
+        reshape(inner, rod(UP, 0, high, wide * 0.7), 0);
+    }
+
     private void burn(Player target, Location now) {
         for (Player player : near(target)) {
             Location at = player.getLocation();
             if (Math.hypot(at.getX() - now.getX(), at.getZ() - now.getZ()) > get("width") + 0.3 || at.getY() < now.getY() - 1.5
                     || at.getY() > now.getY() + 20) continue;
+            // From the stream to them, so a roof or a wall that still stands keeps it off
+            Location body = middle(player), stream = now.clone();
+            stream.setY(Math.max(body.getY(), now.getY() + 0.3));
+            if (!reaches(stream, body)) continue;
             hurt(player, "had the sun poured over them");
             heat(player, get("heat"));
         }

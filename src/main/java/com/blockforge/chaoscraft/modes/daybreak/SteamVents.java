@@ -11,24 +11,42 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** The ground water boils and finds its way up through your floor. Plug the vents before they blow. */
+/**
+ * The ground water boils and finds its way up. It comes out of bare ground at once, but a floor that somebody has built
+ * it has to crack first. Plug the vents before they blow.
+ */
 final class SteamVents extends SunAttack {
     private static final int SEEK = 4;
+    /** Ticks between two times it is looked how far a floor has cracked. */
+    private static final int CRACK_EVERY = 5;
+    /** Through so many blocks of floor it can get. */
+    private static final int THICKEST = 4;
 
-    /** The free place on top of a cracked piece of floor. */
-    private record Vent(int x, int y, int z) {}
+    private static final class Vent {
+        /** The free place on top of the floor. */
+        private final int x, y, z;
+        /** The free place it comes out at now: deeper when it has cracked something. */
+        private int mouth;
+
+        private Vent(int x, int y, int z) {
+            this.x = x;
+            this.y = this.mouth = y;
+            this.z = z;
+        }
+    }
 
     private final List<Vent> vents = new ArrayList<>();
     private int blown;
 
     SteamVents(DaybreakMode mode) {
-        super(mode, "steam_vents", "Steam hisses out of the floor. Put a block on each vent before it blows, or stand on it and sneak.", 40);
+        super(mode, "steam_vents", "Steam cracks your floor and hisses out of it. Repair the cracks, put a block on each vent before it blows, or stand on it and sneak.", 40);
         hurts(8, 18);
         config.defineOption("vents", 3, 1, 12, "How many vents");
         config.defineOption("warning-ticks", 90, 10, 400, "Ticks they hiss before the first time");
         config.defineOption("blows", 3, 1, 20, "How many times they blow");
         config.defineOption("gap-ticks", 45, 5, 200, "Ticks between two times");
         config.defineOption("width", 2.4, 0.5, 8, "How far the steam reaches (blocks from the vent)");
+        config.defineOption("floor-power", 4, 0, 500, "How fast it gets through a floor that was built, in seconds of full sun each second (stone lasts 15, obsidian 75)");
         config.defineOption("heat", 25, 0, 100, "Heat for who is in it (full at 100)");
     }
 
@@ -63,13 +81,31 @@ final class SteamVents extends SunAttack {
         for (Vent vent : all) {
             if (chosen.size() >= most) break;
             boolean close = chosen.stream().anyMatch(other -> Math.hypot(other.x - vent.x, other.z - vent.z) < 1.9);
-            if (!close && clear(middle, mouth(vent).add(0, 0.5, 0))) chosen.add(vent);
+            if (!close && clear(middle, top(vent).add(0, 0.5, 0))) chosen.add(vent);
         }
         return chosen;
     }
 
-    private Location mouth(Vent vent) {
+    /** On top of the floor, where the steam comes out. */
+    private Location top(Vent vent) {
         return new Location(world(), vent.x + 0.5, vent.y + 0.05, vent.z + 0.5);
+    }
+
+    /** Is there nothing left between the ground and the room? */
+    private boolean isOut(Vent vent) {
+        return !wallsHold() || !mode.land().built(vent.x, vent.mouth - 1, vent.z);
+    }
+
+    /** Works on the piece of floor that keeps it down. */
+    private void crack(Vent vent) {
+        if (isBlocked(vent) || isOut(vent) || vent.y - vent.mouth >= THICKEST) return;
+        Land land = mode.land();
+        int y = vent.mouth - 1;
+        var floor = land.at(vent.x, y, vent.z);
+        if (floor != null) mode.heat().map().heat(vent.x, y, vent.z, get("floor-power") * CRACK_EVERY / 20 / Math.max(0.1, floor.seconds()));
+        if (land.at(vent.x, y, vent.z) != null) return;
+        vent.mouth = y;
+        play(top(vent), Sound.BLOCK_DEEPSLATE_BREAK, 1.2, 0.6);
     }
 
     @Override
@@ -85,8 +121,10 @@ final class SteamVents extends SunAttack {
         play(target.getLocation(), Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_AMBIENT, 1.6, 0.5);
     }
 
+    /** Has somebody put a block on it, or into the hole it has made? */
     private boolean isBlocked(Vent vent) {
-        return mode.land().at(vent.x, vent.y, vent.z) != null;
+        for (int y = vent.mouth; y <= vent.y; y++) if (mode.land().at(vent.x, y, vent.z) != null) return true;
+        return false;
     }
 
     @Override
@@ -94,18 +132,25 @@ final class SteamVents extends SunAttack {
         Player target = target();
         if (target == null) return;
         int from = warning(get("warning-ticks")), gap = Math.max(5, whole("gap-ticks"));
+        if (ticks % CRACK_EVERY == 0) vents.forEach(this::crack);
         if (ticks % 3 == 0) {
             for (Vent vent : vents) {
                 if (isBlocked(vent)) continue;
-                Location at = mouth(vent);
+                Location at = top(vent);
                 double near = Math.min(1, (double) ticks / Math.max(1, from));
+                if (!isOut(vent)) {
+                    // Only a little comes through the cracks
+                    if (ticks % 6 == 0) world().spawnParticle(Particle.WHITE_SMOKE, at, 2, 0.3, 0, 0.3, 0.01);
+                    if (ticks % 30 == 0) play(at, Sound.BLOCK_LAVA_EXTINGUISH, 0.25, 0.6);
+                    continue;
+                }
                 world().spawnParticle(Particle.CLOUD, at, 0, 0, 0.06 + 0.12 * near, 0, 1);
                 world().spawnParticle(Particle.LAVA, at, Math.random() < 0.15 * near ? 1 : 0, 0.2, 0, 0.2, 0);
                 if (ticks % 15 == 0) play(at, Sound.BLOCK_LAVA_EXTINGUISH, 0.35 + 0.4 * near, 1.2 + 0.7 * near);
             }
         }
         if (ticks % 10 == 0 && !vents.isEmpty() && vents.stream().allMatch(this::isBlocked)) {
-            for (Vent vent : vents) play(mouth(vent), Sound.BLOCK_PISTON_EXTEND, 0.7, 0.6);
+            for (Vent vent : vents) play(top(vent), Sound.BLOCK_PISTON_EXTEND, 0.7, 0.6);
             finish();
             return;
         }
@@ -115,9 +160,16 @@ final class SteamVents extends SunAttack {
     }
 
     private void blow(Vent vent, Player target) {
-        Location at = mouth(vent);
+        Location at = top(vent);
+        if (!isBlocked(vent) && !isOut(vent)) {
+            // The floor holds. It jumps, and that is all
+            var floor = world().getBlockData(vent.x, vent.mouth - 1, vent.z);
+            world().spawnParticle(Particle.BLOCK, at, 12, 0.3, 0.05, 0.3, 0, floor);
+            play(at, floor.getSoundGroup().getHitSound(), 1.4, 0.5);
+            return;
+        }
         List<Player> near = near(target);
-        boolean held = near.stream().anyMatch(player -> player.isSneaking() && Math.abs(player.getLocation().getY() - vent.y) < 1.2
+        boolean held = near.stream().anyMatch(player -> player.isSneaking() && player.getLocation().getY() > vent.mouth - 1.2 && player.getLocation().getY() < vent.y + 1.2
                 && Math.hypot(player.getLocation().getX() - at.getX(), player.getLocation().getZ() - at.getZ()) < 0.95);
         if (held || isBlocked(vent)) {
             play(at, Sound.BLOCK_PISTON_CONTRACT, 0.8, 0.6);

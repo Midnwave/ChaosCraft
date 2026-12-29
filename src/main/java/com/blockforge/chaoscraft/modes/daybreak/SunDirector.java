@@ -187,6 +187,11 @@ final class SunDirector {
         }
     }
 
+    /** Those that go on now, by name. */
+    List<String> names() {
+        return active.stream().map(SunAttack::getId).toList();
+    }
+
     int running() {
         return active.size();
     }

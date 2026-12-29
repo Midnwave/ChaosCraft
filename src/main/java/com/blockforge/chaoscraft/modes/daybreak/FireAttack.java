@@ -63,6 +63,8 @@ abstract class FireAttack extends SunAttack {
         /** How much faster it falls each tick. */
         double falls;
         int age;
+        /** It flies through blocks, until it has got to a player. */
+        boolean ghost;
         /** Where it will come down, shown on the ground until then; or null. */
         Location mark;
         private final List<Display> looks = new ArrayList<>(2);
@@ -193,6 +195,55 @@ abstract class FireAttack extends SunAttack {
         return null;
     }
 
+    /** Like {@link #around}, but only where there is land and not something that was built. */
+    protected final Location outside(Player player, double least, double most) {
+        if (!wallsHold()) return around(player, least, most);
+        for (int i = 0; i < 4; i++) {
+            Location spot = around(player, least, most);
+            if (spot != null && mode.land().natural(spot.getBlockX(), spot.getBlockY() - 1, spot.getBlockZ())) return spot;
+        }
+        return null;
+    }
+
+    /** The same place, or as far under it as it takes to be inside the land and not in a room or a wall; null where there is none. */
+    protected final Location sunk(Location at) {
+        if (!wallsHold()) return at;
+        int x = at.getBlockX(), z = at.getBlockZ();
+        for (int down = 0; down < 28; down++) {
+            if (mode.land().natural(x, at.getBlockY() - down, z)) return down == 0 ? at : new Location(world(), at.getX(), at.getBlockY() - down + 0.5, at.getZ());
+        }
+        return null;
+    }
+
+    /** Where something that is after a player comes from: over the hole through which it can get in, or else out of the sun. */
+    protected final Location entrance(Player player, double far) {
+        List<Room.Cell> way = mode.room(player).way();
+        if (way.size() < 2) return sky(middle(player), far);
+        return middle(way.getFirst()).add(0, 14, 0);
+    }
+
+    private Location middle(Room.Cell cell) {
+        return new Location(world(), cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
+    }
+
+    /**
+     * Where something that is after a player has to fly next: straight at them when nothing is in between, else to the
+     * hole through which it can get in. When there is none it flies at what they hide behind.
+     */
+    protected final Vector towards(Location at, Player player) {
+        Location goal = middle(player);
+        if (!reaches(at, goal)) {
+            List<Room.Cell> way = mode.room(player).way();
+            for (int i = way.size() - 1; i >= Math.max(0, way.size() - 80); i--) {
+                Location next = middle(way.get(i));
+                if (!clear(at, next)) continue;
+                goal = next;
+                break;
+            }
+        }
+        return goal.toVector().subtract(at.toVector());
+    }
+
     protected static double flat(Location one, Location other) {
         return Math.hypot(one.getX() - other.getX(), one.getZ() - other.getZ());
     }
@@ -230,7 +281,7 @@ abstract class FireAttack extends SunAttack {
         double speed = shot.way.length();
         if (++shot.age > GIVE_UP || !shot.at.clone().add(shot.way).isChunkLoaded()) return new Hit(shot.at, null, null, null);
         if (speed > 1e-4) {
-            RayTraceResult hit = block(shot.at, shot.way, speed);
+            RayTraceResult hit = shot.ghost ? null : block(shot.at, shot.way, speed);
             double until = hit == null ? speed : hit.getHitPosition().distance(shot.at.toVector());
             Player met = null;
             for (Player player : players()) {
@@ -379,20 +430,58 @@ abstract class FireAttack extends SunAttack {
         if (reach > 3.4) play(at, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 2, 0.6);
     }
 
-    /** Breaks what is around a place, most of all in the middle. Hard blocks only crack, and give way the next time. */
+    /**
+     * Breaks what is around a place, most of all in the middle. Hard blocks only crack, and give way the next time. What
+     * is behind a block that still stands is not touched.
+     */
     protected final void dig(Location at, double reach, double power) {
         if (power <= 0) return;
+        Land land = mode.land();
+        if (!wallsHold()) {
+            digAll(at, reach, power);
+            return;
+        }
+        int x0 = at.getBlockX(), y0 = at.getBlockY(), z0 = at.getBlockZ();
+        if (land.at(x0, y0, z0) != null && !isInside(at)) {
+            // It is in the free part of half a block, so it goes on from the side it is nearest to
+            double dx = at.getX() - x0 - 0.5, dy = at.getY() - y0 - 0.5, dz = at.getZ() - z0 - 0.5;
+            if (Math.abs(dy) >= Math.max(Math.abs(dx), Math.abs(dz))) y0 += dy > 0 ? 1 : -1;
+            else if (Math.abs(dx) >= Math.abs(dz)) x0 += dx > 0 ? 1 : -1;
+            else z0 += dz > 0 ? 1 : -1;
+        }
+        BlastWave.spread(x0, y0, z0, at.getX(), at.getY(), at.getZ(), reach, new BlastWave.Target() {
+            @Override
+            public boolean free(int x, int y, int z) {
+                return land.at(x, y, z) == null;
+            }
+
+            @Override
+            public boolean hit(int x, int y, int z, double far) {
+                // A ragged edge looks torn and not cut
+                if (far < random(0.8, 1.02)) melt(x, y, z, power * (1 - 0.7 * far));
+                return land.at(x, y, z) == null;
+            }
+        });
+    }
+
+    /** The same without a look at what is in between. */
+    private void digAll(Location at, double reach, double power) {
         int wide = (int) Math.ceil(reach), mx = at.getBlockX(), my = at.getBlockY(), mz = at.getBlockZ();
         for (int x = mx - wide; x <= mx + wide; x++) {
             for (int y = my - wide; y <= my + wide; y++) {
                 for (int z = mz - wide; z <= mz + wide; z++) {
                     double dx = x + 0.5 - at.getX(), dy = y + 0.5 - at.getY(), dz = z + 0.5 - at.getZ();
                     double far = Math.sqrt(dx * dx + dy * dy + dz * dz) / reach;
-                    // A ragged edge looks torn and not cut
                     if (far < random(0.8, 1.02)) melt(x, y, z, power * (1 - 0.7 * far));
                 }
             }
         }
+    }
+
+    /** Is this place in the solid part of the block that is there? */
+    private static boolean isInside(Location at) {
+        double x = at.getX() - at.getBlockX(), y = at.getY() - at.getBlockY(), z = at.getZ() - at.getBlockZ();
+        return at.getBlock().getCollisionShape().getBoundingBoxes().stream().anyMatch(box -> box.contains(x, y, z));
     }
 
     /** Burns one block for so many seconds of full sun at once. @return whether there was one */
@@ -403,17 +492,20 @@ abstract class FireAttack extends SunAttack {
         return true;
     }
 
-    /** Leaves some of the land around a place glowing. What players built is not turned to magma. */
+    /** Leaves some of the land around a place glowing, where it can be seen from there. What players built is not turned to magma. */
     protected final void glow(Location at, double reach, double share) {
         Land land = mode.land();
         BlockState magma = Blocks.MAGMA_BLOCK.defaultBlockState();
+        Location eye = at.clone().add(0, 0.4, 0);
         int wide = (int) Math.ceil(reach), mx = at.getBlockX(), my = at.getBlockY(), mz = at.getBlockZ();
         for (int x = mx - wide; x <= mx + wide; x++) {
             for (int z = mz - wide; z <= mz + wide; z++) {
                 if (Math.hypot(x - mx, z - mz) > reach || Math.random() > share) continue;
                 for (int y = my + 2; y > my - wide - 3; y--) {
                     if (land.at(x, y, z) == null) continue;
-                    if (canCrack(x, y, z) && !land.placed(x, y, z)) land.set(new BlockPos(x, y, z), magma, Land.Tell.BLOCK);
+                    if (canCrack(x, y, z) && !land.built(x, y, z) && reaches(eye, new Location(world(), x + 0.5, y + 1.05, z + 0.5))) {
+                        land.set(new BlockPos(x, y, z), magma, Land.Tell.BLOCK);
+                    }
                     break;
                 }
             }

@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: attacks have to break walls first",
+      "changes": [
+        "Attacks of the sun no longer go through walls, roofs or floors, or begin inside a closed house. They have to break a hole first and then come in through it",
+        "Blasts only spread through open air and through blocks they have just broken, so what is behind a wall that holds stays whole",
+        "What digs or creeps, like the burrowing charge, the sun serpent and the restless embers, stays in the ground or outside until there is a way in",
+        "Steam has to crack a floor somebody built before it comes up through it",
+        "The lava below stays out of cellars with a built floor and walls until one of them has a hole",
+        "One switch for all of it: \"Attacks have to break walls first\" on the Sun tab, under Attacks of the sun, or attacks.walls-stop-them in daybreak.yml. Off = as it was before",
+        "The self-test locks its stand-in in a vault nothing can break and lets every attack come at it. None may get in"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the self-test measures daylight",
       "changes": [
         "The self-test now measures the daylight outside and deep under the ground. The check that came with daylight could never pass, though daylight itself worked"

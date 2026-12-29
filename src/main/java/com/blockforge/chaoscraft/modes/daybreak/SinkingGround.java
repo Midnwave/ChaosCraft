@@ -9,8 +9,28 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-/** The ground under you melts away, layer by layer, and you go down with it. At the bottom there is lava. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The ground under you melts away, layer by layer, and you go down with it. At the bottom there is lava. Nothing melts
+ * before what is over it, so a floor that holds keeps you up.
+ */
 final class SinkingGround extends FireAttack {
+    /** One block of the circle, seen from above. */
+    private static final class Column {
+        private final int x, z;
+        /** The highest block that is still there. */
+        private int y;
+
+        private Column(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+    }
+
+    private final List<Column> columns = new ArrayList<>();
     private int x, y, z, layers;
 
     SinkingGround(DaybreakMode mode) {
@@ -19,7 +39,7 @@ final class SinkingGround extends FireAttack {
         config.defineOption("radius", 5, 1.5, 14, "How wide the circle is (blocks from its middle)");
         config.defineOption("layers", 13, 1, 60, "How many layers melt away");
         config.defineOption("gap-ticks", 11, 2, 100, "Ticks between two layers");
-        config.defineOption("power", 40, 0, 2000, "What it does to blocks, in seconds of full sun at once (stone lasts 15, obsidian 75)");
+        config.defineOption("power", 40, 0, 2000, "What it does to the top layer each time, in seconds of full sun at once (stone lasts 15, obsidian 75)");
         config.defineOption("lava", 1, 0, 1, "Lava at the bottom (1 = yes, 0 = no)");
         config.defineOption("heat", 20, 0, 100, "Heat for who is still in it at the end (full at 100)");
     }
@@ -39,6 +59,14 @@ final class SinkingGround extends FireAttack {
         x = center.getBlockX();
         z = center.getBlockZ();
         y = center.getBlockY() - 1;
+        double radius = get("radius");
+        int wide = (int) Math.ceil(radius);
+        for (int dx = -wide; dx <= wide; dx++) {
+            for (int dz = -wide; dz <= wide; dz++) {
+                // Under a wall the ground stays, as the wall is still on it
+                if (Math.hypot(dx, dz) <= radius && (!wallsHold() || mode.land().at(x + dx, y + 1, z + dz) == null)) columns.add(new Column(x + dx, y, z + dz));
+            }
+        }
         play(center, Sound.ENTITY_WARDEN_DIG, 2, 0.5);
     }
 
@@ -51,43 +79,42 @@ final class SinkingGround extends FireAttack {
         if (ticks % 5 == 0) ring(rim, radius, FIRE, 1.6f);
         int from = warning(26);
         if (ticks < from || (ticks - from) % Math.max(2, whole("gap-ticks")) != 0) return;
-        int down = y - layers;
-        if (layers++ >= whole("layers") || down <= world().getMinHeight() + 6) {
-            bottom(down, target);
+        if (layers++ >= whole("layers") || y - layers <= world().getMinHeight() + 6) {
+            bottom(target);
             return;
         }
-        each((bx, bz) -> melt(bx, down, bz, get("power")));
-        Location floor = new Location(world(), x + 0.5, down + 1, z + 0.5);
+        for (Column column : columns) {
+            if (mode.land().at(column.x, column.y, column.z) != null) melt(column.x, column.y, column.z, get("power"));
+            if (!wallsHold() || mode.land().at(column.x, column.y, column.z) == null) column.y--;
+        }
+        Location floor = new Location(world(), x + 0.5, deepest() + 1, z + 0.5);
         world().spawnParticle(Particle.LAVA, floor, 14, radius * 0.6, 0.1, radius * 0.6, 0);
         world().spawnParticle(Particle.LARGE_SMOKE, floor, 10, radius * 0.6, 0.1, radius * 0.6, 0.02);
         play(floor, Sound.BLOCK_LAVA_EXTINGUISH, 1.4, 0.5);
         play(floor, Sound.BLOCK_GRAVEL_BREAK, 2, 0.5);
     }
 
-    private interface Column {
-        void at(int x, int z);
+    /** The highest block that is left where it has got furthest. */
+    private int deepest() {
+        return columns.stream().mapToInt(column -> column.y).min().orElse(y);
     }
 
-    private void each(Column what) {
-        double radius = get("radius");
-        int wide = (int) Math.ceil(radius);
-        for (int dx = -wide; dx <= wide; dx++) {
-            for (int dz = -wide; dz <= wide; dz++) if (Math.hypot(dx, dz) <= radius) what.at(x + dx, z + dz);
-        }
-    }
-
-    private void bottom(int down, Player target) {
-        if (whole("lava") == 1) {
-            each((bx, bz) -> {
-                BlockState there = mode.land().state(bx, down + 1, bz);
-                if (there != null && there.isAir()) mode.land().set(new BlockPos(bx, down + 1, bz), Blocks.LAVA.defaultBlockState(), Land.Tell.BLOCK);
-            });
+    private void bottom(Player target) {
+        int down = deepest();
+        if (down < y && whole("lava") == 1) {
+            for (Column column : columns) {
+                if (column.y > down + 1) continue;
+                BlockPos at = new BlockPos(column.x, column.y + 1, column.z);
+                BlockState there = mode.land().state(at.getX(), at.getY(), at.getZ());
+                if (there != null && there.isAir()) mode.land().set(at, Blocks.LAVA.defaultBlockState(), Land.Tell.BLOCK);
+            }
         }
         Location floor = new Location(world(), x + 0.5, down + 2, z + 0.5);
         burst(floor, get("radius"));
         for (Player player : near(target)) {
             Location at = player.getLocation();
-            if (flat(at, floor) > get("radius") || Math.abs(at.getY() - floor.getY()) > 4) continue;
+            // Only who has gone down with it, and not who still stands on what has held
+            if (flat(at, floor) > get("radius") || wallsHold() && at.getY() > y + 0.5 || Math.abs(at.getY() - floor.getY()) > 4) continue;
             hurt(player, "went down with the ground");
             heat(player, get("heat"));
         }

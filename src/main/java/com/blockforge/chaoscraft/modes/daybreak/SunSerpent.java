@@ -7,12 +7,16 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** A serpent of magma that leaps out of the ground, dives back in where you stood, and bores on below. */
+/**
+ * A serpent of magma that leaps out of the ground, dives back in where you stood, and bores on below. What was built it
+ * cannot dive into: there it only knocks, and leaps off again.
+ */
 final class SunSerpent extends FireAttack {
     private static final int APART = 3;
 
@@ -42,7 +46,7 @@ final class SunSerpent extends FireAttack {
     @Override
     protected void onSpawn(Location center) {
         Player target = getTargetPlayer();
-        to = target == null ? null : around(target, 12, 16);
+        to = target == null ? null : outside(target, 12, 16);
         if (to == null) {
             finish();
             return;
@@ -60,9 +64,24 @@ final class SunSerpent extends FireAttack {
         int takes = Math.max(12, below ? 26 : warning(get("leap-ticks")));
         double done = Math.min(1, (double) ++into / takes), bow = 4 * done * (1 - done);
         Location head = from.clone().add(to.toVector().subtract(from.toVector()).multiply(done)).add(0, below ? -5 * bow : get("high") * bow, 0);
+        if (below) {
+            // Under houses it goes deeper, and not through their cellars
+            Location under = sunk(head);
+            if (under != null) head = under;
+        } else if (into > 1 && wallsHold()) {
+            Vector on = head.toVector().subtract(path.getFirst().toVector());
+            RayTraceResult hit = on.lengthSquared() < 1e-6 ? null : block(path.getFirst(), on, on.length());
+            if (hit != null) {
+                // Something is in its way, so this is where it comes down
+                head = hit.getHitPosition().toLocation(world()).subtract(on.normalize().multiply(0.25));
+                to = head.clone();
+                done = 1;
+            }
+        }
         follow(head);
         if (below) {
-            if (into % 3 == 0) dig(head, 1.5, get("power") * 0.6);
+            // Behind its head, so that there is still something to bore into ahead of it
+            if (into % 3 == 0) dig(path.get(Math.min(path.size() - 1, 5)), 1.5, get("power") * 0.6);
             if (into % 3 == 0) world().spawnParticle(Particle.LAVA, to, 3, 0.6, 0.1, 0.6, 0);
             if (into % 5 == 0) ring(to, get("blast") * 0.8, GOLD, 1.2f);
         } else {
@@ -96,7 +115,14 @@ final class SunSerpent extends FireAttack {
         blast(to.clone().add(0, 0.5, 0), below ? 0.8 : 1, "was in the way of the serpent");
         into = 0;
         from = to;
-        if (below) {
+        boolean dives = !below && landsOnGround();
+        if (below || !dives) {
+            if (!below && ++leaps >= whole("leaps")) {
+                drop(handle);
+                over();
+                return;
+            }
+            below = false;
             Location feet = target.getLocation(), on = ground(feet.getX(), feet.getZ());
             to = on == null ? from.clone() : on;
             play(from, Sound.ENTITY_ENDER_DRAGON_FLAP, 2, 0.6);
@@ -106,16 +132,27 @@ final class SunSerpent extends FireAttack {
                 over();
                 return;
             }
-            Location next = around(target, 9, 14);
+            Location next = outside(target, 9, 14);
             to = next == null ? from.clone() : next;
+            below = true;
         }
-        below = !below;
+    }
+
+    /** Is there bare ground where it has come down? */
+    private boolean landsOnGround() {
+        if (!wallsHold()) return true;
+        for (int down = 0; down < 4; down++) {
+            int x = to.getBlockX(), y = to.getBlockY() - down, z = to.getBlockZ();
+            if (mode.land().passes(x, y, z)) continue;
+            return mode.land().natural(x, y, z);
+        }
+        return false;
     }
 
     private void bite(Location head) {
         if (into % 5 != 0) return;
         for (Player player : players()) {
-            if (middle(player).distance(head) > 2.2) continue;
+            if (middle(player).distance(head) > 2.2 || !reaches(head, middle(player))) continue;
             hurt(player, 0.6, "was bitten by a serpent of the sun");
             heat(player, get("heat"));
         }

@@ -157,7 +157,7 @@ final class EmberSeeds extends SunAttack {
         world().spawnParticle(Particle.FLAME, at, 40, 0.8, 0.5, 0.8, 0.04);
         play(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8, 1.5);
         for (Player player : players()) {
-            if (middle(player).distance(at) > 2.8) continue;
+            if (middle(player).distance(at) > 2.8 || !reaches(at, middle(player))) continue;
             hurt(player, "let the sparks in");
             heat(player, 20);
         }

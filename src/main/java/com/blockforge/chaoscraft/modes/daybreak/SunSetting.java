@@ -147,6 +147,9 @@ public enum SunSetting {
             "For players who are together. The difficulty changes it as well.", NUMBER, 1, 300, 5),
     ATTACKS_MOST(Group.ATTACKS, "attacks.at-once", "At once on players who are together",
             "One more in the last minute. A new one only comes when there are fewer than this.", WHOLE, 1, 12, 2),
+    WALLS(Group.ATTACKS, "attacks.walls-stop-them", "Attacks have to break walls first",
+            "A wall, a roof or a floor keeps every attack out until it is broken, and the lava below as well. Off = many attacks get through"
+                    + " them: they fly through walls, begin inside closed houses and come up through floors.", true),
 
     CROWDS(Group.HARDER, "crowds.enabled", "Crowds get hot", "Too many players close together heat each other up, also in the shade.",
             true),
