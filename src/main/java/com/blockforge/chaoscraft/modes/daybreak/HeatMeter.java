@@ -34,7 +34,6 @@ final class HeatMeter {
 
     private static final class Body {
         private double heat;
-        private double day;
         private boolean sunny;
         private int burning;
         private int shown = -SHOWN_EVERY;
@@ -71,11 +70,6 @@ final class HeatMeter {
         return body != null && body.sunny;
     }
 
-    /** How much daylight there is where they are, 0 to 1. Who is wholly in the sun is not asked. */
-    double day(Player player) {
-        Body body = bodies.get(player.getUniqueId());
-        return body == null ? 0 : body.day;
-    }
 
     /** Are they so hot that they are on fire? */
     boolean burning(Player player) {
@@ -115,8 +109,9 @@ final class HeatMeter {
         Body body = body(player);
         boolean shines = strength > 0 && age >= body.safeUntil;
         double light = shines ? light(player, way) : 0, share = config.number(SunSetting.DAYLIGHT);
-        body.day = shines && share > 0 && light < 1 ? day(player, way) : 0;
-        double change = Daylight.heat(light, body.day, 100 * strength / config.number(SunSetting.HEAT_SECONDS), share,
+        // Straight in the sun the daylight adds nothing, so it need not be looked for
+        double day = shines && share > 0 && light < 1 ? day(player, way) : 0;
+        double change = Daylight.heat(light, day, 100 * strength / config.number(SunSetting.HEAT_SECONDS), share,
                 100 / config.number(SunSetting.COOL_SECONDS));
         body.sunny = change > 0;
         if (config.on(SunSetting.PLAYERS_HEAT)) add(body, EVERY / 20.0 * (change + warmth));

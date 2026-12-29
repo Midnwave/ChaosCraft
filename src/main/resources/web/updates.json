@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the self-test measures daylight",
+      "changes": [
+        "The self-test now measures the daylight outside and deep under the ground. The check that came with daylight could never pass, though daylight itself worked"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the self-test no longer minds growing grass",
       "changes": [
         "Grass that spreads to dirt by itself while the self-test runs is no longer counted as a problem"

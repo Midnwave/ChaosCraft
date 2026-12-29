@@ -95,7 +95,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
     private double mostAnger;
-    private double mostDay;
+    /** The daylight where the stand-in walks outside, and where it is deep under the ground. */
+    private double dayOutside, dayBelow;
     private boolean cloudy;
     private long[] took = new long[16_384];
     private int ticks;
@@ -445,7 +446,14 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         cloudy |= mode.sky().isCloudy();
         if (nobody == null) return;
         mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
-        mostDay = Math.max(mostDay, mode.meter().day(nobody.player));
+        if (mode.isPreparing() || mode.strength() <= 0) return;
+        double share = mode.elapsed() / mode.times().length();
+        boolean outside = share > 0.32 && share < 0.38, below = share > 0.455 && share < 0.485;
+        if (!outside && !below) return;
+        Location eye = nobody.player.getEyeLocation();
+        double day = mode.heat().daylight(eye.getX(), eye.getY(), eye.getZ(), mode.way(), mode.getSunConfig().number(SunSetting.GLASS_SHARE));
+        if (outside) dayOutside = Math.max(dayOutside, day);
+        else dayBelow = Math.max(dayBelow, day);
     }
 
     /** What the stand-in does, and what is done to it. @param share how much of the day is over */
@@ -535,7 +543,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");
             expect(config.on(SunSetting.ANGER) && config.number(SunSetting.ANGER_REPAIR) > 0, mostAnger > 0, "the sun did not mind the repairs");
-            expect(config.number(SunSetting.DAYLIGHT) > 0, mostDay > 0, "no daylight got to the stand-in, not even outside");
+            expect(true, dayOutside > 0.9, "there was too little daylight outside: " + dayOutside);
+            expect(true, dayBelow == 0, "daylight got to the stand-in deep under the ground: " + dayBelow);
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
             expect(config.on(SunSetting.DRY), count(pond, Blocks.WATER) == 0, "the pond did not dry up");
             expect(config.on(SunSetting.SCORCH), count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");
