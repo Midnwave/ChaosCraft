@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: no colors while preparing",
+      "changes": [
+        "While players prepare, the sky, light, fog and grass now look as they always do. The Daybreak colors and fog begin the moment the sun comes up."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Damage for all attacks",
       "changes": [
         "The Attacks tab of every mode has a new box, \"Damage for all attacks\". Switch it on and set a lowest and a highest number, and every hit does a random amount between them.",

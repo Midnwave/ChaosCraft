@@ -45,11 +45,14 @@ public final class DaybreakConfig {
         }
     }
 
+    private static final String BIOME = "biome spoof all daybreak", BIOME_FOR_ONE = "biome spoof %player% daybreak";
+    private static final String PREPARE = "wait %chaoscraft_daybreak_prepare_ticks%";
     private static final List<String> START = List.of(
             "effect clear @a minecraft:night_vision",
-            "biome spoof all daybreak",
-            "wait %chaoscraft_daybreak_prepare_ticks%",
+            PREPARE,
             "done",
+            // Its colors belong to the day
+            BIOME,
             "cc function startmodetimer %chaoscraft_daybreak_length% %chaoscraft_daybreak_flash%",
             "wait %chaoscraft_join_ticks%",
             "betterhud hud a all daybreak_timer",
@@ -57,19 +60,20 @@ public final class DaybreakConfig {
             "betterhud hud r all daybreak_timer",
             "betterhud hud a all daybreak_timer_static");
     private static final List<String> READY = List.of(
-            "biome spoof %player% daybreak",
-            "wait %chaoscraft_daybreak_prepare_ticks%",
+            PREPARE,
+            BIOME_FOR_ONE,
             // The timer drops in for everyone first, which is over 40 ticks after sunrise
             "wait 45",
             "betterhud hud a %player% daybreak_timer_static");
     /** As the first version wrote them: whoever came in while preparing saw two timers for a second. */
-    private static final List<String> OLD_READY = List.of(READY.get(0), READY.get(1), READY.get(3));
+    private static final List<String> OLD_READY = List.of(BIOME_FOR_ONE, PREPARE, READY.getLast());
 
     private static final String VERSION = "config-version";
-    private static final int NEWEST = 3;
-    /** What these were in the first version of the file. Where nobody has changed them, they become what is usual now. */
-    static final Map<SunSetting, Double> AT_FIRST = Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0,
-            SunSetting.ATTACKS_MOST, 1.0, SunSetting.SCORCH_CHUNKS, 4.0);
+    private static final int NEWEST = 4;
+    /** What these were before a version of the file. Where nobody has changed them, they become what is usual now. */
+    static final Map<Integer, Map<SunSetting, Double>> BEFORE = Map.of(
+            3, Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0, SunSetting.ATTACKS_MOST, 1.0,
+                    SunSetting.SCORCH_CHUNKS, 4.0));
     /** How many blocks could change in a round, when they were all kept in memory. */
     static final String OLD_LIMIT = "land.most-changes";
 
@@ -125,10 +129,17 @@ public final class DaybreakConfig {
             yaml.set("on-player-ready-commands", READY);
             changed = true;
         }
-        if (yaml.getInt(VERSION, 1) >= NEWEST) return changed;
-        AT_FIRST.forEach((setting, was) -> {
-            if (yaml.contains(setting.path()) && yaml.getDouble(setting.path()) == was) setting.write(yaml);
+        int version = yaml.getInt(VERSION, 1);
+        if (version >= NEWEST) return changed;
+        BEFORE.forEach((until, old) -> {
+            if (version < until) old.forEach((setting, was) -> {
+                if (yaml.contains(setting.path()) && yaml.getDouble(setting.path()) == was) setting.write(yaml);
+            });
         });
+        later(yaml, "on-start-commands", BIOME, "done");
+        later(yaml, "on-player-ready-commands", BIOME_FOR_ONE, PREPARE);
+        yaml.set(VERSION, NEWEST);
+        if (version >= 3) return true;
         yaml.set(OLD_LIMIT, null);
         // Tinted glass used to burn like any glass. The tables are staff's to change, so it only comes in when it is not there
         ConfigurationSection blocks = yaml.getConfigurationSection(SunBlocks.SECTION);
@@ -140,8 +151,17 @@ public final class DaybreakConfig {
             of.usual.stream().filter(row -> row.item().equals(SunBlocks.TINTED)).forEach(rows::add);
             SupplyTable.write(yaml, of, rows);
         }
-        yaml.set(VERSION, NEWEST);
         return true;
+    }
+
+    /** Moves a command to right behind another one, when it still comes before it. */
+    private static void later(FileConfiguration yaml, String path, String command, String behind) {
+        List<String> lines = new ArrayList<>(yaml.getStringList(path));
+        int at = lines.indexOf(command), wanted = lines.indexOf(behind);
+        if (at < 0 || at > wanted) return;
+        lines.remove(at);
+        lines.add(wanted, command);
+        yaml.set(path, lines);
     }
 
     /** What a new file has that differs from the other modes. */

@@ -112,9 +112,34 @@ class DaybreakConfigTest {
         file.set(SunSetting.ATTACK_PAUSE.path(), 14.0);
         assertFalse(DaybreakConfig.renew(file));
         assertEquals(14, file.getDouble(SunSetting.ATTACK_PAUSE.path()));
-        for (SunSetting setting : DaybreakConfig.AT_FIRST.keySet()) {
-            assertNotEquals(DaybreakConfig.AT_FIRST.get(setting), setting.field().fallback(), setting.path());
-        }
+        DaybreakConfig.BEFORE.values().forEach(old -> old.forEach((setting, was) ->
+                assertNotEquals(was, setting.field().fallback(), setting.path())));
+
+        // What was picked with the newer numbers in the file already is no leftover of the older ones
+        file.set("config-version", 3);
+        assertTrue(DaybreakConfig.renew(file));
+        assertEquals(14, file.getDouble(SunSetting.ATTACK_PAUSE.path()));
+    }
+
+    @Test
+    void theColorsOfTheDayWaitForTheSun() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        List<String> start = file.getStringList("on-start-commands"), ready = file.getStringList("on-player-ready-commands");
+        assertTrue(start.indexOf("done") < start.indexOf("biome spoof all daybreak"), start.toString());
+        assertEquals("wait %chaoscraft_daybreak_prepare_ticks%", ready.getFirst());
+
+        // As it was until version 3, with a line that staff have added
+        file.set("config-version", 3);
+        file.set("on-start-commands", List.of("effect clear @a minecraft:night_vision", "biome spoof all daybreak", "say soon",
+                "wait %chaoscraft_daybreak_prepare_ticks%", "done", "say now"));
+        file.set("on-player-ready-commands", List.of("biome spoof %player% daybreak", "wait %chaoscraft_daybreak_prepare_ticks%",
+                "wait 45", "betterhud hud a %player% daybreak_timer_static"));
+        assertTrue(DaybreakConfig.renew(file));
+        assertEquals(List.of("effect clear @a minecraft:night_vision", "say soon", "wait %chaoscraft_daybreak_prepare_ticks%", "done",
+                "biome spoof all daybreak", "say now"), file.getStringList("on-start-commands"));
+        assertEquals(ready, file.getStringList("on-player-ready-commands"));
+        assertFalse(DaybreakConfig.renew(file), "only once");
     }
 
     @Test
@@ -151,7 +176,7 @@ class DaybreakConfigTest {
         int wait = start.indexOf("wait %chaoscraft_daybreak_prepare_ticks%");
         assertTrue(wait >= 0);
         assertEquals("done", start.get(wait + 1), "the sun comes up when the wait is over");
-        assertTrue(start.get(wait + 2).contains("startmodetimer %chaoscraft_daybreak_length%"));
+        assertTrue(start.get(wait + 3).contains("startmodetimer %chaoscraft_daybreak_length%"));
         assertTrue(start.stream().noneMatch(line -> line.matches(".*\\d:\\d\\d.*")), "no time is written out");
     }
 }

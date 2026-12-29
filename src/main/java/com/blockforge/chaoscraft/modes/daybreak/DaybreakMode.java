@@ -275,8 +275,6 @@ public final class DaybreakMode extends AbstractMode {
         }
         if (!songPlayed && times.songBy(prepareLeft)) {
             playSong();
-            // The horizon begins to glow
-            plugin.getModeManager().refreshLook(this);
         }
         if (config.on(SunSetting.COUNTDOWN) && prepareLeft % 10 == 0) {
             Component text = MiniMessage.miniMessage().deserialize(config.text(Text.COUNTDOWN),
@@ -621,11 +619,8 @@ public final class DaybreakMode extends AbstractMode {
 
     @Override
     public String color(ModeTint tint) {
-        if (isPreparing() || nightFor >= 0) {
-            // The night is as dark as any, until the song says the sun is near
-            if (tint == ModeTint.WORLD) return null;
-            if (tint == ModeTint.SUNSET && !songPlayed) return null;
-        }
+        // Until the sun is up the world looks as it always does, and a false night is as dark as any
+        if (isPreparing() || nightFor >= 0 && tint == ModeTint.WORLD) return null;
         if (last != null && last.part() != LastMinute.Part.BEFORE && super.color(tint) != null) {
             String red = config.text(switch (tint) {
                 case LIGHT -> Text.LAST_LIGHT;
@@ -636,6 +631,12 @@ public final class DaybreakMode extends AbstractMode {
             if (ModeTint.isColor(red)) return red;
         }
         return super.color(tint);
+    }
+
+    /** The fog comes up with the sun as well. */
+    @Override
+    public boolean hasFog() {
+        return !isPreparing();
     }
 
     /** %chaoscraft_daybreak_...%, for the start commands and the timer. */

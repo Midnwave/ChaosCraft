@@ -72,6 +72,11 @@ public abstract class AbstractMode {
         return modeConfig.getColor(tint);
     }
 
+    /** Is the mode's fog there right now, when it has one? */
+    public boolean hasFog() {
+        return true;
+    }
+
     /** How far the round is, 0 to 1. */
     public double roundProgress() {
         return plugin.getModeTimer().getProgress();

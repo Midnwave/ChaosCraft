@@ -71,7 +71,7 @@ final class ModeFog {
     private void step() {
         age += STEP_TICKS;
         seen.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
-        Fog fog = mode == null ? null : mode.getModeConfig().getFog();
+        Fog fog = mode == null || !mode.hasFog() ? null : mode.getModeConfig().getFog();
         if (fog != null) thickness = 1 / fog.distance(mode.roundProgress(), age);
         for (Player player : Bukkit.getOnlinePlayers()) {
             double share = fog == null ? 0 : 1;
