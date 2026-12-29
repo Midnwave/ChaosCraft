@@ -24,9 +24,9 @@ import java.util.UUID;
  * <p>{@code player.damage(x)} is "generic" damage, which skips armour entirely. This uses a damage
  * type armour does apply to.
  *
- * <p>A share of health softens how much the armour counts and caps the hit, so late game gear helps
- * without making anyone untouchable and nobody is one-shot early on. A set amount is a hit like any
- * other in the game: armour, enchantments and the stats other plugins give all take off what they do.
+ * <p>A share of health softens how much the armour counts, so late game gear helps without making
+ * anyone untouchable. A set amount is a hit like any other in the game: armour, enchantments and the
+ * stats other plugins give all take off what they do.
  *
  * <p>{@link #drain} works a hit out the same way but only takes the health, without the hit landing.
  */
@@ -41,7 +41,6 @@ public final class ChaosDamage implements Listener {
     /** The hit is a set amount, so whatever takes off damage has its say. */
     private boolean flat;
     private double weight;
-    private double cap;
     private String deathText;
     private boolean landed;
 
@@ -67,22 +66,20 @@ public final class ChaosDamage implements Listener {
     /**
      * @param percent     share of max health before armour
      * @param armorWeight how much armour counts, 0 to 1
-     * @param capPercent  most one hit may take
      * @param death       what follows the player's name if it kills them, e.g. "was crushed by a Giant Key"
      * @return true if the hit landed (no other plugin cancelled it)
      */
-    public boolean hurt(Player player, double percent, double armorWeight, double capPercent, String death) {
+    public boolean hurt(Player player, double percent, double armorWeight, String death) {
         if (percent <= 0 || player.isDead()) return false;
         AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
         double max = health != null ? health.getValue() : 20;
         flat = false;
-        cap = capPercent;
         return hit(player, PercentDamage.raw(max, percent), DamageSource.builder(TYPE).build(), armorWeight, death);
     }
 
     /**
      * Hurts a player by a set number of half hearts, less what their armour, enchantments and stats
-     * from other plugins take off. Nothing caps it.
+     * from other plugins take off.
      *
      * @param armorWeight how much armour and enchantments count: 1 as they normally would, 0 not at all.
      *                    Stats from other plugins always count in full.
@@ -185,10 +182,7 @@ public final class ChaosDamage implements Listener {
         double raw = event.getDamage();
         if (raw <= 0) return;
 
-        AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
-        double amount = PercentDamage.after(raw, through(event, raw), weight,
-                health != null ? health.getValue() : 20, cap);
-        settle(event, amount, player.getAbsorptionAmount());
+        settle(event, PercentDamage.after(raw, through(event, raw), weight), player.getAbsorptionAmount());
         landed = true;
     }
 
@@ -200,8 +194,7 @@ public final class ChaosDamage implements Listener {
         double raw = event.getDamage();
         if (raw <= 0) return;
         if (weight < 1) {
-            settle(event, PercentDamage.after(raw, through(event, raw), weight, Double.MAX_VALUE, 100),
-                    player.getAbsorptionAmount());
+            settle(event, PercentDamage.after(raw, through(event, raw), weight), player.getAbsorptionAmount());
         }
         landed = true;
     }
@@ -220,7 +213,7 @@ public final class ChaosDamage implements Listener {
         double raw = event.getDamage();
         if (raw <= 0) return;
 
-        double amount = PercentDamage.after(raw, through(event, raw), weight, Double.MAX_VALUE, 100);
+        double amount = PercentDamage.after(raw, through(event, raw), weight);
         double absorbed = Math.min(player.getAbsorptionAmount(), amount);
         landed = true;
         if (spare) amount = Math.min(amount, absorbed + Math.max(0, player.getHealth() - 1));

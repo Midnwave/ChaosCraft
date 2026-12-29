@@ -38,14 +38,12 @@ public record Preset(String id, String name, String description, Profile profile
         add(list, "brutal", "Brutal", "Little room for mistakes.",
                 DAMAGE, 1.7, WARNING, 0.72, SPEED, 1.32, PACE, 2, AT_ONCE, 2, RADIUS, 1.2);
         add(list, "nightmare", "Nightmare", "Relentless, with double shackles.",
-                DAMAGE, 2, WARNING, 0.7, SPEED, 1.4, PACE, 1.9, AT_ONCE, 2, RADIUS, 1.25, SHACKLES, 2,
-                HIT_CAP, 1.4);
+                DAMAGE, 2, WARNING, 0.7, SPEED, 1.4, PACE, 1.9, AT_ONCE, 2, RADIUS, 1.25, SHACKLES, 2);
         add(list, "impossible", "Impossible", "Not meant to be survived for long.",
-                DAMAGE, 3, WARNING, 0.6, SPEED, 1.6, PACE, 2.5, AT_ONCE, 3, RADIUS, 1.35, SHACKLES, 2,
-                HIT_CAP, 2);
+                DAMAGE, 3, WARNING, 0.6, SPEED, 1.6, PACE, 2.5, AT_ONCE, 3, RADIUS, 1.35, SHACKLES, 2);
 
         add(list, "fresh_start", "Fresh Start", "Early game: little health and weak armour. Flat hits are cut right down.",
-                DAMAGE, 0.85, FLAT_DAMAGE, 0.15, HIT_CAP, 0.7, WARNING, 1.2, MAX_TIER, 2);
+                DAMAGE, 0.85, FLAT_DAMAGE, 0.15, WARNING, 1.2, MAX_TIER, 2);
         add(list, "late_game", "Late Game", "Lots of health and top armour: fixed damage is raised to match.",
                 DAMAGE, 1.15, FLAT_DAMAGE, 1.5, ARMOR, 0.6, WARNING, 0.95);
         add(list, "dodge_school", "Dodge School", "Light hits with tips, to get good at dodging.",

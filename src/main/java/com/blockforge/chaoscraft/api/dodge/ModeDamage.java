@@ -12,7 +12,7 @@ public final class ModeDamage {
 
     /**
      * One hit: a set number of half hearts that armour softens as usual, or a share of max health
-     * with armour counting less and a limit on one hit. {@code value} already includes the mode's
+     * with armour counting less. {@code value} already includes the mode's
      * own damage multiplier.
      */
     public static boolean hurt(ChaosCraftPlugin plugin, String mode, DirectorSettings settings, Player player,
@@ -25,8 +25,7 @@ public final class ModeDamage {
         double share = value * Difficulty.damage(mode);
         if (share <= 0) return false;
         return plugin.getChaosDamage().hurt(player, share,
-                Math.min(1, settings.armorWeight() * knobs.get(Knob.ARMOR)),
-                Math.min(100, settings.maxPercentPerHit() * knobs.get(Knob.HIT_CAP)), death);
+                Math.min(1, settings.armorWeight() * knobs.get(Knob.ARMOR)), death);
     }
 
     /** No damage at all, by the mode's settings or the chosen difficulty. */

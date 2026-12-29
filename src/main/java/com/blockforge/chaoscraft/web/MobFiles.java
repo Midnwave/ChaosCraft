@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import com.blockforge.chaoscraft.services.mobspawn.custom.CustomMob;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -31,8 +32,8 @@ final class MobFiles {
 
     private static final Map<String, Range> CHAIN = Map.of(
             "reach-radius", new Range(4, 30, false),
-            "damage", new Range(0, 10000, false),
-            "damage-percent", new Range(0, 100, false),
+            "damage", new Range(0, Limit.NONE, false),
+            "damage-percent", new Range(0, Limit.NONE, false),
             "effect-duration-ticks", new Range(10, 100, true));
 
     private static final Map<String, Range> SPAWNING = Map.of(
@@ -221,21 +222,17 @@ final class MobFiles {
     private static String check(Object value, Range range) {
         if (!(value instanceof Number n) || !Double.isFinite(n.doubleValue())) return "That needs a number";
         double d = n.doubleValue();
-        if (d < range.min || d > range.max) return "Keep it between " + plain(range.min) + " and " + plain(range.max);
+        if (d < range.min || d > range.max) return "That needs to be " + Limit.range(range.min, range.max);
         if (range.whole && d != Math.rint(d)) return "That needs a whole number";
         return null;
     }
 
     private static Number number(Object value, Range range) {
         double d = ((Number) value).doubleValue();
-        return range.whole || d == Math.rint(d) ? (Number) (int) d : (Number) d;
+        return range.whole || d == Math.rint(d) && Math.abs(d) < 1e9 ? (Number) (int) d : (Number) d;
     }
 
     private static int intOf(Object value) {
         return value instanceof Number n ? n.intValue() : 1;
-    }
-
-    private static String plain(double value) {
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 }

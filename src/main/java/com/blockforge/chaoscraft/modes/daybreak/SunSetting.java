@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.web.BossFields;
 import com.blockforge.chaoscraft.web.BossFields.Kind;
 import org.bukkit.configuration.ConfigurationSection;
@@ -84,11 +85,11 @@ public enum SunSetting {
     BURN_AS_SHARE(Group.PLAYERS, "player-heat.damage-is-percent", "Burn damage is a % of health",
             "On = the percent below counts. Off = the raw damage below counts.", false),
     BURN_DAMAGE(Group.PLAYERS, "player-heat.damage", "Burn damage, raw",
-            "Half hearts, less what armor, enchants and stats take off. At noon 1.4 times as much, in the last minute 1.7 times.", DAMAGE, 0, 100_000, 5),
+            "Half hearts, less what armor, enchants and stats take off. At noon 1.4 times as much, in the last minute 1.7 times.", DAMAGE, 0, Limit.NONE, 5),
     BURN_SHARE(Group.PLAYERS, "player-heat.damage-percent", "Burn damage, of max health",
             "Before armor, each time it hurts. At noon 1.4 times as much, in the last minute 1.7 times. The difficulty"
                     + " changes it as well.",
-            SHARE, 0, 1, 0.12),
+            SHARE, 0, Limit.NONE, 0.12),
     BURN_EVERY(Group.PLAYERS, "player-heat.damage-every-ticks", "Burning hurts every (ticks)",
             "20 ticks are one second, so 20 = once a second and 10 = twice a second.", WHOLE, 1, 200, 20),
     BURN_ARMOR(Group.PLAYERS, "player-heat.armor-share", "How much armor helps against burn damage in %",
@@ -176,7 +177,7 @@ public enum SunSetting {
             "On each group of players, without a break.", TICKS, 1, 200, 10),
     LAST_CLOUDS(Group.LAST, "last-minute.cloud-size", "Ash clouds shrink to", "And they run from players.", SHARE, 0, 1, 0.45),
     LAST_FLASH(Group.LAST, "last-minute.flash-damage", "Damage of the last flash",
-            "Half hearts, less what armor and stats take off, for everyone the sun can see. They are on fire as well.", DAMAGE, 0, 100_000, 24),
+            "Half hearts, less what armor and stats take off, for everyone the sun can see. They are on fire as well.", DAMAGE, 0, Limit.NONE, 24),
 
     SCORCH(Group.LAND, "land.scorch", "Grass, plants and trees burn",
             "Grass turns to dirt, trees catch fire and are left as black trunks.", true),
@@ -195,7 +196,7 @@ public enum SunSetting {
             WHOLE, 1, 10, 4),
     LAVA_RISE(Group.LAVA, "lava.rise-seconds", "It takes this long to come up (seconds)", "", NUMBER, 5, 3600, 180),
     LAVA_DAMAGE(Group.LAVA, "lava.damage", "Damage in the lava", "Half hearts twice a second, less what armor and stats take off.",
-            DAMAGE, 0, 100_000, 4),
+            DAMAGE, 0, Limit.NONE, 4),
     LAVA_WARMTH(Group.LAVA, "lava.warmth", "Heat right above it (points a second)",
             "Players are full at 100. It is felt up to 8 blocks above the lava, so deep cellars get hot.",
             NUMBER, 0, 200, 14);
@@ -249,10 +250,6 @@ public enum SunSetting {
         String what = field.label() + "." + (field.help().isEmpty() ? "" : " " + field.help());
         String unit = field.kind() == TICKS ? " ticks (20 = 1 second)" : "";
         file.setComments(path(), field.kind() == SWITCH ? List.of(what)
-                : List.of(what, plain(field.min()) + " to " + plain(field.max()) + unit + ", usually " + plain(field.fallback()) + "."));
-    }
-
-    private static String plain(double value) {
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+                : List.of(what, Limit.range(field.min(), field.max()) + unit + ", usually " + Limit.plain(field.fallback()) + "."));
     }
 }

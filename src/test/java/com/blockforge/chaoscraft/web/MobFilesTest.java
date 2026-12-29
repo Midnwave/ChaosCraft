@@ -111,6 +111,9 @@ class MobFilesTest {
         assertEquals("PULL", read(file).get(0).getChainAttack().get("effect"));
 
         assertNotNull(MobFiles.changeAll(file, "damage", 0.0));
+        assertNull(MobFiles.changeAll(file, "damage", 3e9), "damage has no limit");
+        assertTrue(read(file).stream().allMatch(mob -> mob.rules().stats().equals(Map.of(MobStat.DAMAGE, 3e9))));
+        assertNull(MobFiles.changeAll(file, "damage", 12.0));
         assertNotNull(MobFiles.changeAll(file, "weight", 5.0), "only their numbers");
         assertNotNull(MobFiles.changeAll(file, "own", "weight"));
 

@@ -63,7 +63,7 @@ class DifficultyTest {
     void knobsStayInsideTheirLimits() {
         Profile profile = new Profile().set(Knob.DAMAGE, 99).set(Knob.SIZE, 0).set(Knob.MAX_TIER, 1.7)
                 .set(Knob.SPEED, Double.NaN);
-        assertEquals(5, profile.get(Knob.DAMAGE));
+        assertEquals(99, profile.get(Knob.DAMAGE), "damage has no limit");
         assertEquals(0.6, profile.get(Knob.SIZE));
         assertEquals(2, profile.get(Knob.MAX_TIER));
         assertEquals(1, profile.get(Knob.SPEED));

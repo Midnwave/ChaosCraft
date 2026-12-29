@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.web;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
 import org.bukkit.configuration.ConfigurationSection;
@@ -21,7 +22,8 @@ public final class ModeFiles {
     public record Setting(String path, String type, Object value, boolean editable, String help) {}
 
     private static final int MOST_TEXT = 200;
-    private static final double MOST_NUMBER = 1e9;
+    private static final double MOST_NUMBER = 1e12;
+    private static final double MOST_WHOLE = 1e9;
 
     /** The lowest and highest a number may be. */
     public record Limits(double least, double most) {}
@@ -97,9 +99,10 @@ public final class ModeFiles {
                 if (d < 0 && ((Number) current).doubleValue() >= 0) return "That cannot be below zero";
                 Limits limits = limits(path);
                 if (limits != null && (d < limits.least() || d > limits.most())) {
-                    return "That needs to be " + PanelApi.plain(limits.least()) + " to " + PanelApi.plain(limits.most());
+                    return "That needs to be " + Limit.range(limits.least(), limits.most());
                 }
                 if (type.equals("whole")) {
+                    if (Math.abs(d) > MOST_WHOLE) return "That number is out of range";
                     if (d != Math.rint(d)) return "That needs a whole number";
                     value = current instanceof Long ? (Object) (long) d : (Object) (int) d;
                 } else {

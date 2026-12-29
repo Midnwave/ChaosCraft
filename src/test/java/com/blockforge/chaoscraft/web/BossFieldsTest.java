@@ -60,6 +60,17 @@ class BossFieldsTest {
     }
 
     @Test
+    void damageHasNoLimit() {
+        for (String path : new String[]{"player-heat.damage", "player-heat.damage-percent", "last-minute.flash-damage", "lava.damage"}) {
+            BossFields.Field field = BossFields.find("daybreak", path);
+            assertNull(BossFields.check(field, 5e9), path);
+            assertEquals("That needs to be 0 or more", BossFields.check(field, -1.0), path);
+        }
+        assertNull(BossFields.check(BossFields.find("bluemoon", "boss.super-laser.damage"), 5e9));
+        assertNull(BossFields.check(BossFields.find("seer", "boss.beam-damage-per-tick"), 5e9));
+    }
+
+    @Test
     void theLaserIsShownAndSavedAsWhatOneHitDoes() throws IOException {
         File file = folder.resolve("bluemoon.yml").toFile();
         Files.writeString(file.toPath(), """

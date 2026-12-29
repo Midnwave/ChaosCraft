@@ -185,7 +185,11 @@ public class ChainConfig {
 
         added |= add("damage.armor-weight", 0.5,
                 "How much armour and protection count: 1 = as normal, 0.5 = half, 0 = not at all.");
-        added |= add("damage.max-percent-per-hit", 35, "No single hit takes more than this share of max health.");
+        // There used to be a limit on one hit
+        if (config.contains("damage.max-percent-per-hit")) {
+            config.set("damage.max-percent-per-hit", null);
+            added = true;
+        }
 
         added |= add("shackles.enabled", true, "Hits clip a ball and chain on you that slows you down.");
         added |= add("shackles.max", 3, "At this many you are hauled off your feet and they break.");
@@ -294,7 +298,6 @@ public class ChainConfig {
     public boolean isDodgeHarmless() { return config.getBoolean("dodge.harmless", false); }
 
     public double getArmorWeight() { return config.getDouble("damage.armor-weight", 0.5); }
-    public double getMaxPercentPerHit() { return config.getDouble("damage.max-percent-per-hit", 35); }
 
     public boolean isShacklesEnabled() { return config.getBoolean("shackles.enabled", true); }
     public int getShackleMax() { return config.getInt("shackles.max", 3); }

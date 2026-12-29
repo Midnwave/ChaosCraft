@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.api.attack;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,17 @@ class AttackConfigTest {
         assertEquals(1000, config.getOption("damage"));
         assertEquals(1, config.getOption("edge"));
         assertEquals(List.of("off", "on"), config.getOptions().get("edge").words());
+    }
+
+    @Test
+    void hugeDamageComesBackFromTheFileAsItWasSet() throws Exception {
+        AttackConfig config = new AttackConfig("test", AttackType.BLOCK_DISPLAY, 1, "modes/test");
+        config.setOptionsOnly(true);
+        config.defineOption("damage", 30, 0, Limit.NONE, "Damage");
+        YamlConfiguration saved = new YamlConfiguration();
+        saved.loadFromString(file(4.5e9).saveToString());
+        config.loadFrom(saved);
+        assertEquals(4.5e9, config.getOption("damage"));
     }
 
     @Test

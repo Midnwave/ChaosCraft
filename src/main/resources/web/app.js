@@ -91,6 +91,8 @@
   /** Words as they are, starting with a capital. */
   const sentence = text => text.charAt(0).toUpperCase() + text.slice(1);
   const tidy = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
+  /** What a number may be, in words. Damage has no highest value. */
+  const between = (min, max) => max == null ? `${tidy(min)} or more` : `${tidy(min)} to ${tidy(max)}`;
 
   // ---------- Talking to the server ----------
 
@@ -512,15 +514,26 @@
         const range = h('input', {
           type: 'range', min: knob.min, max: knob.max, step: 0.05, disabled: !knob.applies, 'aria-label': knob.label
         });
+        // Damage goes on past the end of its slider, so it can be typed as well
+        const typed = knob.open ? h('input', {
+          type: 'number', min: knob.min, step: 'any', disabled: !knob.applies, title: between(knob.min), 'aria-label': `${knob.label}, typed`
+        }) : null;
+        typed?.addEventListener('change', () => set(typed.value === '' ? knob.neutral : Number(typed.value)));
         const fill = () => range.style.setProperty('--fill', (range.value - knob.min) / (knob.max - knob.min) * 100 + '%');
         range.addEventListener('input', () => {
           fill();
           output.textContent = knobText(knob, Number(range.value));
           output.classList.add('bump');
+          if (typed) typed.value = range.value;
         });
         range.addEventListener('change', () => { output.classList.remove('bump'); set(Number(range.value)); });
-        control = range;
-        show = k => { range.value = k.value; fill(); output.textContent = knobText(knob, k.value); };
+        control = typed ? h('div', { class: 'typed' }, range, typed) : range;
+        show = k => {
+          range.value = k.value;
+          fill();
+          output.textContent = knobText(knob, k.value);
+          if (typed) typed.value = tidy(k.value);
+        };
       }
 
       const card = h('div', { class: 'panel knob' + (knob.applies ? '' : ' off'), style: `--i:${i}` },
@@ -647,8 +660,8 @@
         return { field, label, box, tell: () => {} };
       }
       const input = h('input', {
-        type: 'number', min: field.min, max: field.max, step: field.whole ? 1 : 'any', value: written(field),
-        placeholder: field.span ? 'Each its own' : null, title: `${tidy(field.min)} to ${tidy(field.max)}`
+        type: 'number', min: field.min, max: field.max ?? null, step: field.whole ? 1 : 'any', value: written(field),
+        placeholder: field.span ? 'Each its own' : null, title: between(field.min, field.max)
       });
       // What a damage number does in the game once the difficulty is on it
       const hurts = inGame && (field.only || field.percentLabel);
@@ -665,9 +678,8 @@
         }
         const percent = (field.only || attack.damageMode) === 'percent';
         const scale = percent ? inGame.percent : inGame.amount;
-        const hit = percent ? Math.min(field.value * scale, inGame.cap) : field.value * scale;
         note.textContent = scale
-          ? `In game on ${mode().presetName}: ${tidy(Math.round(hit * 10) / 10)}${percent ? '% of health' : ' half hearts'}`
+          ? `In game on ${mode().presetName}: ${tidy(Math.round(field.value * scale * 10) / 10)}${percent ? '% of health' : ' half hearts'}`
           : `In game on ${mode().presetName}: no damage`;
       };
       input.addEventListener('change', async () => {
@@ -941,8 +953,8 @@
       const scale = field.kind === 'ticks' ? 1 / 20 : field.kind === 'share' ? 100 : 1;
       const shown = value => tidy(value * scale);
       const input = h('input', {
-        type: 'number', min: shown(field.min), max: shown(field.max), step: field.kind === 'whole' ? 1 : 'any',
-        value: shown(field.value), title: `${shown(field.min)} to ${shown(field.max)}`, 'aria-label': field.label
+        type: 'number', min: shown(field.min), max: field.max == null ? null : shown(field.max), step: field.kind === 'whole' ? 1 : 'any',
+        value: shown(field.value), title: between(field.min * scale, field.max == null ? null : field.max * scale), 'aria-label': field.label
       });
       input.addEventListener('change', async () => {
         input.classList.remove('saved', 'failed');
@@ -1153,7 +1165,7 @@
   /** A labelled number that saves itself when changed. `save` resolves to whether it worked. */
   function numberField(label, value, min, max, save, step = 'any') {
     let kept = value;
-    const input = h('input', { type: 'number', min, max, step, value: tidy(value), title: `${tidy(min)} to ${tidy(max)}` });
+    const input = h('input', { type: 'number', min, max, step, value: tidy(value), title: between(min, max) });
     input.addEventListener('change', async () => {
       input.classList.remove('saved', 'failed');
       void input.offsetWidth;
@@ -1237,8 +1249,8 @@
         if (await change('chain.effect', effect.value)) effect.classList.add('saved');
       });
       const reach = numberField('Reach (blocks)', chain['reach-radius'], 4, 30, v => change('chain.reach-radius', v));
-      const amount = numberField('Damage (half hearts)', chain.damage, 0, 10000, v => change('chain.damage', v));
-      const percent = numberField('Damage (% of health)', chain['damage-percent'], 0, 100, v => change('chain.damage-percent', v));
+      const amount = numberField('Damage (half hearts)', chain.damage, 0, null, v => change('chain.damage', v));
+      const percent = numberField('Damage (% of health)', chain['damage-percent'], 0, null, v => change('chain.damage-percent', v));
       const time = numberField('How long it holds (ticks)', chain['effect-duration-ticks'], 10, 100,
         v => change('chain.effect-duration-ticks', v), 1);
 
@@ -1281,7 +1293,7 @@
      * `save` and `reset` resolve to whether it worked.
      */
     function ownNumber(number, save, reset) {
-      const input = h('input', { type: 'number', min: number.min, max: number.max, step: 'any', title: `${tidy(number.min)} to ${tidy(number.max)}` });
+      const input = h('input', { type: 'number', min: number.min, max: number.max ?? null, step: 'any', title: between(number.min, number.max) });
       const note = h('small', { class: 'ingame' });
       const back = h('button', { class: 'back', type: 'button', onclick: async () => { if (await reset()) flash('saved'); } });
       const flash = look => {
@@ -1524,7 +1536,7 @@
       const name = h('input', { type: 'text', value: now.name, maxlength: 48, placeholder: '&cIron Jailer' });
       const creature = options(h('select'), list.creatures.map(named), now.creature);
       const health = num(now.health, 1, 100000);
-      const damage = num(now.damage, 0, 10000);
+      const damage = num(now.damage, 0, null);
       const speed = num(now.speed, 0.2, 3);
       const size = num(now.size, 0.3, 4);
       const knockback = num(now['knockback-resistance'], 0, 1);
@@ -1543,11 +1555,11 @@
         return { id: a.id, input, node: h('label', { class: 'ability' }, input,
           h('span', null, h('strong', { text: a.label }), h('small', { text: a.help }))) };
       });
-      const abilityDamage = num(now['ability-damage'], 0, 10000);
+      const abilityDamage = num(now['ability-damage'], 0, null);
       const grab = check(chain.enabled, 'Chain grab');
       const effect = options(h('select'), Object.entries(EFFECTS), chain.effect);
       const reach = num(chain['reach-radius'], 4, 30);
-      const grabDamage = num(chain.damage, 0, 10000);
+      const grabDamage = num(chain.damage, 0, null);
       const grabTime = num(chain['effect-duration-ticks'], 10, 100);
 
       const value = () => ({

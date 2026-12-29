@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "No more limit on damage",
+      "changes": [
+        "Every damage number on the panel can now be as high as you want: attacks, bosses, mobs, lava, the sun, and the damage sliders of the difficulty presets.",
+        "The damage sliders have a box next to them, so you can type a number that is past the end of the slider.",
+        "The old limit on how much one hit can do is gone. A hit of 100% of health or more now really does that much."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Raw damage always counts armor and stats",
       "changes": [
         "Every hit with a set amount of damage is now a normal hit: armor, enchantments and stats from other plugins take off their part. That goes for attacks in all modes, the sun, the lava, the Corruption's blocks, the Seer's beam and frostbite",

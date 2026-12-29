@@ -28,8 +28,6 @@ public enum Knob {
             0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     SPEED("speed", "Attack speed", "How fast attacks move.", 0.5, 2, 1, Scope.DODGE, Kind.MULTIPLIER),
     SIZE("size", "Attack size", "How big attacks are.", 0.6, 1.6, 1, Scope.DODGE, Kind.MULTIPLIER),
-    HIT_CAP("hit-cap", "Biggest single hit", "The most health one hit may take in percent mode.",
-            0.5, 3, 1, Scope.DODGE, Kind.MULTIPLIER),
     ARMOR("armor", "Armour strength", "How much armour and protection soften hits.",
             0, 2, 1, Scope.DODGE, Kind.MULTIPLIER),
     SHACKLES("shackles", "Status per hit", "Shackles in Chain, the mode's own status elsewhere: 0 turns it off.",
@@ -83,10 +81,15 @@ public enum Knob {
     public Scope scope() { return scope; }
     public Kind kind() { return kind; }
 
+    /** Damage has no upper limit: the highest is only where its slider ends, and more can be typed. */
+    public boolean open() {
+        return this == DAMAGE || this == FLAT_DAMAGE;
+    }
+
     /** The value held inside this knob's limits. */
     public double clamp(double value) {
         if (Double.isNaN(value)) return neutral;
-        double held = Math.max(min, Math.min(max, value));
+        double held = Math.max(min, open() ? value : Math.min(max, value));
         return kind == Kind.MULTIPLIER ? held : Math.rint(held);
     }
 

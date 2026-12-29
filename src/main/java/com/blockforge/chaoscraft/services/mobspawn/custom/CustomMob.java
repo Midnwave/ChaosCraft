@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.services.mobspawn.custom;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
@@ -139,7 +140,7 @@ public record CustomMob(String id, String name, EntityType creature, double heal
             throw new IllegalArgumentException("That model name has characters it cannot have");
         }
 
-        double damage = number(map, "damage", 6, 0, 10000, "Melee damage");
+        double damage = number(map, "damage", 6, 0, Limit.NONE, "Melee damage");
         ChainGrab chain = ChainGrab.DEFAULT;
         if (map.get("chain-attack") instanceof Map<?, ?> grab) {
             String effect = text(grab, "effect", "PULL").toUpperCase(Locale.ROOT);
@@ -148,7 +149,7 @@ public record CustomMob(String id, String name, EntityType creature, double heal
             }
             chain = new ChainGrab(flag(grab, "enabled", true), effect,
                     number(grab, "reach-radius", 12, 4, 30, "Chain reach"),
-                    number(grab, "damage", 15, 0, 10000, "Chain damage"),
+                    number(grab, "damage", 15, 0, Limit.NONE, "Chain damage"),
                     (int) number(grab, "effect-duration-ticks", 30, 10, 100, "Chain time"));
         }
 
@@ -162,7 +163,7 @@ public record CustomMob(String id, String name, EntityType creature, double heal
                 Collections.unmodifiableMap(equipment),
                 model,
                 Collections.unmodifiableSet(abilities),
-                number(map, "ability-damage", damage * 2, 0, 10000, "Ability damage"),
+                number(map, "ability-damage", damage * 2, 0, Limit.NONE, "Ability damage"),
                 chain);
     }
 
@@ -190,12 +191,8 @@ public record CustomMob(String id, String name, EntityType creature, double heal
         }
         double number = n.doubleValue();
         if (number < min || number > max) {
-            throw new IllegalArgumentException(label + " goes from " + plain(min) + " to " + plain(max));
+            throw new IllegalArgumentException(label + " needs to be " + Limit.range(min, max));
         }
         return number;
-    }
-
-    private static String plain(double value) {
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 }

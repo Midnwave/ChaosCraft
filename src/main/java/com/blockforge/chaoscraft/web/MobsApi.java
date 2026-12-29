@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.web;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnEntry;
@@ -174,7 +175,7 @@ final class MobsApi {
             o.addProperty("label", stat.label());
             o.addProperty("help", stat.help());
             o.addProperty("min", stat.min());
-            o.addProperty("max", stat.max());
+            if (stat.max() < Limit.NONE) o.addProperty("max", stat.max());
             o.addProperty("value", changed.getOrDefault(stat, own.get(stat)));
             o.addProperty("own", own.get(stat));
             o.addProperty("set", changed.containsKey(stat));

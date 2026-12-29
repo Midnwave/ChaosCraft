@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.attack;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import org.bukkit.attribute.Attribute;
@@ -115,7 +116,7 @@ public class AttackConfig {
 
         /** What the value may be, as the comment in the file says it. */
         private String range() {
-            if (words.isEmpty()) return tidy(min) + " to " + tidy(max);
+            if (words.isEmpty()) return Limit.range(min, max);
             List<String> each = new ArrayList<>();
             for (int i = 0; i < words.size(); i++) each.add(i + " = " + words.get(i));
             return String.join(", ", each);

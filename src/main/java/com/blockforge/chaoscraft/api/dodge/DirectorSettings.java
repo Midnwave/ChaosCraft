@@ -17,8 +17,8 @@ public final class DirectorSettings {
 
     /** Defaults a mode may want different from the usual ones. */
     public record Defaults(int gapTicks, double threatsPerPlayer, int maxTier, int arenaIntervalTicks,
-                           int bossIntervalTicks, double maxPercentPerHit) {
-        public static final Defaults USUAL = new Defaults(25, 1.0, 3, 600, 1500, 35);
+                           int bossIntervalTicks) {
+        public static final Defaults USUAL = new Defaults(25, 1.0, 3, 600, 1500);
     }
 
     private final Supplier<FileConfiguration> source;
@@ -96,8 +96,11 @@ public final class DirectorSettings {
         added |= add(c, "dodge.harmless", false, "No damage at all: for showing attacks off.");
         added |= add(c, "damage.armor-weight", 0.5,
                 "In percent mode, how much armour counts: 1 = as normal, 0.5 = half, 0 = not at all.");
-        added |= add(c, "damage.max-percent-per-hit", defaults.maxPercentPerHit(),
-                "In percent mode, no single hit takes more than this share of max health.");
+        // There used to be a limit on one hit
+        if (c.contains("damage.max-percent-per-hit")) {
+            c.set("damage.max-percent-per-hit", null);
+            added = true;
+        }
         added |= add(c, "effects.update-ticks", 1, "Ticks between movement updates: 1 is smoothest, 2 is lighter.");
         added |= add(c, "effects.particle-amount", 1.0, "Share of attack particles shown: 0 to 3.");
         for (Declared extra : declared) added |= add(c, extra.path(), extra.value(), extra.comment());
@@ -155,7 +158,6 @@ public final class DirectorSettings {
     public boolean harmless() { return config().getBoolean("dodge.harmless", false); }
 
     public double armorWeight() { return config().getDouble("damage.armor-weight", 0.5); }
-    public double maxPercentPerHit() { return config().getDouble("damage.max-percent-per-hit", defaults.maxPercentPerHit()); }
 
     public int updateTicks() { return config().getInt("effects.update-ticks", 1); }
     public double particleAmount() { return config().getDouble("effects.particle-amount", 1.0); }

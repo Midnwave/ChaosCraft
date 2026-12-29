@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.services.mobspawn;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
 import org.bukkit.attribute.Attribute;
 
 import java.util.List;
@@ -13,7 +14,7 @@ public enum MobStat {
     HEALTH("health", "Health", "", 1, 100000, () -> Attribute.MAX_HEALTH, "Health"),
     DAMAGE("damage", "Damage per hit (half hearts)",
             "Every hit it lands: punches, arrows, blasts and MythicMobs skills. Armor softens it.",
-            0.1, 10000, () -> Attribute.ATTACK_DAMAGE, "Damage"),
+            0.1, Limit.NONE, () -> Attribute.ATTACK_DAMAGE, "Damage"),
     SPEED("speed", "Speed", "", 0, 2, () -> Attribute.MOVEMENT_SPEED, "Options.MovementSpeed", "Options.Speed"),
     TRACKING("follow-range", "How far it tracks players (blocks)",
             "It notices and follows players up to this far away.",

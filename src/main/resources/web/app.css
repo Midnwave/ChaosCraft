@@ -344,6 +344,8 @@ input.failed { animation: shake 0.45s; border-color: var(--bad); }
 .knob .reset { border: 0; background: none; color: var(--faint); cursor: pointer; padding: 0 2px; opacity: 0; transform: rotate(-90deg); transition: opacity 0.2s, transform 0.4s var(--spring), color 0.2s; }
 .knob.changed .reset { opacity: 1; transform: rotate(0); }
 .knob .reset:hover { color: var(--accent); }
+.knob .typed { display: flex; align-items: center; gap: 12px; }
+.knob .typed input[type="number"] { width: 92px; flex: none; text-align: right; }
 
 input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; margin: 0; }
 input[type="range"]::-webkit-slider-runnable-track {

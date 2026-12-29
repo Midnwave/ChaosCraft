@@ -1,5 +1,7 @@
 package com.blockforge.chaoscraft.api.rig;
 
+import com.blockforge.chaoscraft.api.combat.Limit;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -140,8 +142,8 @@ public record DodgeSpec(String id, String name, Kind kind, int tier, Set<Move> m
         put(options, option("speed", 1.0, 0.4, 2.5, "How fast it moves"));
         put(options, option("size", 1.0, 0.6, 1.8, "How big it is"));
         if (!harmless) {
-            put(options, option("damage", damage, 0, 100000, "Damage per hit, half hearts (amount mode)"));
-            put(options, option("damage-percent", damagePercent, 0, 100, "Damage per hit, % of health (percent mode)"));
+            put(options, option("damage", damage, 0, Limit.NONE, "Damage per hit, half hearts (amount mode)"));
+            put(options, option("damage-percent", damagePercent, 0, Limit.NONE, "Damage per hit, % of health (percent mode)"));
             put(options, option("shackles", 1, 0, 3, "Shackles or status stacks added per hit"));
             // Walking off is no way out of most attacks. Only simple "do not stand there" attacks
             // are meant to be walked away from.

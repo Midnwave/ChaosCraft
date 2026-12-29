@@ -15,7 +15,7 @@ final class ChainDamage {
 
     /**
      * One hit: a set number of half hearts that armour softens as usual, or a share of max health
-     * with armour counting less and a limit on one hit. {@code value} already includes chain.yml's
+     * with armour counting less. {@code value} already includes chain.yml's
      * multiplier.
      */
     static boolean hurt(ChaosCraftPlugin plugin, ChainConfig config, Player player, boolean asPercent,
@@ -28,8 +28,7 @@ final class ChainDamage {
         double share = value * Difficulty.damage("chain");
         if (share <= 0) return false;
         return plugin.getChaosDamage().hurt(player, share,
-                Math.min(1, config.getArmorWeight() * knobs.get(Knob.ARMOR)),
-                Math.min(100, config.getMaxPercentPerHit() * knobs.get(Knob.HIT_CAP)), death);
+                Math.min(1, config.getArmorWeight() * knobs.get(Knob.ARMOR)), death);
     }
 
     /** How many shackles a hit adds. A half share means half the hits add one. */

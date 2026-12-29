@@ -143,7 +143,7 @@ final class HeatMeter {
         String death = "was burned away by the sun";
         if (config.on(SunSetting.BURN_AS_SHARE)) {
             plugin.getChaosDamage().hurt(player, 100 * config.number(SunSetting.BURN_SHARE) * Difficulty.damage(DaybreakMode.NAME)
-                    * more, config.number(SunSetting.BURN_ARMOR), 100, death);
+                    * more, config.number(SunSetting.BURN_ARMOR), death);
         } else {
             plugin.getChaosDamage().hurtFlat(player, config.number(SunSetting.BURN_DAMAGE) * Difficulty.flatDamage(DaybreakMode.NAME)
                     * more, 1, death);

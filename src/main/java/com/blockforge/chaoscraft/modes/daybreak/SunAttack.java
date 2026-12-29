@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import org.bukkit.Color;
@@ -62,8 +63,8 @@ abstract class SunAttack extends AbstractAttack {
 
     /** It hurts: half hearts, or a share of health when staff pick that. */
     protected final void hurts(double amount, double percent) {
-        config.defineOption("damage", amount, 0, 100_000, "Damage of one hit (half hearts)");
-        config.defineOption("damage-percent", percent, 0, 100, "Damage of one hit (% of health)");
+        config.defineOption("damage", amount, 0, Limit.NONE, "Damage of one hit (half hearts)");
+        config.defineOption("damage-percent", percent, 0, Limit.NONE, "Damage of one hit (% of health)");
     }
 
     protected final double get(String option) {
@@ -188,11 +189,10 @@ abstract class SunAttack extends AbstractAttack {
     protected final void hurt(Player player, double share, String death) {
         if (isExempt(player)) return;
         var damage = plugin.getChaosDamage();
-        if (config.isPercentDamage()) {
-            damage.hurt(player, get("damage-percent") * share * Difficulty.damage(DaybreakMode.NAME), 0.5, 60, death);
-        } else {
-            damage.hurtFlat(player, get("damage") * share * Difficulty.flatDamage(DaybreakMode.NAME), 1, death);
-        }
+        boolean percent = config.isPercentDamage();
+        double size = get(percent ? "damage-percent" : "damage") * share;
+        if (percent) damage.hurt(player, size * Difficulty.damage(DaybreakMode.NAME), 0.5, death);
+        else damage.hurtFlat(player, size * Difficulty.flatDamage(DaybreakMode.NAME), 1, death);
     }
 
     /** Points of heat for a player; nothing when the difficulty has no harm in it. */

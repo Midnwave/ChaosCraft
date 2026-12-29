@@ -5,6 +5,7 @@ import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.*;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
@@ -249,6 +250,7 @@ final class PanelApi {
             k.addProperty("help", knob.help());
             k.addProperty("min", knob.min());
             k.addProperty("max", knob.max());
+            if (knob.open()) k.addProperty("open", true);
             k.addProperty("neutral", knob.neutral());
             k.addProperty("kind", knob.kind().name().toLowerCase(Locale.ROOT));
             k.addProperty("group", knob.scope() == Knob.Scope.ALL ? "all" : "dodge");
@@ -338,8 +340,6 @@ final class PanelApi {
         JsonObject result = new JsonObject();
         result.addProperty("amount", multiplier * Difficulty.flatDamage(id));
         result.addProperty("percent", multiplier * Difficulty.damage(id));
-        result.addProperty("cap", own == null ? 100
-                : Math.min(100, own.maxPercentPerHit() * Difficulty.of(id).get(Knob.HIT_CAP)));
         return result;
     }
 
@@ -392,7 +392,7 @@ final class PanelApi {
             f.addProperty("help", field.help());
             f.addProperty("kind", field.kind().name().toLowerCase(Locale.ROOT));
             f.addProperty("min", field.min());
-            f.addProperty("max", field.max());
+            if (field.max() < Limit.NONE) f.addProperty("max", field.max());
             Object value = BossFields.value(file, field);
             if (value instanceof Boolean b) f.addProperty("value", b);
             else f.addProperty("value", (Number) value);
@@ -536,7 +536,7 @@ final class PanelApi {
                 .orElseThrow(() -> new WebServer.Refused(404, "This attack has no setting called that"));
         double wanted = number(body, "value");
         if (wanted < field.min() || wanted > field.max()) {
-            throw new WebServer.Refused(400, "Keep it between " + plain(field.min()) + " and " + plain(field.max()));
+            throw new WebServer.Refused(400, "That needs to be " + Limit.range(field.min(), field.max()));
         }
         if (field.whole() && wanted != Math.rint(wanted)) {
             throw new WebServer.Refused(400, "That needs a whole number");
@@ -730,7 +730,7 @@ final class PanelApi {
         }
 
         static Field damage(String name, String label, double value, String percentLabel) {
-            return new Field(name, label, value, 0, 100000, false, null, percentLabel, List.of(), false);
+            return new Field(name, label, value, 0, Limit.NONE, false, null, percentLabel, List.of(), false);
         }
 
         JsonObject json() {
@@ -739,7 +739,7 @@ final class PanelApi {
             o.addProperty("label", label);
             o.addProperty("value", value);
             o.addProperty("min", min);
-            o.addProperty("max", max);
+            if (max < Limit.NONE) o.addProperty("max", max);
             o.addProperty("whole", whole);
             if (only != null) o.addProperty("only", only);
             if (percentLabel != null) o.addProperty("percentLabel", percentLabel);
@@ -843,10 +843,6 @@ final class PanelApi {
             throw new WebServer.Refused(400, "That needs a number");
         }
         return value.getAsDouble();
-    }
-
-    static String plain(double value) {
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 
     static String pretty(String id) {
