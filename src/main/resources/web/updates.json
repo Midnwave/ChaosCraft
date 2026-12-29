@@ -2,6 +2,19 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the sun gets angry at who repairs",
+      "changes": [
+        "The sun now watches what players do. Each repair, and each new block put in its way, makes it angrier with that player, and half as much with whoever is next to them",
+        "The angrier it is, the faster it burns their blocks, the harder its heat and attacks hit, and the more attacks come at once",
+        "You can see it: the sun swells and throbs, its eye opens and looks at you, a line of light points at you, and you hear its heart",
+        "It strikes back: with every quarter of anger an attack comes at once, and at full anger for every repair",
+        "It calms down after a while but never forgets all of it, so who repairs all day has a harder evening",
+        "While clouds hide the sun it sees nothing: that is the time to repair",
+        "Ten new settings for it on the Sun tab, under Harder to survive. /cc modes daybreak status says how angry it is with whom"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: 30 new attacks of fire and magma",
       "changes": [
         "The sun now throws pieces of itself: 30 new attacks with magma, fire charges, comets, blasts and lava that tear the land open and hit hard",

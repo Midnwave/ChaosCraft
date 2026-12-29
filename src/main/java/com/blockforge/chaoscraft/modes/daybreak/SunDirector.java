@@ -32,6 +32,8 @@ final class SunDirector {
     private final Map<String, Integer> resting = new HashMap<>();
     /** When someone was last the target. */
     private final Map<UUID, Integer> chosen = new HashMap<>();
+    /** When the next one may come for someone. */
+    private final Map<UUID, Integer> ready = new HashMap<>();
     private int age;
     private int next;
     private int made;
@@ -64,8 +66,8 @@ final class SunDirector {
      * One tick.
      *
      * @param sunny is the sun out; while it is not, nothing new begins
-     * @param pause ticks between two attacks on the same group
-     * @param most  so many at once on each group
+     * @param pause ticks between two attacks on the same group, less when the sun is angry with someone in it
+     * @param most  so many at once on each group, more when it is angry
      */
     void tick(List<Player> targets, boolean sunny, int pause, int most) {
         age++;
@@ -74,19 +76,34 @@ final class SunDirector {
         if (!sunny || targets.isEmpty() || age % LOOK_EVERY != 0 || age < next) return;
         if (active.stream().anyMatch(SunAttack::alone)) return;
         List<Player> free = new ArrayList<>(targets);
+        Grudge grudge = mode.grudge();
+        // The one it is angriest with, then the one it has not been after for the longest, and whoever is with them
+        Comparator<Player> first = Comparator.<Player>comparingInt(p -> -(int) (grudge.share(p) * 4))
+                .thenComparingInt(p -> chosen.getOrDefault(p.getUniqueId(), -1));
         while (!free.isEmpty()) {
-            // The one it has not been after for the longest, and whoever is with them
-            Player target = free.stream().min(Comparator.comparingInt(p -> chosen.getOrDefault(p.getUniqueId(), -1))).orElseThrow();
+            Player target = free.stream().min(first).orElseThrow();
             Location at = target.getLocation();
-            free.removeIf(player -> player.getLocation().distanceSquared(at) < GROUP * GROUP);
+            List<Player> group = free.stream().filter(player -> player.getLocation().distanceSquared(at) < GROUP * GROUP).toList();
+            free.removeAll(group);
+            if (ready.getOrDefault(target.getUniqueId(), 0) > age) continue;
+            int again = age + (int) (Difficulty.interval(DaybreakMode.NAME, pause) * grudge.pause(target));
+            group.forEach(player -> ready.put(player.getUniqueId(), again));
             long here = active.stream().filter(attack -> attack.getCenter().distanceSquared(at) < GROUP * GROUP).count();
-            if (here >= Difficulty.atOnce(DaybreakMode.NAME, most)) continue;
+            if (here >= Difficulty.atOnce(DaybreakMode.NAME, most) + grudge.more(target)) continue;
             SunAttack attack = pick(target);
             if (attack == null) continue;
             begin(attack, target);
             if (attack.alone()) break;
         }
-        next = age + Difficulty.interval(DaybreakMode.NAME, pause);
+    }
+
+    /** One more at once, on top of what already goes on, as the sun has had enough of someone. @return whether it came */
+    boolean strike(Player target) {
+        if (!mode.getSunConfig().on(SunSetting.ATTACKS) || mode.strength() <= 0 || age < next || active.stream().anyMatch(SunAttack::alone)) return false;
+        SunAttack attack = pick(target);
+        if (attack == null) return false;
+        begin(attack, target);
+        return true;
     }
 
     private void run(SunAttack attack) {

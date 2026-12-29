@@ -84,6 +84,7 @@ public final class DaybreakMode extends AbstractMode {
     private ShadeClouds clouds;
     private Crates crates;
     private Company company;
+    private Grudge grudge;
     private AshStatues statues;
     private ShadeBreaks breaks;
     private final AttackRegistry attacks;
@@ -200,6 +201,7 @@ public final class DaybreakMode extends AbstractMode {
         land.shade(clouds::over);
         crates = new Crates(this, land);
         company = new Company(this);
+        grudge = new Grudge(this);
         statues = new AshStatues(plugin);
         director = new SunDirector(this, attacks);
         director.rest(config.ticks(SunSetting.ATTACK_FIRST));
@@ -257,10 +259,10 @@ public final class DaybreakMode extends AbstractMode {
             face.end();
             return;
         }
-        size *= 1 - veil;
+        double wide = size * (1 - veil) * config.number(SunSetting.SUN_SIZE);
         var packs = plugin.getPackService();
         face.follow(players().stream().filter(player -> player == standIn || packs.loaded(player, SunPack.NAME)).toList(),
-                sky.angle(), size * config.number(SunSetting.SUN_SIZE), last.look());
+                sky.angle(), player -> wide * grudge.size(player), player -> last.look() == SunFace.Look.SUN ? grudge.look(player) : last.look());
     }
 
     private void prepare() {
@@ -374,7 +376,8 @@ public final class DaybreakMode extends AbstractMode {
         clouds.tick(targets, way, config.whole(SunSetting.CLOUDS), config.number(SunSetting.CLOUD_SIZE),
                 config.number(SunSetting.CLOUD_SPEED));
         meter.tick(targets, way, strength, player -> company.warmth(player)
-                + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()));
+                + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()), grudge::hits);
+        grudge.tick(targets, way);
         company.tick(targets, way, strength > 0);
         boolean late = last.part() != LastMinute.Part.BEFORE;
         director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS) && last.part() != LastMinute.Part.FLASH,
@@ -398,7 +401,8 @@ public final class DaybreakMode extends AbstractMode {
     private List<HeatMap.Watcher> watchers(List<Player> targets) {
         return targets.stream().map(player -> {
             Location feet = player.getLocation();
-            return new HeatMap.Watcher(feet.getX(), feet.getY() + player.getHeight() / 2, feet.getZ(), company.speed(player));
+            return new HeatMap.Watcher(feet.getX(), feet.getY() + player.getHeight() / 2, feet.getZ(),
+                    company.speed(player) * grudge.burns(player));
         }).toList();
     }
 
@@ -644,6 +648,7 @@ public final class DaybreakMode extends AbstractMode {
         return switch (what) {
             case "step" -> String.valueOf(step());
             case "heat" -> String.valueOf(meter == null ? 0 : Math.round(meter.of(player)));
+            case "anger" -> String.valueOf(land == null ? 0 : Math.round(grudge.share(player) * Grudge.FULL));
             case "prepare_ticks" -> String.valueOf(prepareLeft());
             // The round that runs goes on with the length it began with
             case "length" -> SunTimes.clock(isActive() && times != null ? times.length() : config.ticks(SunSetting.LENGTH));
@@ -729,6 +734,11 @@ public final class DaybreakMode extends AbstractMode {
 
     Company company() {
         return company;
+    }
+
+    /** What the sun has against each player. */
+    Grudge grudge() {
+        return grudge;
     }
 
     AshStatues statues() {

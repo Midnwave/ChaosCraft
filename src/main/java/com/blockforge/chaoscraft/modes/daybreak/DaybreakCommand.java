@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Staff commands: {@code /cc modes daybreak <status|skip|attack|house|reload|selftest>}. Starting and stopping work as for any mode. */
@@ -87,6 +88,9 @@ public final class DaybreakCommand {
                     + mode.land().record().size() + ", " + mode.lava().blocks() + " of them to lava, and made "
                     + mode.director().made() + " attacks. There are " + mode.crates().count() + " crates and "
                     + mode.clouds().count() + " ash clouds.", NamedTextColor.YELLOW);
+            String angry = mode.targets().stream().filter(player -> mode.grudge().share(player) >= 0.01)
+                    .map(player -> player.getName() + " " + Math.round(mode.grudge().share(player) * Grudge.FULL)).collect(Collectors.joining(", "));
+            if (!angry.isEmpty()) say(sender, "How angry it is, out of 100: " + angry, NamedTextColor.RED);
         }
     }
 

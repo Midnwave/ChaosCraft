@@ -57,7 +57,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     /** The land is loaded this many chunks further than the mode reaches, so there is room for a walk. */
     private static final int ROOM = 2;
     private static final int ATTACK_EVERY = 90, TRIES = 12;
-    private static final int MEND_EVERY = 1200, ANSWER_EVERY = 15;
+    private static final int MEND_EVERY = 1200, MENDS = 12, ANSWER_EVERY = 15;
     private static final int HALF = 3, ROOF = 5;
     /** No animal or villager is this near to the house, if there is such a place. */
     private static final double APART = 9;
@@ -94,6 +94,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
 
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
+    private double mostAnger;
     private boolean cloudy;
     private long[] took = new long[16_384];
     private int ticks;
@@ -415,12 +416,17 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         mostCrates = Math.max(mostCrates, mode.crates().count());
         parts.add(mode.last().part());
         cloudy |= mode.sky().isCloudy();
+        if (nobody != null) mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
     }
 
     /** What the stand-in does, and what is done to it. @param share how much of the day is over */
     private void act(int tick, double share) {
         nobody.at(where(share));
-        if (tick % MEND_EVERY == 0) build();
+        if (tick % MEND_EVERY == 0) {
+            build();
+            // It does not go unseen
+            for (int i = 0; i < MENDS; i++) mode.grudge().mended(nobody.player, feet());
+        }
         if (!secondRound && share > 0.5) {
             secondRound = true;
             refill();
@@ -499,6 +505,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             expect(config.whole(SunSetting.CLOUDS) > 0, mostClouds > 0, "there was no ash cloud");
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");
+            expect(config.on(SunSetting.ANGER) && config.number(SunSetting.ANGER_REPAIR) > 0, mostAnger > 0, "the sun did not mind the repairs");
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
             expect(config.on(SunSetting.DRY), count(pond, Blocks.WATER) == 0, "the pond did not dry up");
             expect(config.on(SunSetting.SCORCH), count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");

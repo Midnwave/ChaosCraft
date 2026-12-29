@@ -84,11 +84,12 @@ final class HeatMeter {
      *
      * @param targets who can burn; whoever no longer can, or has gone somewhere else, is cool at once
      * @param warmth  what else warms someone, in points a second
+     * @param harder  how much harder the sun is on someone than on others
      */
-    void tick(Collection<Player> targets, Vector way, double strength, ToDoubleFunction<Player> warmth) {
+    void tick(Collection<Player> targets, Vector way, double strength, ToDoubleFunction<Player> warmth, ToDoubleFunction<Player> harder) {
         age++;
         if (age % EVERY == 0) {
-            for (Player player : targets) warm(player, way, strength, warmth.applyAsDouble(player));
+            for (Player player : targets) warm(player, way, strength * harder.applyAsDouble(player), warmth.applyAsDouble(player));
             for (Iterator<Map.Entry<UUID, Body>> all = bodies.entrySet().iterator(); all.hasNext(); ) {
                 var body = all.next();
                 Player player = Bukkit.getPlayer(body.getKey());
@@ -99,7 +100,7 @@ final class HeatMeter {
         }
         for (Player player : targets) {
             Body body = bodies.get(player.getUniqueId());
-            if (body != null && body.heat >= 100) burn(player, body, strength);
+            if (body != null && body.heat >= 100) burn(player, body, Math.max(1, Math.sqrt(strength)) * harder.applyAsDouble(player));
         }
     }
 
@@ -137,9 +138,8 @@ final class HeatMeter {
         return light / 3;
     }
 
-    private void burn(Player player, Body body, double strength) {
+    private void burn(Player player, Body body, double more) {
         if (body.burning++ % Math.max(1, config.whole(SunSetting.BURN_EVERY)) != 0) return;
-        double more = Math.max(1, Math.sqrt(strength));
         String death = "was burned away by the sun";
         if (config.on(SunSetting.BURN_AS_SHARE)) {
             plugin.getChaosDamage().hurt(player, 100 * config.number(SunSetting.BURN_SHARE) * Difficulty.damage(DaybreakMode.NAME)

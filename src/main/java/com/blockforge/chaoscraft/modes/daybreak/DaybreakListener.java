@@ -53,6 +53,9 @@ final class DaybreakListener implements Listener {
         } else {
             placed(event.getBlockReplacedState(), event.getItemInHand());
         }
+        Block block = event.getBlock();
+        // Only what gives shade
+        if (onOurLand(block) && mode.land().at(block.getX(), block.getY(), block.getZ()) != null) mode.grudge().built(event.getPlayer());
     }
 
     private void placed(BlockState before, ItemStack from) {
@@ -106,6 +109,7 @@ final class DaybreakListener implements Listener {
         var middle = block.getLocation().add(0.5, 0.5, 0.5);
         block.getWorld().playSound(middle, block.getBlockData().getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 1f, 0.8f);
         block.getWorld().spawnParticle(Particle.WAX_ON, middle, 10, 0.4, 0.4, 0.4, 0);
+        mode.grudge().mended(event.getPlayer(), middle);
     }
 
     /** What the sun's fireworks do is worked out by the attack they belong to. */

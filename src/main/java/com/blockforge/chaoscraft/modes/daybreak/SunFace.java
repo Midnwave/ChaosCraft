@@ -21,6 +21,8 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /**
  * The drawn sun. Every player has one of their own that only they see, held far away in front of the
@@ -69,15 +71,16 @@ final class SunFace {
      *
      * @param players who sees it
      * @param angle   where the sun is, in degrees past noon
-     * @param size    how wide the picture is from 100 blocks away; the game's own is 60
+     * @param size    how wide the picture is from 100 blocks away for each of them; the game's own is 60
+     * @param look    what it shows to each of them
      */
-    void follow(Collection<Player> players, double angle, double size, Look look) {
+    void follow(Collection<Player> players, double angle, ToDoubleFunction<Player> size, Function<Player, Look> look) {
         if (age++ % EVERY != 0) return;
         Set<UUID> here = new HashSet<>();
         Vector way = SunLine.toSun(angle);
         for (Player player : players) {
             here.add(player.getUniqueId());
-            show(player, way, size, look);
+            show(player, way, size.applyAsDouble(player), look.apply(player));
         }
         for (Iterator<Map.Entry<UUID, Face>> all = faces.entrySet().iterator(); all.hasNext(); ) {
             var entry = all.next();
