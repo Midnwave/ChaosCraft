@@ -93,6 +93,11 @@ abstract class SunAttack extends AbstractAttack {
         return true;
     }
 
+    /** Does it also reach someone deep in the land? The others need a roof, a wall or open ground to land on. */
+    boolean findsCaves() {
+        return false;
+    }
+
     /** Nothing else may go on next to it. */
     boolean alone() {
         return false;

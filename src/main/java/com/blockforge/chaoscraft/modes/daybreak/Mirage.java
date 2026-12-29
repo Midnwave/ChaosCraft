@@ -25,6 +25,11 @@ final class Mirage extends SunAttack {
     }
 
     @Override
+    boolean findsCaves() {
+        return true;
+    }
+
+    @Override
     protected void onSpawn(Location center) {
         Player target = getTargetPlayer();
         if (target == null) return;

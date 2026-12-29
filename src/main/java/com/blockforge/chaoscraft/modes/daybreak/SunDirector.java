@@ -13,7 +13,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -25,9 +24,6 @@ final class SunDirector {
     /** Players this near to each other are one group. */
     private static final double GROUP = 40;
     private static final int LOOK_EVERY = 10;
-    /** These do something to a roof, a wall or what is in the open. Nobody deep in a mountain would notice them. */
-    static final Set<String> OUTSIDE = Set.of("sun_rockets", "drill_volley", "searching_beam", "bouncing_light", "sun_spear",
-            "ember_seeds", "solar_wind", "burning_lens", "heat_lightning", "second_sun", "glass_curse", "fallen_spark");
 
     private final DaybreakMode mode;
     private final AttackRegistry registry;
@@ -49,9 +45,14 @@ final class SunDirector {
     static List<SunAttack> all(DaybreakMode mode) {
         return List.of(new SunRockets(mode), new DrillVolley(mode), new SearchingBeam(mode), new BouncingLight(mode),
                 new SunSpear(mode), new EmberSeeds(mode), new SolarWind(mode), new FalseSunset(mode), new Mirage(mode),
-                new ShadowThief(mode), new BurningLens(mode), new SteamVents(mode), new WhiteFlash(mode), new HeatLightning(mode),
-                new SecondSun(mode), new SunMark(mode), new MagneticStorm(mode), new HotAir(mode), new GlassCurse(mode),
-                new FallenSpark(mode));
+                new SteamVents(mode),
+                // Fire and magma that is thrown, falls, rolls or grows, and tears the land open
+                new MagmaRain(mode), new StrafingRun(mode), new SunBoulder(mode), new SplittingComet(mode), new BouncingMagma(mode),
+                new ReturnFire(mode), new BurrowingCharge(mode), new SunStrider(mode), new BuriedCharges(mode), new SunPour(mode),
+                new RestlessEmbers(mode), new SunSaw(mode), new RunningBlasts(mode), new DyingStar(mode), new LeadingShot(mode),
+                new ScorchedFront(mode), new SunVolcano(mode), new FireWhirl(mode), new ClingingCharge(mode), new EchoBlasts(mode),
+                new SunSerpent(mode), new SunTurret(mode), new LivingBomb(mode), new SinkingGround(mode), new Starburst(mode),
+                new GrowingEmber(mode), new BurntOffering(mode), new MagmaWave(mode), new Phoenix(mode), new CountedCharge(mode));
     }
 
     /** Nothing new comes for this long. */
@@ -102,7 +103,7 @@ final class SunDirector {
         boolean deep = mode.heat().landOver(middle.getX(), middle.getY(), middle.getZ(), mode.way()) > HeatMap.THICK;
         return (SunAttack) registry.selectRandom(1, AttackType.ENVIRONMENTAL, template -> {
             SunAttack attack = (SunAttack) template;
-            return !(deep && OUTSIDE.contains(attack.getId())) && resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
+            return (!deep || attack.findsCaves()) && resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
         });
     }
 

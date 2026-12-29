@@ -38,6 +38,11 @@ final class FalseSunset extends SunAttack {
     }
 
     @Override
+    boolean findsCaves() {
+        return true;
+    }
+
+    @Override
     protected void onSpawn(Location center) {
         back = DaybreakMode.FALLS + (int) (get("dark-seconds") * 20);
         mode.night(true);

@@ -134,7 +134,7 @@ public enum SunSetting {
             "Also the blocks built with them. Off = players keep them.", true),
 
     ATTACKS(Group.ATTACKS, "attacks.enabled", "The sun attacks",
-            "Rockets, beams, spears and more. Each one and its numbers are on the Attacks tab.", true),
+            "Magma, fire charges, rockets, beams and more. Each one and its numbers are on the Attacks tab.", true),
     ATTACK_FIRST(Group.ATTACKS, "attacks.first-after-seconds", "The first one comes after (seconds)", "From sunrise.",
             NUMBER, 0, 600, 12),
     ATTACK_PAUSE(Group.ATTACKS, "attacks.pause-seconds", "Time between two of them (seconds)",

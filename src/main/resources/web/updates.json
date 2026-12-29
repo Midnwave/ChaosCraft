@@ -2,6 +2,20 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: 30 new attacks of fire and magma",
+      "changes": [
+        "The sun now throws pieces of itself: 30 new attacks with magma, fire charges, comets, blasts and lava that tear the land open and hit hard",
+        "From the sky: magma rain, lines of fire charges, a boulder that follows you, a comet that breaks apart, a stream of molten sun that runs downhill, a small sun that throws fire in spirals",
+        "On the ground: a volcano you can plug with a block, a wave that eats blocks until it is worn out, blasts that run towards you, a saw at chest height, two burning legs that walk over you, ground that melts away layer by layer",
+        "After you: a serpent that leaps out of the ground, a phoenix that rises from its ashes, a whirl of fire that hears you unless you sneak, a charge that digs under you, one that sticks to you, an ember that grows as it follows",
+        "To solve: a charge to hit exactly as often as its number says, a bowl that wants blocks thrown in, blocks that swell and have to be found in time, charges you can hit back at the sun",
+        "Six of them also find you deep in a cave",
+        "Each has its own damage, blast size and power against blocks, and more numbers, on the Attacks tab",
+        "Taken out: ten of the eleven attacks from the last batch. Steam Vents stays"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the world is put back much faster",
       "changes": [
         "After a round the world comes back several times as fast. Land that nobody is near any more is fetched 64 chunks at a time, so the server no longer waits for one after the other.",
