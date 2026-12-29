@@ -27,35 +27,64 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
-import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
 /**
- * Puts the land back as it was, chunk by chunk and a part each tick, first where players are. What a chunk was is read from
- * the file just before its turn, and the file is erased when all of it is back. When the server stops first, the rest is done
- * at once; when it crashes, the file is still there and it is done at the next start.
+ * Puts the land back as it was, chunk by chunk and for a part of each tick, first where players are. What a chunk was is
+ * read from the file and the chunk itself is loaded just before its turn, both without the server waiting for it. The file
+ * is erased when all of it is back. When the server stops first, the rest is done at once; when it crashes, the file is
+ * still there and it is done at the next start.
  */
 final class Healing {
     static final String FILE = "world-before.bin";
-    /** Chunks that are read before it is their turn, so the server never waits for the disk. */
-    private static final int AHEAD = 8;
+    /** So many chunks are fetched at the same time. Those that are there first are put back first. */
+    private static final int AHEAD = 64;
+
+    /** A chunk that is on its way. */
+    private final class Coming {
+        final Chunk changes;
+        /** What it was, or nothing when that could not be read. */
+        final CompletableFuture<Table> table;
+        private boolean loaded, held, over;
+
+        /** @param patient there is time to let the chunk load by itself */
+        Coming(Chunk changes, boolean patient) {
+            this.changes = changes;
+            table = CompletableFuture.supplyAsync(() -> read(changes));
+            loaded = !patient || world.isChunkLoaded(changes.x, changes.z);
+            if (!loaded) world.getChunkAtAsync(changes.x, changes.z).thenRun(() -> {
+                loaded = true;
+                // It stays until it is its turn
+                held = !over && plugin.isEnabled() && world.addPluginChunkTicket(changes.x, changes.z, plugin);
+            });
+        }
+
+        boolean isThere() {
+            return loaded && table.isDone();
+        }
+
+        void letGo() {
+            over = true;
+            if (held) world.removePluginChunkTicket(changes.x, changes.z, plugin);
+        }
+    }
 
     private final ChaosCraftPlugin plugin;
     private final World world;
     private final ServerLevel level;
     private final Changes changes;
     private final List<Chunk> chunks;
-    /** What the next chunks were, or nothing for one that could not be read. */
-    private final Queue<CompletableFuture<Table>> ahead = new ArrayDeque<>();
+    private final List<Coming> coming = new ArrayList<>();
     private final Set<Long> built;
-    private final int perTick;
+    private final long nanos;
+    private final long begun = System.nanoTime();
     private final Runnable whenDone;
     private final Runnable finishNow = this::finish;
     private BukkitTask task;
@@ -67,15 +96,16 @@ final class Healing {
     /**
      * @param changes what to put back, erased when all is done
      * @param built   what players put down and should stay, or null after a crash, when nobody knows that any more
+     * @param millis  the time it may take of each tick
      */
-    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, int perTick, Runnable whenDone) {
+    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, int millis, Runnable whenDone) {
         this.whenDone = whenDone;
         this.plugin = plugin;
         this.world = world;
         this.level = ((CraftWorld) world).getHandle();
         this.changes = changes;
         this.built = built == null ? null : new HashSet<>(built);
-        this.perTick = Math.max(20, perTick);
+        this.nanos = Math.max(1, millis) * 1_000_000L;
         this.chunks = new ArrayList<>(changes.chunks());
         List<Location> players = world.getPlayers().stream().map(Player::getLocation).toList();
         chunks.sort(Comparator.comparingInt((Chunk chunk) -> players.stream().mapToInt(at -> Math.max(
@@ -89,7 +119,7 @@ final class Healing {
             return this;
         }
         plugin.getModeManager().getPendingCleanups().add(finishNow);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, () -> work(perTick), 1L, 1L);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::work, 1L, 1L);
         return this;
     }
 
@@ -106,43 +136,63 @@ final class Healing {
         return healed;
     }
 
-    /** Does everything that is left. */
+    /** Does everything that is left, and waits for it. */
     void finish() {
-        while (!done) work(Integer.MAX_VALUE);
+        while (!done) {
+            fetch(false);
+            coming.forEach(this::heal);
+            coming.clear();
+            endWhenDone();
+        }
     }
 
+    /** One tick: puts back what is there until the time is up. */
+    private void work() {
+        long until = System.nanoTime() + nanos;
+        boolean more = true;
+        while (more && System.nanoTime() < until) {
+            more = false;
+            fetch(true);
+            for (Iterator<Coming> all = coming.iterator(); all.hasNext() && System.nanoTime() < until; ) {
+                Coming one = all.next();
+                if (!one.isThere()) continue;
+                all.remove();
+                heal(one);
+                more = true;
+            }
+        }
+        endWhenDone();
+    }
+
+    private void fetch(boolean patient) {
+        while (coming.size() < AHEAD && next < chunks.size()) coming.add(new Coming(chunks.get(next++), patient));
+    }
+
+    /** Puts a whole chunk back, as it is sent again whole as well. */
     @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
-    private void work(int limit) {
-        for (int count = 0; next < chunks.size() && count < limit; next++) {
-            readAhead();
-            // Unless there is no time left it comes back to this one when the disk is done with it
-            if (limit < Integer.MAX_VALUE && !ahead.element().isDone()) break;
-            Table table = ahead.remove().join();
-            if (table == null) {
-                unread++;
-                continue;
-            }
-            // A chunk is sent again whole, so it is always finished in one go
-            Chunk changed = chunks.get(next);
-            LevelChunk chunk = level.getChunk(changed.x, changed.z);
-            LongOpenHashSet back = new LongOpenHashSet();
-            for (Change change : table.changes()) {
-                if (putBack(chunk, table, change)) back.add(change.place());
-            }
-            count += changed.size();
-            if (back.isEmpty()) continue;
-            world.refreshChunk(changed.x, changed.z);
-            freeCreatures(changed.x, changed.z, back);
+    private void heal(Coming one) {
+        Table table = one.table.join();
+        if (table == null) {
+            unread++;
+            one.letGo();
+            return;
         }
-        freePlayers();
-        if (next >= chunks.size()) end();
+        int x = one.changes.x, z = one.changes.z;
+        LevelChunk chunk = level.getChunk(x, z);
+        LongOpenHashSet back = new LongOpenHashSet();
+        for (Change change : table.changes()) {
+            if (putBack(chunk, table, change)) back.add(change.place());
+        }
+        if (!back.isEmpty()) {
+            world.refreshChunk(x, z);
+            freeCreatures(x, z, back);
+        }
+        one.letGo();
     }
 
-    private void readAhead() {
-        while (ahead.size() < AHEAD && next + ahead.size() < chunks.size()) {
-            Chunk chunk = chunks.get(next + ahead.size());
-            ahead.add(CompletableFuture.supplyAsync(() -> read(chunk)));
-        }
+    private void endWhenDone() {
+        freePlayers();
+        if (coming.isEmpty() && next >= chunks.size()) end();
     }
 
     private Table read(Chunk chunk) {
@@ -223,7 +273,8 @@ final class Healing {
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not remove " + FILE + ": " + e.getMessage());
         }
-        if (healed > 0) plugin.getLogger().info("[Daybreak] The world is as it was: " + healed + " blocks put back.");
+        if (healed > 0) plugin.getLogger().info("[Daybreak] The world is as it was: " + healed + " blocks in " + chunks.size()
+                + " chunks put back in " + Math.round((System.nanoTime() - begun) / 1e8) / 10.0 + " seconds.");
     }
 
     /**
@@ -231,7 +282,7 @@ final class Healing {
      *
      * @return the work, or null when there is nothing to do or its world is not there yet
      */
-    static Healing recover(ChaosCraftPlugin plugin, Path file, int perTick) {
+    static Healing recover(ChaosCraftPlugin plugin, Path file, int millis) {
         if (!Files.isRegularFile(file)) return null;
         try {
             WorldRecord.Left left = WorldRecord.read(file, Healing::stateOf);
@@ -242,7 +293,7 @@ final class Healing {
             }
             plugin.getLogger().info("[Daybreak] Putting back " + left.changes().size()
                     + " blocks of a round that did not get to its end.");
-            return new Healing(plugin, world, left.changes(), null, perTick, () -> {}).start();
+            return new Healing(plugin, world, left.changes(), null, millis, () -> {}).start();
         } catch (IOException e) {
             plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
             putAside(plugin, file);

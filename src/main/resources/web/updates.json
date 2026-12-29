@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the world is put back much faster",
+      "changes": [
+        "After a round the world comes back several times as fast. Land that nobody is near any more is fetched 64 chunks at a time, so the server no longer waits for one after the other.",
+        "New setting on the Sun tab under \"Blocks in the sun\": how much of each server tick this may take. It replaces the number of blocks per tick.",
+        "The console says how many blocks were put back and how long that took."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the lava rises faster",
       "changes": [
         "The lava under the ground is all the way up one minute after sunrise. It used to take three.",

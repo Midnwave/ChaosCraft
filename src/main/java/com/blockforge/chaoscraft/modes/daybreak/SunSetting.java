@@ -70,8 +70,8 @@ public enum SunSetting {
             NUMBER, 0.05, 60, 0.2),
     DOOMED(Group.BLOCKS, "sun.doomed-share", "Land that cracks by itself",
             "So many of the blocks on the surface crack and break, also with nobody near them.", SHARE, 0, 1, 0.03),
-    HEAL_BLOCKS(Group.BLOCKS, "healing.blocks-per-tick", "Blocks put back per tick",
-            "At the end, when the world becomes what it was.", WHOLE, 20, 20000, 800),
+    HEAL_TIME(Group.BLOCKS, "healing.milliseconds-per-tick", "Putting the world back takes this much of each tick (ms)",
+            "At the end. A tick has 50 ms: with more it is done sooner, but the server may stutter until then.", WHOLE, 1, 200, 30),
 
     REPAIR(Group.BLOCKS, "sun.repair", "Cracked blocks can be repaired",
             "Right-click one with the same kind of block, which is used up. Sneak to put a block against it instead.", true),

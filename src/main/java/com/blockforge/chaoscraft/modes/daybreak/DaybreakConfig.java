@@ -77,6 +77,8 @@ public final class DaybreakConfig {
             4, Map.of(SunSetting.LAVA_RISE, 180.0));
     /** How many blocks could change in a round, when they were all kept in memory. */
     static final String OLD_LIMIT = "land.most-changes";
+    /** How fast the land was put back, when that was not counted in time. */
+    private static final String OLD_HEALING = "healing.blocks-per-tick";
 
     private final ModeConfig file;
     private final double[] values = new double[SunSetting.values().length];
@@ -139,6 +141,7 @@ public final class DaybreakConfig {
         });
         later(yaml, "on-start-commands", BIOME, "done");
         later(yaml, "on-player-ready-commands", BIOME_FOR_ONE, PREPARE);
+        yaml.set(OLD_HEALING, null);
         yaml.set(VERSION, NEWEST);
         if (version >= 3) return true;
         yaml.set(OLD_LIMIT, null);

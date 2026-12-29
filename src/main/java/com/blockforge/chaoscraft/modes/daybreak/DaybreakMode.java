@@ -126,7 +126,7 @@ public final class DaybreakMode extends AbstractMode {
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (land == null && healing == null) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
+            if (land == null && healing == null) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_TIME));
         }, 100L);
     }
 
@@ -428,7 +428,7 @@ public final class DaybreakMode extends AbstractMode {
                 // Nothing may flow or fall until all of it is back
                 leaving = land;
                 healing = new Healing(plugin, land.world, land.record().changes(), land.built(),
-                        config.whole(SunSetting.HEAL_BLOCKS), () -> {
+                        config.whole(SunSetting.HEAL_TIME), () -> {
                             guard.stop();
                             leaving = null;
                         });
@@ -452,7 +452,7 @@ public final class DaybreakMode extends AbstractMode {
     /** Puts back at once what is left to do, also of a round that a crash has ended. */
     void healNow() {
         if (land != null) return;
-        if (isHealed()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_BLOCKS));
+        if (isHealed()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_TIME));
         if (healing != null) healing.finish();
     }
 
