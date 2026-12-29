@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: what you build while preparing stays",
+      "changes": [
+        "Everything players build or place before the sun comes up is there for good, also with blocks from crates and the kit",
+        "What the sun burns of it comes back at the end, just as it was built",
+        "A house from /cc modes daybreak house stays as well when it was built while preparing. After the round, /cc modes daybreak house undo takes it away",
+        "What is built once the sun is up works as before",
+        "New setting on the Sun tab to switch this off: What players build while preparing stays",
+        "The self-test checks it"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the sun gets angry at who repairs",
       "changes": [
         "The sun now watches what players do. Each repair, and each new block put in its way, makes it angrier with that player, and half as much with whoever is next to them",

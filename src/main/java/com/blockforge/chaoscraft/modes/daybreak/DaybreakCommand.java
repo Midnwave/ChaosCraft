@@ -159,7 +159,8 @@ public final class DaybreakCommand {
         }
         say(sender, plan.title() + ": " + plan.about(), NamedTextColor.GREEN);
         say(sender, "Right-click cracked obsidian inside with obsidian to repair it. " + (mode.houses().isLent(player.getWorld())
-                ? "The house goes away when the round is over." : "To take it away again: /cc modes daybreak house undo"), NamedTextColor.GRAY);
+                ? "The house goes away when the round is over." : mode.isActive() ? "It is there to stay. To take it away after the round: /cc modes daybreak house undo"
+                : "To take it away again: /cc modes daybreak house undo"), NamedTextColor.GRAY);
     }
 
     private List<String> attacks() {

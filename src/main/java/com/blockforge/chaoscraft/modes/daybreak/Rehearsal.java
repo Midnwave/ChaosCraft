@@ -84,7 +84,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private StandIn nobody;
     /** Where the stand-in is at home: the middle of the floor of its house. */
     private BlockPos home;
-    private final List<BlockPos> pond = new ArrayList<>(), leaves = new ArrayList<>();
+    private final List<BlockPos> pond = new ArrayList<>(), leaves = new ArrayList<>(), post = new ArrayList<>();
 
     private final Deque<String> attacks = new ArrayDeque<>();
     private final Map<String, Integer> tries = new HashMap<>();
@@ -188,6 +188,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
                 case PLAY -> play();
                 case HEAL -> {
                     if (mode.isHealed()) {
+                        takePostAway();
                         lookForLeftovers();
                         stage = Stage.LOOK;
                     }
@@ -224,6 +225,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         build();
         dig();
         lendHouse();
+        buildPost();
         nobody = new StandIn(feet());
         mode.standIn(nobody.player);
         refill();
@@ -346,13 +348,37 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
     }
 
+    /** A post in the open, as somebody would build it before sunrise. It has to be there again when all is over. */
+    private void buildPost() {
+        Land land = mode.land();
+        int x = home.getX() + 8, z = home.getZ() + 7, y = land.ground(x, z);
+        for (int up = 1; up <= 3; up++) {
+            BlockPos at = new BlockPos(x, y + up, z);
+            BlockState there = land.state(x, y + up, z);
+            if (there == null || !there.isAir()) return;
+            land.build(at, POST, true);
+            post.add(at);
+        }
+    }
+
+    private static final BlockState POST = Blocks.OAK_PLANKS.defaultBlockState();
+
+    /** Looks whether the post is as it was built, and takes it away before the land is compared. */
+    private void takePostAway() {
+        var level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
+        long gone = post.stream().filter(at -> level.getBlockState(at) != POST).count();
+        if (gone > 0) problem(gone + " of the " + post.size() + " blocks built before sunrise did not come back");
+        for (BlockPos at : post) level.getChunk(at.getX() >> 4, at.getZ() >> 4).setBlockState(at, Land.AIR, Land.FLAGS);
+        post.clear();
+    }
+
     /** Every house of the house command is built and taken away again. When something of it stays, that is seen at the end. */
     private void tryHouses() {
         mode.houses().check().forEach(this::problem);
         for (String name : HousePlan.NAMES) {
             try {
                 HousePlan plan = mode.houses().plan(name);
-                String wrong = mode.houses().build(world, houseCorner(plan), plan);
+                String wrong = mode.houses().build(world, houseCorner(plan), plan, false);
                 if (wrong == null) wrong = mode.houses().undo();
                 if (wrong != null) report.accept("  the " + name + " was not tried: " + wrong);
             } catch (java.io.IOException | RuntimeException e) {
@@ -366,7 +392,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         String name = HousePlan.NAMES.get((int) (Math.random() * HousePlan.NAMES.size()));
         try {
             HousePlan plan = mode.houses().plan(name);
-            String wrong = mode.houses().build(world, houseCorner(plan), plan);
+            String wrong = mode.houses().build(world, houseCorner(plan), plan, true);
             report.accept(wrong == null ? "  with " + plan.title() + " next door" : "  no house next door: " + wrong);
         } catch (java.io.IOException e) {
             problem("the " + name + " could not be read: " + e.getMessage());
@@ -588,6 +614,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (over) return;
         if (stage == Stage.PLAY) mode.onEnd();
         if (stage != Stage.LOAD) mode.healNow();
+        takePostAway();
         end(why);
     }
 

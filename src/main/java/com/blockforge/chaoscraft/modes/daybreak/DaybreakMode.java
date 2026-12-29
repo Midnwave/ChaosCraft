@@ -568,6 +568,11 @@ public final class DaybreakMode extends AbstractMode {
         return (isActive() || standIn != null) && !sunUp;
     }
 
+    /** Is what players put down now there to stay? */
+    boolean buildsForGood() {
+        return isPreparing() && config.on(SunSetting.BUILT_STAYS);
+    }
+
     /** Ticks until the sun comes up; 0 once it has. */
     public int prepareLeft() {
         return isPreparing() ? openingLeft + prepareLeft : 0;

@@ -30,6 +30,9 @@ public enum SunSetting {
             "0 shows no title.", NUMBER, 0, 60, 10),
     COUNTDOWN(Group.ROUND, "prepare.countdown", "Countdown on the action bar", "While preparing.", true),
     BELL(Group.ROUND, "prepare.bell", "Bell tolls while preparing", "At every full minute, and at 30 seconds.", true),
+    BUILT_STAYS(Group.ROUND, "prepare.buildings-stay", "What players build while preparing stays",
+            "Also with blocks from crates and the kit, and houses from the command. What the sun burns of it is back at the end,"
+                    + " as they built it. Off = lent blocks and houses go away at the end, and what burned is gone.", true),
     NO_MONSTERS(Group.ROUND, "prepare.no-monsters", "No monsters turn up by themselves",
             "While preparing and during the day, so only the sun is after the players.", true),
 

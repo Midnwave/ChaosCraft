@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Builds a finished house around a player. During a round it is only lent, like what comes from crates, and
+ * Builds a finished house around a player. While the sun is up it is only lent, like what comes from crates, and
  * goes away with everything else at the end. Otherwise it stays, until the one who had it built takes it back.
  */
 final class Houses {
@@ -59,15 +59,20 @@ final class Houses {
         return plan;
     }
 
-    /** Is the player's world the one that burns right now? Then a house is only lent. */
-    boolean isLent(World world) {
+    /** Is this the world of a round that runs? */
+    private boolean isOurs(World world) {
         return mode.land() != null && mode.land().world.equals(world);
+    }
+
+    /** Would a house go away again when the round is over? */
+    boolean isLent(World world) {
+        return isOurs(world) && !mode.buildsForGood();
     }
 
     /** Builds a house around a player and puts them in it. @return null when it is there, or why not */
     String build(Player player, HousePlan plan) {
         BlockPos corner = corner(player.getLocation(), plan);
-        String problem = build(player.getWorld(), corner, plan);
+        String problem = build(player.getWorld(), corner, plan, isLent(player.getWorld()));
         if (problem != null) return problem;
         Location inside = new Location(player.getWorld(), corner.getX() + plan.startX() + 0.5, corner.getY() + plan.startY(),
                 corner.getZ() + plan.startZ() + 0.5);
@@ -101,10 +106,15 @@ final class Houses {
                 feet.getBlockZ() - plan.startZ());
     }
 
-    /** Builds a house, with nobody in it yet. @return null when it is there, or why not */
-    String build(World world, BlockPos corner, HousePlan plan) {
+    /**
+     * Builds a house, with nobody in it yet.
+     *
+     * @param lent it goes away when the round is over
+     * @return null when it is there, or why not
+     */
+    String build(World world, BlockPos corner, HousePlan plan, boolean lent) {
         ServerLevel level = ((CraftWorld) world).getHandle();
-        if (!isLent(world) && !mode.isHealed()) return "The land is still being put back. Try again in a moment";
+        if (!isOurs(world) && !mode.isHealed()) return "The land is still being put back. Try again in a moment";
         int x0 = corner.getX(), y0 = corner.getY(), z0 = corner.getZ();
         if (y0 <= world.getMinHeight() || y0 + plan.high() > world.getMaxHeight()) return "There is no room for a house this high up or this deep down";
 
@@ -129,19 +139,20 @@ final class Houses {
 
         // What cannot be broken stays
         wanted.keySet().removeIf(pos -> level.getBlockState(pos).getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0);
-        if (isLent(world)) {
-            wanted.forEach((pos, state) -> {
-                mode.land().build(pos, state);
-                mode.heat().map().forget(pos.getX(), pos.getY(), pos.getZ());
-            });
-            return null;
-        }
         List<Was> was = new ArrayList<>(wanted.size());
         wanted.forEach((pos, state) -> {
             BlockState before = level.getBlockState(pos);
             if (before != state) was.add(new Was(pos, before, state));
         });
-        write(world, level, was, false);
+        if (isOurs(world)) {
+            wanted.forEach((pos, state) -> {
+                mode.land().build(pos, state, !lent);
+                mode.heat().map().forget(pos.getX(), pos.getY(), pos.getZ());
+            });
+            if (lent) return null;
+        } else {
+            write(world, level, was, false);
+        }
         built.add(new Built(world, was));
         if (built.size() > KEPT) built.removeFirst();
         return null;
@@ -151,7 +162,7 @@ final class Houses {
     String undo() {
         if (built.isEmpty()) return "There is no house to take away. After a restart of the server they stay";
         Built last = built.getLast();
-        if (isLent(last.world)) return "Not while Daybreak runs. A house from this round goes away by itself at the end";
+        if (isOurs(last.world)) return "Not while Daybreak runs. Try again when it is over";
         if (!mode.isHealed()) return "The land is still being put back. Try again in a moment";
         built.removeLast();
         ServerLevel level = ((CraftWorld) last.world).getHandle();

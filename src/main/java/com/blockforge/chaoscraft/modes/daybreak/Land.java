@@ -70,6 +70,12 @@ final class Land implements HeatMap.World {
     private final Map<Long, BlockState> placed = new HashMap<>();
     /** Blocks from crates and the kit, which are only lent. */
     private final Set<Long> lent = new HashSet<>();
+    /** What was built before sunrise and is there for good: when it burns it comes back like the land. */
+    private final Set<Long> kept = new HashSet<>();
+    /** Those of them from a crate or the kit. Who takes one down again only gets back what was lent to them. */
+    private final Set<Long> borrowed = new HashSet<>();
+    /** Those of them the sun has done something to without burning them, like a door that was blown open. */
+    private final Set<Long> swung = new HashSet<>();
     private final Supplier<SunBlocks> table;
     private final Map<BlockState, HeatMap.Stuff> stuff = new IdentityHashMap<>();
     private final Map<Long, Top> tops = new HashMap<>();
@@ -266,7 +272,8 @@ final class Land implements HeatMap.World {
         BlockState from = chunk.getBlockState(pos);
         if (from == to || from.hasBlockEntity()) return false;
         long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
-        note(place, placed.remove(place), from, to);
+        BlockState under = placed.remove(place);
+        note(place, kept.remove(place) ? null : under, from, to);
         write(chunk, pos, from, to, tell);
         return true;
     }
@@ -297,7 +304,8 @@ final class Land implements HeatMap.World {
         BlockState from = state(pos.getX(), pos.getY(), pos.getZ());
         if (stuck || from == null || from == to || from.hasBlockEntity()) return;
         long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
-        if (!placed.containsKey(place) || lent.contains(place)) note(place, null, from, to);
+        if (kept.contains(place)) swung.add(place);
+        if (!placed.containsKey(place) || lent.contains(place) || kept.contains(place)) note(place, null, from, to);
         write(chunk(pos.getX() >> 4, pos.getZ() >> 4), pos, from, to, Tell.BLOCK);
     }
 
@@ -345,11 +353,29 @@ final class Land implements HeatMap.World {
         long place = HeatMap.pack(x, y, z);
         placed.putIfAbsent(place, before);
         lent.remove(place);
+        borrowed.remove(place);
+    }
+
+    /**
+     * A player put a block down before sunrise, and it belongs to the land from now on.
+     *
+     * @param before   what was there until then
+     * @param borrowed it came from a crate or the kit
+     */
+    void stays(BlockPos pos, BlockState before, boolean borrowed) {
+        long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
+        placed.putIfAbsent(place, before);
+        kept.add(place);
+        lent.remove(place);
+        if (borrowed) this.borrowed.add(place);
+        else this.borrowed.remove(place);
     }
 
     void playerBroke(int x, int y, int z) {
         long place = HeatMap.pack(x, y, z);
         BlockState under = placed.remove(place);
+        kept.remove(place);
+        swung.remove(place);
         // Nothing flows during the round, so the water they had built into has to be put back at the end
         if (under != null && under.liquid() && !record.has(place)) note(place, null, under, AIR);
     }
@@ -362,19 +388,22 @@ final class Land implements HeatMap.World {
         note(place, null, before, now);
     }
 
-    /** Puts something in place of whatever is there, for as long as the round lasts. */
-    void build(BlockPos pos, BlockState to) {
+    /** Puts something in place of whatever is there, for as long as the round lasts or for good. */
+    void build(BlockPos pos, BlockState to, boolean forGood) {
         LevelChunk chunk = level.isOutsideBuildHeight(pos) ? null : chunk(pos.getX() >> 4, pos.getZ() >> 4);
         BlockState from = chunk == null ? null : chunk.getBlockState(pos);
         if (stuck || from == null || from.hasBlockEntity()) return;
         long place = HeatMap.pack(pos.getX(), pos.getY(), pos.getZ());
         if (from != to) {
-            note(place, null, from, to);
+            if (!forGood) note(place, null, from, to);
             write(chunk, pos, from, to, Tell.CHUNK);
         }
         if (to.isAir()) {
             placed.remove(place);
             lent.remove(place);
+            kept.remove(place);
+        } else if (forGood) {
+            stays(pos, from, true);
         } else {
             placed.putIfAbsent(place, from);
             lent.add(place);
@@ -383,13 +412,15 @@ final class Land implements HeatMap.World {
 
     /** A block was broken. @return whether it was one that was only lent */
     boolean takeLent(int x, int y, int z) {
-        return lent.remove(HeatMap.pack(x, y, z));
+        long place = HeatMap.pack(x, y, z);
+        return lent.remove(place) | borrowed.remove(place);
     }
 
     /** What players built and is still there, so that putting the land back leaves it alone. */
     Set<Long> built() {
         Set<Long> built = new HashSet<>(placed.keySet());
         built.removeAll(lent);
+        built.removeAll(swung);
         return built;
     }
 

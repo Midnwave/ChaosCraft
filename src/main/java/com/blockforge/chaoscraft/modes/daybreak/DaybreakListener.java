@@ -62,7 +62,10 @@ final class DaybreakListener implements Listener {
         Block block = before.getBlock();
         if (!onOurLand(block)) return;
         mode.heat().map().forget(block.getX(), block.getY(), block.getZ());
-        if (mode.supplies().isLent(from)) {
+        boolean lent = mode.supplies().isLent(from);
+        if (mode.buildsForGood()) {
+            mode.land().stays(new BlockPos(block.getX(), block.getY(), block.getZ()), ((CraftBlockState) before).getHandle(), lent);
+        } else if (lent) {
             mode.land().lent(new BlockPos(block.getX(), block.getY(), block.getZ()), ((CraftBlockState) before).getHandle(),
                     mode.land().state(block.getX(), block.getY(), block.getZ()));
         } else {
@@ -82,7 +85,9 @@ final class DaybreakListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPour(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
-        if (block.getType().isAir() && onOurLand(block)) mode.land().playerPlaced(block.getX(), block.getY(), block.getZ(), Land.AIR);
+        if (!block.getType().isAir() || !onOurLand(block)) return;
+        if (mode.buildsForGood()) mode.land().stays(new BlockPos(block.getX(), block.getY(), block.getZ()), Land.AIR, false);
+        else mode.land().playerPlaced(block.getX(), block.getY(), block.getZ(), Land.AIR);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
