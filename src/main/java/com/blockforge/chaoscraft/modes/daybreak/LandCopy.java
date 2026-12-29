@@ -26,10 +26,12 @@ final class LandCopy {
     record Difference(BlockPos pos, BlockState before, BlockState now) {
         /**
          * What the game does by itself: the same block that only stands differently, like wheat that has grown,
-         * dirt that grass has spread to, or something that grows into the air. The mode makes none of these.
+         * dirt that grass has spread to, a dry field that is dirt again, or something that grows into the air. The mode
+         * makes none of these without writing it down.
          */
         boolean small() {
             return before.getBlock() == now.getBlock() || before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK)
+                    || before.is(Blocks.FARMLAND) && now.is(Blocks.DIRT)
                     || (before.isAir() || GROWS.contains(before.getBlock())) && GROWS.contains(now.getBlock());
         }
 

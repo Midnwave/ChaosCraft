@@ -112,10 +112,12 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     /** Ticks after sunrise when the house had a hole and when the sun shone in, or -1; and how long it was in the sun and on fire. */
     private int holeAt = -1, litAt = -1, lit, burning;
     private int hits;
+    /** The fewest blocks that were between them and the sun. */
+    private int thinnest = Integer.MAX_VALUE;
 
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
-    private double mostAnger, mostSiege;
+    private double mostAnger, mostSiege, mostHeat;
     /** The daylight where the stand-in walks outside, and where it is deep under the ground. */
     private double dayOutside, dayBelow;
     /** Where that came in. */
@@ -579,6 +581,11 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         int now = (int) mode.elapsed();
         if (holeAt < 0 && !mode.room(nobody.player).closed()) holeAt = now;
         if (mode.meter().burning(nobody.player)) burning += 10;
+        // While the sun is low there are always hills in front of it
+        if (mode.strength() > 0 && mode.way().getY() > 0.3) {
+            Location at = nobody.at();
+            thinnest = Math.min(thinnest, mode.heat().wall(at.getX(), at.getY() + 0.9, at.getZ(), mode.way()));
+        }
         if (!mode.meter().inSun(nobody.player)) return;
         if (litAt < 0) litAt = now;
         lit += 10;
@@ -599,6 +606,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         searchBelow();
         mostSiege = Math.max(mostSiege, mode.siege().share(nobody.player));
         mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
+        mostHeat = Math.max(mostHeat, mode.meter().of(nobody.player));
         if (mode.isPreparing() || mode.strength() <= 0) return;
         double share = mode.elapsed() / mode.times().length();
         boolean outside = share > 0.32 && share < 0.38, below = share > 0.455 && share < 0.485;
@@ -701,7 +709,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         report.accept("  the sun burned " + mode.heat().burned() + " blocks, " + changed + " changed in all, " + mostLava
                 + " were lava at once, and it made " + mode.director().made() + " attacks" + (came.isEmpty() ? "" : ": " + String.join(", ", came.stream().sorted().toList())));
         if (shelter != null) {
-            report.accept("  " + shelter.title() + (holeAt < 0 ? " never had a hole" : " had a hole after " + SunTimes.clock(holeAt)) + (litAt < 0 ? " and the sun never got in"
+            report.accept("  " + shelter.title() + (holeAt < 0 ? " never had a hole" : " had a hole after " + SunTimes.clock(holeAt)) + (litAt < 0 ? " and the sun never got in, with " + thinnest + " blocks left in its way at the least"
                     : " and the sun got in after " + SunTimes.clock(litAt)) + ". Whoever stays in there is in the sun for " + lit / 20 + " s, on fire for " + burning / 20
                     + " s and hit " + hits + " times. The sun was " + Math.round(mostSiege * 100) + "% against them for staying");
         } else if (lateInDay) {
@@ -716,6 +724,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             expect(config.on(SunSetting.ANGER) && config.number(SunSetting.ANGER_REPAIR) > 0, mostAnger > 0, "the sun did not mind the repairs");
             expect(config.on(SunSetting.CAMPERS) && config.number(SunSetting.CAMP_SECONDS) < 90, mostSiege > 0, "the sun did not mind that the stand-in stayed at home");
             expect(true, dayOutside > 0.9, "there was too little daylight outside: " + dayOutside);
+            expect(config.on(SunSetting.PLAYERS_HEAT), mostHeat > 0, "the stand-in never got warm, not even outside");
             expect(true, dayBelow == 0, "daylight got to the stand-in deep under the ground: " + dayBelow + gap);
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
             expect(config.on(SunSetting.DRY), count(pond, Blocks.WATER) == 0, "the pond did not dry up");

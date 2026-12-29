@@ -16,8 +16,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Collectors;
 
 /**
  * How hot the sun has made each player, 0 to 100. It rises in the sun, more slowly in daylight, and falls
@@ -70,7 +72,6 @@ final class HeatMeter {
         return body != null && body.sunny;
     }
 
-
     /** Are they so hot that they are on fire? */
     boolean burning(Player player) {
         return of(player) >= 100;
@@ -91,11 +92,13 @@ final class HeatMeter {
         age++;
         if (age % EVERY == 0) {
             for (Player player : targets) warm(player, way, strength * harder.applyAsDouble(player), warmth.applyAsDouble(player));
+            // By their ids, as the stand-in of the self-test is nobody the server knows
+            Set<UUID> here = targets.stream().map(Player::getUniqueId).collect(Collectors.toSet());
             for (Iterator<Map.Entry<UUID, Body>> all = bodies.entrySet().iterator(); all.hasNext(); ) {
                 var body = all.next();
-                Player player = Bukkit.getPlayer(body.getKey());
-                if (player != null && targets.contains(player)) continue;
+                if (here.contains(body.getKey())) continue;
                 all.remove();
+                Player player = Bukkit.getPlayer(body.getKey());
                 if (player != null) leave(player, body.getValue());
             }
         }

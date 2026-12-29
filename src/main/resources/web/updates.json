@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-29",
+      "title": "Daybreak: the self-test feels the heat",
+      "changes": [
+        "The self-test forgot how hot its stand-in was, so it always said the sun never got into a house. Now it measures it. Real players were never affected",
+        "When the sun does not get in, it says how many blocks were left in its way",
+        "On the server the sun gets into the Citadel after about 5 minutes when nobody leaves it",
+        "A dry field that turns to dirt by itself no longer counts as a mistake"
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "title": "Daybreak: the sun keeps its look",
       "changes": [
         "The sun always has the same dull red colours with a darker burning rim. It still moves",

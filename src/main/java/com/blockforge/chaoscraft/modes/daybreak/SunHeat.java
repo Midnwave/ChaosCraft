@@ -160,6 +160,15 @@ final class SunHeat implements HeatMap.Fate {
 
     /** How many blocks of the land are between a spot and the sun; endless when it is further in than the sun gets. */
     int landOver(double x, double y, double z, Vector way) {
+        return between(x, y, z, way, true);
+    }
+
+    /** How many blocks of any kind are between a spot and the sun. */
+    int wall(double x, double y, double z, Vector way) {
+        return between(x, y, z, way, false);
+    }
+
+    private int between(double x, double y, double z, Vector way, boolean onlyLand) {
         if (way.getY() < 0.03) return 0;
         int slice = (int) Math.floor(z);
         double far = Math.min(HeatMap.REACH, (roof(x, way, slice) + 1 - y) / way.getY());
@@ -169,7 +178,7 @@ final class SunHeat implements HeatMap.Fate {
         int blocks = 0, endX = (int) Math.floor(x), endY = (int) Math.floor(y);
         for (; line.gone < far && !(line.x == endX && line.y == endY); line.step()) {
             Stuff stuff = land.at(line.x, line.y, slice);
-            if (stuff != null && stuff.rock() && !land.placed(line.x, line.y, slice)) blocks++;
+            if (stuff != null && (!onlyLand || stuff.rock() && !land.placed(line.x, line.y, slice))) blocks++;
         }
         return blocks;
     }
