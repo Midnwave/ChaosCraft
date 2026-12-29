@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.api.dodge;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.mechanic.StatusMechanic;
@@ -753,15 +754,16 @@ public class DodgeDirector implements RigHost {
     }
 
     /** One hit with the mode's own settings on it, but not yet the difficulty's. */
-    private double damage(RigAttack attack) {
-        return (attack.getConfig().isPercentDamage() ? attack.damagePercent() : attack.damageAmount())
-                * settings.damageMultiplier();
+    private DamageForAll.Range damage(RigAttack attack) {
+        boolean percent = attack.getConfig().isPercentDamage();
+        return DamageForAll.of(modeName(), percent, percent ? attack.damagePercent() : attack.damageAmount())
+                .times(settings.damageMultiplier());
     }
 
     @Override
-    public double damageOf(RigAttack attack) {
-        if (ModeDamage.harmless(modeName(), settings)) return 0;
-        return damage(attack) * (attack.getConfig().isPercentDamage() ? Difficulty.damage(modeName())
+    public DamageForAll.Range damageOf(RigAttack attack) {
+        if (ModeDamage.harmless(modeName(), settings)) return new DamageForAll.Range(0, 0);
+        return damage(attack).times(attack.getConfig().isPercentDamage() ? Difficulty.damage(modeName())
                 : Difficulty.flatDamage(modeName()));
     }
 
@@ -778,7 +780,7 @@ public class DodgeDirector implements RigHost {
         boolean percent = attack.getConfig().isPercentDamage();
         double worse = mechanic == null ? 1 : mechanic.damageTaken(player);
         boolean landed = ModeDamage.hurt(plugin, modeName(), settings, player, percent,
-                damage(attack) * worse,
+                damage(attack).pick() * worse,
                 "was caught by the " + spec.name());
         if (!landed || player.isDead()) return;
         String tip = coaching() ? ". " + spec.howTo() : "";

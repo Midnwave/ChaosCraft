@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.attack;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
@@ -449,6 +450,8 @@ public class AttackConfig {
     // ---- Difficulty ----
 
     private boolean scaled;
+    /** What the difficulty makes of a hit. */
+    private double strength = 1;
 
     /**
      * Applies the mode's difficulty to this spawned copy. Attacks read and sometimes rewrite these
@@ -457,6 +460,7 @@ public class AttackConfig {
     public void applyDifficulty(double damageFactor, double radiusFactor) {
         if (scaled) return;
         scaled = true;
+        strength = damageFactor;
         damage *= damageFactor;
         impactDamage *= damageFactor;
         hitDamage.replaceAll((name, value) -> value * damageFactor);
@@ -474,6 +478,8 @@ public class AttackConfig {
      * and stats take off; in percent mode it is read as a share of the victim's max health.
      */
     public void hurt(LivingEntity victim, double value) {
+        DamageForAll.Range all = value > 0 ? DamageForAll.of(getModeName(), percentDamage) : null;
+        if (all != null) value = all.pick() * strength;
         if (percentDamage) {
             var max = victim.getAttribute(Attribute.MAX_HEALTH);
             value = (max != null ? max.getValue() : 20) * value / 100;

@@ -5,6 +5,7 @@ import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.*;
 import com.blockforge.chaoscraft.api.dodge.DirectorSettings;
@@ -340,7 +341,21 @@ final class PanelApi {
         JsonObject result = new JsonObject();
         result.addProperty("amount", multiplier * Difficulty.flatDamage(id));
         result.addProperty("percent", multiplier * Difficulty.damage(id));
+        DamageForAll.Range amount = DamageForAll.of(id, false), percent = DamageForAll.of(id, true);
+        if (amount != null) result.add("all", ranges(amount, percent));
         return result;
+    }
+
+    /** The two ranges that count instead of every attack's own damage. */
+    private static JsonObject ranges(DamageForAll.Range amount, DamageForAll.Range percent) {
+        JsonObject both = new JsonObject();
+        for (var range : Map.of("amount", amount, "percent", percent).entrySet()) {
+            JsonArray numbers = new JsonArray();
+            numbers.add(range.getValue().least());
+            numbers.add(range.getValue().most());
+            both.add(range.getKey(), numbers);
+        }
+        return both;
     }
 
     private JsonObject settings(AbstractMode mode) throws IOException {

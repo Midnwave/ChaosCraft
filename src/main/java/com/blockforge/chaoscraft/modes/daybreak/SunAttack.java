@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
@@ -190,7 +191,7 @@ abstract class SunAttack extends AbstractAttack {
         if (isExempt(player)) return;
         var damage = plugin.getChaosDamage();
         boolean percent = config.isPercentDamage();
-        double size = get(percent ? "damage-percent" : "damage") * share;
+        double size = DamageForAll.of(DaybreakMode.NAME, percent, get(percent ? "damage-percent" : "damage")).pick() * share;
         if (percent) damage.hurt(player, size * Difficulty.damage(DaybreakMode.NAME), 0.5, death);
         else damage.hurtFlat(player, size * Difficulty.flatDamage(DaybreakMode.NAME), 1, death);
     }

@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.mode;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -76,6 +77,11 @@ public class ModeConfig {
             addLook(modeName, config);
             save();
         }
+        if (!config.contains(DamageForAll.ENABLED)) {
+            DamageForAll.addTo(config);
+            save();
+        }
+        DamageForAll.read(modeName, config);
     }
 
     private static void addViewDistance(FileConfiguration to) {
@@ -346,6 +352,7 @@ public class ModeConfig {
         addViewDistance(defaults);
         addColors(defaults);
         addLook(modeName, defaults);
+        DamageForAll.addTo(defaults);
 
         // ── Music ──────────────────────────────────────────────────────────────
         defaults.set("music.sound-id", "");

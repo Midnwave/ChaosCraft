@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.api.dodge;
 
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -16,7 +17,7 @@ public interface RigHost {
     float nextThreat(Location from);
 
     /** What one hit of this attack takes before armour, with everything the mode does to it: half hearts or percent. */
-    double damageOf(RigAttack attack);
+    DamageForAll.Range damageOf(RigAttack attack);
 
     /** A player who can be hurt was touched. */
     void hit(Player player, RigAttack attack);

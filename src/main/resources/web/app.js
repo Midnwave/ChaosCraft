@@ -634,6 +634,13 @@
     };
   }
 
+  /** What any attack does in the game while one range of damage counts for all of them. */
+  function hitText(inGame, percent) {
+    const [least, most] = inGame.all[percent ? 'percent' : 'amount']
+      .map(n => tidy(Math.round(n * (percent ? inGame.percent : inGame.amount) * 10) / 10));
+    return `${least} to ${most}${percent ? '% of health' : ' half hearts'}`;
+  }
+
   /** The inputs of one attack, or of several together. told hears the server's answer once something is saved. */
   function fieldInputs(modeId, attack, inGame, told) {
     const send = (name, value) => attack.every
@@ -678,6 +685,10 @@
         }
         const percent = (field.only || attack.damageMode) === 'percent';
         const scale = percent ? inGame.percent : inGame.amount;
+        if (inGame.all && field.value > 0) {
+          note.textContent = `Not used now: damage for all attacks is on, ${hitText(inGame, percent)}`;
+          return;
+        }
         note.textContent = scale
           ? `In game on ${mode().presetName}: ${tidy(Math.round(field.value * scale * 10) / 10)}${percent ? '% of health' : ' half hearts'}`
           : `In game on ${mode().presetName}: no damage`;
@@ -874,6 +885,53 @@
       over.style.setProperty('--my', e.clientY - box.top + 'px');
     });
 
+    const modeSettings = (await api('settings?mode=' + id)).settings;
+
+    /** One range of damage for every attack of the mode. */
+    function damageForAll() {
+      const mine = Object.fromEntries(modeSettings.filter(s => s.path.startsWith('damage-for-all.'))
+        .map(s => [s.path.slice('damage-for-all.'.length), s]));
+      if (!mine.enabled || !all.length) return null;
+      const box = h('div', { class: 'panel simple-all for-all' });
+      const save = async (setting, value) => {
+        try {
+          await api('setting', { mode: id, path: setting.path, value });
+          setting.value = value;
+          // The notes on the attacks below say what counts now
+          const fresh = await api('attacks?mode=' + id);
+          fresh.attacks.forEach((a, i) => Object.assign(all[i], a));
+          delete data.inGame.all;
+          Object.assign(data.inGame, fresh.inGame);
+          list(false);
+          if (classics.length) drawShared();
+          show();
+          return true;
+        } catch (error) {
+          fail(error);
+          return false;
+        }
+      };
+      const number = (name, label) => numberField(label, mine[name].value, 0, null, v => save(mine[name], v)).node;
+      const now = h('p', { class: 'now' });
+      const fields = h('div', { class: 'fields' },
+        number('amount-min', 'Set amount: from (half hearts)'), number('amount-max', 'Set amount: up to (half hearts)'),
+        number('percent-min', '% of health: from'), number('percent-max', '% of health: up to'));
+      const show = () => {
+        const on = mine.enabled.value;
+        box.classList.toggle('off', !on);
+        now.textContent = !on || !data.inGame.all ? 'Off: every attack does its own damage.'
+          : `In game on ${mode().presetName}: attacks with a set amount do ${hitText(data.inGame, false)}, attacks in % do ${hitText(data.inGame, true)}.`;
+      };
+      box.append(
+        h('header', null, h('h3', { text: 'Damage for all attacks' }), switchFor(mine.enabled.value, async b => {
+          if (!await save(mine.enabled, b.checked)) b.checked = !b.checked;
+        }, 'Damage for all attacks')),
+        h('p', { text: 'Every hit of every attack does a random amount between these numbers. Attacks that do a set amount use the first two, attacks in % of health the other two. Bosses, mobs, lava and the like keep their own.' }),
+        now, fields);
+      show();
+      return box;
+    }
+
     // What counts for every simple attack of the mode at once, above their own cards
     const simple = h('div', { class: 'panel simple-all', hidden: true });
     const classics = all.filter(a => a.category === 'CLASSIC');
@@ -888,7 +946,7 @@
       sharedFields.replaceChildren(...fieldInputs(id, together(classics), data.inGame, adopt));
     }
     if (classics.length) {
-      const often = (await api('settings?mode=' + id)).settings.filter(s => SIMPLE[s.path]);
+      const often = modeSettings.filter(s => SIMPLE[s.path]);
       const reset = () => openModal(h('div', null,
         h('h2', { text: `Put all ${classics.length} back to how they came?` }),
         h('p', { style: 'color:var(--muted);margin:10px 0 18px',
@@ -915,7 +973,7 @@
     }
 
     list(true);
-    return h('div', null, h('div', { class: 'toolbar' }, search, filters, count), simple, cards, rows, more);
+    return h('div', null, damageForAll(), h('div', { class: 'toolbar' }, search, filters, count), simple, cards, rows, more);
   }
 
   // ---------- Boss ----------
@@ -1901,7 +1959,7 @@
     let term = '';
     const open = new Set();
     // These have a tab of their own; a search still finds them
-    const elsewhere = new Set(LOOKS.map(([group]) => group));
+    const elsewhere = new Set([...LOOKS.map(([group]) => group), 'damage-for-all']);
 
     function list() {
       const byGroup = new Map();

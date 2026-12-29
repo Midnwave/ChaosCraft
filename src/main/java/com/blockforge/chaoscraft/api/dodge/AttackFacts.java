@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.api.dodge;
 
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
 
@@ -19,7 +20,7 @@ final class AttackFacts {
      * @param damage  what one hit takes, before armour
      * @return the kind of attack first, then what it does, a line each
      */
-    static List<String> of(DodgeSpec spec, Map<String, Double> options, boolean percent, double damage) {
+    static List<String> of(DodgeSpec spec, Map<String, Double> options, boolean percent, DamageForAll.Range damage) {
         List<String> lines = new ArrayList<>();
         lines.add(switch (spec.category()) {
             case CLASSIC -> "SIMPLE ATTACK (damage radius)";
@@ -33,7 +34,8 @@ final class AttackFacts {
             lines.add("Harmless");
             return lines;
         }
-        String hit = number(damage) + (percent ? "% of health" : " damage");
+        String hit = (damage.most() > damage.least() ? number(damage.least()) + " to " : "") + number(damage.most())
+                + (percent ? "% of health" : " damage");
         if (spec.category() == DodgeSpec.Category.CLASSIC) {
             lines.add(hit + " every " + time(options.get(Aura.EVERY)));
             lines.add("Radius " + number(options.get(Aura.RADIUS) * options.get("size")) + " blocks, stays "

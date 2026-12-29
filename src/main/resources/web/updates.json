@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Damage for all attacks",
+      "changes": [
+        "The Attacks tab of every mode has a new box, \"Damage for all attacks\". Switch it on and set a lowest and a highest number, and every hit does a random amount between them.",
+        "There is one pair for attacks that do a set amount and one for attacks that do a % of health. Each attack uses the pair that fits what it is set to.",
+        "Switched off, every attack does its own damage as before. Bosses, mobs, lava and burning in the sun keep their own numbers."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "No more limit on damage",
       "changes": [
         "Every damage number on the panel can now be as high as you want: attacks, bosses, mobs, lava, the sun, and the damage sliders of the difficulty presets.",
