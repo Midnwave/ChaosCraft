@@ -5,8 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,6 +21,7 @@ class DaylightTest {
     /** Flat ground up to y 0, and what is built on it. */
     private static final class Land implements HeatMap.World {
         final Map<Long, Stuff> blocks = new HashMap<>();
+        final Set<Long> lava = new HashSet<>();
         int top = 20;
         boolean cavern;
 
@@ -70,6 +73,11 @@ class DaylightTest {
         public boolean open(int x, int y, int z) {
             return !cavern;
         }
+
+        @Override
+        public boolean lava(int x, int y, int z) {
+            return lava.contains(HeatMap.pack(x, y, z));
+        }
     }
 
     private Land land;
@@ -105,6 +113,17 @@ class DaylightTest {
         land.house(STONE);
         for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.put(3, y, z, null);
         assertTrue(hotter(land.day()), "through the open side: " + land.day());
+    }
+
+    @Test
+    void lavaInTheWayKeepsItOut() {
+        land.house(STONE);
+        for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.put(3, y, z, null);
+        assertTrue(land.day() > 0);
+        assertNotNull(Daylight.gap(land, new HeatMap(land, null), 0.5, 2.62, 0.5, 0.6));
+        for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.lava.add(HeatMap.pack(3, y, z));
+        assertEquals(0, land.day());
+        assertNull(Daylight.gap(land, new HeatMap(land, null), 0.5, 2.62, 0.5, 0.6));
     }
 
     /** Does the heat of somebody in this much daylight go up in the morning, when the sun is weakest? */

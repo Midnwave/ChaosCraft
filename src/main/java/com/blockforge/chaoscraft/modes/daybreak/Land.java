@@ -293,6 +293,12 @@ final class Land implements HeatMap.World {
         return chunk(x >> 4, z >> 4) == null || y > top(x, z);
     }
 
+    @Override
+    public boolean lava(int x, int y, int z) {
+        BlockState state = state(x, y, z);
+        return state != null && state.is(Blocks.LAVA);
+    }
+
     /** What drifts over the land and gives shade. */
     void shade(BiIntPredicate shade) {
         this.shade = shade;

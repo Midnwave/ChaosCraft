@@ -13,6 +13,8 @@ import java.util.List;
 /** A whirl of fire that hunts whoever it can hear. It tears the ground up and throws everyone in it into the air. */
 final class FireWhirl extends FireAttack {
     private static final double HIGH = 9;
+    /** How far it goes up or down in a tick. */
+    private static final double CLIMB = 0.6;
 
     private final List<Shot> rocks = new ArrayList<>();
     private Location at;
@@ -97,7 +99,13 @@ final class FireWhirl extends FireAttack {
         drift = drift.multiply(0.88).add(wanted.multiply(0.12));
         Location next = ground(at.getX() + drift.getX(), at.getZ() + drift.getZ());
         if (next == null) return;
-        next.setY(at.getY() + Math.clamp(next.getY() - at.getY(), -0.6, 0.6));
+        double up = next.getY() - at.getY();
+        if (up > CLIMB) {
+            // It climbs a wall or a slope before it goes on, or else it would be inside of it on its way up
+            at.setY(at.getY() + CLIMB);
+            return;
+        }
+        next.setY(at.getY() + Math.max(up, -CLIMB));
         at = next;
     }
 

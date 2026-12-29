@@ -5,7 +5,7 @@ import com.blockforge.chaoscraft.modes.daybreak.HeatMap.Stuff;
 /**
  * How much of the day gets to a place the sun itself may not reach: whoever can see the sky is in daylight,
  * on whatever side the sun is. What keeps the sun out keeps the day out as well, so a closed door does and a
- * fence does not.
+ * fence does not. A tunnel full of lava does too.
  *
  * <p>It uses no server types, so it can be tested on its own.
  */
@@ -39,14 +39,26 @@ final class Daylight {
     static double at(HeatMap.World world, HeatMap heat, double x, double y, double z, double throughGlass) {
         double seen = 0, enough = LOOKS * PLENTY;
         for (double[] way : WAYS) {
-            seen += look(world, heat, x, y, z, way, throughGlass);
+            seen += look(world, heat, x, y, z, way, throughGlass, null);
             if (seen >= enough) return 1;
         }
         return seen / enough;
     }
 
-    /** Goes one way until something is there. @return how much light comes from there */
-    private static double look(HeatMap.World world, HeatMap heat, double x, double y, double z, double[] way, double throughGlass) {
+    /** Where some of the daylight at a place comes in: the last block on its way out to the sky. Null when there is none. */
+    static int[] gap(HeatMap.World world, HeatMap heat, double x, double y, double z, double throughGlass) {
+        int[] last = new int[3];
+        for (double[] way : WAYS) if (look(world, heat, x, y, z, way, throughGlass, last) > 0) return last;
+        return null;
+    }
+
+    /**
+     * Goes one way until something is there.
+     *
+     * @param last is told the last place on the way that was not under the open sky; may be null
+     * @return how much light comes from there
+     */
+    private static double look(HeatMap.World world, HeatMap heat, double x, double y, double z, double[] way, double throughGlass, int[] last) {
         int atX = (int) Math.floor(x), atY = (int) Math.floor(y), atZ = (int) Math.floor(z);
         int stepX = way[0] > 0 ? 1 : -1, stepZ = way[2] > 0 ? 1 : -1;
         double perX = 1 / Math.max(1e-9, Math.abs(way[0])), perY = 1 / way[1], perZ = 1 / Math.max(1e-9, Math.abs(way[2]));
@@ -74,7 +86,16 @@ final class Daylight {
             }
             if (atY > highest) continue;
             Stuff stuff = world.at(atX, atY, atZ);
-            if (stuff == null || stuff.keeps() && heat.through(atX, atY, atZ)) continue;
+            if (last != null && !world.open(atX, atY, atZ)) {
+                last[0] = atX;
+                last[1] = atY;
+                last[2] = atZ;
+            }
+            if (stuff == null) {
+                if (world.lava(atX, atY, atZ)) return 0;
+                continue;
+            }
+            if (stuff.keeps() && heat.through(atX, atY, atZ)) continue;
             if (!stuff.glass()) return 0;
             light *= throughGlass;
             if (light < 0.02) return 0;

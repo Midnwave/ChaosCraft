@@ -55,6 +55,11 @@ final class HeatMap {
 
         /** Is there nothing but sky over this place? */
         boolean open(int x, int y, int z);
+
+        /** Is there lava? It gives no shade from the sun, but no daylight comes through it either. */
+        default boolean lava(int x, int y, int z) {
+            return false;
+        }
     }
 
     /** Hears what becomes of the blocks. */

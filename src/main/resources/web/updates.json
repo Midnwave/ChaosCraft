@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the last two holes in the walls",
+      "changes": [
+        "The fire whirl climbs a wall from the outside before it goes on. It used to pass through the inside of a building on its way up to the roof",
+        "Daylight no longer shines through lava, so lava next to you deep underground does not fill the heat bar like open sky",
+        "The self-test says where daylight got in when it finds some deep under the ground"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the Citadel, a house that can get you through",
       "changes": [
         "A sixth house for /cc modes daybreak house: citadel. It is about three times as strong as the others, with two rooms on top of each other, thirteen layers around them, four towers and a gate",
