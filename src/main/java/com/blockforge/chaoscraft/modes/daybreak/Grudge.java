@@ -1,6 +1,5 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
-import com.blockforge.chaoscraft.modes.daybreak.SunFace.Look;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -17,7 +16,7 @@ import java.util.UUID;
 /**
  * What the sun has against each player. It sees when somebody mends what it has burned or puts something new
  * in its way, and the more they do that the angrier it gets: it burns their blocks faster, hits harder and
- * comes more often. Its eye opens and looks at them, and it strikes back at once now and then. It calms down
+ * comes more often. It swells and points at them, and it strikes back at once now and then. It calms down
  * again, but never forgets all of it. What is done while clouds hide it, it does not see.
  *
  * <p>What it does about it also counts what it has against who stays in one place for too long, see {@link Siege}.
@@ -26,11 +25,9 @@ final class Grudge {
     static final double FULL = 100;
     /** What it never forgets is no more than this. */
     private static final double MOST_KEPT = 70;
-    /** So many ticks its eye stays on someone who has mended something. */
-    private static final int GLANCE = 34;
     /** At least so many ticks between two times it strikes back at the same player. */
-    private static final int STRIKES_AGAIN = 160;
-    private static final int LOOK_EVERY = 10, BLINK_EVERY = 110, BLINK = 6;
+    private static final int STRIKES_AGAIN = 160, CLICKS_AGAIN = 34;
+    private static final int LOOK_EVERY = 10;
     /** At full anger the time between two attacks is this much shorter. */
     private static final double HURRY = 0.6;
 
@@ -38,7 +35,8 @@ final class Grudge {
     static final class Anger {
         private double points;
         private double kept;
-        private int glance;
+        /** When it may click again. */
+        private int clicks;
         private boolean told, strikes;
         private int struck = -STRIKES_AGAIN;
 
@@ -74,14 +72,6 @@ final class Grudge {
         }
     }
 
-    /** What its face shows to someone it feels this way about. */
-    static Look look(double share, int glance, int age) {
-        if (glance > 0) return glance > GLANCE - 4 || glance < 5 ? Look.EYE_NARROW : Look.EYE_OPEN;
-        if (share < 0.5) return Look.SUN;
-        if (age % BLINK_EVERY < BLINK) return Look.EYE_SHUT;
-        return share < 0.75 ? Look.EYE_NARROW : share < 1 ? Look.EYE_HALF : Look.EYE_OPEN;
-    }
-
     private final DaybreakMode mode;
     private final DaybreakConfig config;
     /** Also of those who are away for a moment: coming back does not help. */
@@ -99,8 +89,8 @@ final class Grudge {
         blame(player, config.number(SunSetting.ANGER_REPAIR));
         Anger anger = of(player);
         if (anger == null) return;
-        if (anger.glance == 0) player.playSound(player, Sound.ENTITY_WARDEN_TENDRIL_CLICKS, SoundCategory.HOSTILE, 1f, 0.5f);
-        anger.glance = GLANCE;
+        if (age >= anger.clicks) player.playSound(player, Sound.ENTITY_WARDEN_TENDRIL_CLICKS, SoundCategory.HOSTILE, 1f, 0.5f);
+        anger.clicks = age + CLICKS_AGAIN;
         gaze(block, anger.share());
         if (anger.told) return;
         anger.told = true;
@@ -135,10 +125,7 @@ final class Grudge {
     void tick(List<Player> targets, Vector way) {
         age++;
         double calmer = FULL / Math.max(1, config.ticks(SunSetting.ANGER_FADES));
-        for (Anger anger : all.values()) {
-            anger.calm(calmer);
-            if (anger.glance > 0) anger.glance--;
-        }
+        for (Anger anger : all.values()) anger.calm(calmer);
         for (Player player : targets) {
             Anger anger = of(player);
             if (anger != null && anger.strikes) strike(player, anger);
@@ -158,7 +145,6 @@ final class Grudge {
         anger.strikes = false;
         if (!config.on(SunSetting.ANGER_STRIKES) || age - anger.struck < STRIKES_AGAIN || !mode.director().strike(player, false)) return;
         anger.struck = age;
-        anger.glance = GLANCE;
         player.playSound(player, anger.share() >= 1 ? Sound.ENTITY_WARDEN_ROAR : Sound.ENTITY_WARDEN_ANGRY, SoundCategory.HOSTILE, 1.4f, 0.5f);
     }
 
@@ -215,11 +201,6 @@ final class Grudge {
     }
 
     // ---- What it looks like ----
-
-    Look look(Player player) {
-        Anger anger = of(player);
-        return look(mood(player), anger == null ? 0 : anger.glance, age);
-    }
 
     /** It swells, and throbs with its heart. */
     double size(Player player) {

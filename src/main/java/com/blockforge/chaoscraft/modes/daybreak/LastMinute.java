@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 /**
- * The end of a round. The sky turns red and the sun opens into an eye; then it burns through the weakest
+ * The end of a round. The sky turns red and the sun opens an eye; then it burns through the weakest
  * wall of every shelter, the lava climbs, rockets rain without a break, everything goes silent, and one
  * last flash burns whoever it can see.
  */
@@ -71,7 +71,7 @@ final class LastMinute {
 
     /** What the sun looks like now. */
     Look look() {
-        if (part == Part.BEFORE) return Look.SUN;
+        if (part == Part.BEFORE || !config.on(SunSetting.LAST_EYE)) return Look.SUN;
         if (part == Part.SILENCE) return Look.EYE_SHUT;
         if (part == Part.FLASH) return Look.EYE_OPEN;
         if (age < OPENS) return age < 15 ? Look.EYE_SHUT : age < 30 ? Look.EYE_NARROW : Look.EYE_HALF;

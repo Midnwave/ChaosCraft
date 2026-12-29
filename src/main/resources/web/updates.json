@@ -2,13 +2,23 @@
   "updates": [
     {
       "date": "2026-12-29",
+      "title": "Daybreak: the sun keeps its look",
+      "changes": [
+        "The sun always has the same dull red colours with a darker burning rim. It still moves",
+        "Before, the fog of the mode painted over it: the closer the fog came, the more it turned into one flat orange",
+        "It no longer turns into an eye while it is angry at someone. It still swells, beats and points at them",
+        "The eye now only opens in the last minute, and it is the same sun with an eye in it. The new switch The sun opens an eye on the Sun tab turns it off"
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "title": "Daybreak: the sun gets stronger where you stay",
       "changes": [
         "After a minute in one place the sun starts to focus on it. Over the next three minutes its heat burns blocks there up to 3 times as fast, everything hurts up to 1.5 times as much, and up to 4 more attacks come at once and more than twice as often",
         "The longer you stay, the more it picks attacks that break walls, like boulders, drills, spears and the saw",
         "A closed house is one place however big it is, and so is every floor of it. A step out of the door and back does not reset it either",
         "Leaving helps: it takes the sun two minutes to forget a place, also while clouds hide it. In simulated days nobody got through in the Citadel without ever leaving it, and most who left it now and then did",
-        "You notice it by its sounds, its heartbeat, the line of light pointing at you and its eye opening",
+        "You notice it by its sounds, its heartbeat, the line of light pointing at you and the sun swelling",
         "All of it can be changed on the Sun tab under Harder to survive, and /cc modes daybreak status says who it is after",
         "New for the console: /cc modes daybreak selftest citadel, or any other house, plays a whole day in it on an empty server and says how long it held"
       ]

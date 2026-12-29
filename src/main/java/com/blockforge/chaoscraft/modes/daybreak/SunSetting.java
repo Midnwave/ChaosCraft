@@ -181,8 +181,8 @@ public enum SunSetting {
     SICK_WARMTH(Group.HARDER, "sickness.warmth", "Heat for those near them (points a second)", "", NUMBER, 0, 200, 14),
     SICK_CURE(Group.HARDER, "sickness.cure-seconds", "Alone in the shade until cured (seconds)", "", NUMBER, 1, 600, 15),
     ANGER(Group.HARDER, "anger.enabled", "The sun gets angry at who repairs",
-            "It sees when players repair or put up new blocks, and gets stronger against them each time. Its eye opens and"
-                    + " looks at them. What they do while clouds hide it, it does not see.", true),
+            "It sees when players repair or put up new blocks, and gets stronger against them each time. What they do while"
+                    + " clouds hide it, it does not see.", true),
     ANGER_REPAIR(Group.HARDER, "anger.each-repair", "Anger for each cracked block they repair",
             "Points. It is as angry as it can be at 100.", NUMBER, 0, 100, 6),
     ANGER_BLOCK(Group.HARDER, "anger.each-new-block", "Anger for each new block they put up", "Points, once the sun is up.",
@@ -200,8 +200,9 @@ public enum SunSetting {
             "An attack comes at once with every 25 points of anger, and for every repair when it is full.", true),
 
     LAST(Group.LAST, "last-minute.enabled", "The last minute is the worst",
-            "The sky turns red and the sun opens into an eye. Then walls burn, the lava climbs, rockets rain, and after a"
+            "The sky turns red and the sun opens an eye. Then walls burn, the lava climbs, rockets rain, and after a"
                     + " moment of silence one last flash burns whoever it can see.", true),
+    LAST_EYE(Group.LAST, "last-minute.eye", "The sun opens an eye", "Off = it looks the same from sunrise to sunset.", true),
     LAST_SECONDS(Group.LAST, "last-minute.seconds", "How long it is (seconds)", "Everything in it is spread over this time.",
             NUMBER, 12, 600, 60),
     LAST_STRENGTH(Group.LAST, "last-minute.strength", "Strength of the sun", "Against 1 at sunrise. For blocks and players.",

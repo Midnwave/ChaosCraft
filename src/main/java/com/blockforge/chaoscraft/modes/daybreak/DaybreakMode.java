@@ -271,7 +271,7 @@ public final class DaybreakMode extends AbstractMode {
         double wide = size * (1 - veil) * config.number(SunSetting.SUN_SIZE);
         var packs = plugin.getPackService();
         face.follow(players().stream().filter(player -> player == standIn || packs.loaded(player, SunPack.NAME)).toList(),
-                sky.angle(), player -> wide * grudge.size(player), player -> last.look() == SunFace.Look.SUN ? grudge.look(player) : last.look());
+                sky.angle(), player -> wide * grudge.size(player), last.look());
     }
 
     private void prepare() {

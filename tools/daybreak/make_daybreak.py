@@ -109,17 +109,27 @@ def sun(frame, core, bands, glow, seed=7, body=17, reach=7.5):
     return picture
 
 
-DAY = (rgb(0xFFFDF0), [(0.45, rgb(0xFFF6C4)), (0.62, rgb(0xFFE27A)), (0.76, rgb(0xFFBE3D)),
-                       (0.88, rgb(0xFF8A1F)), (0.95, rgb(0xE8500F))], rgb(0xFF9A2E))
-ANGRY = (rgb(0xFFD27A), [(0.40, rgb(0xFFA02E)), (0.60, rgb(0xFF6A14)), (0.76, rgb(0xE0330C)),
-                         (0.88, rgb(0xA81410)), (0.95, rgb(0x6B0A12))], rgb(0xE0220C))
+# What is solid on the sun is only nearly so, and its red, green and blue leave 1, 2 and 3 when divided by 8. Hardly a
+# pixel of anything else does both: that is how the shader knows it
+SOLID = 251
+GLOW = 0xBC4A17
+# A sun that hangs deep in the fog: dull red, with a darker rim that burns
+FOGGY = (rgb(0xBB5B38, SOLID), [(0.45, rgb(0xBC592F, SOLID)), (0.62, rgb(0xBC5623, SOLID)), (0.76, rgb(0xBD5019, SOLID)),
+                                (0.88, rgb(0xBD4714, SOLID)), (0.95, rgb(0xB93E11, SOLID))], rgb(GLOW))
+
+
+def marked(picture):
+    """The same picture with the marks on it that the shader looks for. Nobody can see them."""
+    def near(value, rest):
+        return min(range(rest, 256, 8), key=lambda other: abs(other - value))
+    return [[(near(r, 1), near(g, 2), near(b, 3), SOLID) if a >= SOLID else (r, g, b, a) for r, g, b, a in line] for line in picture]
 
 
 def eye(frame, opened):
-    """The angry sun with a slit pupil in it. {@code opened} is 0 shut to 1 wide open."""
-    picture = sun(frame, *ANGRY, seed=11, body=20, reach=8.5)
+    """The same sun with an eye in it that has a slit for a pupil. {@code opened} is 0 shut to 1 wide open."""
+    picture = sun(frame, *FOGGY)
     middle = (SUN - 1) / 2
-    wide, high = 17.5, 10.5 * opened
+    wide, high = 14.5, 10 * opened
     for y in range(SUN):
         for x in range(SUN):
             dx, dy = x - middle, y - middle
@@ -230,12 +240,56 @@ def flat(texture):
                           'faces': {'north': face, 'south': face}}]}
 
 
+# How the game of this version draws items, but without fog and light on the sun: it always has the colours it was drawn
+# with. Another version may do it in another way, so it only counts for this one; there the sun is just foggier.
+SHADER_FOLDER = 'mc_26_1'
+SHADER = f"""#version 330
+
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+
+uniform sampler2D Sampler0;
+
+in float sphericalVertexDistance;
+in float cylindricalVertexDistance;
+in vec4 vertexColor;
+in vec2 texCoord0;
+
+out vec4 fragColor;
+
+void main() {{
+    vec4 color = texture(Sampler0, texCoord0);
+#ifdef ALPHA_CUTOUT
+    if (color.a < ALPHA_CUTOUT) {{
+        discard;
+    }}
+#endif
+
+    // The sun of Daybreak and the glow around it
+    if (abs(color.a * 255.0 - {SOLID}.0) < 0.5 && (ivec3(round(color.rgb * 255.0)) & 7) == ivec3(1, 2, 3)) {{
+        fragColor = vec4(color.rgb, 1.0);
+        return;
+    }}
+    if (color.a < 0.5 && distance(color.rgb * 255.0, vec3({GLOW >> 16}.0, {GLOW >> 8 & 255}.0, {GLOW & 255}.0)) < 1.0) {{
+        fragColor = color;
+        return;
+    }}
+
+    color *= vertexColor * ColorModulator;
+    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+}}
+"""
+
+
 def write_pack():
     files = {'pack.mcmeta': {'pack': {'description': 'ChaosCraft Daybreak', 'min_format': PACK_FORMAT,
-                                      'max_format': 999}}}
-    looks = {'sun': [sun(f, *DAY) for f in range(FRAMES)]}
+                                      'max_format': 999},
+                             'overlays': {'entries': [{'directory': SHADER_FOLDER, 'min_format': PACK_FORMAT,
+                                                       'max_format': PACK_FORMAT}]}},
+             f'{SHADER_FOLDER}/assets/minecraft/shaders/core/item.fsh': SHADER.encode()}
+    looks = {'sun': [marked(sun(f, *FOGGY)) for f in range(FRAMES)]}
     for name, opened in (('eye_shut', 0.0), ('eye_narrow', 0.3), ('eye_half', 0.65), ('eye_open', 1.0)):
-        looks[name] = [eye(f, opened) for f in range(FRAMES)]
+        looks[name] = [marked(eye(f, opened)) for f in range(FRAMES)]
     looks['ash_cloud'] = [cloud()]
     for name, frames in looks.items():
         texture = f'assets/chaoscraft/textures/item/daybreak/{name}.png'

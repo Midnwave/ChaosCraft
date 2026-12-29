@@ -1,7 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.modes.daybreak.Grudge.Anger;
-import com.blockforge.chaoscraft.modes.daybreak.SunFace.Look;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -61,16 +60,5 @@ class GrudgeTest {
             assertTrue(careful.share() < 0.5, "at second " + second);
         }
         assertTrue(busy.share() > 0.9);
-    }
-
-    @Test
-    void itsEyeOpensTheAngrierItIs() {
-        assertEquals(Look.SUN, Grudge.look(0, 0, 50));
-        assertEquals(Look.SUN, Grudge.look(0.4, 0, 50));
-        assertEquals(Look.EYE_NARROW, Grudge.look(0.5, 0, 50));
-        assertEquals(Look.EYE_HALF, Grudge.look(0.8, 0, 50));
-        assertEquals(Look.EYE_OPEN, Grudge.look(1, 0, 50));
-        assertEquals(Look.EYE_SHUT, Grudge.look(1, 0, 110), "it blinks");
-        assertEquals(Look.EYE_OPEN, Grudge.look(0.06, 20, 50), "it looks at who has just mended something");
     }
 }
