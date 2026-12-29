@@ -151,6 +151,10 @@ public class ChaosCraftPlugin extends JavaPlugin {
         // Initialize performance service
         performanceService = new PerformanceService(this);
         performanceService.initialize();
+        if (getServer().getPluginManager().isPluginEnabled("ModelEngine")) {
+            getServer().getPluginManager().registerEvents(
+                    new com.blockforge.chaoscraft.services.performance.ModelTextCache(this), this);
+        }
 
         // Initialize title screen service
         if (getConfig().getBoolean("title-screen.enabled", true)) {
@@ -656,24 +660,33 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
     // ---- YAML registry ----
 
+    /**
+     * Reads every YAML file once, to warn about broken ones, and returns how many are fine. They are not
+     * kept: the modes read their own, and all of them together take a lot of memory.
+     */
     public int reloadAllYaml() {
         yamlRegistry.clear();
+        int fine = 0;
         File base = getDataFolder();
         if (!base.exists()) return 0;
 
         List<File> files = new ArrayList<>();
         collectYaml(base, files);
         for (File f : files) {
-            String key = relativizePath(base, f);
-            YamlConfiguration yc = new YamlConfiguration();
-            try {
-                yc.load(f);
-                yamlRegistry.put(key, yc);
-            } catch (InvalidConfigurationException | IOException e) {
-                getLogger().warning("Failed to load YAML " + key + ": " + e.getMessage());
-            }
+            if (loadYaml(relativizePath(base, f), f) != null) fine++;
         }
-        return yamlRegistry.size();
+        return fine;
+    }
+
+    private YamlConfiguration loadYaml(String key, File file) {
+        YamlConfiguration yc = new YamlConfiguration();
+        try {
+            yc.load(file);
+            return yc;
+        } catch (InvalidConfigurationException | IOException e) {
+            getLogger().warning("Failed to load YAML " + key + ": " + e.getMessage());
+            return null;
+        }
     }
 
     private void collectYaml(File root, List<File> out) {
@@ -693,8 +706,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
         return t;
     }
 
+    /** One of the plugin's YAML files, read when it is first asked for after a reload; null when it is not there. */
     public YamlConfiguration yaml(String key) {
-        return yamlRegistry.get(key);
+        return yamlRegistry.computeIfAbsent(key, k -> {
+            File file = new File(getDataFolder(), k);
+            return file.isFile() ? loadYaml(k, file) : null;
+        });
     }
 
     // ---- Item Tags (PDC-based) ----

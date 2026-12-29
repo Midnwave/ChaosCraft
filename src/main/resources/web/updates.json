@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-29",
+      "title": "Lighter on memory",
+      "changes": [
+        "Blue Moon and Seer no longer leave the land their boss flew over loaded for good. It added up over many rounds: 6,481 chunks were loaded with nobody online, now 25",
+        "Once all models are loaded, the copy of their files that ModelEngine keeps in memory is let go (config.yml, memory: drop-model-texts)",
+        "ChaosCraft no longer keeps all its settings files in memory, only the few it reads from there"
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "title": "Daybreak: the self-test feels the heat",
       "changes": [
         "The self-test forgot how hot its stand-in was, so it always said the sun never got into a house. Now it measures it. Real players were never affected",

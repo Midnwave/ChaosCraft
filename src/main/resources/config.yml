@@ -7,6 +7,11 @@ debug: false
 title-screen:
   enabled: true
 
+# Memory: ModelEngine keeps the text of every model file in memory after loading them. It only uses that to make
+# its own reload quicker, so with true it is let go once all models are loaded (/meg reload then takes a bit longer).
+memory:
+  drop-model-texts: true
+
 # ── Mode Results ──────────────────────────────────────────────────────────────
 # Global settings for end-of-mode results (titles, sounds, chat summary).
 # Per-mode rewards are configured in each mode's YAML under the "rewards" section.

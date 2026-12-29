@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.terrain.HeldChunks;
 import com.blockforge.chaoscraft.nms.ai.SeerFlightGoal;
 import net.minecraft.world.entity.Mob;
 import org.bukkit.*;
@@ -31,6 +32,10 @@ public class SeerBossManager {
 
     private final ChaosCraftPlugin plugin;
     private final SeerConfig config;
+    private final HeldChunks heldChunks;
+
+    /** How many chunks to each side of the boss stay loaded. */
+    private static final int HELD_RADIUS = 3;
 
     private Entity bossEntity;
     private UUID bossUUID;
@@ -51,6 +56,7 @@ public class SeerBossManager {
     public SeerBossManager(ChaosCraftPlugin plugin, SeerConfig config) {
         this.plugin = plugin;
         this.config = config;
+        this.heldChunks = new HeldChunks(plugin);
     }
 
     // ========================================================================
@@ -98,8 +104,8 @@ public class SeerBossManager {
         // Set up NMS AI — replace vanilla AI with custom flight goal
         setupNmsAI();
 
-        // Force-load chunks around boss
-        forceLoadChunksAround(bossEntity.getLocation(), 3);
+        // Keep the chunks around the boss loaded
+        heldChunks.follow(bossEntity.getLocation(), HELD_RADIUS);
 
         // Spawn effects
         world.playSound(center, Sound.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 2.0f, 0.3f);
@@ -343,7 +349,7 @@ public class SeerBossManager {
 
         // 4. Keep chunks loaded (every 20 ticks)
         if (world.getGameTime() % 20 == 0) {
-            forceLoadChunksAround(bossEntity.getLocation(), 3);
+            heldChunks.follow(bossEntity.getLocation(), HELD_RADIUS);
         }
     }
 
@@ -827,6 +833,7 @@ public class SeerBossManager {
         if (bossEntity != null && bossEntity.isValid() && !bossEntity.isDead()) {
             bossEntity.remove();
         }
+        heldChunks.release();
     }
 
     /**
@@ -836,6 +843,7 @@ public class SeerBossManager {
         if (!bossAlive) return;
         bossAlive = false;
         stopBeam();
+        heldChunks.release();
 
         plugin.getLogger().info("[Seer] Boss entity died unexpectedly.");
 
@@ -924,14 +932,10 @@ public class SeerBossManager {
     public void cleanup() {
         stopBeam();
 
-        if (bossEntity != null) {
-            // Unforce chunks
-            unforceChunksAround(bossEntity.getLocation(), 3);
-
-            if (bossEntity.isValid() && !bossEntity.isDead()) {
-                bossEntity.remove();
-            }
+        if (bossEntity != null && bossEntity.isValid() && !bossEntity.isDead()) {
+            bossEntity.remove();
         }
+        heldChunks.release();
 
         bossEntity = null;
         bossUUID = null;
@@ -955,34 +959,6 @@ public class SeerBossManager {
             bossEntity.remove();
         }
         onBossDied();
-    }
-
-    // ========================================================================
-    // Chunk management
-    // ========================================================================
-
-    private void forceLoadChunksAround(Location center, int radius) {
-        if (center == null || center.getWorld() == null) return;
-        World world = center.getWorld();
-        int cx = center.getBlockX() >> 4;
-        int cz = center.getBlockZ() >> 4;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                world.setChunkForceLoaded(cx + dx, cz + dz, true);
-            }
-        }
-    }
-
-    private void unforceChunksAround(Location center, int radius) {
-        if (center == null || center.getWorld() == null) return;
-        World world = center.getWorld();
-        int cx = center.getBlockX() >> 4;
-        int cz = center.getBlockZ() >> 4;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                world.setChunkForceLoaded(cx + dx, cz + dz, false);
-            }
-        }
     }
 
     // ========================================================================

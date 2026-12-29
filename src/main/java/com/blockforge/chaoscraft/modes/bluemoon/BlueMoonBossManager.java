@@ -5,6 +5,7 @@ import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.dodge.DodgeDirector;
 import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.terrain.HeldChunks;
 import com.blockforge.chaoscraft.nms.ai.BlueMoonFlightGoal;
 import com.blockforge.chaoscraft.nms.ai.LaserHeadTrackGoal;
 import net.minecraft.world.entity.Mob;
@@ -39,6 +40,10 @@ public class BlueMoonBossManager {
     private final ChaosCraftPlugin plugin;
     private final BlueMoonConfig config;
     private final DisplayBuilder displayBuilder;
+    private final HeldChunks heldChunks;
+
+    /** How many chunks to each side of the boss stay loaded. */
+    private static final int HELD_RADIUS = 1;
 
     // ── Boss entity state ──
     private Entity bossEntity;
@@ -169,6 +174,7 @@ public class BlueMoonBossManager {
         this.plugin = plugin;
         this.config = config;
         this.displayBuilder = new DisplayBuilder(plugin);
+        this.heldChunks = new HeldChunks(plugin);
     }
 
     // ========================================================================
@@ -230,8 +236,8 @@ public class BlueMoonBossManager {
         // Spawn tornado formations
         spawnTornados(world);
 
-        // Force-load chunks around boss
-        forceLoadChunksAround(center, 3);
+        // Keep the chunks around the boss loaded
+        heldChunks.follow(center, HELD_RADIUS);
 
         // Spawn effects
         String spawnSound = config.getBossSpawnSound();
@@ -261,11 +267,6 @@ public class BlueMoonBossManager {
                 }
             }
         }, 60L); // 3 seconds
-
-        // Force-load the chunk the boss is in
-        if (center.getWorld() != null) {
-            center.getWorld().getChunkAt(center).setForceLoaded(true);
-        }
     }
 
     /**
@@ -587,10 +588,9 @@ public class BlueMoonBossManager {
         validateBossEntity();
         if (!bossAlive) return;
 
-        // Keep boss chunk force-loaded
+        // Keep the chunks around the boss loaded, and let go of those it has left
         if (bossEntity != null && bossEntity.isValid()) {
-            org.bukkit.Chunk chunk = bossEntity.getLocation().getChunk();
-            if (!chunk.isForceLoaded()) chunk.setForceLoaded(true);
+            heldChunks.follow(bossEntity.getLocation(), HELD_RADIUS);
         }
 
         // Force idle animation every 20 ticks to suppress ME4 auto-walk detection
@@ -1314,6 +1314,7 @@ public class BlueMoonBossManager {
         if (!bossAlive) return;
         bossAlive = false;
 
+        heldChunks.release();
         plugin.getLogger().info("[BlueMoon] Boss died.");
 
         // Death effects
@@ -1450,11 +1451,10 @@ public class BlueMoonBossManager {
         // (cleanup = mode ended, NOT boss killed by players)
         bossAlive = false;
 
-        // Unforce-load the boss chunk
         if (bossEntity != null && bossEntity.isValid()) {
-            try { bossEntity.getLocation().getChunk().setForceLoaded(false); } catch (Exception ignored) {}
             bossEntity.remove();
         }
+        heldChunks.release();
         bossEntity = null;
         bossUUID = null;
 
@@ -1595,21 +1595,6 @@ public class BlueMoonBossManager {
             }
         }
         return nearest;
-    }
-
-    /**
-     * Force-load chunks in a radius around a location.
-     */
-    private void forceLoadChunksAround(Location center, int chunkRadius) {
-        World world = center.getWorld();
-        if (world == null) return;
-        int cx = center.getBlockX() >> 4;
-        int cz = center.getBlockZ() >> 4;
-        for (int dx = -chunkRadius; dx <= chunkRadius; dx++) {
-            for (int dz = -chunkRadius; dz <= chunkRadius; dz++) {
-                world.getChunkAt(cx + dx, cz + dz).setForceLoaded(true);
-            }
-        }
     }
 
     /**
