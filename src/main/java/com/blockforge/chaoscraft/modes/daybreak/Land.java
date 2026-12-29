@@ -46,7 +46,7 @@ final class Land implements HeatMap.World {
 
     /** Chunks around each player that hear about each block at once; those further off are sent again whole. */
     private static final int CLOSE_CHUNKS = 3;
-    private static final int RESEND_CLOSE = 4, RESEND_FAR = 1;
+    private static final int RESEND_CLOSE = 4, RESEND_FAR = 2;
     private static final int TOP_LASTS = 100;
     /** Nothing burns when the disk has less room than this, in bytes, as the server has to save the world there as well. */
     private static final long ROOM = 512L << 20;
@@ -141,7 +141,7 @@ final class Land implements HeatMap.World {
 
     @SuppressWarnings("deprecation") // refreshChunk is still the way to send a chunk again
     private void resend(int close, int far) {
-        for (StaleChunks.Spot spot : stale.due(close, far)) world.refreshChunk(spot.x(), spot.z());
+        for (StaleChunks.Spot spot : stale.nearest(close, far)) world.refreshChunk(spot.x(), spot.z());
     }
 
     /** Ticks since the round began. */

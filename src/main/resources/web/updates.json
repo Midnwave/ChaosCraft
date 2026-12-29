@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: no more green chunks left behind",
+      "changes": [
+        "Chunks further away burn nearest first and several at a time. Before, new ones always went first, so whoever flew or ran left whole chunks with grass and trees behind",
+        "Changed chunks are also sent to players nearest first, and twice as many of them",
+        "Land and water that nobody was near to before it was done now go on burning and drying when somebody comes back"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the lava comes for who hides too deep",
       "changes": [
         "Whoever is more than 12 blocks under the surface is hunted by the lava. It melts its way up to them through solid rock, also where there is no cave, and follows them until they go up again",

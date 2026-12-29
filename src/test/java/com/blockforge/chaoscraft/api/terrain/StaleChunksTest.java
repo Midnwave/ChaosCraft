@@ -50,4 +50,19 @@ class StaleChunksTest {
         stale.viewers(List.of(new Spot(9, 8)), 1);
         assertEquals(List.of(new Spot(9, 9), new Spot(0, 0)), stale.due(6, 1));
     }
+
+    @Test
+    void theNearestCanComeFirst() {
+        StaleChunks stale = new StaleChunks();
+        stale.viewers(List.of(new Spot(0, 0), new Spot(100, 0)), 1);
+        for (int x : new int[]{30, 8, 95, 1, 20}) stale.mark(x, 0);
+        assertEquals(List.of(new Spot(1, 0), new Spot(95, 0), new Spot(8, 0)), stale.nearest(4, 2));
+        assertEquals(List.of(new Spot(20, 0), new Spot(30, 0)), stale.nearest(4, 5));
+        assertTrue(stale.isEmpty());
+
+        stale.viewers(List.of(), 1);
+        stale.mark(3, 3);
+        stale.mark(1, 1);
+        assertEquals(List.of(new Spot(3, 3)), stale.nearest(4, 1), "with nobody there it goes by age");
+    }
 }

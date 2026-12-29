@@ -62,6 +62,43 @@ public final class StaleChunks {
      * @param others most chunks to send of the rest
      */
     public List<Spot> due(int close, int others) {
+        List<Spot> due = close(close);
+        for (Iterator<Spot> left = waiting.iterator(); left.hasNext() && others > 0; others--) {
+            due.add(left.next());
+            left.remove();
+        }
+        return due;
+    }
+
+    /** Like {@link #due}, but of the rest those nearest to a player come first, however long the others have waited. */
+    public List<Spot> nearest(int close, int others) {
+        List<Spot> due = close(close);
+        for (; others > 0 && !waiting.isEmpty(); others--) {
+            Spot nearest = null;
+            int least = Integer.MAX_VALUE;
+            for (Spot spot : waiting) {
+                int away = away(spot);
+                if (nearest != null && away >= least) continue;
+                nearest = spot;
+                least = away;
+            }
+            waiting.remove(nearest);
+            due.add(nearest);
+        }
+        return due;
+    }
+
+    /** How far the nearest player is from it, squared; the same for all when there is nobody. */
+    private int away(Spot spot) {
+        int least = Integer.MAX_VALUE;
+        for (Spot viewer : viewers) {
+            int dx = viewer.x() - spot.x(), dz = viewer.z() - spot.z();
+            least = Math.min(least, dx * dx + dz * dz);
+        }
+        return least;
+    }
+
+    private List<Spot> close(int close) {
         List<Spot> due = new ArrayList<>();
         // With everything told block by block there is nothing "close" to hurry for
         if (reach >= 0) {
@@ -71,10 +108,6 @@ public final class StaleChunks {
                 due.add(spot);
                 left.remove();
             }
-        }
-        for (Iterator<Spot> left = waiting.iterator(); left.hasNext() && others > 0; others--) {
-            due.add(left.next());
-            left.remove();
         }
         return due;
     }

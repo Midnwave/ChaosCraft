@@ -33,7 +33,8 @@ import java.util.Set;
  *
  * <p>Close to players it goes column by column at random moments, so it looks like the land dies slowly.
  * Further off a chunk is done in one go and sent again once, and water always goes that way, because a
- * game that hears about thousands of single blocks has to work out the light for each of them.
+ * game that hears about thousands of single blocks has to work out the light for each of them. What is nearest to a
+ * player always comes first, also when they fly on faster than the land can burn.
  */
 final class Scorch {
     private static final BlockState FIRE = Blocks.FIRE.defaultBlockState();
@@ -44,7 +45,12 @@ final class Scorch {
 
     /** Chunks this near to a player are done column by column. */
     private static final int CLOSE = 2;
-    private static final int VISITS_PER_TICK = 200;
+    private static final int VISITS_PER_TICK = 240;
+    /** So many far chunks burn in a tick at most, and no more once it has taken this long. */
+    private static final int WHOLE_PER_TICK = 8;
+    private static final long WHOLE_NANOS = 2_500_000;
+    /** What was due before a player came near happens within this many ticks. */
+    private static final int OVERDUE = 60;
     private static final int FIRES = 120, FIRE_TICKS = 90;
     /** How far down a column is looked at, from the top of a tree to the ground. */
     private static final int DEEPEST = 48;
@@ -81,7 +87,9 @@ final class Scorch {
     private final Random random = new Random();
     private final PriorityQueue<Visit> visits = new PriorityQueue<>((a, b) -> Integer.compare(a.at, b.at));
     private final Set<Spot> scorched = new HashSet<>();
-    private final List<Spot> whole = new ArrayList<>();
+    /** The far chunks that burn next, and the same from the furthest to the nearest. */
+    private final Set<Spot> whole = new HashSet<>();
+    private List<Spot> wholeLine = new ArrayList<>();
     private final List<Flame> flames = new ArrayList<>();
     private final Map<Spot, Basin> water = new HashMap<>();
     /** The chunks further off that still have to dry, the nearest one last. */
@@ -110,7 +118,14 @@ final class Scorch {
                     visits.add(new Visit(age + 50 + random.nextInt(70), visit.x, visit.z));
                 }
             }
-            if (!whole.isEmpty()) wholeChunk(whole.removeLast());
+            long until = System.nanoTime() + WHOLE_NANOS;
+            for (int left = WHOLE_PER_TICK; left > 0 && !wholeLine.isEmpty() && System.nanoTime() < until; ) {
+                Spot spot = wholeLine.removeLast();
+                // Those that have come close in the meantime are done column by column
+                if (!whole.remove(spot)) continue;
+                wholeChunk(spot);
+                left--;
+            }
         }
         if (sinking <= 0) return;
         sink((int) Math.max(5, LAYERS * 20 / sinking));
@@ -129,7 +144,7 @@ final class Scorch {
     /** Finds the chunks that players have come near to. */
     private void look(Collection<? extends Player> players, boolean plants, int reach, int ticks, boolean dry) {
         List<Spot> far = new ArrayList<>();
-        Map<Spot, Integer> wet = new HashMap<>();
+        Map<Spot, Integer> wet = new HashMap<>(), distance = new HashMap<>();
         for (Player player : players) {
             int px = player.getLocation().getBlockX() >> 4, pz = player.getLocation().getBlockZ() >> 4;
             for (int dx = -reach; dx <= reach; dx++) {
@@ -141,16 +156,18 @@ final class Scorch {
                         if (away <= WATER_NEAR) water.put(spot, new Basin(age + random.nextInt(60)));
                         else wet.merge(spot, dx * dx + dz * dz, Math::min);
                     }
-                    if (!plants || scorched.contains(spot)) continue;
+                    if (!plants) continue;
+                    distance.merge(spot, dx * dx + dz * dz, Math::min);
                     if (away > CLOSE) {
-                        far.add(spot);
+                        if (!scorched.contains(spot)) far.add(spot);
                         continue;
                     }
-                    scorched.add(spot);
+                    if (!whole.remove(spot) && !scorched.add(spot)) continue;
                     // What comes near later in the day has been in the sun for a while already
-                    int within = Math.max(100, ticks - age);
                     for (int i = 0; i < 256; i++) {
-                        visits.add(new Visit(age + random.nextInt(within), (spot.x << 4) + (i & 15), (spot.z << 4) + (i >> 4)));
+                        int at = random.nextInt(Math.max(1, ticks));
+                        if (at < age) at = age + random.nextInt(OVERDUE);
+                        visits.add(new Visit(at, (spot.x << 4) + (i & 15), (spot.z << 4) + (i >> 4)));
                     }
                 }
             }
@@ -164,6 +181,10 @@ final class Scorch {
             if (due-- <= 0) break;
             if (scorched.add(spot)) whole.add(spot);
         }
+        // Nobody is near these any more. They burn when somebody comes back
+        whole.removeIf(spot -> !distance.containsKey(spot) && scorched.remove(spot));
+        wholeLine = new ArrayList<>(whole);
+        wholeLine.sort((a, b) -> Integer.compare(distance.getOrDefault(b, 0), distance.getOrDefault(a, 0)));
     }
 
     private void wholeChunk(Spot spot) {
@@ -187,7 +208,11 @@ final class Scorch {
         int leaves = 0;
         for (int y = top; y > top - DEEPEST; y--) {
             BlockState state = land.state(x, y, z);
-            if (state == null) return false;
+            if (state == null) {
+                // When it is not loaded any more the chunk has to be done again once it is
+                if (land.chunk(x >> 4, z >> 4) == null) scorched.remove(new Spot(x >> 4, z >> 4));
+                return false;
+            }
             if (state.isAir() || state.is(Blocks.FIRE)) continue;
             if (land.placed(x, y, z) || state.hasBlockEntity()) return false;
             pos.set(x, y, z);
@@ -273,6 +298,11 @@ final class Scorch {
             }
         }
         if (next == null) return;
+        if (land.chunk(next.x, next.z) == null) {
+            // Everybody has gone away from it before it was dry
+            water.remove(next);
+            return;
+        }
         int gone = lower(next, basin, LAYERS);
         if (gone > 0) {
             basin.next = age + pause;
