@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the lava rises faster",
+      "changes": [
+        "The lava under the ground is all the way up one minute after sunrise. It used to take three.",
+        "It follows you about two and a half times as fast when you move to a new place, and four times as fast when you hide deep in a cave.",
+        "New setting on the Sun tab under \"Lava below\": how fast it follows players."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: no colors while preparing",
       "changes": [
         "While players prepare, the sky, light, fog and grass now look as they always do. The Daybreak colors and fog begin the moment the sun comes up."

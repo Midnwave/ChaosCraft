@@ -35,11 +35,11 @@ final class UnderLava {
     /** It begins this much below its place. Deeper caves are left empty unless someone is down there. */
     private static final int DEPTH = 24;
     /** A chunk someone has just come near fills up this many layers at a time, so it is seen coming. */
-    private static final int CATCH_UP_LAYERS = 3, CATCH_UP_TICKS = 30;
+    private static final int CATCH_UP_LAYERS = 2;
     /** For someone who went deep it begins this many blocks under their feet. */
     private static final int DEEP_START = 8;
     private static final int DRAIN_AFTER = 300;
-    private static final int STEPS_PER_TICK = 6;
+    private static final int STEPS_PER_TICK = 16;
     private static final int LOOK_EVERY = 10;
     /** Lava this many blocks under someone's feet is still felt. */
     private static final int FELT = 8;
@@ -67,6 +67,8 @@ final class UnderLava {
     private final Map<Spot, Pool> pools = new HashMap<>();
     private Set<Spot> near = Set.of();
     private int age;
+    /** Ticks between two steps up where it is behind. */
+    private int pause = 1;
 
     UnderLava(Land land) {
         this.land = land;
@@ -94,9 +96,11 @@ final class UnderLava {
      * @param chunks how many chunks wide the square around each player is
      * @param below  how many blocks under the ground it stops
      * @param risen  how much of the rise is over, 0 to 1
+     * @param speed  how fast it comes up where it is behind, in blocks a second
      */
-    void tick(Collection<? extends Player> players, int chunks, int below, double risen) {
+    void tick(Collection<? extends Player> players, int chunks, int below, double risen, double speed) {
         age++;
+        pause = (int) Math.max(1, Math.round(20 * CATCH_UP_LAYERS / speed));
         if (age % LOOK_EVERY == 1) look(players, chunks, below);
         int target = below + (int) Math.ceil(DEPTH * (1 - Math.max(0, Math.min(1, risen))));
         int steps = STEPS_PER_TICK;
@@ -166,7 +170,7 @@ final class UnderLava {
         } else {
             return false;
         }
-        pool.next = age + CATCH_UP_TICKS;
+        pool.next = age + pause;
         return changed;
     }
 

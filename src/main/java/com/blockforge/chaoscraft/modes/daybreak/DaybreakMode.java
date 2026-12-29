@@ -383,7 +383,7 @@ public final class DaybreakMode extends AbstractMode {
                 config.number(SunSetting.SCORCH_SECONDS), config.on(SunSetting.DRY) ? config.number(SunSetting.DRY_SPEED) : 0);
         if (config.on(SunSetting.LAVA)) {
             lava.tick(targets, config.whole(SunSetting.LAVA_CHUNKS), last.lavaBelow(times.lastShare(elapsed())),
-                    elapsed() / config.ticks(SunSetting.LAVA_RISE));
+                    elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
     }
