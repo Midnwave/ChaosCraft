@@ -19,6 +19,8 @@ import java.util.UUID;
  * in its way, and the more they do that the angrier it gets: it burns their blocks faster, hits harder and
  * comes more often. Its eye opens and looks at them, and it strikes back at once now and then. It calms down
  * again, but never forgets all of it. What is done while clouds hide it, it does not see.
+ *
+ * <p>What it does about it also counts what it has against who stays in one place for too long, see {@link Siege}.
  */
 final class Grudge {
     static final double FULL = 100;
@@ -139,21 +141,22 @@ final class Grudge {
         }
         for (Player player : targets) {
             Anger anger = of(player);
-            if (anger == null) continue;
-            if (anger.strikes) strike(player, anger);
-            double share = anger.share();
-            if (share < 0.25) continue;
-            // Its heart beats faster the angrier it is
-            if (age % (int) (54 - 36 * share) == 0) {
-                player.playSound(player, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.HOSTILE, (float) (0.4 + share), 0.6f);
+            if (anger != null && anger.strikes) strike(player, anger);
+            double mood = mood(player);
+            // It points at who stays in one place from the beginning, so that everybody can see where it aims
+            if ((mood >= 0.5 || mode.siege().share(player) > 0) && age % LOOK_EVERY == 0 && mode.strength() > 0) {
+                gaze(player.getLocation().add(0, 1, 0), way, mood);
             }
-            if (share >= 0.5 && age % LOOK_EVERY == 0 && mode.strength() > 0) gaze(player.getLocation().add(0, 1, 0), way, share);
+            // Its heart beats faster the angrier it is
+            if (mood >= 0.25 && age % (int) (54 - 36 * mood) == 0) {
+                player.playSound(player, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.HOSTILE, (float) (0.4 + mood), 0.6f);
+            }
         }
     }
 
     private void strike(Player player, Anger anger) {
         anger.strikes = false;
-        if (!config.on(SunSetting.ANGER_STRIKES) || age - anger.struck < STRIKES_AGAIN || !mode.director().strike(player)) return;
+        if (!config.on(SunSetting.ANGER_STRIKES) || age - anger.struck < STRIKES_AGAIN || !mode.director().strike(player, false)) return;
         anger.struck = age;
         anger.glance = GLANCE;
         player.playSound(player, anger.share() >= 1 ? Sound.ENTITY_WARDEN_ROAR : Sound.ENTITY_WARDEN_ANGRY, SoundCategory.HOSTILE, 1.4f, 0.5f);
@@ -174,42 +177,53 @@ final class Grudge {
 
     // ---- What it does about it ----
 
-    /** 0 to 1. */
+    /** How angry it is with someone for what they mend and build, 0 to 1. */
     double share(Player player) {
         Anger anger = of(player);
         return anger == null ? 0 : anger.share();
     }
 
+    /** The worse of what it has against someone, 0 to 1. */
+    double mood(Player player) {
+        return Math.max(share(player), mode.siege().share(player));
+    }
+
     /** How much faster blocks near someone burn. */
     double burns(Player player) {
-        return 1 + share(player) * (config.number(SunSetting.ANGER_SPEED) - 1);
+        return both(player, SunSetting.ANGER_SPEED, SunSetting.CAMP_SPEED);
+    }
+
+    /** What both come to together, each {@code n} times as much at its worst. */
+    private double both(Player player, SunSetting anger, SunSetting stay) {
+        return 1 + share(player) * (config.number(anger) - 1) + mode.siege().share(player) * (config.number(stay) - 1);
     }
 
     /** How much harder its heat and its attacks hit someone. */
     double hits(Player player) {
-        return 1 + share(player) * (config.number(SunSetting.ANGER_DAMAGE) - 1);
+        return both(player, SunSetting.ANGER_DAMAGE, SunSetting.CAMP_DAMAGE);
     }
 
     /** So many more attacks go on at once around someone. */
     int more(Player player) {
-        return (int) (share(player) * config.whole(SunSetting.ANGER_ATTACKS) + 1e-9);
+        return (int) (share(player) * config.whole(SunSetting.ANGER_ATTACKS) + 1e-9)
+                + (int) (mode.siege().share(player) * config.whole(SunSetting.CAMP_ATTACKS) + 1e-9);
     }
 
     /** What is left of the time between two attacks. */
     double pause(Player player) {
-        return 1 - HURRY * share(player);
+        return 1 - HURRY * mood(player);
     }
 
     // ---- What it looks like ----
 
     Look look(Player player) {
         Anger anger = of(player);
-        return anger == null ? Look.SUN : look(anger.share(), anger.glance, age);
+        return look(mood(player), anger == null ? 0 : anger.glance, age);
     }
 
     /** It swells, and throbs with its heart. */
     double size(Player player) {
-        double share = share(player);
+        double share = mood(player);
         return share == 0 ? 1 : 1 + 0.35 * share + 0.08 * share * Math.sin(age * (0.12 + 0.22 * share));
     }
 }

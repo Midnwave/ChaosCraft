@@ -58,6 +58,7 @@ public final class DaybreakCommand {
                 say(sender, "/cc modes daybreak house undo: take the last house away again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak reload: read daybreak.yml again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak selftest [x z]: play a whole day on an empty server and look for problems", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak selftest <house>: stay in that house all day on an empty server and see how long it holds", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak film [which]: film the attacks again for the web panel, on an empty server", NamedTextColor.GOLD);
             }
         }
@@ -78,7 +79,20 @@ public final class DaybreakCommand {
                 return;
             }
         }
-        String problem = Rehearsal.begin(plugin, mode, at, line -> say(sender, line, NamedTextColor.GRAY));
+        HousePlan shelter = null;
+        if (args.length == 2) {
+            try {
+                shelter = HousePlan.NAMES.contains(args[1].toLowerCase(Locale.ROOT)) ? mode.houses().plan(args[1].toLowerCase(Locale.ROOT)) : null;
+            } catch (IOException e) {
+                say(sender, "That house cannot be read: " + e.getMessage(), NamedTextColor.RED);
+                return;
+            }
+            if (shelter == null) {
+                say(sender, "Which house? " + String.join(", ", HousePlan.NAMES), NamedTextColor.RED);
+                return;
+            }
+        }
+        String problem = Rehearsal.begin(plugin, mode, at, shelter, line -> say(sender, line, NamedTextColor.GRAY));
         if (problem != null) say(sender, problem, NamedTextColor.RED);
     }
 
@@ -97,6 +111,9 @@ public final class DaybreakCommand {
             String angry = mode.targets().stream().filter(player -> mode.grudge().share(player) >= 0.01)
                     .map(player -> player.getName() + " " + Math.round(mode.grudge().share(player) * Grudge.FULL)).collect(Collectors.joining(", "));
             if (!angry.isEmpty()) say(sender, "How angry it is, out of 100: " + angry, NamedTextColor.RED);
+            String stays = mode.targets().stream().filter(player -> mode.siege().share(player) > 0)
+                    .map(player -> player.getName() + " " + Math.round(mode.siege().share(player) * 100)).collect(Collectors.joining(", "));
+            if (!stays.isEmpty()) say(sender, "Too long in one place, out of 100: " + stays, NamedTextColor.RED);
         }
     }
 
@@ -175,6 +192,7 @@ public final class DaybreakCommand {
             return switch (action) {
                 case "skip" -> PARTS;
                 case "attack", "film" -> attacks();
+                case "selftest" -> HousePlan.NAMES;
                 case "house" -> Stream.concat(HousePlan.NAMES.stream(), Stream.of(UNDO)).toList();
                 default -> List.of();
             };

@@ -48,6 +48,9 @@ import java.util.logging.LogRecord;
  * is in a vault that nothing can break, where none may get to it. When the land has been
  * put back, each block is compared with what was there before, and nothing may be left lying around. It
  * also says how much of the server's time a tick of the mode takes.
+ *
+ * <p>It can also sit in one of the {@link Houses} from sunrise to sunset, with nothing coming at it but what comes at any
+ * player, and say how long that has held.
  */
 final class Rehearsal extends BukkitRunnable implements Listener {
     /** Time it may take of one server tick, and how many ticks of the mode go into one at most. */
@@ -104,9 +107,15 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     /** What has got into it already, so that each is only told once. */
     private final Set<String> intruders = new HashSet<>();
 
+    /** The house it never leaves, or null for the usual round. */
+    private final HousePlan shelter;
+    /** Ticks after sunrise when the house had a hole and when the sun shone in, or -1; and how long it was in the sun and on fire. */
+    private int holeAt = -1, litAt = -1, lit, burning;
+    private int hits;
+
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
-    private double mostAnger;
+    private double mostAnger, mostSiege;
     /** The daylight where the stand-in walks outside, and where it is deep under the ground. */
     private double dayOutside, dayBelow;
     /** Where that came in. */
@@ -135,7 +144,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         public void close() {}
     };
 
-    private Rehearsal(ChaosCraftPlugin plugin, DaybreakMode mode, World world, int x, int z, Consumer<String> report) {
+    private Rehearsal(ChaosCraftPlugin plugin, DaybreakMode mode, World world, int x, int z, HousePlan shelter, Consumer<String> report) {
+        this.shelter = shelter;
         this.plugin = plugin;
         this.mode = mode;
         this.world = world;
@@ -148,10 +158,11 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     /**
      * Begins one.
      *
-     * @param at a block x and z, or null for the spawn of the world
+     * @param at      a block x and z, or null for the spawn of the world
+     * @param shelter a house to stay in all day, or null for the usual round
      * @return null when it has begun, or why it cannot
      */
-    static String begin(ChaosCraftPlugin plugin, DaybreakMode mode, int[] at, Consumer<String> report) {
+    static String begin(ChaosCraftPlugin plugin, DaybreakMode mode, int[] at, HousePlan shelter, Consumer<String> report) {
         if (mode.rehearsal() != null) return "The self-test is already running.";
         if (mode.filming() != null) return "The attacks are being filmed. Try again when that is over.";
         if (plugin.getModeManager().isAnyModeActive()) return "A mode is running. Try again when it is over.";
@@ -162,7 +173,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (world == null) return "The daybreak world is not loaded.";
         Location spawn = world.getSpawnLocation();
         Rehearsal rehearsal = new Rehearsal(plugin, mode, world, at == null ? spawn.getBlockX() : at[0],
-                at == null ? spawn.getBlockZ() : at[1], report);
+                at == null ? spawn.getBlockZ() : at[1], shelter, report);
         mode.rehearsal(rehearsal);
         plugin.getModeManager().getPendingCleanups().add(rehearsal.stopNow);
         rehearsal.load();
@@ -230,7 +241,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         mode.rehearsal(null);
         // Two chunks further than those it keeps loaded are there as well
         before = new LandCopy(((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), chunkX, chunkZ, reach + 2);
-        tryHouses();
+        if (shelter == null) tryHouses();
         mode.onStarting();
         mode.rehearsal(this);
         if (mode.land() == null) {
@@ -239,6 +250,10 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         }
         stage = Stage.PLAY;
         home = findSite();
+        if (shelter != null) {
+            moveIn();
+            return;
+        }
         build();
         dig();
         lendHouse();
@@ -248,6 +263,17 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         refill();
         report.accept("Self-test: a whole day of Daybreak at " + home.getX() + " " + home.getY() + " " + home.getZ() + " in "
                 + world.getName() + ", watching " + before.chunks() + " chunks");
+    }
+
+    private void moveIn() {
+        BlockPos corner = home.offset(-shelter.startX(), -shelter.ground(), -shelter.startZ());
+        String wrong = mode.houses().build(world, corner, shelter, true);
+        Location inside = new Location(world, corner.getX() + shelter.startX() + 0.5, corner.getY() + shelter.startY(), corner.getZ() + shelter.startZ() + 0.5);
+        nobody = new StandIn(inside);
+        mode.standIn(nobody.player);
+        report.accept("Self-test: a whole day of Daybreak in " + shelter.title() + " at " + inside.getBlockX() + " " + inside.getBlockY() + " "
+                + inside.getBlockZ() + " without leaving it, watching " + before.chunks() + " chunks");
+        if (wrong != null) problem("the " + shelter.name() + " could not be built: " + wrong);
     }
 
     /** Animals and villagers come through it unharmed: they cannot be put back like a block. */
@@ -437,6 +463,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
 
     /** An attack has hurt somebody. In the vault it must not, unless staff let attacks go through walls. */
     void reached(Player player, String attack) {
+        hits++;
         if (nobody == null || player != nobody.player || !isInVault() || !mode.getSunConfig().on(SunSetting.WALLS)) return;
         if (intruders.add(attack)) problem(attack + " got at the stand-in through walls that nothing can break");
     }
@@ -545,6 +572,18 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         took[ticks++] = nanos;
     }
 
+    /** How the house does. Called every tenth tick. */
+    private void watchShelter() {
+        mostSiege = Math.max(mostSiege, mode.siege().share(nobody.player));
+        if (mode.isPreparing()) return;
+        int now = (int) mode.elapsed();
+        if (holeAt < 0 && !mode.room(nobody.player).closed()) holeAt = now;
+        if (mode.meter().burning(nobody.player)) burning += 10;
+        if (!mode.meter().inSun(nobody.player)) return;
+        if (litAt < 0) litAt = now;
+        lit += 10;
+    }
+
     private void watch() {
         mostLava = Math.max(mostLava, mode.lava().blocks());
         mostClouds = Math.max(mostClouds, mode.clouds().count());
@@ -553,7 +592,12 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         cloudy |= mode.sky().isCloudy();
         searchVault();
         if (nobody == null) return;
+        if (shelter != null) {
+            watchShelter();
+            return;
+        }
         searchBelow();
+        mostSiege = Math.max(mostSiege, mode.siege().share(nobody.player));
         mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
         if (mode.isPreparing() || mode.strength() <= 0) return;
         double share = mode.elapsed() / mode.times().length();
@@ -573,6 +617,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
 
     /** What the stand-in does, and what is done to it. @param share how much of the day is over */
     private void act(int tick, double share) {
+        if (shelter != null) return;
         nobody.at(where(share));
         if (tick % MEND_EVERY == 0) {
             build();
@@ -654,8 +699,12 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         int changed = mode.land().record().size();
         boolean lateInDay = mode.elapsed() >= mode.times().length();
         report.accept("  the sun burned " + mode.heat().burned() + " blocks, " + changed + " changed in all, " + mostLava
-                + " were lava at once, and it made " + mode.director().made() + " attacks: " + String.join(", ", came.stream().sorted().toList()));
-        if (lateInDay) {
+                + " were lava at once, and it made " + mode.director().made() + " attacks" + (came.isEmpty() ? "" : ": " + String.join(", ", came.stream().sorted().toList())));
+        if (shelter != null) {
+            report.accept("  " + shelter.title() + (holeAt < 0 ? " never had a hole" : " had a hole after " + SunTimes.clock(holeAt)) + (litAt < 0 ? " and the sun never got in"
+                    : " and the sun got in after " + SunTimes.clock(litAt)) + ". Whoever stays in there is in the sun for " + lit / 20 + " s, on fire for " + burning / 20
+                    + " s and hit " + hits + " times. The sun was " + Math.round(mostSiege * 100) + "% against them for staying");
+        } else if (lateInDay) {
             expect(config.on(SunSetting.BURN_BLOCKS), mode.heat().burned() > 0, "the sun burned no blocks");
             expect(config.on(SunSetting.LAVA), mostLava > 0, "no lava came up in the shaft");
             boolean hunts = config.on(SunSetting.LAVA) && config.on(SunSetting.LAVA_HUNTS) && config.whole(SunSetting.LAVA_TOO_DEEP) < DEEP - 6;
@@ -665,6 +714,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");
             expect(config.on(SunSetting.ANGER) && config.number(SunSetting.ANGER_REPAIR) > 0, mostAnger > 0, "the sun did not mind the repairs");
+            expect(config.on(SunSetting.CAMPERS) && config.number(SunSetting.CAMP_SECONDS) < 90, mostSiege > 0, "the sun did not mind that the stand-in stayed at home");
             expect(true, dayOutside > 0.9, "there was too little daylight outside: " + dayOutside);
             expect(true, dayBelow == 0, "daylight got to the stand-in deep under the ground: " + dayBelow + gap);
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");

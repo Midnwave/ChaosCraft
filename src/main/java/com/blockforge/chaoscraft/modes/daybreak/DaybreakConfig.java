@@ -69,12 +69,13 @@ public final class DaybreakConfig {
     private static final List<String> OLD_READY = List.of(BIOME_FOR_ONE, PREPARE, READY.getLast());
 
     private static final String VERSION = "config-version";
-    private static final int NEWEST = 5;
+    private static final int NEWEST = 6;
     /** What these were before a version of the file. Where nobody has changed them, they become what is usual now. */
     static final Map<Integer, Map<SunSetting, Double>> BEFORE = Map.of(
             3, Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0, SunSetting.ATTACKS_MOST, 1.0,
                     SunSetting.SCORCH_CHUNKS, 4.0),
-            4, Map.of(SunSetting.LAVA_RISE, 180.0, SunSetting.LAVA_WARMTH, 14.0));
+            4, Map.of(SunSetting.LAVA_RISE, 180.0, SunSetting.LAVA_WARMTH, 14.0),
+            6, Map.of(SunSetting.CAMP_SECONDS, 90.0, SunSetting.CAMP_REACH, 8.0, SunSetting.CAMP_SPEED, 1.5));
     /** How many blocks could change in a round, when they were all kept in memory. */
     static final String OLD_LIMIT = "land.most-changes";
     /** How fast the land was put back, when that was not counted in time. */

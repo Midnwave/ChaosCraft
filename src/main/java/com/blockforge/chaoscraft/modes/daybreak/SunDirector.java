@@ -13,7 +13,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 /**
@@ -24,6 +26,10 @@ final class SunDirector {
     /** Players this near to each other are one group. */
     private static final double GROUP = 40;
     private static final int LOOK_EVERY = 10;
+    /** Those that get through walls and roofs best. They come more and more for who does not leave their shelter. */
+    static final Set<String> BREAKERS = Set.of("drill_volley", "sun_spear", "ember_seeds", "sun_boulder", "dying_star", "clinging_charge",
+            "burrowing_charge", "return_fire", "splitting_comet", "magma_rain", "strafing_run", "growing_ember", "sun_saw", "scorched_front",
+            "living_bomb");
 
     private final DaybreakMode mode;
     private final AttackRegistry registry;
@@ -78,7 +84,7 @@ final class SunDirector {
         List<Player> free = new ArrayList<>(targets);
         Grudge grudge = mode.grudge();
         // The one it is angriest with, then the one it has not been after for the longest, and whoever is with them
-        Comparator<Player> first = Comparator.<Player>comparingInt(p -> -(int) (grudge.share(p) * 4))
+        Comparator<Player> first = Comparator.<Player>comparingInt(p -> -(int) (grudge.mood(p) * 4))
                 .thenComparingInt(p -> chosen.getOrDefault(p.getUniqueId(), -1));
         while (!free.isEmpty()) {
             Player target = free.stream().min(first).orElseThrow();
@@ -90,17 +96,22 @@ final class SunDirector {
             group.forEach(player -> ready.put(player.getUniqueId(), again));
             long here = active.stream().filter(attack -> attack.getCenter().distanceSquared(at) < GROUP * GROUP).count();
             if (here >= Difficulty.atOnce(DaybreakMode.NAME, most) + grudge.more(target)) continue;
-            SunAttack attack = pick(target);
+            SunAttack attack = pick(target, mode.getSunConfig().on(SunSetting.CAMP_BREAKERS) && Math.random() < mode.siege().share(target));
             if (attack == null) continue;
             begin(attack, target);
             if (attack.alone()) break;
         }
     }
 
-    /** One more at once, on top of what already goes on, as the sun has had enough of someone. @return whether it came */
-    boolean strike(Player target) {
+    /**
+     * One more at once, on top of what already goes on, as the sun has had enough of someone.
+     *
+     * @param breaks something that breaks walls, if there is any
+     * @return whether it came
+     */
+    boolean strike(Player target, boolean breaks) {
         if (!mode.getSunConfig().on(SunSetting.ATTACKS) || mode.strength() <= 0 || age < next || active.stream().anyMatch(SunAttack::alone)) return false;
-        SunAttack attack = pick(target);
+        SunAttack attack = pick(target, breaks);
         if (attack == null) return false;
         begin(attack, target);
         return true;
@@ -115,12 +126,17 @@ final class SunDirector {
         }
     }
 
-    private SunAttack pick(Player target) {
+    private SunAttack pick(Player target, boolean breaks) {
         Location middle = SunAttack.middle(target);
         boolean deep = mode.heat().landOver(middle.getX(), middle.getY(), middle.getZ(), mode.way()) > HeatMap.THICK;
+        SunAttack picked = breaks ? pick(target, deep, BREAKERS::contains) : null;
+        return picked != null ? picked : pick(target, deep, id -> true);
+    }
+
+    private SunAttack pick(Player target, boolean deep, Predicate<String> wanted) {
         return (SunAttack) registry.selectRandom(1, AttackType.ENVIRONMENTAL, template -> {
             SunAttack attack = (SunAttack) template;
-            return (!deep || attack.findsCaves()) && resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
+            return wanted.test(attack.getId()) && (!deep || attack.findsCaves()) && resting.getOrDefault(attack.getId(), 0) <= age && (!attack.alone() || active.isEmpty()) && attack.possible(target);
         });
     }
 

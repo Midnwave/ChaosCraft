@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Crowds, campers and sun sickness. */
+/** Crowds and sun sickness. */
 class CompanyTest {
     private static final Rules RULES = new Rules(3, 6, 5, 4, 14);
 
@@ -30,22 +30,6 @@ class CompanyTest {
         group.add(at(40, 64, 0));
         assertEquals(10, Company.warmth(group.getFirst(), group, RULES), "someone far off does not count");
         assertEquals(0, Company.warmth(group.getLast(), group, RULES), "and is not hot either");
-    }
-
-    @Test
-    void theSunFindsWhoStaysInOnePlace() {
-        Member member = at(100, 64, 100);
-        for (int i = 0; i < 89; i++) {
-            member.at(100 + i % 5, 64, 100);
-            member.stay(1, 8, 90);
-            assertFalse(member.found());
-        }
-        member.stay(1, 8, 90);
-        member.stay(1, 8, 90);
-        assertTrue(member.found());
-        member.at(120, 64, 100);
-        member.stay(1, 8, 90);
-        assertFalse(member.found(), "moving on helps at once");
     }
 
     @Test

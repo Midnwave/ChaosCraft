@@ -360,8 +360,8 @@ def citadel():
     """The strong one, about three times as strong as the others: two rooms on top of each other inside thirteen layers,
     three of them of a block that nobody can take home. HousePlanTest says how it does; with a stronger core or more
     layers the sun never gets in, and that would be a sure win."""
-    house = House('citadel', 'The Citadel', 'Three times as strong as any other house, but even this one gives way in the end. '
-                  'When the upper room is lost, climb down.', (0, 1, 0), 'obsidian')
+    house = House('citadel', 'The Citadel', 'Three times as strong as any other house, but the sun gets stronger the longer you stay '
+                  'in one place. Leave it now and then.', (0, 1, 0), 'obsidian')
     tall = 23
     wide = {y: min(15, 31 - y) for y in range(0, tall + 1)}
     shape = {(x, y, z) for y in wide for x in range(-wide[y], wide[y] + 1) for z in range(-7, 8) if abs(z) <= 7 - max(0, y - 19) // 2}

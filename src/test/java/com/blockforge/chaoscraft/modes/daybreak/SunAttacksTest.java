@@ -37,6 +37,12 @@ class SunAttacksTest {
         assertTrue(all.stream().anyMatch(attack -> attack.getId().equals("steam_vents")));
     }
 
+    /** What comes for who never leaves their shelter. */
+    @Test
+    void thoseThatBreakWallsAreAllThere() {
+        for (String id : SunDirector.BREAKERS) assertTrue(all.stream().anyMatch(attack -> attack.getId().equals(id)), "there is no " + id);
+    }
+
     @Test
     void someFindWhoeverHidesInACaveAndTheOthersNeedTheOpen() {
         List<String> caves = all.stream().filter(SunAttack::findsCaves).map(SunAttack::getId).toList();

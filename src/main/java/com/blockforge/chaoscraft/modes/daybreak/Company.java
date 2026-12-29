@@ -5,7 +5,6 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
-import org.bukkit.util.Vector;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -14,29 +13,20 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What makes a good shelter not enough by itself. Too many people close together heat each other up. Who
- * stays in one place for long is found by the sun, which then burns that place faster. And who has been
- * on fire for too long is sick with the sun: they glow and heat everyone near them until they are cured,
- * by a while alone in the shade or by something to drink.
+ * What people do to each other. Too many of them close together heat each other up. And who has been on fire
+ * for too long is sick with the sun: they glow and heat everyone near them until they are cured, by a while
+ * alone in the shade or by something to drink.
  */
 final class Company {
     /** What a player does and how that is going, at every look. */
     static final class Member {
         private double x, y, z;
-        private double stayedX, stayedY, stayedZ;
-        private double stayed;
         private double burned;
         private double alone;
         private boolean sick;
-        private boolean found;
 
         boolean sick() {
             return sick;
-        }
-
-        /** Has the sun found the place they are staying in? */
-        boolean found() {
-            return found;
         }
 
         void at(double x, double y, double z) {
@@ -48,19 +38,6 @@ final class Company {
         private double far(Member other) {
             double dx = x - other.x, dy = y - other.y, dz = z - other.z;
             return dx * dx + dy * dy + dz * dz;
-        }
-
-        /** Counts how long they have stayed within {@code reach} blocks of one place. */
-        void stay(double seconds, double reach, double until) {
-            double dx = x - stayedX, dy = y - stayedY, dz = z - stayedZ;
-            if (dx * dx + dy * dy + dz * dz > reach * reach) {
-                stayedX = x;
-                stayedY = y;
-                stayedZ = z;
-                stayed = 0;
-            }
-            stayed += seconds;
-            found = stayed >= until;
         }
 
         /**
@@ -132,7 +109,7 @@ final class Company {
     }
 
     /** One tick. */
-    void tick(List<Player> targets, Vector way, boolean sunny) {
+    void tick(List<Player> targets) {
         if (age++ % EVERY != 0) return;
         rules = Rules.of(config);
         for (UUID id : List.copyOf(members.keySet())) {
@@ -148,27 +125,7 @@ final class Company {
         double seconds = EVERY / 20.0;
         for (Player player : targets) {
             Member me = members.get(player.getUniqueId());
-            camp(player, me, seconds, way, sunny);
             health(player, me, seconds);
-        }
-    }
-
-    private void camp(Player player, Member me, double seconds, Vector way, boolean sunny) {
-        boolean before = me.found;
-        // Behind a cloud it cannot find anyone, but it does not forget either
-        me.stay(sunny ? seconds : 0, config.number(SunSetting.CAMP_REACH),
-                config.on(SunSetting.CAMPERS) ? config.number(SunSetting.CAMP_SECONDS) : Double.MAX_VALUE);
-        if (!me.found || !sunny) return;
-        Location middle = player.getLocation().add(0, 1, 0);
-        if (!before) {
-            player.playSound(player, Sound.BLOCK_BEACON_POWER_SELECT, SoundCategory.HOSTILE, 1f, 0.5f);
-            player.playSound(player, Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, SoundCategory.HOSTILE, 0.7f, 0.6f);
-            mode.tip(player, "The sun has found this place and burns it faster. Move somewhere else.");
-        }
-        // A thin beam points at the place, so everybody can see where the sun aims
-        for (int i = 2; i < 26; i += 2) {
-            player.getWorld().spawnParticle(Particle.DUST, middle.getX() + way.getX() * i, middle.getY() + way.getY() * i,
-                    middle.getZ(), 1, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(0xFF7A1A), 1.6f));
         }
     }
 
@@ -203,12 +160,6 @@ final class Company {
     double warmth(Player player) {
         Member me = members.get(player.getUniqueId());
         return me == null ? 0 : warmth(me, members.values(), rules);
-    }
-
-    /** How much faster what is in front of someone burns. */
-    double speed(Player player) {
-        Member me = members.get(player.getUniqueId());
-        return me != null && me.found ? config.number(SunSetting.CAMP_SPEED) : 1;
     }
 
     boolean isSick(Player player) {

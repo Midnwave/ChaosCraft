@@ -121,6 +121,22 @@ class DaybreakConfigTest {
         assertEquals(14, file.getDouble(SunSetting.ATTACK_PAUSE.path()));
     }
 
+    /** Staying in one place was not worth much until version 6. */
+    @Test
+    void anOlderFileGetsTheSunThatMindsWhoStays() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        file.set("config-version", 5);
+        file.set(SunSetting.CAMP_SECONDS.path(), 90.0);
+        file.set(SunSetting.CAMP_REACH.path(), 12.0);
+        file.set(SunSetting.CAMP_SPEED.path(), 1.5);
+        assertTrue(DaybreakConfig.renew(file));
+        assertEquals(60, file.getDouble(SunSetting.CAMP_SECONDS.path()));
+        assertEquals(12, file.getDouble(SunSetting.CAMP_REACH.path()), "what staff picked stays");
+        assertEquals(3, file.getDouble(SunSetting.CAMP_SPEED.path()));
+        assertFalse(DaybreakConfig.renew(file), "only once");
+    }
+
     @Test
     void theColorsOfTheDayWaitForTheSun() {
         YamlConfiguration file = new YamlConfiguration();

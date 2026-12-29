@@ -86,6 +86,7 @@ public final class DaybreakMode extends AbstractMode {
     private Crates crates;
     private Company company;
     private Grudge grudge;
+    private Siege siege;
     private AshStatues statues;
     private ShadeBreaks breaks;
     private final AttackRegistry attacks;
@@ -209,6 +210,7 @@ public final class DaybreakMode extends AbstractMode {
         crates = new Crates(this, land);
         company = new Company(this);
         grudge = new Grudge(this);
+        siege = new Siege(this);
         statues = new AshStatues(plugin);
         director = new SunDirector(this, attacks);
         director.rest(config.ticks(SunSetting.ATTACK_FIRST));
@@ -381,7 +383,8 @@ public final class DaybreakMode extends AbstractMode {
                 config.number(SunSetting.CLOUD_SPEED));
         meter.tick(targets, way, strength, player -> company.warmth(player) + lavaHeat(player.getLocation()), grudge::hits);
         grudge.tick(targets, way);
-        company.tick(targets, way, strength > 0);
+        siege.tick(targets, strength > 0);
+        company.tick(targets);
         boolean late = last.part() != LastMinute.Part.BEFORE;
         director.tick(targets, strength > 0 && config.on(SunSetting.ATTACKS) && last.part() != LastMinute.Part.FLASH,
                 config.ticks(SunSetting.ATTACK_PAUSE) / (late ? 2 : 1), config.whole(SunSetting.ATTACKS_MOST) + (late ? 1 : 0));
@@ -430,7 +433,7 @@ public final class DaybreakMode extends AbstractMode {
         return targets.stream().map(player -> {
             Location feet = player.getLocation();
             return new HeatMap.Watcher(feet.getX(), feet.getY() + player.getHeight() / 2, feet.getZ(),
-                    company.speed(player) * grudge.burns(player));
+                    grudge.burns(player));
         }).toList();
     }
 
@@ -793,6 +796,11 @@ public final class DaybreakMode extends AbstractMode {
     /** What the sun has against each player. */
     Grudge grudge() {
         return grudge;
+    }
+
+    /** Who has stayed in one place for too long. */
+    Siege siege() {
+        return siege;
     }
 
     AshStatues statues() {

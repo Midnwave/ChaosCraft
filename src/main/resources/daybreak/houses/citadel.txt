@@ -1,5 +1,5 @@
 title The Citadel
-about Three times as strong as any other house, but even this one gives way in the end. When the upper room is lost, climb down.
+about Three times as strong as any other house, but the sun gets stronger the longer you stay in one place. Leave it now and then.
 start 15 1 9
 ground 0
 spare obsidian

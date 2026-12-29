@@ -25,13 +25,24 @@ class HousePlanTest {
     private static final String STRONG = "citadel";
     private static final ShadeBreaks BREAKS = new ShadeBreaks(4, 500, LAST * 20);
 
+    private static final Siege.Rules SIEGE = new Siege.Rules(usual(SunSetting.CAMP_SECONDS), usual(SunSetting.CAMP_GROWS),
+            usual(SunSetting.CAMP_REACH), usual(SunSetting.CAMP_FORGETS));
+    /** At its worst there are three times as many attacks as usual. */
+    private static final double MORE = usual(SunSetting.CAMP_ATTACKS) / usual(SunSetting.ATTACKS_MOST);
+
+    private static double usual(SunSetting setting) {
+        return setting.field().fallback();
+    }
+
     /** A house on a wide plain, and one day over it. */
     private static final class Day implements HeatMap.World, HeatMap.Fate {
         final HousePlan plan;
         final Stuff[][][] blocks;
         final HeatMap heat = new HeatMap(this, this);
         double x, y, z;
-        double stayed;
+        final Siege.Stay stay = new Siege.Stay();
+        /** Somewhere else, where nothing happens to the house. */
+        boolean away;
         int firstLight = -1, lit;
         double hot, worst;
         int spares;
@@ -56,7 +67,6 @@ class HousePlanTest {
         }
 
         void stand(int x, int y, int z) {
-            if (Math.abs(x + 0.5 - this.x) + Math.abs(y + 0.9 - this.y) + Math.abs(z + 0.5 - this.z) > 6) stayed = 0;
             this.x = x + 0.5;
             this.y = y + 0.9;
             this.z = z + 0.5;
@@ -118,14 +128,16 @@ class HousePlanTest {
                 each.accept(this, second);
                 Vector way = SunLine.toSun(angle(second));
                 double strength = strength(second);
-                Watcher watcher = new Watcher(x, y, z, ++stayed > 90 ? 1.5 : 1);
-                heat.begin(way.getX(), way.getY(), strength > 0 ? List.of(watcher) : List.of(), 1, strength,
+                stay.pass(1, away ? x + 200 : x, z, strength > 0, false, SIEGE);
+                double siege = away ? 0 : stay.share();
+                Watcher watcher = new Watcher(x, y, z, 1 + siege * (usual(SunSetting.CAMP_SPEED) - 1));
+                heat.begin(way.getX(), way.getY(), strength > 0 && !away ? List.of(watcher) : List.of(), 1, strength,
                         new Rules(0.6, 1.5, 20, 16, true, 96, 0.2), 1);
                 heat.finish();
-                if (strength > 0 && way.getY() > 0.05) {
-                    for (double left = blasts * (second >= LAST ? 1.5 : 1); left > chance.nextDouble(); left--) blast(way);
+                if (strength > 0 && way.getY() > 0.05 && !away) {
+                    for (double left = blasts * (second >= LAST ? 1.5 : 1) * (1 + MORE * siege); left > chance.nextDouble(); left--) blast(way);
                 }
-                boolean light = strength > 0 && isLit(way);
+                boolean light = strength > 0 && !away && isLit(way);
                 // As the settings have it: 6 seconds of morning sun until someone burns, 8 in the shade to cool down
                 hot = Math.clamp(hot + (light ? strength / 6 : -1.0 / 8), 0, 1);
                 if (!light) continue;
@@ -286,53 +298,66 @@ class HousePlanTest {
         return least;
     }
 
+    private enum Habit {
+        /** Stays, and does nothing about it. */
+        SITS,
+        /** Stays, repairs the walls and steps out of the light. */
+        MENDS,
+        /** The same, but is somewhere else in every shade break and for half a minute after it. */
+        LEAVES
+    }
+
     /** One day with the attacks in it, and what comes of the player in there. */
-    private static Day storm(HousePlan plan, double blasts, int seed, boolean busy) {
+    private static Day storm(HousePlan plan, double blasts, int seed, Habit habit) {
         Day day = new Day(plan);
         day.blasts = blasts;
         day.chance.setSeed(seed);
-        if (busy) day.spares = 64;
+        if (habit != Habit.SITS) day.spares = 64;
         return day.pass((now, second) -> {
-            if (!busy) return;
+            now.away = habit == Habit.LEAVES && java.util.stream.IntStream.of(0, 15, 30).anyMatch(ago -> second >= ago && BREAKS.at((second - ago) * 20) >= 0);
+            if (habit == Habit.SITS || now.away) return;
             now.repair(second);
             now.flee(second);
         });
     }
 
-    /** The Citadel lasts until the last minute, where the others are open after one. What happens then is not certain. */
+    /** Nobody gets through the day in the Citadel without ever leaving it. Who leaves it now and then has a good chance. */
     @Test
-    void theStrongOneHelpsALotAndIsStillNoSureWin() throws IOException {
+    void theStrongOneHelpsALotButNotWhoNeverLeavesIt() throws IOException {
         HousePlan strong = HousePlan.load(STRONG);
         List<HousePlan> others = all().stream().filter(plan -> !plan.name().equals(STRONG)).toList();
         double times = strength(strong) / others.stream().mapToDouble(HousePlanTest::strength).average().orElseThrow();
         assertTrue(times > 2.6 && times < 3.4, "it is " + times + " times as strong as the others");
 
-        record Try(double blasts, int seed) {}
+        record Try(Habit habit, double blasts, int seed) {}
         List<Try> tries = new ArrayList<>();
-        for (double blasts : new double[]{0.8, 1.2}) for (int seed = 1; seed <= 8; seed++) tries.add(new Try(blasts, seed));
-        List<Day> idle = tries.parallelStream().map(one -> storm(strong, one.blasts, one.seed, false)).toList();
-        long open = idle.stream().filter(day -> day.lit > 0).count();
-        assertTrue(open >= 3 && open <= 13, "doing nothing, the sun gets in on " + open + " of " + tries.size() + " days");
-        long early = idle.stream().filter(day -> day.lit > 0 && day.firstLight < LAST - 60).count();
-        assertTrue(early <= 2, "too early on " + early + " of " + tries.size() + " days: " + idle);
+        for (Habit habit : Habit.values()) {
+            for (double blasts : new double[]{0.8, 1.2}) for (int seed = 1; seed <= 8; seed++) tries.add(new Try(habit, blasts, seed));
+        }
+        Map<Habit, List<Day>> days = new java.util.concurrent.ConcurrentHashMap<>();
+        tries.parallelStream().forEach(one -> days.computeIfAbsent(one.habit, habit -> java.util.Collections.synchronizedList(new ArrayList<>()))
+                .add(storm(strong, one.blasts, one.seed, one.habit)));
+
+        List<Day> sits = days.get(Habit.SITS), mends = days.get(Habit.MENDS), leaves = days.get(Habit.LEAVES);
+        assertEquals(16, sits.stream().filter(day -> day.worst > 20).count(), "sitting there is no way through: " + sits);
+        assertTrue(sits.stream().filter(day -> day.firstLight > DAY / 3).count() >= 14, "it holds for a good while: " + sits);
+        assertTrue(mends.stream().filter(day -> day.worst > 10).count() >= 15, "neither is repairing it all day: " + mends);
+        assertTrue(leaves.stream().filter(day -> day.lit == 0 || day.firstLight > LAST).count() >= 14, "but leaving it now and then is: " + leaves);
+        assertTrue(leaves.stream().filter(day -> day.worst <= 5).count() >= 14, leaves.toString());
+
         for (HousePlan plan : others) {
-            Day day = storm(plan, 0.8, 1, false);
+            Day day = storm(plan, 0.8, 1, Habit.SITS);
             assertTrue(day.lit > 0 && day.firstLight < DAY / 3, plan.name() + ": " + day);
         }
     }
-    /** None is safe by itself, and in each of them somebody who steps out of the light gets nearly to the end. */
+
+    /** Also without any attack none is safe for who stays in it, and each of them is for who does not. */
     @Test
     void eachGivesADecentChanceAndNoneIsASureWin() throws IOException {
         List<String> wrong = all().parallelStream().filter(plan -> !plan.name().equals(STRONG)).map(plan -> {
-            Day idle = new Day(plan).pass((day, second) -> {});
-            Day busy = new Day(plan);
-            busy.spares = 64;
-            busy.pass((day, second) -> {
-                day.repair(second);
-                day.flee(second);
-            });
-            boolean fine = idle.firstLight > DAY / 2 && idle.worst > 5 && busy.worst <= 45;
-            return fine ? "" : plan.name() + ", doing nothing: " + idle + "; moving and repairing: " + busy;
+            Day sits = storm(plan, 0, 1, Habit.SITS), leaves = storm(plan, 0, 1, Habit.LEAVES);
+            boolean fine = sits.firstLight > DAY / 3 && sits.worst > 20 && leaves.worst <= 5;
+            return fine ? "" : plan.name() + ", never leaving: " + sits + "; leaving now and then: " + leaves;
         }).filter(text -> !text.isEmpty()).toList();
         assertEquals(List.of(), wrong);
     }
