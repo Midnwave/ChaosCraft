@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the self-test no longer minds growing grass",
+      "changes": [
+        "Grass that spreads to dirt by itself while the self-test runs is no longer counted as a problem"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: daylight heats players too",
       "changes": [
         "Whoever can see the sky now heats up, on whatever side the sun is. Before, standing behind any wall or hill was as good as a closed shelter",

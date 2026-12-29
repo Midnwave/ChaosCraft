@@ -17,9 +17,12 @@ import java.util.List;
 final class LandCopy {
     /** A block that is not what it was. */
     record Difference(BlockPos pos, BlockState before, BlockState now) {
-        /** The same block that only stands differently, like wheat that has grown: the game did that by itself. */
+        /**
+         * What the game does by itself: the same block that only stands differently, like wheat that has grown, or
+         * dirt that grass has spread to. The mode never makes grass.
+         */
         boolean small() {
-            return before.getBlock() == now.getBlock();
+            return before.getBlock() == now.getBlock() || before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK);
         }
 
         @Override
