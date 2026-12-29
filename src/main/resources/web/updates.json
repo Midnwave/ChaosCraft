@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the Citadel, a house that can get you through",
+      "changes": [
+        "A sixth house for /cc modes daybreak house: citadel. It is about three times as strong as the others, with two rooms on top of each other, thirteen layers around them, four towers and a gate",
+        "In simulated days with attacks coming in all the time, the other houses let the sun in within the first minutes. The Citadel holds until the last minute, and then it may or may not give way, so it helps a lot and is still no sure win",
+        "When the upper room is lost, climb down the ladder. The 64 obsidian that come with it are to repair the inside",
+        "Its core is reinforced deepslate, which now has its own row in the block table: 200 seconds, the most of all. It gives nothing when it is broken, so nobody can take it apart for other houses"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: see what each sun attack looks like",
       "changes": [
         "The attacks of the sun now have a Preview button on the Attacks tab, like the attacks of the other modes. It plays a film of the attack in the 3D view: the ground, a small house, what breaks, what cracks and what catches fire",

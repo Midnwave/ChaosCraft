@@ -19,6 +19,8 @@ final class SunBlocks {
     static final String SECTION = "sun-blocks";
     static final double LONGEST = 3600;
     static final String TINTED = "TINTED_GLASS";
+    /** The core of the strongest house. Whoever breaks it gets nothing, so nobody else can build with it. */
+    static final String REINFORCED = "REINFORCED_DEEPSLATE";
 
     record Row(String name, double seconds) {
         /** How much it says about a block: the letters it names, and a full name above everything. */
@@ -89,6 +91,7 @@ final class SunBlocks {
         USUAL.put("DIAMOND_BLOCK", 60.0);
         USUAL.put("*OBSIDIAN", 75.0);
         USUAL.put("NETHERITE_BLOCK", 100.0);
+        USUAL.put(REINFORCED, 200.0);
     }
 
     private final List<Row> rows;

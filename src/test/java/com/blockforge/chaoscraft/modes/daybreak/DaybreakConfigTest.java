@@ -161,6 +161,20 @@ class DaybreakConfigTest {
         assertFalse(DaybreakConfig.renew(file));
     }
 
+    /** The core of the Citadel counted as any deepslate before. */
+    @Test
+    void anOlderFileLearnsAboutTheStrongestBlock() {
+        YamlConfiguration file = new YamlConfiguration();
+        DaybreakConfig.fill(file);
+        file.set("config-version", 4);
+        SunBlocks.write(file, java.util.Map.of("*DEEPSLATE*", 31.0));
+        assertTrue(DaybreakConfig.renew(file));
+        SunBlocks blocks = new SunBlocks(SunBlocks.read(file), 10);
+        assertEquals(200, blocks.of("REINFORCED_DEEPSLATE").seconds());
+        assertEquals(31, blocks.of("DEEPSLATE_BRICKS").seconds());
+        assertFalse(DaybreakConfig.renew(file), "only once");
+    }
+
     @Test
     void theMusicForPreparingIsOverWhenTheSongBegins() {
         // It is 3:20 long, with an intro before the countdown, and the song's own intro is the end of the countdown

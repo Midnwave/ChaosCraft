@@ -16,12 +16,13 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The five houses, and how well each of them gets somebody through the day. */
+/** The houses, and how well each of them gets somebody through the day. */
 class HousePlanTest {
     /** What the sun passes, by the end of its name. The server looks at the shape instead. */
     private static final List<String> THIN = List.of("torch", "button", "lantern", "ladder", "_wall", "air", "flower_pot");
     /** 9:30 with 4 breaks of 25 seconds, as the settings have it. */
     private static final int DAY = 570, LAST = 510;
+    private static final String STRONG = "citadel";
     private static final ShadeBreaks BREAKS = new ShadeBreaks(4, 500, LAST * 20);
 
     /** A house on a wide plain, and one day over it. */
@@ -47,7 +48,7 @@ class HousePlanTest {
                         String kind = words.replaceAll("\\[.*", "");
                         if (THIN.stream().anyMatch(kind::endsWith)) continue;
                         SunBlocks.Row row = table.of(kind.toUpperCase(Locale.ROOT));
-                        blocks[bx][by][bz] = new Stuff(row.name(), row.seconds(), kind.contains("glass"), false);
+                        blocks[bx][by][bz] = new Stuff(row.name(), row.seconds(), kind.contains("glass") && !kind.equals("tinted_glass"), false);
                     }
                 }
             }
@@ -84,6 +85,33 @@ class HousePlanTest {
             return true;
         }
 
+        /** Blasts of the attacks, about so many a second while the sun is out, each like that of a lump of magma. */
+        double blasts;
+        final java.util.Random chance = new java.util.Random(7);
+
+        /** Something comes from the sun at the player, goes off where it hits the house, and heats what it gets at. */
+        private void blast(Vector way) {
+            double aside = chance.nextGaussian() * 3, tz = z + chance.nextGaussian() * 2;
+            HeatMap.Line line = new HeatMap.Line(x + way.getX() * 60 - way.getY() * aside, y + way.getY() * 60 + way.getX() * aside, way.getX(), way.getY());
+            int cz = (int) Math.floor(tz);
+            while (line.gone < 60 && at(line.x, line.y, cz) == null) line.step();
+            if (at(line.x, line.y, cz) == null) return;
+            // Every so often it is a boulder or a dying star
+            boolean big = chance.nextInt(8) == 0;
+            BlastWave.spread(line.x, line.y, cz, line.x + 0.5, line.y + 0.5, tz, big ? 7.5 : 3, new BlastWave.Target() {
+                @Override
+                public boolean free(int bx, int by, int bz) {
+                    return at(bx, by, bz) == null;
+                }
+
+                @Override
+                public boolean hit(int bx, int by, int bz, double far) {
+                    heat.heat(bx, by, bz, (big ? 78 : 28) * (1 - 0.7 * far) / at(bx, by, bz).seconds());
+                    return at(bx, by, bz) == null;
+                }
+            });
+        }
+
         /** Lets the day go by. @param each what the player does every second */
         Day pass(java.util.function.ObjIntConsumer<Day> each) {
             for (int second = 0; second < DAY; second++) {
@@ -94,6 +122,9 @@ class HousePlanTest {
                 heat.begin(way.getX(), way.getY(), strength > 0 ? List.of(watcher) : List.of(), 1, strength,
                         new Rules(0.6, 1.5, 20, 16, true, 96, 0.2), 1);
                 heat.finish();
+                if (strength > 0 && way.getY() > 0.05) {
+                    for (double left = blasts * (second >= LAST ? 1.5 : 1); left > chance.nextDouble(); left--) blast(way);
+                }
                 boolean light = strength > 0 && isLit(way);
                 // As the settings have it: 6 seconds of morning sun until someone burns, 8 in the shade to cool down
                 hot = Math.clamp(hot + (light ? strength / 6 : -1.0 / 8), 0, 1);
@@ -239,10 +270,60 @@ class HousePlanTest {
         }
     }
 
+    /** Seconds of full sun that the weakest side of a house takes; the same block again counts for less, as in the game. */
+    private static double strength(HousePlan plan) {
+        Day house = new Day(plan);
+        double least = Double.MAX_VALUE;
+        for (int[] way : new int[][]{{1, 0}, {-1, 0}, {0, 1}}) {
+            Map<String, Integer> before = new java.util.HashMap<>();
+            double seconds = 0;
+            for (int i = 1; i < 60; i++) {
+                Stuff stuff = house.at(plan.startX() + way[0] * i, plan.startY() + 1 + way[1] * i, plan.startZ());
+                if (stuff != null) seconds += stuff.seconds() * Math.pow(0.6, before.merge(stuff.kind(), 1, Integer::sum) - 1);
+            }
+            least = Math.min(least, seconds);
+        }
+        return least;
+    }
+
+    /** One day with the attacks in it, and what comes of the player in there. */
+    private static Day storm(HousePlan plan, double blasts, int seed, boolean busy) {
+        Day day = new Day(plan);
+        day.blasts = blasts;
+        day.chance.setSeed(seed);
+        if (busy) day.spares = 64;
+        return day.pass((now, second) -> {
+            if (!busy) return;
+            now.repair(second);
+            now.flee(second);
+        });
+    }
+
+    /** The Citadel lasts until the last minute, where the others are open after one. What happens then is not certain. */
+    @Test
+    void theStrongOneHelpsALotAndIsStillNoSureWin() throws IOException {
+        HousePlan strong = HousePlan.load(STRONG);
+        List<HousePlan> others = all().stream().filter(plan -> !plan.name().equals(STRONG)).toList();
+        double times = strength(strong) / others.stream().mapToDouble(HousePlanTest::strength).average().orElseThrow();
+        assertTrue(times > 2.6 && times < 3.4, "it is " + times + " times as strong as the others");
+
+        record Try(double blasts, int seed) {}
+        List<Try> tries = new ArrayList<>();
+        for (double blasts : new double[]{0.8, 1.2}) for (int seed = 1; seed <= 8; seed++) tries.add(new Try(blasts, seed));
+        List<Day> idle = tries.parallelStream().map(one -> storm(strong, one.blasts, one.seed, false)).toList();
+        long open = idle.stream().filter(day -> day.lit > 0).count();
+        assertTrue(open >= 3 && open <= 13, "doing nothing, the sun gets in on " + open + " of " + tries.size() + " days");
+        long early = idle.stream().filter(day -> day.lit > 0 && day.firstLight < LAST - 60).count();
+        assertTrue(early <= 2, "too early on " + early + " of " + tries.size() + " days: " + idle);
+        for (HousePlan plan : others) {
+            Day day = storm(plan, 0.8, 1, false);
+            assertTrue(day.lit > 0 && day.firstLight < DAY / 3, plan.name() + ": " + day);
+        }
+    }
     /** None is safe by itself, and in each of them somebody who steps out of the light gets nearly to the end. */
     @Test
     void eachGivesADecentChanceAndNoneIsASureWin() throws IOException {
-        List<String> wrong = all().parallelStream().map(plan -> {
+        List<String> wrong = all().parallelStream().filter(plan -> !plan.name().equals(STRONG)).map(plan -> {
             Day idle = new Day(plan).pass((day, second) -> {});
             Day busy = new Day(plan);
             busy.spares = 64;

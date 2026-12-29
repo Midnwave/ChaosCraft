@@ -24,7 +24,7 @@ import java.util.Map;
  */
 record HousePlan(String name, String title, String about, int startX, int startY, int startZ, int ground, String spare,
                  Map<Character, String> kinds, List<List<String>> layers) {
-    static final List<String> NAMES = List.of("bunker", "pyramid", "keep", "longhouse", "cottage");
+    static final List<String> NAMES = List.of("bunker", "pyramid", "keep", "longhouse", "cottage", "citadel");
     static final String AIR = "air";
     private static final char LEFT_ALONE = '~';
 

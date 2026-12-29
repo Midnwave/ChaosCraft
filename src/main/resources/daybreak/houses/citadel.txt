@@ -1,0 +1,639 @@
+title The Citadel
+about Three times as strong as any other house, but even this one gives way in the end. When the upper room is lost, climb down.
+start 15 1 9
+ground 0
+spare obsidian
+
+a bricks
+b chiseled_deepslate
+c cracked_deepslate_bricks
+d cracked_deepslate_tiles
+e cyan_carpet
+f deepslate_brick_slab[type=bottom]
+g deepslate_brick_wall
+h deepslate_bricks
+i deepslate_tile_stairs[facing=east,half=bottom,shape=outer_left]
+j deepslate_tile_stairs[facing=east,half=bottom]
+k deepslate_tile_stairs[facing=north,half=bottom,shape=outer_left]
+l deepslate_tile_stairs[facing=north,half=bottom]
+m deepslate_tile_stairs[facing=south,half=bottom,shape=outer_left]
+n deepslate_tile_stairs[facing=south,half=bottom]
+o deepslate_tile_stairs[facing=west,half=bottom,shape=outer_left]
+p deepslate_tile_stairs[facing=west,half=bottom]
+q deepslate_tiles
+r end_stone
+s iron_door[facing=north,half=lower,hinge=left]
+t iron_door[facing=north,half=upper,hinge=left]
+u ladder[facing=south]
+v nether_bricks
+w obsidian
+x polished_blackstone_bricks
+y polished_deepslate
+z reinforced_deepslate
+A sea_lantern
+B soul_lantern[hanging=false]
+C soul_wall_torch[facing=north]
+D soul_wall_torch[facing=south]
+E stone_bricks
+F stone_button[face=wall,facing=north]
+G stone_button[face=wall,facing=south]
+H tinted_glass
+I waxed_oxidized_cut_copper
+
+layer 0
+chh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+ccc~~x~~~x~~~~~~~~~~~x~~~x~~ccc
+hchxxxxxxxxxxxxxxxxxxxxxxxxxchc
+xHExzrwvzHHHHHHHHHHHHHzvwrzxEHx
+xHExzrwvzHaaaaaaaaaaaHzvwrzxEHx
+xHExzrwvzHazzzzzzzzzaHzvwrzxEHx
+xHExzrwvzHazwwwwwwwzaHzvwrzxEHx
+xHExzrwvzHazwyyyyywzaHzvwrzxEHx
+xHExzrwvzHazwyyyyywzaHzvwrzxEHx
+xHExzrwvzHazwyybyywzaHzvwrzxEHx
+xHExzrwvzHazwyyyyywzaHzvwrzxEHx
+xHExzrwvzHazwyyyyywzaHzvwrzxEHx
+xHExzrwvzHazwwyyywwzaHzvwrzxEHx
+xHExzrwvzHazzzyyyzzzaHzvwrzxEHx
+xHExzrwvzHaaaayyyaaaaHzvwrzxEHx
+xHExzrwvzHHHHHyyyHHHHHzvwrzxEHx
+cccxxxxxxxxxxxyyyxxxxxxxxxxxhhh
+hch~~x~~~x~~xxyyyxx~~x~~~x~~hch
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hhc
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 1
+hcc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+chh~~x~~~x~~~~~~~~~~~x~~~x~~hhc
+hhhxxxxxxxxxxxxxxxxxxxxxxxxxhhh
+xHExzrwvzHHHHHHHHHHHHHzvwrzxEHx
+xHExzrwvzHaaaaaaaaaaaHzvwrzxEHx
+xHExzrwvzHazzzzzzzzzaHzvwrzxEHx
+xHExzrwvzHazwwwwwuwzaHzvwrzxEHx
+xHExzrwvzHazw.....wzaHzvwrzxEHx
+xHExzrwvzHazweee..wzaHzvwrzxEHx
+xHExzrwvzHazweee..wzaHzvwrzxEHx
+xHExzrwvzHazweee..wzaHzvwrzxEHx
+xHExzrwvzHazw.....wzaHzvwrzxEHx
+xHExzrwvzHazwwzszwwzaHzvwrzxEHx
+xHExzrwvzHazzz...zzzaHzvwrzxEHx
+xHExzrwvzHaaaa...aaaaHzvwrzxEHx
+xHExzrwvzHHHHH...HHHHHzvwrzxEHx
+hhhxxxxxxxxxxx...xxxxxxxxxxxhhh
+hhh~~x~~~x~~xx...xx~~x~~~x~~hhc
+hcc~~~~~~~~~~~...~~~~~~~~~~~cch
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+
+layer 2
+chc~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hhhqqqqqdqhddqqhdqdqdhhqqqqqhhh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazwAwwAuwzaHzvwrzxEHh
+hHExzrwvzHazw.....wzaHzvwrzxEHh
+qHExzrwvzHazw.....wzaHzvwrzxEHd
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+dHExzrwvzHazw.....wzaHzvwrzxEHq
+hHExzrwvzHazw...F.wzaHzvwrzxEHh
+hHExzrwvzHazwAztAwwzaHzvwrzxEHq
+hHExzrwvzHazzz..GzzzaHzvwrzxEHh
+qHExzrwvzHaaaa...aaaaHzvwrzxEHh
+qHExzrwvzHHHHH...HHHHHzvwrzxEHq
+hhhqqqqqhqdddq...qdqhhdqqqqqhhh
+hch~~x~~~x~~xx...xx~~x~~~x~~hhh
+hhh~~~~~~~~~~~...~~~~~~~~~~~chc
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+
+layer 3
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+hhc~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hchqqhhqqqhqhqdhdqhqhqqdhqqqhhh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+hHExzrwvzHazwwwwwuwzaHzvwrzxEHh
+dHExzrwvzHazw.....wzaHzvwrzxEHd
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+dHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+dHExzrwvzHazw.....wzaHzvwrzxEHq
+hHExzrwvzHazwwzzzwwzaHzvwrzxEHh
+qHExzrwvzHazzz...zzzaHzvwrzxEHq
+qHExzrwvzHaaaa...aaaaHzvwrzxEHq
+qHExzrwvzHHHHH...HHHHHzvwrzxEHq
+hhhhqqhhqhhqhq...qhqhhqhhqqqhhh
+hcc~~x~~~x~~xx...xx~~x~~~x~~hhh
+hhh~~~~~~~~~~D...D~~~~~~~~~~hhh
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~...~~~~~~~~~~~~~~
+
+layer 4
+hch~~~~~~~~~~~~~~~~~~~~~~~~~cch
+chh~~x~~~x~~~~~~~~~~~x~~~x~~hhc
+chhhhqqqqqdhqdqdqdqqdddqhqqqcch
+dHExzrwvzHHHHHHHHHHHHHzvwrzxEHd
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHh
+hHExzrwvzHazzzzzzzzzaHzvwrzxEHh
+hHExzrwvzHazwwwwwuwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+dHExzrwvzHazwwwwwwwzaHzvwrzxEHd
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHh
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+hHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHh
+hhchqqhqdqdhqdqdqdqqddqqqqhqhcc
+hhh~~x~~~x~~xxIIIxx~~x~~~x~~hhh
+hcc~~~~~~~~~~~~~~~~~~~~~~~~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 5
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+hch~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hhhqhdqhqhqdddqdqdddqhqqqdhdhhh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHd
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+dHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazzzzzzuzzaHzvwrzxEHq
+dHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+dHExzrwvzHazzzzzzzzzaHzvwrzxEHd
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+hHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+hHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHd
+hhhdhqqhqqqqdqqqqhdhqdqdqqhhhhh
+hcc~~x~~~x~~xxxxxxx~~x~~~x~~chh
+hch~~~~~~~~~~~~~~~~~~~~~~~~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 6
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+III~~x~~~x~~~~~~~~~~~x~~~x~~III
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+IHExzrwvzHHHHHHHHHHHHHzvwrzxEHI
+IHExzrwvzHaaaaaaaaaaaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzuzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHaaaaaaaaaaaHzvwrzxEHI
+IHExzrwvzHHHHHHHHHHHHHzvwrzxEHI
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+III~~x~~~x~~lllllll~~x~~~x~~III
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 7
+hhh~~C~~~C~~~~~~~~~~~C~~~C~~hhh
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hch
+hhhqhhqqdhhqdddqdhdhhqddqqhdhhh
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+dHExzrwvzHaaaaaaaaaaaHzvwrzxEHd
+dHExzrwvzHazzzzzzzzzaHzvwrzxEHd
+qHExzrwvzHazwwwwwuwzaHzvwrzxEHq
+qHExzrwvzHazwyyyyywzaHzvwrzxEHd
+hHExzrwvzHazwyyyyywzaHzvwrzxEHh
+qHExzrwvzHazwyybyywzaHzvwrzxEHh
+hHExzrwvzHazwyyyyywzaHzvwrzxEHh
+qHExzrwvzHazwyyyyywzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+dHExzrwvzHazzzzzzzzzaHzvwrzxEHh
+dHExzrwvzHaaaaaaaaaaaHzvwrzxEHd
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hhhqhqqddqhqdqdqdqdqhqdqqqhqhhh
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hhc
+hhh~~D~~~D~~~~~~~~~~~D~~~D~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 8
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+chhqqqdqhqqqhhqqqqqqqhhhqqqhhch
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+dHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazwwwwwuwzaHzvwrzxEHh
+dHExzrwvzHazw.....wzaHzvwrzxEHd
+hHExzrwvzHazweee..wzaHzvwrzxEHd
+qHExzrwvzHazweee..wzaHzvwrzxEHq
+dHExzrwvzHazweee..wzaHzvwrzxEHh
+hHExzrwvzHazw.....wzaHzvwrzxEHh
+hHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+hHExzrwvzHazzzzzzzzzaHzvwrzxEHh
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHd
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHh
+hhhqqqqqhqqqqhqqqqhqqhhhdqqhhcc
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 9
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+chh~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+chhqhqhdqqqhqdqdqdqhqqqqhqhqhhc
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+qHExzrwvzHazwAwwAuwzaHzvwrzxEHq
+hHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHh
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+dHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazwAHwAwwzaHzvwrzxEHq
+hHExzrwvzHazzzHzHzzzaHzvwrzxEHd
+qHExzrwvzHaaaaHaHaaaaHzvwrzxEHq
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+chhqhqhqqqqdqhHdHdqhqdqdhqhqhcc
+hch~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hch~~~~~~~~~~~~~~~~~~~~~~~~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 10
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhc~~x~~~x~~~~~~~~~~~x~~~x~~chh
+hhchqhqddddhdhdqdqqhhqhqqhhqhhh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hHExzrwvzHaaaaaaaaaaaHzvwrzxEHh
+hHExzrwvzHazzzzzzzzzaHzvwrzxEHh
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+hHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazw.....wzaHzvwrzxEHh
+qHExzrwvzHazw.....wzaHzvwrzxEHq
+qHExzrwvzHazwwHwHwwzaHzvwrzxEHq
+dHExzrwvzHazzzHzHzzzaHzvwrzxEHd
+hHExzrwvzHaaaaHaHaaaaHzvwrzxEHh
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHh
+hhhhhhqdhdhhqhHqHqdhdqdqqhqqchh
+hhh~~x~~~x~~~~~~~~~~~x~~~x~~hhh
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 11
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+chc~~n~~~n~~~~~~~~~~~n~~~n~~hhh
+hchdqhddqdhqqdqdqdqhhqqqdqqqhhh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHq
+dHExzrwvzHazwwwwwwwzaHzvwrzxEHd
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHq
+qHExzrwvzHazwwwwwwwzaHzvwrzxEHd
+dHExzrwvzHazwwwwwwwzaHzvwrzxEHd
+qHExzrwvzHazzzzzzzzzaHzvwrzxEHd
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hhhhqhddqhhhqdqdqdqqhhqqdhqdhhh
+chh~~l~~~l~~~~~~~~~~~l~~~l~~hch
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~cch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 12
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+IHExzrwvzHHHHHHHHHHHHHzvwrzxEHI
+IHExzrwvzHaaaaaaaaaaaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHazzzzzzzzzaHzvwrzxEHI
+IHExzrwvzHaaaaaaaaaaaHzvwrzxEHI
+IHExzrwvzHHHHHHHHHHHHHzvwrzxEHI
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+III~~~~~~~~~~~~~~~~~~~~~~~~~III
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 13
+hch~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+chh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+hccdhhdqdqqqhdqhqdhqqqdqdhhqcch
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+dHExzrwvzHaaaaaaaaaaaHzvwrzxEHd
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+dHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+hHExzrwvzHaaaaaaaaaaaHzvwrzxEHh
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+hHExzrwvzHaaaaaaaaaaaHzvwrzxEHh
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHd
+qHExzrwvzHaaaaaaaaaaaHzvwrzxEHq
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hhcqhqdqdhqdhhqqqhhqqqdqddhhchh
+hch~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hch~~~~~~~~~~~~~~~~~~~~~~~~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 14
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~cch
+chh~~~~~~~~~~~~~~~~~~~~~~~~~hcc
+hhchqddqhdhdhhqdqqdqhdqdhddhchh
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHd
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+dHExzrwvzHHHHHHHHHHHHHzvwrzxEHd
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHh
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+dHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+qHExzrwvzHHHHHHHHHHHHHzvwrzxEHq
+hhchddhqqdhddhqdqqhqhdhdddqhchh
+cch~~~~~~~~~~~~~~~~~~~~~~~~~hhc
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~hch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 15
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+chhhqqdqqqqdhhqhqqhdqqqqddqqhhc
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+hHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+hHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+hHExzrwvzzzzzzzzzzzzzzzvwrzxEHd
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+hHExzrwvzzzzzzzzzzzzzzzvwrzxEHd
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHq
+qHExzrwvzzzzzzzzzzzzzzzvwrzxEHh
+chhqqhdhqqqqhqqhqqhqqqqhdhqqhhc
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~hch
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~cch
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 16
+hhh~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhhqqhddqqqdqddqhqhqqdddqqdqhch
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+jHExzrwvvvvvvvvvvvvvvvvvwrzxEHp
+hhhqdhqddqqdhdhqdqqqqdqddqqqhch
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~chh
+hhc~~~~~~~~~~~~~~~~~~~~~~~~~hhh
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 17
+gfg~~~~~~~~~~~~~~~~~~~~~~~~~gfg
+fxf~~~~~~~~~~~~~~~~~~~~~~~~~fxf
+gfgIIIIIIIIIIIIIIIIIIIIIIIIIgfg
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+~jExzrwwwwwwwwwwwwwwwwwwwrzxEp~
+gfgIIIIIIIIIIIIIIIIIIIIIIIIIgfg
+fxf~~~~~~~~~~~~~~~~~~~~~~~~~fxf
+gfg~~~~~~~~~~~~~~~~~~~~~~~~~gfg
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 18
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~B~~~~~~~~~~~~~~~~~~~~~~~~~~~B~
+~~mhhdhdqdhhhqqhdhqqdhqddhhqo~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~jxzrrrrrrrrrrrrrrrrrrrrrzxp~~
+~~ihhdddqddhqqdhqhhqhhqdhhhqk~~
+~B~~~~~~~~~~~~~~~~~~~~~~~~~~~B~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 19
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~mqqqqqqqdqqqdqdqhqqqqqqqo~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~jzzzzzzzzzzzzzzzzzzzzzzzp~~~
+~~~iqqqhqdqqqqqdqqqqqdqhqqqk~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 20
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~mnnnnnnnnnnnnnnnnnnnnno~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~jxxxxxxxxxxxxxxxxxxxxxp~~~~
+~~~~illlllllllllllllllllllk~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 21
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~mdqqqdqhqhqqhqhqqdqqo~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~jEEEEEEEEEEEEEEEEEEEp~~~~~
+~~~~~idddqdqqhhddqqqqqddqk~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 22
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~mnnnnnnnnnnnnnnnnno~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~jHHHHHHHHHHHHHHHHHp~~~~~~
+~~~~~~illlllllllllllllllk~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 23
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~mnnnnnnnnnnnnnnno~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~jIIIIIIIIIIIIIIIp~~~~~~~
+~~~~~~~illlllllllllllllk~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 24
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~g~g~g~g~g~g~g~g~g~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~g~~~~~~~~~~~~~~~g~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~g~~~~~~~~~~~~~~~g~~~~~~~
+~~~~~~~~~~x~~~~~~~~~x~~~~~~~~~~
+~~~~~~~g~~~~~~~~~~~~~~~g~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~g~~~~~~~~~~~~~~~g~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~g~g~g~g~g~g~g~g~g~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+layer 25
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~B~~~~~~~~~B~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

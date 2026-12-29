@@ -69,7 +69,7 @@ public final class DaybreakConfig {
     private static final List<String> OLD_READY = List.of(BIOME_FOR_ONE, PREPARE, READY.getLast());
 
     private static final String VERSION = "config-version";
-    private static final int NEWEST = 4;
+    private static final int NEWEST = 5;
     /** What these were before a version of the file. Where nobody has changed them, they become what is usual now. */
     static final Map<Integer, Map<SunSetting, Double>> BEFORE = Map.of(
             3, Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0, SunSetting.ATTACKS_MOST, 1.0,
@@ -143,10 +143,12 @@ public final class DaybreakConfig {
         later(yaml, "on-player-ready-commands", BIOME_FOR_ONE, PREPARE);
         yaml.set(OLD_HEALING, null);
         yaml.set(VERSION, NEWEST);
+        // The tables are staff's to change, so what is new only comes in when it is not there
+        ConfigurationSection blocks = yaml.getConfigurationSection(SunBlocks.SECTION);
+        if (blocks != null && !blocks.contains(SunBlocks.REINFORCED)) blocks.set(SunBlocks.REINFORCED, SunBlocks.USUAL.get(SunBlocks.REINFORCED));
         if (version >= 3) return true;
         yaml.set(OLD_LIMIT, null);
-        // Tinted glass used to burn like any glass. The tables are staff's to change, so it only comes in when it is not there
-        ConfigurationSection blocks = yaml.getConfigurationSection(SunBlocks.SECTION);
+        // Tinted glass used to burn like any glass
         if (blocks != null && !blocks.contains(SunBlocks.TINTED)) blocks.set(SunBlocks.TINTED, SunBlocks.USUAL.get(SunBlocks.TINTED));
         for (SupplyTable.Of of : SupplyTable.Of.values()) {
             if (!yaml.isConfigurationSection(of.section)) continue;

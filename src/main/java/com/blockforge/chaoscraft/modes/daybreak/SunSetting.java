@@ -134,7 +134,7 @@ public enum SunSetting {
     KIT(Group.SUPPLIES, "kit.enabled", "Everybody gets a kit",
             "When preparing begins, or when they come in later. What is in it is in the kit table.", false),
     HOUSE_SPARE(Group.SUPPLIES, "house.spare-blocks", "Spare blocks that come with a house",
-            "/cc modes daybreak house builds one of five houses around you. This much obsidian comes with it, to repair the"
+            "/cc modes daybreak house builds one of six houses around you. This much obsidian comes with it, to repair the"
                     + " inside with.", WHOLE, 0, 640, 64),
     LEND(Group.SUPPLIES, "supplies.only-lent", "Things from crates and the kit vanish at the end",
             "Also the blocks built with them. Off = players keep them.", true),

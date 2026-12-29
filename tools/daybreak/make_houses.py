@@ -1,4 +1,4 @@
-"""Builds the five houses of /cc modes daybreak house and writes them down block by block.
+"""Builds the houses of /cc modes daybreak house and writes them down block by block.
 
     python tools/daybreak/make_houses.py [folder for pictures to look at]
 
@@ -115,7 +115,7 @@ def ends(width, z, deep):
     return range(-width, width + 1) if abs(z) <= deep else ()
 
 
-# ---- The five ----
+# ---- The houses ----
 
 def bunker():
     """Low, thick and round: nothing but layers around one small room."""
@@ -356,6 +356,71 @@ def cottage():
     return house
 
 
+def citadel():
+    """The strong one, about three times as strong as the others: two rooms on top of each other inside thirteen layers,
+    three of them of a block that nobody can take home. HousePlanTest says how it does; with a stronger core or more
+    layers the sun never gets in, and that would be a sure win."""
+    house = House('citadel', 'The Citadel', 'Three times as strong as any other house, but even this one gives way in the end. '
+                  'When the upper room is lost, climb down.', (0, 1, 0), 'obsidian')
+    tall = 23
+    wide = {y: min(15, 31 - y) for y in range(0, tall + 1)}
+    shape = {(x, y, z) for y in wide for x in range(-wide[y], wide[y] + 1) for z in range(-7, 8) if abs(z) <= 7 - max(0, y - 19) // 2}
+    rooms = [((-2, 2), (y, y + 2), (-2, 2)) for y in (1, 8)]
+    house.mass(shape, rooms, ['obsidian', 'reinforced_deepslate', 'bricks', 'tinted_glass', 'reinforced_deepslate', 'nether_bricks',
+                              'obsidian', 'end_stone', 'reinforced_deepslate', 'polished_blackstone_bricks', 'stone_bricks',
+                              'tinted_glass', 'gray_concrete'])
+    for y in (0, 7):
+        house.box((-2, 2), (y, y), (-2, 2), lambda x, y, z: 'chiseled_deepslate' if x == z == 0 else 'polished_deepslate')
+
+    # Dark stone with a green copper band on each step
+    bands = (6, 12, 17, 20, tall)
+    house.clad(shape, lambda x, y, z: 'waxed_oxidized_cut_copper' if y in bands else 'polished_blackstone_bricks' if y < 2 else
+               pick(x, y, z, 'deepslate_tiles', 'deepslate_tiles', 'deepslate_bricks', 'cracked_deepslate_tiles'), 'deepslate_tile_stairs')
+    # Pillars along the front and the back, and a tower on each corner
+    for z, side, facing in ((8, 1, 'north'), (-8, -1, 'south')):
+        for x in (-10, -6, 6, 10):
+            house.box((x, x), (0, 10), (z, z), 'polished_blackstone_bricks')
+            house.put(x, 11, z, f'deepslate_tile_stairs[facing={facing},half=bottom]')
+            house.put(x, 7, z + side, f'soul_wall_torch[facing={BACK[facing]}]')
+        for x in (-14, 14):
+            house.box((x - 1, x + 1), (0, 16), (z - 1, z + 1), lambda x, y, z: 'waxed_oxidized_cut_copper' if y in bands else
+                      pick(x, y, z, 'deepslate_bricks', 'deepslate_bricks', 'cracked_deepslate_bricks'))
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    if dx or dz:
+                        house.put(x + dx, 17, z + dz, 'deepslate_brick_wall' if dx and dz else 'deepslate_brick_slab[type=bottom]')
+            house.put(x, 17, z, 'polished_blackstone_bricks')
+            house.put(x, 18, z, 'soul_lantern[hanging=false]')
+    # The crown
+    for x in range(-8, 9):
+        for z in range(-5, 6):
+            if (abs(x) == 8 or abs(z) == 5) and (x + z) % 2 == 1:
+                house.put(x, tall + 1, z, 'deepslate_brick_wall')
+    for x in (-5, 5):
+        house.put(x, tall + 1, 0, 'polished_blackstone_bricks')
+        house.put(x, tall + 2, 0, 'soul_lantern[hanging=false]')
+
+    # The gate, at the end of a deep porch
+    house.box((-3, 3), (0, 5), (8, 8), 'polished_blackstone_bricks')
+    house.box((-3, 3), (6, 6), (8, 8), 'deepslate_tile_stairs[facing=north,half=bottom]')
+    house.box((-1, 1), (1, 3), (4, 8), AIR)
+    house.box((-1, 1), (1, 3), (3, 3), 'reinforced_deepslate')
+    house.box((-1, 1), (4, 4), (8, 8), 'waxed_oxidized_cut_copper')
+    house.box((-1, 1), (0, 0), (3, 8), 'polished_deepslate')
+    for x in (-2, 2):
+        house.put(x, 3, 9, 'soul_wall_torch[facing=south]')
+    house.iron_door(0, 1, 3)
+    # Dark windows upstairs, which no light comes through, and the ladder between the rooms
+    for x in (-1, 1):
+        house.box((x, x), (9, 10), (3, 7), 'tinted_glass')
+    for y in range(1, 10):
+        house.put(2, y, -3, 'ladder[facing=south]')
+    house.way_out(9)
+    for y in (1, 8):
+        inside(house, ((-2, 1), (y, y + 2), (-2, 2)), 'cyan_carpet')
+    return house
+
+
 def inside(house, room, carpet):
     """Light in the north wall, where the sun never comes, and something soft to stand on."""
     (left, right), (low, high), (north, south) = room
@@ -387,7 +452,8 @@ COLOURS = {
     'brown_carpet': 0x724829, 'light_blue_carpet': 0x3AAFD9, 'white_carpet': 0xE9ECEC, 'flower_pot': 0x7C4536,
     'stone_button': 0x7D7D7D, 'polished_tuff': 0x626864, 'tuff_bricks': 0x62675F, 'chiseled_tuff_bricks': 0x636860,
     'soul_lantern': 0x5BD6E0, 'gray_concrete': 0x373A3E, 'polished_granite': 0x9A6A59, 'polished_diorite': 0xC0C1C2,
-    'smooth_sandstone': 0xDFD6AA,
+    'smooth_sandstone': 0xDFD6AA, 'reinforced_deepslate': 0x666D65, 'tinted_glass': 0x2C262F, 'waxed_oxidized_cut_copper': 0x509A7E,
+    'cracked_deepslate_bricks': 0x404041, 'cyan_carpet': 0x158A91,
 }
 THIN = ('wall', 'torch', 'button', 'lantern', 'ladder', 'pot')
 
@@ -459,7 +525,7 @@ def picture(house, path, cut=None, size=14):
 
 
 def main():
-    houses = [bunker(), pyramid(), keep(), longhouse(), cottage()]
+    houses = [bunker(), pyramid(), keep(), longhouse(), cottage(), citadel()]
     for house in houses:
         house.write()
         if len(sys.argv) > 1:
