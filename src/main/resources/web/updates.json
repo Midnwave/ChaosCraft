@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-29",
+      "title": "Memory goes back when the server is empty",
+      "changes": [
+        "When nobody has been on for 2 minutes and no mode runs, Java cleans up fully and gives the memory it no longer needs back to the host (config.yml, memory: clean-when-empty and clean-after-seconds)"
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "title": "Lighter on memory",
       "changes": [
         "Blue Moon and Seer no longer leave the land their boss flew over loaded for good. It added up over many rounds: 6,481 chunks were loaded with nobody online, now 25",

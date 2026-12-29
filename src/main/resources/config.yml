@@ -11,6 +11,10 @@ title-screen:
 # its own reload quicker, so with true it is let go once all models are loaded (/meg reload then takes a bit longer).
 memory:
   drop-model-texts: true
+  # When nobody has been on for this many seconds and no mode runs, Java cleans up everything it no longer uses and
+  # gives the memory back to the host. That holds the server for a moment, so it never happens while someone is on.
+  clean-when-empty: true
+  clean-after-seconds: 120
 
 # ── Mode Results ──────────────────────────────────────────────────────────────
 # Global settings for end-of-mode results (titles, sounds, chat summary).

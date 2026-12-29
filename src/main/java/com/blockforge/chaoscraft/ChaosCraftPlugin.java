@@ -155,6 +155,8 @@ public class ChaosCraftPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(
                     new com.blockforge.chaoscraft.services.performance.ModelTextCache(this), this);
         }
+        getServer().getPluginManager().registerEvents(
+                new com.blockforge.chaoscraft.services.performance.EmptyServerCleanup(this), this);
 
         // Initialize title screen service
         if (getConfig().getBoolean("title-screen.enabled", true)) {
