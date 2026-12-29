@@ -41,8 +41,6 @@ final class UnderLava {
     private static final int DRAIN_AFTER = 300;
     private static final int STEPS_PER_TICK = 16;
     private static final int LOOK_EVERY = 10;
-    /** Lava this many blocks under someone's feet is still felt. */
-    private static final int FELT = 8;
 
     private record Spot(int x, int z) {}
 
@@ -195,12 +193,19 @@ final class UnderLava {
         pool.filled.clear();
     }
 
-    /** How strongly someone feels the lava under them, 0 to 1. */
+    /** Are they in lava, of any kind? */
+    boolean holds(Location feet) {
+        int x = feet.getBlockX(), y = feet.getBlockY(), z = feet.getBlockZ();
+        BlockState low = land.state(x, y, z), high = land.state(x, y + 1, z);
+        return low != null && low.is(Blocks.LAVA) || high != null && high.is(Blocks.LAVA);
+    }
+
+    /** How strongly someone feels the lava under them, 0 to 1. Close to it far more than a few blocks up. */
     double warmth(Location feet) {
         int x = feet.getBlockX(), y = feet.getBlockY(), z = feet.getBlockZ();
-        for (int down = 0; down <= FELT; down++) {
+        for (int down = 0; down <= LowGround.FELT; down++) {
             BlockState state = land.state(x, y - down, z);
-            if (state != null && state.is(Blocks.LAVA)) return 1 - (double) down / (FELT + 1);
+            if (state != null && state.is(Blocks.LAVA)) return LowGround.warmth(down);
         }
         return 0;
     }

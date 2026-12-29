@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: lava fills the heat bar much faster",
+      "changes": [
+        "Whoever is in lava now has a full heat bar after half a second and burns. Before, the shade cooled them almost as fast as the lava heated them",
+        "Right above lava it takes about four seconds instead of a minute. A few blocks higher it is hardly felt, so shelters on the ground are no hotter than before",
+        "It counts for any lava, also what the attacks bring",
+        "New setting on the Sun tab, under Lava below: Heat in the lava"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: what you build while preparing stays",
       "changes": [
         "Everything players build or place before the sun comes up is there for good, also with blocks from crates and the kit",

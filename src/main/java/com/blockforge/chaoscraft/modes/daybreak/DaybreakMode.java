@@ -375,8 +375,7 @@ public final class DaybreakMode extends AbstractMode {
         }
         clouds.tick(targets, way, config.whole(SunSetting.CLOUDS), config.number(SunSetting.CLOUD_SIZE),
                 config.number(SunSetting.CLOUD_SPEED));
-        meter.tick(targets, way, strength, player -> company.warmth(player)
-                + config.number(SunSetting.LAVA_WARMTH) * lava.warmth(player.getLocation()), grudge::hits);
+        meter.tick(targets, way, strength, player -> company.warmth(player) + lavaHeat(player.getLocation()), grudge::hits);
         grudge.tick(targets, way);
         company.tick(targets, way, strength > 0);
         boolean late = last.part() != LastMinute.Part.BEFORE;
@@ -389,6 +388,11 @@ public final class DaybreakMode extends AbstractMode {
                     elapsed() / config.ticks(SunSetting.LAVA_RISE), config.number(SunSetting.LAVA_SPEED));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
+    }
+
+    /** What the lava does to the heat of someone who is there, in points a second. */
+    private double lavaHeat(Location feet) {
+        return lava.holds(feet) ? config.number(SunSetting.LAVA_HEAT) : config.number(SunSetting.LAVA_WARMTH) * lava.warmth(feet);
     }
 
     /** How strong the sun is: 1 at sunrise and sunset and the most at noon. 0 when it cannot be seen. */

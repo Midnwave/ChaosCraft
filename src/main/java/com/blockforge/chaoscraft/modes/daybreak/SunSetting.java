@@ -221,9 +221,11 @@ public enum SunSetting {
             NUMBER, 0.2, 40, 5),
     LAVA_DAMAGE(Group.LAVA, "lava.damage", "Damage in the lava", "Half hearts twice a second, less what armor and stats take off.",
             DAMAGE, 0, Limit.NONE, 4),
+    LAVA_HEAT(Group.LAVA, "lava.heat-in-it", "Heat in the lava (points a second)",
+            "Players are full at 100 and burn then, so with 200 the bar is full after half a second. For any lava.", NUMBER, 0, 2000, 200),
     LAVA_WARMTH(Group.LAVA, "lava.warmth", "Heat right above it (points a second)",
-            "Players are full at 100. It is felt up to 8 blocks above the lava, so deep cellars get hot.",
-            NUMBER, 0, 200, 14);
+            "Shade takes away 100 in the time set under Players in the sun. It is felt up to 8 blocks above the lava, but"
+                    + " less and less, so deep cellars get hot.", NUMBER, 0, 1000, 45);
 
     private static final class Group {
         static final String ROUND = "The round";

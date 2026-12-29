@@ -74,7 +74,7 @@ public final class DaybreakConfig {
     static final Map<Integer, Map<SunSetting, Double>> BEFORE = Map.of(
             3, Map.of(SunSetting.ATTACK_FIRST, 25.0, SunSetting.ATTACK_PAUSE, 14.0, SunSetting.ATTACKS_MOST, 1.0,
                     SunSetting.SCORCH_CHUNKS, 4.0),
-            4, Map.of(SunSetting.LAVA_RISE, 180.0));
+            4, Map.of(SunSetting.LAVA_RISE, 180.0, SunSetting.LAVA_WARMTH, 14.0));
     /** How many blocks could change in a round, when they were all kept in memory. */
     static final String OLD_LIMIT = "land.most-changes";
     /** How fast the land was put back, when that was not counted in time. */

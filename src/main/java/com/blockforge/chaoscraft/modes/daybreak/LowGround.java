@@ -12,6 +12,8 @@ final class LowGround {
     /** Cells of 4 by 4 columns that are looked at in each direction: 8 to 11 blocks. */
     private static final int CELLS = 2;
     static final int UNKNOWN = Integer.MIN_VALUE;
+    /** Lava this many blocks under someone's feet is still felt. */
+    static final int FELT = 8;
 
     /** The world, as far as it matters here. */
     interface Heights {
@@ -25,6 +27,12 @@ final class LowGround {
 
     LowGround(Heights heights) {
         this.heights = heights;
+    }
+
+    /** How much of its warmth lava so many blocks under someone's feet has, 0 to 1. Close to it far more than a few blocks up. */
+    static double warmth(int down) {
+        double near = Math.max(0, 1 - (double) down / (FELT + 1));
+        return near * near;
     }
 
     /** The lowest ground around a column, or {@link #UNKNOWN} when nothing there is loaded. */
