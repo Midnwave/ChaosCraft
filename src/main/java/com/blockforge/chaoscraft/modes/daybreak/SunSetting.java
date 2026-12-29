@@ -80,11 +80,14 @@ public enum SunSetting {
             "Right-click one with the same kind of block, which is used up. Sneak to put a block against it instead.", true),
 
     PLAYERS_HEAT(Group.PLAYERS, "player-heat.enabled", "The sun heats players",
-            "In the sun their heat rises, in the shade it falls. When it is full they burn.", true),
+            "In the sun and in daylight their heat rises, where neither gets in it falls. When it is full they burn.", true),
     HEAT_SECONDS(Group.PLAYERS, "player-heat.seconds-to-burn", "In the sun until they burn (seconds)",
             "In the morning. At noon it is as much faster as the sun is stronger.", NUMBER, 0.5, 600, 6),
+    DAYLIGHT(Group.PLAYERS, "player-heat.daylight", "Daylight alone heats them this much",
+            "For who can see the sky while the sun itself does not reach them, on whatever side it is. 100% = as fast as in the"
+                    + " sun, 0% = every shade is safe. The shadow of an ash cloud is always safe.", SHARE, 0, 1, 0.6),
     COOL_SECONDS(Group.PLAYERS, "player-heat.seconds-to-cool", "In the shade until they are cool (seconds)",
-            "From completely hot.", NUMBER, 0.5, 600, 8),
+            "From completely hot, where no daylight gets in.", NUMBER, 0.5, 600, 8),
     BURN_AS_SHARE(Group.PLAYERS, "player-heat.damage-is-percent", "Burn damage is a % of health",
             "On = the percent below counts. Off = the raw damage below counts.", false),
     BURN_DAMAGE(Group.PLAYERS, "player-heat.damage", "Burn damage, raw",

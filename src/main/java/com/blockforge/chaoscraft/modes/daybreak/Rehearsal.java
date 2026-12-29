@@ -95,6 +95,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private final Set<LastMinute.Part> parts = EnumSet.noneOf(LastMinute.Part.class);
     private int mostLava, mostClouds, mostCrates;
     private double mostAnger;
+    private double mostDay;
     private boolean cloudy;
     private long[] took = new long[16_384];
     private int ticks;
@@ -442,7 +443,9 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         mostCrates = Math.max(mostCrates, mode.crates().count());
         parts.add(mode.last().part());
         cloudy |= mode.sky().isCloudy();
-        if (nobody != null) mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
+        if (nobody == null) return;
+        mostAnger = Math.max(mostAnger, mode.grudge().share(nobody.player));
+        mostDay = Math.max(mostDay, mode.meter().day(nobody.player));
     }
 
     /** What the stand-in does, and what is done to it. @param share how much of the day is over */
@@ -532,6 +535,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
             expect(config.on(SunSetting.CRATES) && config.whole(SunSetting.CRATES_PREPARE) > 0, mostCrates > 0 && openedCrate,
                     "no crate came down, or it could not be opened");
             expect(config.on(SunSetting.ANGER) && config.number(SunSetting.ANGER_REPAIR) > 0, mostAnger > 0, "the sun did not mind the repairs");
+            expect(config.number(SunSetting.DAYLIGHT) > 0, mostDay > 0, "no daylight got to the stand-in, not even outside");
             expect(config.whole(SunSetting.BREAKS) > 0, cloudy, "the clouds never hid the sun");
             expect(config.on(SunSetting.DRY), count(pond, Blocks.WATER) == 0, "the pond did not dry up");
             expect(config.on(SunSetting.SCORCH), count(leaves, Blocks.OAK_LEAVES) == 0, "the tree kept its leaves");

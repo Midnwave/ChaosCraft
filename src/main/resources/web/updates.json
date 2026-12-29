@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: daylight heats players too",
+      "changes": [
+        "Whoever can see the sky now heats up, on whatever side the sun is. Before, standing behind any wall or hill was as good as a closed shelter",
+        "Straight in the sun the heat bar fills as fast as before. In daylight alone it fills at 60% of that speed",
+        "A hole in the roof or an open side lets daylight in, less the further away it is. Closed doors keep it out, and glass lets it through",
+        "It is still safe in the shadow of an ash cloud, and while clouds hide the sun",
+        "Sun sickness is only cured where daylight does not heat you",
+        "New setting on the Sun tab, under Players in the sun: Daylight alone heats them this much. 0% is as it was before"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: lava fills the heat bar much faster",
       "changes": [
         "Whoever is in lava now has a full heat bar after half a second and burns. Before, the shade cooled them almost as fast as the lava heated them",

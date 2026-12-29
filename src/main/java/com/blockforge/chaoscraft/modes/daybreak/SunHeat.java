@@ -129,6 +129,12 @@ final class SunHeat implements HeatMap.Fate {
         return light;
     }
 
+    /** How much daylight gets to a spot, 0 to 1, on whatever side the sun is. In the shadow of an ash cloud there is none. */
+    double daylight(double x, double y, double z, Vector way, double throughGlass) {
+        if (way.getY() <= 0 || land.cloudy(x * way.getY() - y * way.getX(), (int) Math.floor(z))) return 0;
+        return Daylight.at(land, heat, x, y, z, throughGlass);
+    }
+
     /**
      * What keeps the sun off a spot.
      *

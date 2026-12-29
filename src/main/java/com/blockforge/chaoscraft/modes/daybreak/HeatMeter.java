@@ -20,8 +20,8 @@ import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 
 /**
- * How hot the sun has made each player, 0 to 100. It rises in the sun and falls in the shade; the edges
- * of the screen turn red with it, and at 100 the player burns.
+ * How hot the sun has made each player, 0 to 100. It rises in the sun, more slowly in daylight, and falls
+ * where neither gets in; the edges of the screen turn red with it, and at 100 the player burns.
  */
 final class HeatMeter {
     private static final int EVERY = 5;
@@ -34,7 +34,8 @@ final class HeatMeter {
 
     private static final class Body {
         private double heat;
-        private double light;
+        private double day;
+        private boolean sunny;
         private int burning;
         private int shown = -SHOWN_EVERY;
         private double red;
@@ -64,10 +65,16 @@ final class HeatMeter {
         return body == null ? 0 : body.heat;
     }
 
-    /** Is the sun shining on them right now? */
+    /** Does the sun or the daylight make them hotter right now? */
     boolean inSun(Player player) {
         Body body = bodies.get(player.getUniqueId());
-        return body != null && body.light > 0;
+        return body != null && body.sunny;
+    }
+
+    /** How much daylight there is where they are, 0 to 1. Who is wholly in the sun is not asked. */
+    double day(Player player) {
+        Body body = bodies.get(player.getUniqueId());
+        return body == null ? 0 : body.day;
     }
 
     /** Are they so hot that they are on fire? */
@@ -106,15 +113,14 @@ final class HeatMeter {
 
     private void warm(Player player, Vector way, double strength, double warmth) {
         Body body = body(player);
-        body.light = strength > 0 && age >= body.safeUntil ? light(player, way) : 0;
-        double seconds = EVERY / 20.0;
-        if (!config.on(SunSetting.PLAYERS_HEAT)) {
-            body.heat = 0;
-        } else if (body.light > 0) {
-            add(body, seconds * (100 * body.light * strength / config.number(SunSetting.HEAT_SECONDS) + warmth));
-        } else {
-            add(body, seconds * (warmth - 100 / config.number(SunSetting.COOL_SECONDS)));
-        }
+        boolean shines = strength > 0 && age >= body.safeUntil;
+        double light = shines ? light(player, way) : 0, share = config.number(SunSetting.DAYLIGHT);
+        body.day = shines && share > 0 && light < 1 ? day(player, way) : 0;
+        double change = Daylight.heat(light, body.day, 100 * strength / config.number(SunSetting.HEAT_SECONDS), share,
+                100 / config.number(SunSetting.COOL_SECONDS));
+        body.sunny = change > 0;
+        if (config.on(SunSetting.PLAYERS_HEAT)) add(body, EVERY / 20.0 * (change + warmth));
+        else body.heat = 0;
         if (body.heat < 100) body.burning = 0;
         show(player, body);
     }
@@ -136,6 +142,12 @@ final class HeatMeter {
             light += sun.light(feet.getX(), feet.getY() + height * share, feet.getZ(), way, glass);
         }
         return light / 3;
+    }
+
+    /** How much of the sky they can see from where they look. */
+    private double day(Player player, Vector way) {
+        Location feet = player.getLocation();
+        return sun.daylight(feet.getX(), feet.getY() + player.getHeight() * 0.9, feet.getZ(), way, config.number(SunSetting.GLASS_SHARE));
     }
 
     private void burn(Player player, Body body, double more) {
@@ -165,7 +177,7 @@ final class HeatMeter {
             player.setVisualFire(fire ? TriState.TRUE : TriState.NOT_SET);
         }
         // Skin begins to smoke before it burns
-        if (body.light > 0 && body.heat > 50) {
+        if (body.sunny && body.heat > 50) {
             player.getWorld().spawnParticle(Particle.SMOKE, player.getLocation().add(0, 1.2, 0), 2, 0.25, 0.5, 0.25, 0.01);
         }
         double red = config.on(SunSetting.RED_EDGES) ? Math.round(body.heat / 4) * 4 / 100.0 * REDDEST : 0;
