@@ -630,7 +630,7 @@ public class SeerBossManager {
 
             // Damage: subtract health every X ticks (configurable)
             // Only damages players within beam range AND within beam line radius
-            // Respects absorption but bypasses armor — no screen shake
+            // Armor and stats take off their part, but nothing shakes or pushes, and it never takes the last health
             double beamRange = config.getBossBeamRange();
             double beamDamage = config.getBossBeamDamagePerTick()
                     * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("seer");
@@ -643,15 +643,7 @@ public class SeerBossManager {
                     if (distToBoss > beamRange) continue;
                     // Must be within 2.5 blocks of beam line
                     if (distanceToLine(p.getLocation().add(0, 1, 0), from, to) <= 2.5) {
-                        if (plugin.getBadgeService() != null) plugin.getBadgeService().wasHit(p);
-                        double absorption = p.getAbsorptionAmount();
-                        if (absorption > 0) {
-                            double newAbsorption = Math.max(0, absorption - beamDamage);
-                            p.setAbsorptionAmount((float) newAbsorption);
-                        } else {
-                            double newHealth = Math.max(1.0, p.getHealth() - beamDamage);
-                            p.setHealth(newHealth);
-                        }
+                        plugin.getChaosDamage().drainAllButOne(p, bossEntity, beamDamage, 1);
                     }
                 }
             }

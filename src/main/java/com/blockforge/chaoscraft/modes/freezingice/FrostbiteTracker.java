@@ -2,6 +2,8 @@ package com.blockforge.chaoscraft.modes.freezingice;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,10 +36,7 @@ import java.util.UUID;
  *   ticks_to_next = start_ticks - (start_ticks - end_ticks) * (current_pct / 99.0)
  * </pre>
  *
- * <p>At 100%, freeze damage starts ticking on a configurable interval. The
- * Paper 1.20.5+ {@code DamageSource} API is used reflectively to deal
- * {@code DamageType.FREEZE} damage (correct sound effect, correct death
- * message); falls back to plain {@code player.damage(double)} on older API.
+ * <p>At 100%, freeze damage starts ticking on a configurable interval.
  */
 public class FrostbiteTracker implements Listener {
 
@@ -159,36 +158,13 @@ public class FrostbiteTracker implements Listener {
         }
     }
 
-    /**
-     * Deal frostbite damage. Tries the Paper 1.20.5+ DamageSource/DamageType.FREEZE
-     * API reflectively so we get the correct sound and death message. Falls back
-     * to a plain {@link Player#damage(double)} call on older API.
-     */
+    /** Takes health for the cold: no push, only the sound of it. */
     private void applyFreezeDamage(Player player) {
         double dmg = config.getFrostbiteDamageAt100()
                 * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("freezingice");
         if (dmg <= 0) return;
-        boolean ignoresArmor = config.isFrostbiteDamageIgnoresArmor();
-        try {
-            Class<?> dsBuilder = Class.forName("org.bukkit.damage.DamageSource");
-            Class<?> dt = Class.forName("org.bukkit.damage.DamageType");
-            Object freezeType = dt.getField("FREEZE").get(null);
-            Object builder = dsBuilder.getMethod("builder", dt).invoke(null, freezeType);
-            Object source = builder.getClass().getMethod("build").invoke(builder);
-
-            if (ignoresArmor) {
-                // Apply a near-zero damage event (plays sound + tags damage type) then
-                // adjust health directly to bypass armor / enchantment reductions.
-                player.getClass().getMethod("damage", double.class, dsBuilder).invoke(player, 0.001, source);
-                double newHp = Math.max(0.0, player.getHealth() - dmg);
-                player.setHealth(newHp);
-            } else {
-                player.getClass().getMethod("damage", double.class, dsBuilder).invoke(player, dmg, source);
-            }
-        } catch (Throwable ignored) {
-            // Fallback for older Paper builds without DamageSource builder API
-            try { player.damage(dmg); } catch (Throwable ignored2) {}
-        }
+        plugin.getChaosDamage().drain(player, null, dmg, config.isFrostbiteSoftenedByArmor() ? 1 : 0, "froze to death");
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, SoundCategory.PLAYERS, 1f, 1f);
     }
 
     // ========================

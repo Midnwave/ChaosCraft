@@ -341,7 +341,7 @@ public class CorruptionEngine {
                     // Deal corruption damage
                     double harm = config.getProximityDamage()
                             * com.blockforge.chaoscraft.api.difficulty.Difficulty.damage("corruption");
-                    if (harm > 0) player.damage(harm);
+                    plugin.getChaosDamage().hurtFlat(player, harm, 1, "was taken by the corruption");
 
                     // Apply Darkness effect (40 ticks = 2 seconds)
                     player.addPotionEffect(new PotionEffect(

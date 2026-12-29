@@ -31,6 +31,9 @@ import java.util.Set;
 public class FreezingIceConfig {
 
     private static final int CURRENT_CONFIG_VERSION = 3;
+    private static final List<String> ARMOR_HELPS = List.of(
+            "On = armor, enchantments and stats soften frostbite damage, as they do any hit.",
+            "Off = it goes straight through them.");
 
     /** Default exempt-blocks list — see {@link #buildDefaultIcePhysicsExempt()}. */
     private static final List<String> DEFAULT_ICE_PHYSICS_EXEMPT = Arrays.asList(
@@ -96,7 +99,13 @@ public class FreezingIceConfig {
         if (!config.contains("gimmick.frostbite.warmth-recovery-ticks-per-percent")) { config.set("gimmick.frostbite.warmth-recovery-ticks-per-percent", 8); needsSave = true; }
         if (!config.contains("gimmick.frostbite.damage-at-100")) { config.set("gimmick.frostbite.damage-at-100", 6.0); needsSave = true; }
         if (!config.contains("gimmick.frostbite.damage-interval-ticks")) { config.set("gimmick.frostbite.damage-interval-ticks", 20); needsSave = true; }
-        if (!config.contains("gimmick.frostbite.damage-ignores-armor")) { config.set("gimmick.frostbite.damage-ignores-armor", true); needsSave = true; }
+        // Set amounts of damage are always softened by armor and stats now, unless staff turn it off here
+        if (config.contains("gimmick.frostbite.damage-ignores-armor")) { config.set("gimmick.frostbite.damage-ignores-armor", null); needsSave = true; }
+        if (!config.contains("gimmick.frostbite.armor-helps")) {
+            config.set("gimmick.frostbite.armor-helps", true);
+            config.setComments("gimmick.frostbite.armor-helps", ARMOR_HELPS);
+            needsSave = true;
+        }
         if (!config.contains("gimmick.bonfire.min-active")) { config.set("gimmick.bonfire.min-active", 3); needsSave = true; }
         if (!config.contains("gimmick.bonfire.max-active")) { config.set("gimmick.bonfire.max-active", 5); needsSave = true; }
         if (!config.contains("gimmick.bonfire.lifetime-ticks")) { config.set("gimmick.bonfire.lifetime-ticks", 600); needsSave = true; }
@@ -212,7 +221,7 @@ public class FreezingIceConfig {
     public int getWarmthRecoveryTicksPerPercent() { return config.getInt("gimmick.frostbite.warmth-recovery-ticks-per-percent", 8); }
     public double getFrostbiteDamageAt100() { return config.getDouble("gimmick.frostbite.damage-at-100", 6.0); }
     public int getFrostbiteDamageIntervalTicks() { return config.getInt("gimmick.frostbite.damage-interval-ticks", 20); }
-    public boolean isFrostbiteDamageIgnoresArmor() { return config.getBoolean("gimmick.frostbite.damage-ignores-armor", true); }
+    public boolean isFrostbiteSoftenedByArmor() { return config.getBoolean("gimmick.frostbite.armor-helps", true); }
     public int getBonfireMinCount() { return config.getInt("gimmick.bonfire.min-active", 3); }
     public int getBonfireMaxCount() { return config.getInt("gimmick.bonfire.max-active", 5); }
     public int getBonfireLifetimeTicks() { return config.getInt("gimmick.bonfire.lifetime-ticks", 600); }
@@ -405,11 +414,8 @@ public class FreezingIceConfig {
         defaults.setComments("gimmick.frostbite.damage-interval-ticks", List.of(
                 "Ticks between freeze damage hits while the meter is at 100%.",
                 "20 = once per second."));
-        defaults.set("gimmick.frostbite.damage-ignores-armor", true);
-        defaults.setComments("gimmick.frostbite.damage-ignores-armor", List.of(
-                "If true, frostbite damage bypasses armor and enchantments by adjusting",
-                "health directly after firing a tiny damage event (for sound + tagging).",
-                "If false, damage is applied normally and may be reduced by armor."));
+        defaults.set("gimmick.frostbite.armor-helps", true);
+        defaults.setComments("gimmick.frostbite.armor-helps", ARMOR_HELPS);
 
         defaults.set("gimmick.bonfire.min-active", 3);
         defaults.setComments("gimmick.bonfire.min-active", List.of(

@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Raw damage always counts armor and stats",
+      "changes": [
+        "Every hit with a set amount of damage is now a normal hit: armor, enchantments and stats from other plugins take off their part. That goes for attacks in all modes, the sun, the lava, the Corruption's blocks, the Seer's beam and frostbite",
+        "AuraSkills' damage reduction now works against attacks. It only looks at hits that come from something, and ours came from nowhere",
+        "The burn of the sun, its last flash and the lava under the ground counted armor for only half. In raw damage they now count all of it. The setting for half armor is still there for damage in % of health",
+        "Freezing Ice has a new switch, \"armor-helps\" under frostbite, on from the start. Off lets frostbite go straight through armor as before"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: no more limit on how many blocks change",
       "changes": [
         "The setting \"At most this many blocks change\" is gone from the Sun tab. The sun, the drying sea and the lava now go on for the whole round",

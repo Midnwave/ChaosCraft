@@ -1,8 +1,11 @@
 package com.blockforge.chaoscraft.api.attack;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -466,13 +469,18 @@ public class AttackConfig {
     public void setPercentDamage(boolean percent) { this.percentDamage = percent; }
 
     /**
-     * Deals one of this attack's hits. In amount mode {@code value} is half hearts; in percent mode
-     * it is read as a share of the victim's max health.
+     * Deals one of this attack's hits. In amount mode {@code value} is half hearts, less what armour
+     * and stats take off; in percent mode it is read as a share of the victim's max health.
      */
     public void hurt(LivingEntity victim, double value) {
         if (percentDamage) {
             var max = victim.getAttribute(Attribute.MAX_HEALTH);
             value = (max != null ? max.getValue() : 20) * value / 100;
+        } else if (victim instanceof Player player) {
+            ChaosCraftPlugin.getInstance().getChaosDamage().hurtFlat(player, value,
+                    Math.min(1, Difficulty.of(getModeName()).get(Knob.ARMOR)),
+                    "was caught by the " + attackId.replace('_', ' '));
+            return;
         }
         victim.damage(value);
     }

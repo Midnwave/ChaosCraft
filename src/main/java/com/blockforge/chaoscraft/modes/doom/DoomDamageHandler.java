@@ -137,7 +137,7 @@ public class DoomDamageHandler implements Listener {
 
         // Apply custom damage
         double damage = config.getLavaDamagePerTick() * scale;
-        player.damage(damage);
+        plugin.getChaosDamage().hurtFlat(player, damage, 1, "tried to swim in lava");
         player.setNoDamageTicks(0); // Allow rapid damage from other sources
 
         // Set cooldown

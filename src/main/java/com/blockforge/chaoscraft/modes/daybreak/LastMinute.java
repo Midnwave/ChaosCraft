@@ -190,7 +190,7 @@ final class LastMinute {
             if (light <= 0 || damage <= 0) continue;
             mode.meter().add(player, 100);
             player.getWorld().spawnParticle(Particle.FLAME, at, 60, 0.4, 0.8, 0.4, 0.08);
-            mode.plugin().getChaosDamage().hurtFlat(player, damage * light, config.number(SunSetting.BURN_ARMOR),
+            mode.plugin().getChaosDamage().hurtFlat(player, damage * light, 1,
                     "looked into the eye of the sun");
         }
     }

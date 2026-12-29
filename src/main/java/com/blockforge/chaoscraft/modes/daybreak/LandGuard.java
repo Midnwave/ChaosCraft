@@ -182,6 +182,6 @@ final class LandGuard implements Listener {
         if (now - hurt.getOrDefault(player.getUniqueId(), now - LAVA_EVERY) < LAVA_EVERY) return;
         hurt.put(player.getUniqueId(), now);
         plugin.getChaosDamage().hurtFlat(player, config.number(SunSetting.LAVA_DAMAGE)
-                * Difficulty.flatDamage(DaybreakMode.NAME), 0.5, "went under the ground, where it is hotter still");
+                * Difficulty.flatDamage(DaybreakMode.NAME), 1, "went under the ground, where it is hotter still");
     }
 }

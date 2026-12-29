@@ -139,14 +139,14 @@ final class HeatMeter {
 
     private void burn(Player player, Body body, double strength) {
         if (body.burning++ % Math.max(1, config.whole(SunSetting.BURN_EVERY)) != 0) return;
-        double more = Math.max(1, Math.sqrt(strength)), armor = config.number(SunSetting.BURN_ARMOR);
+        double more = Math.max(1, Math.sqrt(strength));
         String death = "was burned away by the sun";
         if (config.on(SunSetting.BURN_AS_SHARE)) {
             plugin.getChaosDamage().hurt(player, 100 * config.number(SunSetting.BURN_SHARE) * Difficulty.damage(DaybreakMode.NAME)
-                    * more, armor, 100, death);
+                    * more, config.number(SunSetting.BURN_ARMOR), 100, death);
         } else {
             plugin.getChaosDamage().hurtFlat(player, config.number(SunSetting.BURN_DAMAGE) * Difficulty.flatDamage(DaybreakMode.NAME)
-                    * more, armor, death);
+                    * more, 1, death);
         }
         if (age - body.shown < SHOWN_EVERY) return;
         body.shown = age;

@@ -34,7 +34,7 @@ public final class BossFields {
     private static final Map<String, String> NOTES = Map.of(
             "bluemoon", "Changes apply to a boss that is already up. Its special moves are on the Attacks tab.",
             "seer", "The Seer cannot be hurt: it dies when every orb is broken, so its health is only what its "
-                    + "bar shows. Its beam takes health straight off and armor does not help.",
+                    + "bar shows. Its beam takes health away with no knockback or flinch, less what armor and stats take off.",
             DaybreakMode.NAME, "Everything the sun does. Most changes count at once, also in the middle of a round. "
                     + "The times of the round count from the next one. The rockets, beams and other attacks are on the Attacks tab.");
 
@@ -171,7 +171,7 @@ public final class BossFields {
         f.add(number(group, "orbs.break-knockback", "Throw back from a broken orb", "", 0, 10, 2));
 
         group = "Beam";
-        f.add(new Field(group, "boss.beam-damage-per-tick", "Damage per hit", "Half hearts.",
+        f.add(new Field(group, "boss.beam-damage-per-tick", "Damage per hit", "Half hearts, before armor and enchants.",
                 Kind.DAMAGE, 0, 100_000, 1, null));
         f.add(ticks(group, "boss.beam-damage-interval", "Time between hits", "", 1, 200, 2));
         f.add(number(group, "boss.beam-range", "Beam length (blocks)", "", 5, 500, 50));
