@@ -793,13 +793,15 @@
 
     function spawnDots(frame) {
       for (const [x, y, z, spread, colour, count] of frame.d || []) {
-        for (let i = 0; i < Math.min(6, count); i++) {
-          if (particles.length > (land ? 2600 : 900)) particles.splice(0, 50);
+        // A film shows what really was there, blasts and all, and from further off
+        for (let i = 0; i < Math.min(land ? 24 : 6, count); i++) {
+          if (particles.length > (land ? 4000 : 900)) particles.splice(0, 50);
           const r = () => (Math.random() - 0.5) * 2 * spread;
           particles.push({
             p: [x + r(), Math.max(land ? -DEEP : 0.02, y + r() * 0.6), z + r()],
             v: [(Math.random() - 0.5) * 0.02, Math.random() * 0.03, (Math.random() - 0.5) * 0.02],
-            c: rgb(colour), age: 0, life: 10 + Math.random() * 10, size: 0.14 + Math.random() * 0.14
+            c: rgb(colour), age: 0, life: 10 + Math.random() * 10,
+            size: (0.14 + Math.random() * 0.14) * (land ? 1.8 + Math.min(2, spread) * 1.6 : 1)
           });
         }
       }

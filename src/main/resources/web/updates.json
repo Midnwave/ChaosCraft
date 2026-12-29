@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: all 40 sun attacks can be watched on the panel",
+      "changes": [
+        "Every sun attack was filmed on the server, so the Attacks tab has a Preview button for each of them, also after a fresh install",
+        "Sparks, trails and explosions are bigger in the previews, so you can see what really happens"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the last two holes in the walls",
       "changes": [
         "The fire whirl climbs a wall from the outside before it goes on. It used to pass through the inside of a building on its way up to the roof",
