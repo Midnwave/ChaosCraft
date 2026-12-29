@@ -63,12 +63,12 @@ final class CountedCharge extends FireAttack {
             return;
         }
         int fuse = Math.max(40, warning(get("fuse-seconds") * 20)), left = fuse - (ticks - landed);
-        world().spawnParticle(Particle.FLAME, seat, 2, 0.8, 0.8, 0.8, 0.01);
+        air().spawnParticle(Particle.FLAME, seat, 2, 0.8, 0.8, 0.8, 0.01);
         if (ticks % 8 == 0) ring(seat.clone().subtract(0, 0.8, 0), get("blast"), left < 60 ? FIRE : GOLD, 1.2f);
         if (left % (left > 80 ? 20 : 8) == 0) play(seat, Sound.BLOCK_NOTE_BLOCK_HAT, 1.6, left < 80 ? 1.8 : 1);
         if (hits == number && ticks - last > SURE) {
             play(seat, Sound.BLOCK_FIRE_EXTINGUISH, 1.6, 0.8);
-            world().spawnParticle(Particle.CLOUD, seat, 30, 0.6, 0.6, 0.6, 0.05);
+            air().spawnParticle(Particle.CLOUD, seat, 30, 0.6, 0.6, 0.6, 0.05);
             gone();
         } else if (hits > number || left <= 0) {
             blast(seat, hits > number ? "cannot count" : "did not hit it often enough");
@@ -91,7 +91,7 @@ final class CountedCharge extends FireAttack {
         // Every hit sounds a little higher, so it can be counted by ear
         play(seat, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 1.6, 0.6 + 0.12 * hits);
         play(seat, Sound.BLOCK_BASALT_BREAK, 1.2, 0.8);
-        world().spawnParticle(Particle.LAVA, seat, 5, 0.6, 0.6, 0.6, 0);
+        air().spawnParticle(Particle.LAVA, seat, 5, 0.6, 0.6, 0.6, 0);
         return true;
     }
 }

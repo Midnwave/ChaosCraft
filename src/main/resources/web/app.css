@@ -549,6 +549,10 @@ input[type="range"]:disabled { cursor: default; }
 .hud .hit-word { position: absolute; top: 12px; right: 14px; font: 800 22px var(--display); color: var(--bad); opacity: 0; }
 .hud .hit-word.go { animation: hit-word 0.9s var(--spring); }
 @keyframes hit-word { 0% { opacity: 0; transform: scale(2); } 25% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* A film of the sun: morning sky, and dark while the sun is down */
+.screen3d.dawn { background: linear-gradient(#243a63, #7d6a72 45%, #d08a4c 75%, #7c4526); }
+.hud .dusk { position: absolute; inset: 0; background: #050714; opacity: 0; transition: opacity 1.4s; }
+.hud .dusk.on { opacity: 0.72; }
 .nogl { display: grid; place-items: center; height: 100%; color: var(--faint); padding: 20px; text-align: center; }
 
 /* ---------- Modal ---------- */

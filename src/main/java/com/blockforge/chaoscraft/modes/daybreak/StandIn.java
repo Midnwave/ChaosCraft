@@ -9,6 +9,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Somebody who is not there: it has a place in the world and nothing else, and whatever is done to it
@@ -21,6 +22,8 @@ final class StandIn implements InvocationHandler {
     final Player player;
     private final UUID id = UUID.randomUUID();
     private Location at;
+    /** Gets the particles that only this one would see, while a film is made. */
+    Consumer<Object[]> watch;
 
     StandIn(Location at) {
         this.at = at.clone();
@@ -49,6 +52,10 @@ final class StandIn implements InvocationHandler {
             case "getHealth" -> 20.0;
             case "getSendViewDistance" -> 6;
             case "getVelocity" -> new Vector();
+            case "spawnParticle" -> {
+                if (watch != null) watch.accept(args);
+                yield null;
+            }
             case "equals" -> self == args[0];
             case "hashCode" -> id.hashCode();
             default -> nothing(method.getReturnType());

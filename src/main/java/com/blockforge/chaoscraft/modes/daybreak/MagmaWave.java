@@ -94,8 +94,8 @@ final class MagmaWave extends FireAttack {
             if (ticks % 2 == 0) lane.crest.teleport(now);
             if (ticks % 8 == 0 && ticks > waits + 8) reshape(lane.crest, crest(0.35 + 0.65 * lane.strength / get("strength") + random(0, 0.15)), 8);
             Location top = now.clone().add(0, get("height") * 0.9, 0);
-            world().spawnParticle(Particle.FLAME, top, 2, 0.4, 0.2, 0.8, 0.02);
-            if (ticks % 6 == 0) world().spawnParticle(Particle.LAVA, top, 1, 0.3, 0.1, 0.8, 0);
+            air().spawnParticle(Particle.FLAME, top, 2, 0.4, 0.2, 0.8, 0.02);
+            if (ticks % 6 == 0) air().spawnParticle(Particle.LAVA, top, 1, 0.3, 0.1, 0.8, 0);
         }
         if (ticks % 10 == 0 && !lanes.isEmpty()) play(at(lanes.get(lanes.size() / 2), gone), Sound.BLOCK_LAVA_AMBIENT, 3, 0.5);
         catchPlayers(target, gone, step);
@@ -122,7 +122,7 @@ final class MagmaWave extends FireAttack {
                 lane.strength -= Math.min(1e6, stuff.seconds());
                 if (lane.strength <= 0) {
                     Location at = new Location(world(), x + 0.5, lane.y + 0.5, z + 0.5);
-                    world().spawnParticle(Particle.LARGE_SMOKE, at, 12, 0.4, 0.8, 0.8, 0.02);
+                    air().spawnParticle(Particle.LARGE_SMOKE, at, 12, 0.4, 0.8, 0.8, 0.02);
                     play(at, Sound.BLOCK_LAVA_EXTINGUISH, 1, 0.6);
                     drop(lane.crest);
                     return false;

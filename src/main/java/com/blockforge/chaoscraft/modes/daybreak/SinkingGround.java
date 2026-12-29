@@ -88,8 +88,8 @@ final class SinkingGround extends FireAttack {
             if (!wallsHold() || mode.land().at(column.x, column.y, column.z) == null) column.y--;
         }
         Location floor = new Location(world(), x + 0.5, deepest() + 1, z + 0.5);
-        world().spawnParticle(Particle.LAVA, floor, 14, radius * 0.6, 0.1, radius * 0.6, 0);
-        world().spawnParticle(Particle.LARGE_SMOKE, floor, 10, radius * 0.6, 0.1, radius * 0.6, 0.02);
+        air().spawnParticle(Particle.LAVA, floor, 14, radius * 0.6, 0.1, radius * 0.6, 0);
+        air().spawnParticle(Particle.LARGE_SMOKE, floor, 10, radius * 0.6, 0.1, radius * 0.6, 0.02);
         play(floor, Sound.BLOCK_LAVA_EXTINGUISH, 1.4, 0.5);
         play(floor, Sound.BLOCK_GRAVEL_BREAK, 2, 0.5);
     }

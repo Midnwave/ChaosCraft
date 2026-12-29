@@ -219,6 +219,12 @@ public final class WebServer {
             }
         }
 
+        /** Sends something that is already packed with gzip, which every browser can open by itself. */
+        public void packed(String type, byte[] bytes) throws IOException {
+            header("Content-Encoding", "gzip");
+            send(200, type, bytes);
+        }
+
         /** Sends a file of a known size without loading it all at once. */
         public void stream(String type, long size, InputStream from) throws IOException {
             if (answered) return;

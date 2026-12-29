@@ -59,7 +59,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     private static final int ROOM = 2;
     private static final int ATTACK_EVERY = 90, TRIES = 12;
     private static final int MEND_EVERY = 1200, MENDS = 12, ANSWER_EVERY = 15;
-    private static final int HALF = 3, ROOF = 5;
+    static final int HALF = 3, ROOF = 5;
     /** The part of the day it spends in the vault. */
     private static final double VAULT_FROM = 0.5, VAULT_UNTIL = 0.88;
     /** So far under the house are the two rooms where the lava is tried out. */
@@ -151,6 +151,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
      */
     static String begin(ChaosCraftPlugin plugin, DaybreakMode mode, int[] at, Consumer<String> report) {
         if (mode.rehearsal() != null) return "The self-test is already running.";
+        if (mode.filming() != null) return "The attacks are being filmed. Try again when that is over.";
         if (plugin.getModeManager().isAnyModeActive()) return "A mode is running. Try again when it is over.";
         if (!Bukkit.getOnlinePlayers().isEmpty()) {
             return "Somebody is online. The self-test burns the land for a minute, so it needs an empty server and is run from the console.";
@@ -294,7 +295,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
     }
 
     /** What belongs at a place in the house, or null for whatever is there. */
-    private static BlockState part(int dx, int dy, int dz) {
+    static BlockState part(int dx, int dy, int dz) {
         if (dy == 0) return Blocks.SMOOTH_STONE.defaultBlockState();
         if (dy >= ROOF - 1) return (dx == 1 && dz == 1 ? Blocks.GLASS : Blocks.OBSIDIAN).defaultBlockState();
         if (Math.abs(dx) < HALF && Math.abs(dz) < HALF) return Land.AIR;

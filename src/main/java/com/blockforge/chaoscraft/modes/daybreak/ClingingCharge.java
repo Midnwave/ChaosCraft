@@ -114,7 +114,7 @@ final class ClingingCharge extends FireAttack {
         // On the side they hit it from
         stuck = block.clone().add(player.getEyeLocation().toVector().subtract(block.toVector()).normalize().multiply(0.95));
         play(stuck, Sound.BLOCK_HONEY_BLOCK_PLACE, 1.6, 0.8);
-        world().spawnParticle(Particle.LAVA, stuck, 6, 0.2, 0.2, 0.2, 0);
+        air().spawnParticle(Particle.LAVA, stuck, 6, 0.2, 0.2, 0.2, 0);
         return true;
     }
 }

@@ -82,7 +82,7 @@ final class SunSerpent extends FireAttack {
         if (below) {
             // Behind its head, so that there is still something to bore into ahead of it
             if (into % 3 == 0) dig(path.get(Math.min(path.size() - 1, 5)), 1.5, get("power") * 0.6);
-            if (into % 3 == 0) world().spawnParticle(Particle.LAVA, to, 3, 0.6, 0.1, 0.6, 0);
+            if (into % 3 == 0) air().spawnParticle(Particle.LAVA, to, 3, 0.6, 0.1, 0.6, 0);
             if (into % 5 == 0) ring(to, get("blast") * 0.8, GOLD, 1.2f);
         } else {
             if (into % 4 == 0) ring(to, get("blast"), FIRE, 1.4f);
@@ -163,7 +163,7 @@ final class SunSerpent extends FireAttack {
         if (handle == null || !entity.equals(handle)) return false;
         hits++;
         play(handle.getLocation(), Sound.ENTITY_BLAZE_HURT, 1.4, 0.6);
-        world().spawnParticle(Particle.LAVA, handle.getLocation().add(0, 1.3, 0), 8, 0.4, 0.4, 0.4, 0);
+        air().spawnParticle(Particle.LAVA, handle.getLocation().add(0, 1.3, 0), 8, 0.4, 0.4, 0.4, 0);
         return true;
     }
 }

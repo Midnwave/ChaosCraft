@@ -114,6 +114,9 @@ public final class DaybreakMode extends AbstractMode {
     /** The self-test, while it runs, and who it puts in the place of a player. */
     private Rehearsal rehearsal;
     private Player standIn;
+    /** What makes films of the attacks for the panel, while it runs. */
+    private Filming filming;
+    private final SunFilms films;
 
     public DaybreakMode(ChaosCraftPlugin plugin) {
         boolean fresh = !new File(plugin.getDataFolder(), "modes/" + NAME + "/" + NAME + ".yml").exists();
@@ -122,6 +125,7 @@ public final class DaybreakMode extends AbstractMode {
         this.sky = new SkyClock(modeConfig.getModeFolder(), plugin.getLogger());
         this.face = new SunFace(plugin);
         this.supplies = new Supplies(plugin, this);
+        this.films = new SunFilms(modeConfig.getModeFolder().toPath());
         this.attacks = new AttackRegistry(plugin);
         SunDirector.all(this).forEach(attacks::register);
         attacks.reloadConfigs();
@@ -137,6 +141,7 @@ public final class DaybreakMode extends AbstractMode {
     @Override
     public void onStarting() {
         if (rehearsal != null) rehearsal.stop("a round has started");
+        if (filming != null) filming.stop("a round has started");
         times = SunTimes.of(config);
         openingLeft = config.ticks(SunSetting.OPENING);
         prepareLeft = times.prepare();
@@ -366,14 +371,11 @@ public final class DaybreakMode extends AbstractMode {
         double strength = strength();
         List<Player> targets = targets();
         if (config.on(SunSetting.BURN_BLOCKS)) {
-            HeatMap.Rules rules = new HeatMap.Rules(config.number(SunSetting.SAME_BLOCK), config.number(SunSetting.FASTEST),
-                    config.number(SunSetting.HEAL), config.whole(SunSetting.AROUND), config.on(SunSetting.BURN_GROUND),
-                    config.number(SunSetting.CAVE_BLOCKS), config.number(SunSetting.CAVE_SECONDS));
             if (strength > 0 && config.on(SunSetting.BURN_GROUND) && config.on(SunSetting.CAVE_BLOCKS) && sinceSunrise % 50 == 0) {
                 targets.forEach(player -> heat.rumble(player, way));
             }
             heat.tick(way, strength * config.number(SunSetting.BURN_SPEED) * Difficulty.of(NAME).get(Knob.PACE),
-                    () -> watchers(targets), rules);
+                    () -> watchers(targets), rules());
         }
         clouds.tick(targets, way, config.whole(SunSetting.CLOUDS), config.number(SunSetting.CLOUD_SIZE),
                 config.number(SunSetting.CLOUD_SPEED));
@@ -391,6 +393,24 @@ public final class DaybreakMode extends AbstractMode {
                     config.on(SunSetting.LAVA_HUNTS), config.whole(SunSetting.LAVA_TOO_DEEP), config.number(SunSetting.LAVA_HUNT_SPEED)));
             if (sinceSunrise % 70 == 0) targets.forEach(lava::rumble);
         }
+    }
+
+    /** How blocks take the heat. */
+    private HeatMap.Rules rules() {
+        return new HeatMap.Rules(config.number(SunSetting.SAME_BLOCK), config.number(SunSetting.FASTEST),
+                config.number(SunSetting.HEAL), config.whole(SunSetting.AROUND), config.on(SunSetting.BURN_GROUND),
+                config.number(SunSetting.CAVE_BLOCKS), config.number(SunSetting.CAVE_SECONDS));
+    }
+
+    /** One tick of a film: the attack goes on, and nothing else of the day does. */
+    void filmTick(Vector sun) {
+        land.tick(0);
+        // Right after a shade break, so that every attack has the time it needs
+        sinceSunrise = breaks.count() > 0 ? (int) breaks.start(0) + 1 : times.length() / 4;
+        way = sun;
+        heat.tick(way, 0, List::of, rules());
+        director.tick(targets(), false, 0, 0);
+        land.flush();
     }
 
     /** What the lava does to the heat of someone who is there, in points a second. */
@@ -617,6 +637,22 @@ public final class DaybreakMode extends AbstractMode {
         plugin.getModeManager().refreshLook(this);
     }
 
+    /** Is it dark because the sun has fallen out of the sky? */
+    boolean isNight() {
+        return nightFor >= 0;
+    }
+
+    /**
+     * Makes an attack on a player now, for trying it out.
+     *
+     * @return null when it comes, or why not
+     */
+    public String throwAt(Player target, String attack) {
+        if (!isActive() || world == null || isPreparing()) return "The sun is not up. Start Daybreak and skip the time to prepare first";
+        if (!target.getWorld().equals(world)) return target.getName() + " is not in the world of Daybreak";
+        return director.start(attack, target);
+    }
+
     /** Jumps to a part of the round, for trying it out. */
     void skipTo(Part part) {
         if (isPreparing()) {
@@ -773,6 +809,25 @@ public final class DaybreakMode extends AbstractMode {
 
     void rehearsal(Rehearsal rehearsal) {
         this.rehearsal = rehearsal;
+    }
+
+    /** What makes films of the attacks, or null. */
+    Filming filming() {
+        return filming;
+    }
+
+    void filming(Filming filming) {
+        this.filming = filming;
+    }
+
+    /** The film that is being made right now, or null. */
+    SunFilm film() {
+        return filming == null ? null : filming.now();
+    }
+
+    /** What each attack looks like, for the panel. */
+    public SunFilms films() {
+        return films;
     }
 
     /** Somebody who counts as a player but is not one, for the self-test; null for nobody. */

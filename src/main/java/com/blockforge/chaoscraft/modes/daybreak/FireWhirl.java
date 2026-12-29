@@ -106,8 +106,8 @@ final class FireWhirl extends FireAttack {
         for (int i = 0; i < 14; i++) {
             double up = i / 14.0, angle = ticks * 0.42 + i * 0.75, wide = 0.5 + radius * up;
             Location spot = at.clone().add(Math.cos(angle) * wide, up * HIGH, Math.sin(angle) * wide);
-            world().spawnParticle(Particle.FLAME, spot, 2, 0.12, 0.2, 0.12, 0.01, null, true);
-            if (i % 3 == ticks % 3) world().spawnParticle(Particle.LARGE_SMOKE, spot, 1, 0.1, 0.1, 0.1, 0.01);
+            air().spawnParticle(Particle.FLAME, spot, 2, 0.12, 0.2, 0.12, 0.01, null, true);
+            if (i % 3 == ticks % 3) air().spawnParticle(Particle.LARGE_SMOKE, spot, 1, 0.1, 0.1, 0.1, 0.01);
         }
         for (int i = 0; i < rocks.size(); i++) {
             Shot rock = rocks.get(i);

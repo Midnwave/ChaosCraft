@@ -17,9 +17,9 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Staff commands: {@code /cc modes daybreak <status|skip|attack|house|reload|selftest>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes daybreak <status|skip|attack|house|reload|selftest|film>}. Starting and stopping work as for any mode. */
 public final class DaybreakCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "house", "reload", "selftest");
+    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "house", "reload", "selftest", "film");
     /** Who has this may build houses, also without being staff. */
     public static final String HOUSE_PERMISSION = "chaoscraft.daybreak.house";
     private static final String UNDO = "undo";
@@ -43,6 +43,11 @@ public final class DaybreakCommand {
                 say(sender, "daybreak.yml reloaded.", NamedTextColor.GREEN);
             }
             case "selftest" -> selfTest(sender, mode, args);
+            case "film" -> {
+                String problem = Filming.begin(plugin, mode, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null,
+                        line -> say(sender, line, NamedTextColor.GRAY));
+                if (problem != null) say(sender, problem, NamedTextColor.RED);
+            }
             default -> {
                 say(sender, "/cc modes daybreak start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak status: how the round is doing", NamedTextColor.GOLD);
@@ -53,6 +58,7 @@ public final class DaybreakCommand {
                 say(sender, "/cc modes daybreak house undo: take the last house away again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak reload: read daybreak.yml again", NamedTextColor.GOLD);
                 say(sender, "/cc modes daybreak selftest [x z]: play a whole day on an empty server and look for problems", NamedTextColor.GOLD);
+                say(sender, "/cc modes daybreak film [which]: film the attacks again for the web panel, on an empty server", NamedTextColor.GOLD);
             }
         }
     }
@@ -114,16 +120,12 @@ public final class DaybreakCommand {
             say(sender, "Which attack? " + String.join(", ", attacks()), NamedTextColor.RED);
             return;
         }
-        if (!mode.isActive() || mode.getSunWorld() == null || mode.isPreparing()) {
-            say(sender, "The sun is not up. Start Daybreak and use /cc modes daybreak skip prepare.", NamedTextColor.RED);
-            return;
-        }
         Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player self ? self : null;
-        if (target == null || !target.getWorld().equals(mode.getSunWorld())) {
-            say(sender, "Name a player who is in the world of Daybreak.", NamedTextColor.RED);
+        if (target == null) {
+            say(sender, "Name a player who is online.", NamedTextColor.RED);
             return;
         }
-        String problem = mode.director().start(args[1].toLowerCase(Locale.ROOT), target);
+        String problem = mode.throwAt(target, args[1].toLowerCase(Locale.ROOT));
         if (problem != null) say(sender, problem + ".", NamedTextColor.RED);
         else say(sender, "The sun does " + args[1].toLowerCase(Locale.ROOT) + " to " + target.getName() + ".", NamedTextColor.GREEN);
     }
@@ -172,7 +174,7 @@ public final class DaybreakCommand {
         if (args.length == 2) {
             return switch (action) {
                 case "skip" -> PARTS;
-                case "attack" -> attacks();
+                case "attack", "film" -> attacks();
                 case "house" -> Stream.concat(HousePlan.NAMES.stream(), Stream.of(UNDO)).toList();
                 default -> List.of();
             };

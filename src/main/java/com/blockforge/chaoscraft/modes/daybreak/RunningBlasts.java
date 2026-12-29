@@ -58,7 +58,7 @@ final class RunningBlasts extends FireAttack {
         int from = warning(24), gap = Math.max(1, whole("gap-ticks"));
         for (Iterator<Fuse> all = fuses.iterator(); all.hasNext(); ) {
             Fuse fuse = all.next();
-            world().spawnParticle(Particle.FLAME, fuse.at, 3, 0.3, 0.2, 0.3, 0.03);
+            air().spawnParticle(Particle.FLAME, fuse.at, 3, 0.3, 0.2, 0.3, 0.03);
             if (ticks < from || ticks % gap != 0) continue;
             if (!runOn(fuse, target)) all.remove();
         }

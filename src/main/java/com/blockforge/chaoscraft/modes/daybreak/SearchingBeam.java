@@ -91,8 +91,8 @@ final class SearchingBeam extends SunAttack {
             glow.teleport(end);
         }
         if (ticks % 3 == 0) {
-            world().spawnParticle(Particle.FLAME, end, 6, width * 0.45, 0.1, width * 0.45, 0.01);
-            world().spawnParticle(Particle.LAVA, end, 1, width * 0.3, 0, width * 0.3, 0);
+            air().spawnParticle(Particle.FLAME, end, 6, width * 0.45, 0.1, width * 0.45, 0.01);
+            air().spawnParticle(Particle.LAVA, end, 1, width * 0.3, 0, width * 0.3, 0);
         }
         if (ticks % 20 == 0) play(end, Sound.BLOCK_BEACON_AMBIENT, 1.4, 1.6);
         if (ticks % 10 == 0) shine(width, way, middle.getY());

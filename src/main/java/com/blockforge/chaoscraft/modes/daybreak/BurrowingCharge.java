@@ -94,7 +94,7 @@ final class BurrowingCharge extends FireAttack {
             above.setY(at.getBlockY() + up + 1.1);
             if (mode.land().at(above.getBlockX(), above.getBlockY(), above.getBlockZ()) != null) continue;
             BlockData floor = world().getBlockData(above.getBlockX(), above.getBlockY() - 1, above.getBlockZ());
-            if (floor.getMaterial().isOccluding()) world().spawnParticle(Particle.BLOCK, above, many, 0.5, 0.1, 0.5, 0, floor);
+            if (floor.getMaterial().isOccluding()) air().spawnParticle(Particle.BLOCK, above, many, 0.5, 0.1, 0.5, 0, floor);
             return;
         }
     }
@@ -121,7 +121,7 @@ final class BurrowingCharge extends FireAttack {
         if (over.seconds() >= get("too-hard") || rising > TRIES) {
             Location floor = new Location(world(), x + 0.5, y + 1.1, z + 0.5);
             play(floor, Sound.BLOCK_ANVIL_LAND, 1.4, 0.5);
-            world().spawnParticle(Particle.LARGE_SMOKE, floor, 12, 0.5, 0.1, 0.5, 0.02);
+            air().spawnParticle(Particle.LARGE_SMOKE, floor, 12, 0.5, 0.1, 0.5, 0.02);
             next(target);
             return;
         }

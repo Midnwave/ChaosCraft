@@ -132,7 +132,7 @@ final class Phoenix extends FireAttack {
             for (int i = 0; i < 2; i++) reshape(wings[i], wing(i, beat), 4);
         }
         handle.teleport(bird.at.clone().subtract(0, 1.1, 0));
-        world().spawnParticle(Particle.FLAME, was, 5, 0.8, 0.2, 0.8, 0.02);
+        air().spawnParticle(Particle.FLAME, was, 5, 0.8, 0.2, 0.8, 0.02);
         if (ticks % 12 == 0) play(bird.at, Sound.ENTITY_PHANTOM_FLAP, 1.6, 0.6);
     }
 
@@ -158,12 +158,12 @@ final class Phoenix extends FireAttack {
 
     private void smoulder(Player target) {
         double near = Math.min(1, since / get("ash-ticks"));
-        world().spawnParticle(Particle.FLAME, to.clone().add(0, 0.4, 0), 1 + (int) (6 * near), 0.5, 0.1 + 0.4 * near, 0.5, 0.02);
+        air().spawnParticle(Particle.FLAME, to.clone().add(0, 0.4, 0), 1 + (int) (6 * near), 0.5, 0.1 + 0.4 * near, 0.5, 0.02);
         if (since % 10 == 0) play(to, Sound.BLOCK_FIRE_AMBIENT, 1.6, 0.6 + near);
         boolean stamped = near(target).stream().anyMatch(player -> flat(player.getLocation(), to) < 1.2 && Math.abs(player.getLocation().getY() - to.getY()) < 1.5);
         if (stamped) {
             play(to, Sound.BLOCK_FIRE_EXTINGUISH, 1.6, 0.6);
-            world().spawnParticle(Particle.ASH, to.clone().add(0, 0.5, 0), 60, 0.8, 0.4, 0.8, 0);
+            air().spawnParticle(Particle.ASH, to.clone().add(0, 0.5, 0), 60, 0.8, 0.4, 0.8, 0);
             end();
             return;
         }
@@ -190,7 +190,7 @@ final class Phoenix extends FireAttack {
         if (handle == null || doing == Doing.ASHES || !entity.equals(handle)) return false;
         hits++;
         play(bird.at, Sound.ENTITY_PHANTOM_HURT, 1.6, 0.7);
-        world().spawnParticle(Particle.LAVA, bird.at, 6, 0.3, 0.3, 0.3, 0);
+        air().spawnParticle(Particle.LAVA, bird.at, 6, 0.3, 0.3, 0.3, 0);
         return true;
     }
 }

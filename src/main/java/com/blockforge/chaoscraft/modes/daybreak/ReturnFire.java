@@ -76,7 +76,7 @@ final class ReturnFire extends FireAttack {
         charge.age = 1;
         move(charge, charge.at.clone().add(way().multiply(2.2)));
         if (back++ < 26 && charge.at.isChunkLoaded()) return;
-        world().spawnParticle(Particle.FLASH, charge.at, 2, 0, 0, 0, 0, Color.fromRGB(0xFFE2C0));
+        air().spawnParticle(Particle.FLASH, charge.at, 2, 0, 0, 0, 0, Color.fromRGB(0xFFE2C0));
         burst(charge.at, 4);
         returned++;
         gone(ticks);
@@ -94,7 +94,7 @@ final class ReturnFire extends FireAttack {
     private void calm(Player target) {
         mode.director().rest(whole("rest-seconds") * 20);
         play(target.getLocation(), Sound.ENTITY_BLAZE_DEATH, 2, 0.5);
-        world().spawnParticle(Particle.FIREWORK, target.getEyeLocation().add(way().multiply(24)), 60, 3, 3, 3, 0.2, null, true);
+        air().spawnParticle(Particle.FIREWORK, target.getEyeLocation().add(way().multiply(24)), 60, 3, 3, 3, 0.2, null, true);
     }
 
     @Override

@@ -97,7 +97,7 @@ final class SunTurret extends FireAttack {
         Shot shot = shot(Kind.CHARGE, 0.9, core.at.clone().add(way.clone().multiply(core.size)));
         shot.way = way.multiply(speed(get("speed")));
         play(core.at, Sound.ENTITY_BLAZE_SHOOT, 1.6, 0.9);
-        world().spawnParticle(Particle.FLAME, shot.at, 8, 0.2, 0.2, 0.2, 0.05);
+        air().spawnParticle(Particle.FLAME, shot.at, 8, 0.2, 0.2, 0.2, 0.05);
     }
 
     @Override
@@ -105,7 +105,7 @@ final class SunTurret extends FireAttack {
         if (handle == null || !entity.equals(handle)) return false;
         hits++;
         play(core.at, Sound.BLOCK_BASALT_BREAK, 1.6, 0.6);
-        world().spawnParticle(Particle.LAVA, core.at, 8, 0.5, 0.5, 0.5, 0);
+        air().spawnParticle(Particle.LAVA, core.at, 8, 0.5, 0.5, 0.5, 0);
         return true;
     }
 }

@@ -79,8 +79,8 @@ final class SunPour extends FireAttack {
         }
         Location now = surface();
         reach(now);
-        if (ticks % 2 == 0) world().spawnParticle(Particle.LAVA, now, 3, 0.7, 0.2, 0.7, 0);
-        world().spawnParticle(Particle.FLAME, now, 6, 0.9, 0.3, 0.9, 0.05);
+        if (ticks % 2 == 0) air().spawnParticle(Particle.LAVA, now, 3, 0.7, 0.2, 0.7, 0);
+        air().spawnParticle(Particle.FLAME, now, 6, 0.9, 0.3, 0.9, 0.05);
         if (ticks % 14 == 0) play(now, Sound.BLOCK_LAVA_AMBIENT, 2, 0.6);
         if (ticks % 10 == 0) dig(now, get("width") * 0.8, get("power"));
         if (ticks % Math.max(1, whole("every-ticks")) == 0) burn(target, now);

@@ -136,6 +136,12 @@ abstract class SunAttack extends AbstractAttack {
         return mode.land().world;
     }
 
+    /** The world for its particles; while a film is made they are in it as well. */
+    protected final World air() {
+        SunFilm film = mode.film();
+        return film == null ? world() : film.air();
+    }
+
     /** The way to the sun. */
     protected final Vector way() {
         return mode.way();
@@ -212,6 +218,7 @@ abstract class SunAttack extends AbstractAttack {
     /** One hit. @param share of the damage in the settings */
     protected final void hurt(Player player, double share, String death) {
         if (mode.rehearsal() != null) mode.rehearsal().reached(player, getId());
+        if (mode.film() != null) mode.film().hit();
         if (isExempt(player)) return;
         var damage = plugin.getChaosDamage();
         boolean percent = config.isPercentDamage();
@@ -240,7 +247,7 @@ abstract class SunAttack extends AbstractAttack {
         step.multiply(1.0 / dots);
         Location at = from.clone();
         var dust = new Particle.DustOptions(color, size);
-        for (int i = 0; i <= dots; i++, at.add(step)) world().spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, dust, true);
+        for (int i = 0; i <= dots; i++, at.add(step)) air().spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, dust, true);
     }
 
     /** A ring of dots on the ground, or wherever its middle is. */
@@ -250,7 +257,7 @@ abstract class SunAttack extends AbstractAttack {
         var dust = new Particle.DustOptions(color, size);
         for (int i = 0; i < dots; i++) {
             double angle = 2 * Math.PI * (i + first) / dots;
-            world().spawnParticle(Particle.DUST, middle.getX() + Math.cos(angle) * radius, middle.getY() + 0.15,
+            air().spawnParticle(Particle.DUST, middle.getX() + Math.cos(angle) * radius, middle.getY() + 0.15,
                     middle.getZ() + Math.sin(angle) * radius, 1, 0, 0, 0, 0, dust, true);
         }
     }

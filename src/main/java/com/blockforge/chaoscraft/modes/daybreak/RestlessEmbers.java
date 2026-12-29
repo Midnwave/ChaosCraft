@@ -93,7 +93,7 @@ final class RestlessEmbers extends FireAttack {
 
     private void burnOut(List<Shot> embers) {
         for (Shot one : embers) {
-            world().spawnParticle(Particle.LARGE_SMOKE, one.at, 4, 0.1, 0.1, 0.1, 0.01);
+            air().spawnParticle(Particle.LARGE_SMOKE, one.at, 4, 0.1, 0.1, 0.1, 0.01);
             one.remove();
             shots.remove(one);
         }

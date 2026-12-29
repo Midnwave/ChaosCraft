@@ -221,6 +221,9 @@ final class PanelApi {
             m.addProperty("attacks", registry == null ? 0 : registry.size());
             m.addProperty("newAttacks", registry == null ? 0
                     : registry.getAll().stream().filter(a -> a instanceof RigAttack).count());
+            if (mode instanceof DaybreakMode daybreak) {
+                m.addProperty("films", daybreak.getAttackRegistry().getAll().stream().filter(a -> daybreak.films().has(a.getId())).count());
+            }
             modes.add(m);
         }
         result.add("modes", modes);
@@ -311,6 +314,7 @@ final class PanelApi {
                 } else {
                     a.addProperty("name", pretty(attack.getId()));
                     a.addProperty("howTo", config.getDesignType());
+                    if (mode instanceof DaybreakMode daybreak && daybreak.films().has(attack.getId())) a.addProperty("film", true);
                 }
                 JsonArray fields = new JsonArray();
                 boolean hurts = false;
@@ -621,6 +625,7 @@ final class PanelApi {
     }
 
     private JsonObject tryAttack(PanelAuth.Session session, JsonObject body) {
+        if (mode(string(body, "mode")) instanceof DaybreakMode daybreak) return throwSun(session, daybreak, body);
         DodgeDirector director = director(string(body, "mode"));
         RigAttack attack = rig(director, string(body, "id"));
         Player player = Bukkit.getPlayerExact(string(body, "player"));
@@ -633,6 +638,17 @@ final class PanelApi {
         log(session, "threw " + attack.getId() + " at " + player.getName());
         return new JsonObject();
     }
+
+    /** Makes the sun do something to a player. */
+    private JsonObject throwSun(PanelAuth.Session session, DaybreakMode mode, JsonObject body) {
+        Player player = Bukkit.getPlayerExact(string(body, "player"));
+        if (player == null) throw new WebServer.Refused(404, "That player is not online");
+        String id = string(body, "id"), problem = mode.throwAt(player, id);
+        if (problem != null) throw new WebServer.Refused(409, problem);
+        log(session, "threw " + id + " at " + player.getName());
+        return new JsonObject();
+    }
+
     // ---- Mobs ----
 
     /** A change to one mode's mob list; the answer is the list as it now is. */
@@ -720,6 +736,13 @@ final class PanelApi {
         // The knobs as the game would use them, read on the main thread; the playing is done off it
         record Setup(DodgeSpec spec, Map<String, Double> options) {}
         String mode = request.query("mode");
+        if (mode != null && plugin.getModeManager().getMode(mode) instanceof DaybreakMode daybreak) {
+            // What the sun does cannot be worked out here, so there are films of it
+            byte[] film = daybreak.films().read(id);
+            if (film == null) throw new WebServer.Refused(404, "There is no film of that attack");
+            request.packed("application/json; charset=utf-8", film);
+            return;
+        }
         Setup setup = onMain(() -> {
             DodgeDirector director = director(mode);
             RigAttack attack = rig(director, id);

@@ -70,7 +70,7 @@ final class SunStrider extends FireAttack {
         Location now = from.clone().add(to.toVector().subtract(from.toVector()).multiply(done)).add(0, 5 * Math.sin(Math.PI * done), 0);
         legs[leg].teleport(now);
         legs[leg + 2].teleport(now);
-        world().spawnParticle(Particle.FLAME, now, 3, 0.5, 0.3, 0.5, 0.02);
+        air().spawnParticle(Particle.FLAME, now, 3, 0.5, 0.3, 0.5, 0.02);
         if (into % 4 == 0) ring(to, get("blast"), FIRE, 1.5f);
         if (done < 1) return;
         feet[leg] = to;

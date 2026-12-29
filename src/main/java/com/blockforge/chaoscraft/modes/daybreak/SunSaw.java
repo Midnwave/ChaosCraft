@@ -72,7 +72,7 @@ final class SunSaw extends FireAttack {
         boolean stuck = cut(target, speed);
         if (stuck) {
             held++;
-            if (ticks % 3 == 0) world().spawnParticle(Particle.CRIT, at.clone().add(way.clone().multiply(get("width"))), 14, 0.6, 0.2, 0.6, 0.3);
+            if (ticks % 3 == 0) air().spawnParticle(Particle.CRIT, at.clone().add(way.clone().multiply(get("width"))), 14, 0.6, 0.2, 0.6, 0.3);
         } else {
             at.add(way.clone().multiply(speed));
             gone += speed;
@@ -124,8 +124,8 @@ final class SunSaw extends FireAttack {
             reshape(rim, plate(ticks * 0.45 + 0.8), 2);
         }
         double wide = get("width");
-        world().spawnParticle(Particle.FLAME, at, 8, wide * 0.6, 0.05, wide * 0.6, 0.04);
-        if (ticks % 3 == 0) world().spawnParticle(Particle.LAVA, at, 2, wide * 0.5, 0, wide * 0.5, 0);
+        air().spawnParticle(Particle.FLAME, at, 8, wide * 0.6, 0.05, wide * 0.6, 0.04);
+        if (ticks % 3 == 0) air().spawnParticle(Particle.LAVA, at, 2, wide * 0.5, 0, wide * 0.5, 0);
         if (ticks % 5 == 0) play(at, Sound.UI_STONECUTTER_TAKE_RESULT, 2.5, 0.5);
     }
 

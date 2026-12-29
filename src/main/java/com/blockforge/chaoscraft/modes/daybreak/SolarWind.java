@@ -130,7 +130,7 @@ final class SolarWind extends SunAttack {
             Location at = new Location(world(), door.getX() + 0.5, door.getY() + 0.5, door.getZ() + 0.5);
             if (isHeld(at)) {
                 play(at, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.9, 0.7);
-                world().spawnParticle(Particle.CRIT, at, 8, 0.3, 0.5, 0.3, 0.1);
+                air().spawnParticle(Particle.CRIT, at, 8, 0.3, 0.5, 0.3, 0.1);
                 continue;
             }
             mode.land().swing(door, state.setValue(BlockStateProperties.OPEN, true));

@@ -80,7 +80,7 @@ final class DrillVolley extends SunAttack {
         int from = warning(get("warning-ticks"));
         if (ticks % 4 == 0 && fired < whole("rockets")) {
             Location face = face();
-            world().spawnParticle(Particle.FLAME, face, 3, 0.25, 0.25, 0.25, 0.01);
+            air().spawnParticle(Particle.FLAME, face, 3, 0.25, 0.25, 0.25, 0.01);
             line(face, face.clone().add(way().multiply(5)), FIRE, 0.9f, 0.7);
         }
         if (ticks < from) return;
@@ -119,7 +119,7 @@ final class DrillVolley extends SunAttack {
             return;
         }
         play(goal, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.4, 0.7);
-        world().spawnParticle(Particle.EXPLOSION, goal, 2, 0.3, 0.3, 0.3, 0);
+        air().spawnParticle(Particle.EXPLOSION, goal, 2, 0.3, 0.3, 0.3, 0);
         for (Player player : players()) {
             if (middle(player).distance(goal) > 2.6 || !reaches(goal, middle(player))) continue;
             hurt(player, "sat behind the wrong block");

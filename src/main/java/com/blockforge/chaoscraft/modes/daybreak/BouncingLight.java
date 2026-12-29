@@ -159,7 +159,7 @@ final class BouncingLight extends SunAttack {
             Vector facing = middle(target).toVector().subtract(shard.at.toVector());
             reshape(shard.plate, plate(facing, 1.5 - 0.3 * shard.hits / Math.max(1, whole("shard-hits"))), 10);
         }
-        if (ticks % 6 == 0) world().spawnParticle(Particle.END_ROD, shard.at, 1, 0.4, 0.4, 0.4, 0.01);
+        if (ticks % 6 == 0) air().spawnParticle(Particle.END_ROD, shard.at, 1, 0.4, 0.4, 0.4, 0.01);
     }
 
     private void seek(Mirror shard, Player target) {
@@ -201,8 +201,8 @@ final class BouncingLight extends SunAttack {
 
     private void sparkle(Location at) {
         play(at, Sound.BLOCK_GLASS_BREAK, 1.4, 1.1);
-        world().spawnParticle(Particle.BLOCK, at, 40, 0.4, 0.4, 0.4, 0, Material.GLASS.createBlockData());
-        world().spawnParticle(Particle.END_ROD, at, 12, 0.3, 0.3, 0.3, 0.08);
+        air().spawnParticle(Particle.BLOCK, at, 40, 0.4, 0.4, 0.4, 0, Material.GLASS.createBlockData());
+        air().spawnParticle(Particle.END_ROD, at, 12, 0.3, 0.3, 0.3, 0.08);
     }
 
     // ---- The light ----

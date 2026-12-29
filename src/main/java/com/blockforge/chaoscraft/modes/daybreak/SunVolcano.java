@@ -59,15 +59,15 @@ final class SunVolcano extends FireAttack {
             mouth.setX(foot.getBlockX() + 0.5);
             mouth.setZ(foot.getBlockZ() + 0.5);
         }
-        world().spawnParticle(Particle.LARGE_SMOKE, mouth, 2, 0.2, 0.4, 0.2, 0.03);
-        if (ticks % 5 == 0) world().spawnParticle(Particle.LAVA, mouth, 2, 0.2, 0.1, 0.2, 0);
+        air().spawnParticle(Particle.LARGE_SMOKE, mouth, 2, 0.2, 0.4, 0.2, 0.03);
+        if (ticks % 5 == 0) air().spawnParticle(Particle.LAVA, mouth, 2, 0.2, 0.1, 0.2, 0);
         // Its throat is open to one block above the rim
         boolean shut = mode.land().at(mouth.getBlockX(), mouth.getBlockY(), mouth.getBlockZ()) != null
                 || mode.land().at(mouth.getBlockX(), mouth.getBlockY() + 1, mouth.getBlockZ()) != null;
         if (shut && erupts > 0) {
             play(mouth, Sound.BLOCK_FIRE_EXTINGUISH, 2, 0.5);
             play(mouth, Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.6, 0.5);
-            world().spawnParticle(Particle.CLOUD, mouth, 30, 0.8, 0.4, 0.8, 0.06);
+            air().spawnParticle(Particle.CLOUD, mouth, 30, 0.8, 0.4, 0.8, 0.06);
             over();
             return;
         }
@@ -89,7 +89,7 @@ final class SunVolcano extends FireAttack {
         lump.lob(to.clone().subtract(0, 0.6, 0), 38, 0.045);
         lump.mark = to;
         play(mouth, Sound.ENTITY_GENERIC_EXPLODE, 1.6, 1.4);
-        world().spawnParticle(Particle.FLAME, mouth, 20, 0.2, 0.5, 0.2, 0.12);
+        air().spawnParticle(Particle.FLAME, mouth, 20, 0.2, 0.5, 0.2, 0.12);
     }
 
     /** One ring of rock, narrower the higher it is. What is there already stays. */
@@ -114,6 +114,6 @@ final class SunVolcano extends FireAttack {
             mode.land().set(at, (kind < 0.25 ? Blocks.MAGMA_BLOCK : kind < 0.6 ? Blocks.BLACKSTONE : Blocks.SMOOTH_BASALT).defaultBlockState(), Land.Tell.BLOCK);
         }
         play(foot.clone().add(0, up, 0), Sound.BLOCK_BASALT_PLACE, 2, 0.5);
-        world().spawnParticle(Particle.LARGE_SMOKE, foot.clone().add(0, up + 1, 0), 8, wide / 2, 0.2, wide / 2, 0.02);
+        air().spawnParticle(Particle.LARGE_SMOKE, foot.clone().add(0, up + 1, 0), 8, wide / 2, 0.2, wide / 2, 0.02);
     }
 }

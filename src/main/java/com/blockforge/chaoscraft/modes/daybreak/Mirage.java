@@ -41,7 +41,7 @@ final class Mirage extends SunAttack {
         crate = false;
         hurt(player, "reached for something that was not there");
         heat(player, get("heat"));
-        world().spawnParticle(Particle.FLAME, middle(player), 24, 0.4, 0.6, 0.4, 0.04);
+        air().spawnParticle(Particle.FLAME, middle(player), 24, 0.4, 0.6, 0.4, 0.04);
         play(player.getLocation(), Sound.ENTITY_ILLUSIONER_AMBIENT, 1, 0.7);
     }
 

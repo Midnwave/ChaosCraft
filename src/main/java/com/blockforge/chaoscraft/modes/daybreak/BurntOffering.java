@@ -58,13 +58,13 @@ final class BurntOffering extends FireAttack {
         int until = warning(get("seconds") * 20), left = until - ticks;
         eat();
         double near = Math.min(1, (double) ticks / Math.max(1, until));
-        world().spawnParticle(Particle.FLAME, bowl.clone().add(0, 1.1, 0), 2 + (int) (8 * near), 0.5, 0.2 + near, 0.5, 0.02 + 0.04 * near);
+        air().spawnParticle(Particle.FLAME, bowl.clone().add(0, 1.1, 0), 2 + (int) (8 * near), 0.5, 0.2 + near, 0.5, 0.02 + 0.04 * near);
         if (ticks % 20 == 0) play(bowl, Sound.BLOCK_LAVA_POP, 1.6, 0.6 + near);
         if (ticks % 8 == 0) ring(bowl, get("blast"), left < 80 ? FIRE : GOLD, 1.3f);
         if (fed >= whole("blocks")) {
             mode.director().rest(whole("rest-seconds") * 20);
             play(bowl, Sound.BLOCK_BEACON_DEACTIVATE, 2, 1.2);
-            world().spawnParticle(Particle.CLOUD, bowl.clone().add(0, 1, 0), 40, 0.7, 0.5, 0.7, 0.05);
+            air().spawnParticle(Particle.CLOUD, bowl.clone().add(0, 1, 0), 40, 0.7, 0.5, 0.7, 0.05);
             drop(sign);
             over();
             return;
@@ -90,6 +90,6 @@ final class BurntOffering extends FireAttack {
         if (fed == before) return;
         sign.text(words(wants()));
         play(bowl, Sound.ENTITY_GENERIC_BURN, 1.4, 0.8);
-        world().spawnParticle(Particle.LAVA, bowl.clone().add(0, 1, 0), 10, 0.3, 0.1, 0.3, 0);
+        air().spawnParticle(Particle.LAVA, bowl.clone().add(0, 1, 0), 10, 0.3, 0.1, 0.3, 0);
     }
 }

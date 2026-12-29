@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
@@ -82,6 +83,8 @@ final class Land implements HeatMap.World {
     private final long seed = System.nanoTime();
     private SunBlocks known;
     private BiIntPredicate shade = (p, z) -> false;
+    /** Hears about every block that changes, while a film is made. */
+    private BiConsumer<BlockPos, BlockState> witness;
     private double doomed;
     private int age;
     /** What changes cannot be written down, so nothing may: it could not be put back. */
@@ -316,11 +319,17 @@ final class Land implements HeatMap.World {
 
     private void write(LevelChunk chunk, BlockPos pos, BlockState from, BlockState to, Tell tell) {
         chunk.setBlockState(pos, to, FLAGS);
+        if (witness != null) witness.accept(pos.immutable(), to);
         if (tell == Tell.BLOCK && stale.watched(pos.getX() >> 4, pos.getZ() >> 4)) {
             level.sendBlockUpdated(pos, from, to, Block.UPDATE_CLIENTS);
         } else {
             stale.mark(pos.getX() >> 4, pos.getZ() >> 4);
         }
+    }
+
+    /** @param witness who hears about every block that changes from now on, or null for nobody */
+    void witness(BiConsumer<BlockPos, BlockState> witness) {
+        this.witness = witness;
     }
 
     /** Makes something else out of a block. When a player had put it there it still counts as theirs, but goes at the end. */

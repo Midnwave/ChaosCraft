@@ -71,9 +71,9 @@ final class ScorchedFront extends FireAttack {
         for (double dz = -half; dz <= half; dz += 2) {
             Location top = ground(at, z + dz);
             if (top == null) continue;
-            world().spawnParticle(Particle.FLAME, top.add(0, 1.4, 0), 5, 0.3, 1.2, 0.9, 0.03, null, true);
-            if (Math.random() < 0.3) world().spawnParticle(Particle.LAVA, top, 1, 0.3, 1, 0.9, 0);
-            if (Math.random() < 0.3) world().spawnParticle(Particle.LARGE_SMOKE, top.add(0, 1.6, 0), 1, 0.3, 0.5, 0.9, 0.02);
+            air().spawnParticle(Particle.FLAME, top.add(0, 1.4, 0), 5, 0.3, 1.2, 0.9, 0.03, null, true);
+            if (Math.random() < 0.3) air().spawnParticle(Particle.LAVA, top, 1, 0.3, 1, 0.9, 0);
+            if (Math.random() < 0.3) air().spawnParticle(Particle.LARGE_SMOKE, top.add(0, 1.6, 0), 1, 0.3, 0.5, 0.9, 0.02);
         }
     }
 

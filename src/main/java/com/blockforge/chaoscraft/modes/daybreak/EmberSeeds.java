@@ -127,7 +127,7 @@ final class EmberSeeds extends SunAttack {
             seed.stage = stage;
             map.heat(seed.x, seed.y, seed.z, LOOK_EVERY / Math.max(1, get("grow-seconds") * 20 / speed(1)));
             Location at = spot(seed.x, seed.y, seed.z);
-            if (ThreadLocalRandom.current().nextInt(2) == 0) world().spawnParticle(Particle.SMALL_FLAME, at, 2, 0.25, 0.05, 0.25, 0.005);
+            if (ThreadLocalRandom.current().nextInt(2) == 0) air().spawnParticle(Particle.SMALL_FLAME, at, 2, 0.25, 0.05, 0.25, 0.005);
             if (ThreadLocalRandom.current().nextInt(8) == 0) {
                 play(at, world().getBlockData(seed.x, seed.y, seed.z).getSoundGroup().getHitSound(), 0.7, 0.6);
             }
@@ -154,7 +154,7 @@ final class EmberSeeds extends SunAttack {
         }
         seeds.remove(seed);
         Location at = spot(seed.x, y, seed.z).add(0, 0.4, 0);
-        world().spawnParticle(Particle.FLAME, at, 40, 0.8, 0.5, 0.8, 0.04);
+        air().spawnParticle(Particle.FLAME, at, 40, 0.8, 0.5, 0.8, 0.04);
         play(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8, 1.5);
         for (Player player : players()) {
             if (middle(player).distance(at) > 2.8 || !reaches(at, middle(player))) continue;
@@ -164,7 +164,7 @@ final class EmberSeeds extends SunAttack {
     }
 
     private void wither(Seed seed) {
-        world().spawnParticle(Particle.LARGE_SMOKE, spot(seed.x, seed.y, seed.z).add(0, 0.2, 0), 6, 0.2, 0.2, 0.2, 0.01);
+        air().spawnParticle(Particle.LARGE_SMOKE, spot(seed.x, seed.y, seed.z).add(0, 0.2, 0), 6, 0.2, 0.2, 0.2, 0.01);
     }
 
     @Override
@@ -174,7 +174,7 @@ final class EmberSeeds extends SunAttack {
             if (!seed.in(x, y, z)) continue;
             Location at = spot(x, y, z);
             play(at, Sound.BLOCK_FIRE_EXTINGUISH, 0.9, 1.4);
-            world().spawnParticle(Particle.LAVA, at, 5, 0.3, 0.1, 0.3, 0);
+            air().spawnParticle(Particle.LAVA, at, 5, 0.3, 0.1, 0.3, 0);
             if (++seed.hits >= whole("hits")) {
                 all.remove();
                 wither(seed);

@@ -327,7 +327,7 @@
 
   async function overview() {
     const m = mode();
-    const data = m.newAttacks ? await api('attacks?mode=' + m.id) : null;
+    const data = m.newAttacks || m.films ? await api('attacks?mode=' + m.id) : null;
 
     const tile = (label, value) => {
       const strong = h('strong', { text: typeof value === 'number' ? '0' : value });
@@ -339,7 +339,7 @@
     let stage;
     let mount = null;
     if (data) {
-      const list = data.attacks.filter(a => a.dodge);
+      const list = data.attacks.filter(a => a.dodge || a.film);
       const screen = h('div', { class: 'screen3d' });
       const name = h('strong');
       const how = h('small');
@@ -805,9 +805,9 @@
         h('p', { text: attack.howTo }),
         facts,
         h('div', { class: 'moves' },
-          attack.moves.map(move => h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] })),
+          (attack.moves || []).map(move => h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] })),
           attack.harmless ? h('span', { class: 'move', style: '--c:#f6cf3e', text: 'Helper' }) : null,
-          h('span', { class: 'tier', title: ['Easy', 'Medium', 'Hard'][attack.tier - 1] },
+          attack.film ? null : h('span', { class: 'tier', title: ['Easy', 'Medium', 'Hard'][attack.tier - 1] },
             [1, 2, 3].map(n => h('i', { class: n <= attack.tier ? 'on' : null })))),
         h('footer', null,
           h('button', { class: 'btn primary small', onclick: () => preview(attack) }, icon('play'), 'Preview'),
@@ -839,8 +839,9 @@
       simple.hidden = filter !== 'CLASSIC';
       const found = all.filter(a => (filter === 'all' || group(a) === filter)
         && (!term || a.name.toLowerCase().includes(term) || a.id.includes(term)));
-      const fresh = found.filter(a => a.dodge);
-      const others = found.filter(a => !a.dodge);
+      const seen = a => a.dodge || a.film;
+      const fresh = found.filter(seen);
+      const others = found.filter(a => !seen(a));
       cards.className = 'cards' + (animate ? ' stagger' : '');
       cards.replaceChildren(...fresh.map(card));
       cards.hidden = !fresh.length;
@@ -2514,7 +2515,7 @@
         range.max = data.ticks - 1;
         warnZone.style.width = Math.min(100, data.warn / data.ticks * 100) + '%';
         marks.replaceChildren(...data.hitTicks.map(t => h('div', { class: 'hitmark', style: `left:${t / (data.ticks - 1) * 100}%` })));
-        if (dodge && data.hitTicks.length) toast('The stand-in got caught on this layout', true);
+        if (!attack.film && dodge && data.hitTicks.length) toast('The stand-in got caught on this layout', true);
       } catch (error) { fail(error); }
     }
 
@@ -2549,15 +2550,16 @@
       h('div', { class: 'side' },
         h('h2', { text: attack.name }),
         h('p', { text: attack.howTo }),
-        h('div', { class: 'moves' }, attack.moves.map(move =>
+        h('div', { class: 'moves' }, (attack.moves || []).map(move =>
           h('span', { class: 'move', style: `--c:${MOVES[move][1]}`, text: MOVES[move][0] }))),
-        h('div', { class: 'block' }, h('small', { text: 'Stand-in player' }),
+        attack.film ? null : h('div', { class: 'block' }, h('small', { text: 'Stand-in player' }),
           choice([['Dodges it', true], ['Ignores it', false]], true, value => { dodge = value; load(); })),
         h('div', { class: 'block' }, h('small', { text: 'Playback speed' }),
           choice([['¼×', 0.25], ['½×', 0.5], ['1×', 1], ['2×', 2]], 1, value => { view.speed = value; view.play(); })),
-        h('button', { class: 'btn', onclick: () => { seed++; load(); } }, icon('dice'), 'Another layout'),
+        attack.film ? null : h('button', { class: 'btn', onclick: () => { seed++; load(); } }, icon('dice'), 'Another layout'),
         h('div', { class: 'block' }, h('small', { text: 'Try it on me' }), select, throwIt),
-        h('p', { class: 'locked', text: 'Drag to turn, scroll to zoom. Red marks on the timeline are hits.' })),
+        h('p', { class: 'locked', text: 'Drag to turn, scroll to zoom. Red marks on the timeline are hits.'
+          + (attack.film ? ' This was filmed in the game with a stand-in player who does nothing about it.' : '') })),
       h('div', { class: 'transport' },
         playButton,
         h('button', { class: 'btn icon', title: 'From the start', onclick: () => view.restart() }, icon('restart')),

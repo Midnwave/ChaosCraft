@@ -101,14 +101,14 @@ final class SunSpear extends SunAttack {
         tip = there ? goal.clone() : tip.subtract(way.clone().multiply(speed));
         flown += speed;
         move();
-        world().spawnParticle(Particle.FLAME, tip, 4, 0.1, 0.1, 0.1, 0.02);
+        air().spawnParticle(Particle.FLAME, tip, 4, 0.1, 0.1, 0.1, 0.02);
         if (!there) return;
         stuck = true;
         stuckAt = ticks;
         handle = handle(grip(), 1.5, 2);
         play(tip, Sound.ITEM_TRIDENT_HIT_GROUND, 2, 0.6);
         play(tip, Sound.BLOCK_ANVIL_LAND, 0.8, 0.6);
-        world().spawnParticle(Particle.LAVA, tip, 14, 0.3, 0.3, 0.3, 0);
+        air().spawnParticle(Particle.LAVA, tip, 14, 0.3, 0.3, 0.3, 0);
         for (Player player : players()) {
             if (middle(player).distance(tip) < 1.6 && reaches(tip.clone().add(way.clone().multiply(0.3)), middle(player))) hurt(player, "was pinned down by the sun");
         }
@@ -127,12 +127,12 @@ final class SunSpear extends SunAttack {
     private void burn(int ticks) {
         if (ticks - stuckAt > get("seconds") * 20) {
             play(tip, Sound.BLOCK_FIRE_EXTINGUISH, 1.2, 0.7);
-            world().spawnParticle(Particle.LARGE_SMOKE, tip, 20, 0.3, 0.5, 0.3, 0.02);
+            air().spawnParticle(Particle.LARGE_SMOKE, tip, 20, 0.3, 0.5, 0.3, 0.02);
             finish();
             return;
         }
         if (ticks % 5 == 0) {
-            world().spawnParticle(Particle.SMALL_FLAME, tip.clone().add(way.clone().multiply(1.5)), 5, 0.3, 0.6, 0.3, 0.01);
+            air().spawnParticle(Particle.SMALL_FLAME, tip.clone().add(way.clone().multiply(1.5)), 5, 0.3, 0.6, 0.3, 0.01);
         }
         if (ticks % 40 == 0) play(tip, Sound.BLOCK_FURNACE_FIRE_CRACKLE, 1.6, 0.6);
         if (ticks % 10 != 0) return;
@@ -166,8 +166,8 @@ final class SunSpear extends SunAttack {
     private void burst() {
         double wide = get("blast");
         play(tip, Sound.ENTITY_GENERIC_EXPLODE, 1.6, 0.8);
-        world().spawnParticle(Particle.FLASH, tip, 1, 0, 0, 0, 0, WHITE);
-        world().spawnParticle(Particle.FLAME, tip, 80, wide * 0.4, 0.8, wide * 0.4, 0.05);
+        air().spawnParticle(Particle.FLASH, tip, 1, 0, 0, 0, 0, WHITE);
+        air().spawnParticle(Particle.FLAME, tip, 80, wide * 0.4, 0.8, wide * 0.4, 0.05);
         Location from = tip.clone().add(0, 0.6, 0);
         for (Player player : players()) {
             double far = middle(player).distance(from);
@@ -188,10 +188,10 @@ final class SunSpear extends SunAttack {
         tip.add(way.clone().multiply(0.3));
         move();
         play(tip, Sound.ITEM_TRIDENT_HIT, 1.2, 0.6 + 0.5 * pulled / whole("pulls"));
-        world().spawnParticle(Particle.CRIT, tip, 12, 0.3, 0.3, 0.3, 0.2);
+        air().spawnParticle(Particle.CRIT, tip, 12, 0.3, 0.3, 0.3, 0.2);
         if (pulled < whole("pulls")) return true;
         play(tip, Sound.ITEM_TRIDENT_RETURN, 2, 1.2);
-        world().spawnParticle(Particle.END_ROD, tip.clone().add(way.clone().multiply(2)), 30, 0.3, 1, 0.3, 0.1);
+        air().spawnParticle(Particle.END_ROD, tip.clone().add(way.clone().multiply(2)), 30, 0.3, 1, 0.3, 0.1);
         finish();
         return true;
     }

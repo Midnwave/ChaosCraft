@@ -89,12 +89,13 @@
     waxed_oxidized_copper: 0x52a385, waxed_oxidized_cut_copper: 0x509a7e, waxed_weathered_copper: 0x6c996e,
     waxed_weathered_cut_copper: 0x6d916c, weeping_vines_plant: 0x85100c, white_concrete: 0xcfd5d6,
     white_concrete_powder: 0xe2e3e4, white_stained_glass: 0xffffff, white_terracotta: 0xd2b2a1,
+    lava: 0xe0641a, water: 0x3f6fd0, oak_door: 0x8c6e41,
     white_wool: 0xeaeced, wither_skeleton_skull: 0x2e2e2e, yellow_carpet: 0xf9c628, yellow_concrete: 0xf1af15,
     yellow_stained_glass: 0xe5e533, yellow_terracotta: 0xba8523, yellow_wool: 0xf9c628,
   };
   const GLOWING = {
     shroomlight: 0.85, sea_lantern: 0.9, soul_lantern: 0.9, magma_block: 0.45, redstone_block: 0.3,
-    glowstone: 0.85, lantern: 0.6, jack_o_lantern: 0.6, end_rod: 0.8, fire: 0.9, soul_fire: 0.9, campfire: 0.5,
+    lava: 0.85, glowstone: 0.85, lantern: 0.6, jack_o_lantern: 0.6, end_rod: 0.8, fire: 0.9, soul_fire: 0.9, campfire: 0.5,
     soul_campfire: 0.5, ochre_froglight: 0.85, verdant_froglight: 0.85, pearlescent_froglight: 0.85
   };
 
@@ -260,9 +261,10 @@
     }`;
   const BLOCK_FS = `
     precision mediump float;
-    uniform vec3 uLight, uAccent, uFog, uEye; uniform float uShadow, uFar, uBeat;
+    uniform vec3 uLight, uAccent, uFog, uEye; uniform float uShadow, uFar, uBeat, uHalf;
     varying vec3 vNormal, vWorld; varying vec4 vColor, vEdge; varying float vGlow;
     void main() {
+      if (uShadow > 0.5 && max(abs(vWorld.x - 0.5), abs(vWorld.z - 0.5)) > uHalf) discard;
       if (uShadow > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.38); return; }
       vec3 n = normalize(vNormal);
       float sun = max(dot(n, uLight), 0.0);
@@ -357,7 +359,8 @@
     const tip = el('div', 'tip');
     const flash = el('div', 'flash');
     const word = el('div', 'hit-word', 'HIT');
-    hud.append(flash, phase, word, tip);
+    const dusk = el('div', 'dusk');
+    hud.append(dusk, flash, phase, word, tip);
     screen.replaceChildren(canvas, hud);
 
     const gl = canvas.getContext('webgl', { antialias: true, stencil: true, alpha: true, premultipliedAlpha: false });
@@ -369,6 +372,7 @@
     const block = program(gl, BLOCK_VS, BLOCK_FS);
     const ground = program(gl, GROUND_VS, GROUND_FS);
     const dot = program(gl, DOT_VS, DOT_FS);
+    const landBuffers = [gl.createBuffer(), gl.createBuffer()];
     const buffer = gl.createBuffer(), dotBuffer = gl.createBuffer(), groundBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, groundBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
@@ -416,6 +420,120 @@
       touched = performance.now();
       zoomBy(Math.exp(e.deltaY * 0.0011));
     }, { passive: false });
+
+    // ---- The land of a film ----
+
+    // Real ground with a house on it, which the attack changes. Cells are x + z * WIDE + y * WIDE * WIDE.
+    const WIDE = 64, DEEP = 8, HIGH = 48;
+    const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    let land = null;
+
+    const cell = (x, y, z) => (x < -32 || x > 31 || z < -32 || z > 31 || y < -DEEP || y >= HIGH - DEEP ? -1
+      : x + 32 + (z + 32) * WIDE + (y + DEEP) * WIDE * WIDE);
+
+    function layLand(stage) {
+      land = {
+        looks: stage.palette.map(name => {
+          const l = look(name);
+          const door = name.includes('door'), flame = /^(soul_)?fire$/.test(l.name);
+          return { l, open: name.endsWith('[open]'), door, flame, full: !door && !flame && l.alpha === 1 };
+        }),
+        stage, cells: new Uint8Array(WIDE * WIDE * HIGH), heat: new Uint8Array(WIDE * WIDE * HIGH),
+        thin: new Uint8Array(WIDE * WIDE * HIGH), upTo: -1, solid: new Mesh(), clear: new Mesh(), stale: true
+      };
+      for (const [x, y, z] of stage.house) if (stage.inside && y >= 0) land.thin[cell(x, y, z)] = 1;
+      resetLand();
+    }
+
+    function resetLand() {
+      const { stage, cells, heat } = land;
+      cells.fill(0);
+      heat.fill(0);
+      stage.layers.forEach((kind, down) => {
+        for (let x = -stage.half; x <= stage.half; x++) {
+          for (let z = -stage.half; z <= stage.half; z++) cells[cell(x, -1 - down, z)] = kind;
+        }
+      });
+      for (const [x, y, z, kind] of stage.house) cells[cell(x, y, z)] = kind;
+      land.upTo = -1;
+      land.stale = true;
+    }
+
+    /** Makes the land what it is in one picture of the film. */
+    function landAt(index) {
+      if (index < land.upTo) resetLand();
+      while (land.upTo < index) {
+        const frame = data.frames[++land.upTo];
+        for (const [x, y, z, kind] of frame.l || []) {
+          const i = cell(x, y, z);
+          if (i < 0) continue;
+          land.cells[i] = kind;
+          land.heat[i] = 0;
+          land.stale = true;
+        }
+        for (const [x, y, z, hot] of frame.c || []) {
+          const i = cell(x, y, z);
+          if (i < 0) continue;
+          land.heat[i] = hot;
+          land.stale = true;
+        }
+      }
+      if (land.stale) buildLand();
+    }
+
+    function buildLand() {
+      const { cells, heat, thin, looks: kinds } = land;
+      land.stale = false;
+      land.fresh = true;
+      land.solid.reset();
+      land.clear.reset();
+      const still = [0, 0, 0, 1];
+      for (let y = 0; y < HIGH; y++) {
+        for (let z = 0; z < WIDE; z++) {
+          for (let x = 0; x < WIDE; x++) {
+            const i = x + z * WIDE + y * WIDE * WIDE;
+            const kind = kinds[cells[i] - 1];
+            if (!kind) continue;
+            const { l } = kind, hot = heat[i] / 10;
+            const at = [x - 32, y - DEEP, z - 32];
+            const colour = hot ? l.colour.map((c, k) => lerp(c, [1, 0.42, 0.08][k], 0.2 + 0.6 * hot)) : l.colour;
+            const glow = Math.max(l.glow, hot * 0.55);
+            if (kind.door) {
+              land.solid.box(kind.open ? [at[0] + 0.5, at[1] + 0.5, at[2] + 0.1] : [at[0] + 0.9, at[1] + 0.5, at[2] + 0.5], still,
+                kind.open ? [0.5, 0.5, 0.1] : [0.1, 0.5, 0.5], colour, 1, glow);
+              continue;
+            }
+            if (kind.flame) {
+              land.clear.box([at[0] + 0.5, at[1] + 0.4, at[2] + 0.5], still, [0.36, 0.4, 0.36], colour, 0.6, 0.9);
+              continue;
+            }
+            const alpha = thin[i] ? Math.min(0.3, l.alpha) : l.alpha;
+            const mesh = alpha < 1 ? land.clear : land.solid;
+            for (const [dx, dy, dz] of SIDES) {
+              const inside = x + dx >= 0 && x + dx < WIDE && z + dz >= 0 && z + dz < WIDE && y + dy >= 0 && y + dy < HIGH;
+              const j = inside ? i + dx + dz * WIDE + dy * WIDE * WIDE : -1;
+              const next = j < 0 ? null : kinds[cells[j] - 1];
+              // Nobody can see a side that another block covers
+              if (next && (next.full && !thin[j] || alpha < 1 && (thin[j] && thin[i] || next === kind))) continue;
+              face(mesh, at, [dx, dy, dz], colour, alpha, glow);
+            }
+          }
+        }
+      }
+    }
+
+    function face(mesh, at, side, colour, alpha, glow) {
+      mesh.room(6);
+      const axis = side[0] ? 0 : side[1] ? 1 : 2, u = (axis + 1) % 3, v = (axis + 2) % 3;
+      const corner = (a, b) => {
+        const p = [at[0], at[1], at[2]];
+        if (side[axis] > 0) p[axis] += 1;
+        p[u] += a;
+        p[v] += b;
+        mesh.vertex(p, side, colour, alpha, [a, b, 1, 1], glow);
+      };
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) corner(a, b);
+    }
 
     // ---- Reading a frame ----
 
@@ -676,10 +794,10 @@
     function spawnDots(frame) {
       for (const [x, y, z, spread, colour, count] of frame.d || []) {
         for (let i = 0; i < Math.min(6, count); i++) {
-          if (particles.length > 900) particles.shift();
+          if (particles.length > (land ? 2600 : 900)) particles.splice(0, 50);
           const r = () => (Math.random() - 0.5) * 2 * spread;
           particles.push({
-            p: [x + r(), Math.max(0.02, y + r() * 0.6), z + r()],
+            p: [x + r(), Math.max(land ? -DEEP : 0.02, y + r() * 0.6), z + r()],
             v: [(Math.random() - 0.5) * 0.02, Math.random() * 0.03, (Math.random() - 0.5) * 0.02],
             c: rgb(colour), age: 0, life: 10 + Math.random() * 10, size: 0.14 + Math.random() * 0.14
           });
@@ -743,6 +861,7 @@
       const warning = tick < data.warn;
       phase.textContent = warning ? 'Warning' : 'Live';
       phase.className = 'phase ' + (warning ? 'warn' : 'live-now');
+      dusk.classList.toggle('on', Boolean(a.n));
       options.onTick?.({ tick, ticks: data.ticks, warn: data.warn, playing });
     }
 
@@ -779,26 +898,29 @@
         target[2] + Math.cos(shown.az) * Math.cos(shown.el) * range];
       const viewProj = times(perspective(FOV, w / h, 0.1, 400), lookAt(eye, target));
       const accent = cssColour(getComputedStyle(document.documentElement).getPropertyValue('--accent'));
-      const far = range + 55;
+      const far = range + (land ? 160 : 55);
 
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
       // Floor
-      gl.useProgram(ground.p);
-      gl.uniformMatrix4fv(ground.u.uViewProj, false, viewProj);
-      gl.uniform3fv(ground.u.uAccent, accent);
-      gl.uniform1f(ground.u.uSize, 34);
-      // The floor pulse repeats every 34 / 5 seconds; wrapping keeps it smooth on phones.
-      gl.uniform1f(ground.u.uTime, time % 6.8);
-      gl.bindBuffer(gl.ARRAY_BUFFER, groundBuffer);
-      gl.enableVertexAttribArray(ground.a.aPos);
-      gl.vertexAttribPointer(ground.a.aPos, 2, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      gl.disableVertexAttribArray(ground.a.aPos);
+      if (!land) {
+        gl.useProgram(ground.p);
+        gl.uniformMatrix4fv(ground.u.uViewProj, false, viewProj);
+        gl.uniform3fv(ground.u.uAccent, accent);
+        gl.uniform1f(ground.u.uSize, 34);
+        // The floor pulse repeats every 34 / 5 seconds; wrapping keeps it smooth on phones.
+        gl.uniform1f(ground.u.uTime, time % 6.8);
+        gl.bindBuffer(gl.ARRAY_BUFFER, groundBuffer);
+        gl.enableVertexAttribArray(ground.a.aPos);
+        gl.vertexAttribPointer(ground.a.aPos, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.disableVertexAttribArray(ground.a.aPos);
+      }
 
       solid.reset(); clear.reset(); zones.reset();
+      if (land) landAt(Math.min(data.frames.length - 1, Math.floor(tick / data.every)));
       if (data) {
         pose(tick, drawPart);
         const { a, b, f } = at(tick);
@@ -817,11 +939,12 @@
 
       gl.useProgram(block.p);
       gl.uniformMatrix4fv(block.u.uViewProj, false, viewProj);
-      const light = [0.45, 0.82, -0.36];
+      const light = data?.sun || [0.45, 0.82, -0.36];
       const n = Math.hypot(...light);
       gl.uniform3fv(block.u.uLight, light.map(v => v / n));
       gl.uniform3fv(block.u.uAccent, accent);
-      gl.uniform3fv(block.u.uFog, [0.05, 0.045, 0.07]);
+      gl.uniform3fv(block.u.uFog, land ? [0.5, 0.36, 0.26] : [0.05, 0.045, 0.07]);
+      gl.uniform1f(block.u.uHalf, land ? land.stage.half + 0.5 : 1e4);
       gl.uniform3fv(block.u.uEye, eye);
       gl.uniform1f(block.u.uFar, far);
       gl.uniform1f(block.u.uBeat, 0.7 + 0.3 * Math.sin(time * 9));
@@ -840,6 +963,20 @@
         gl.drawArrays(gl.TRIANGLES, 0, mesh.vertices);
       };
 
+      const paintLand = (mesh, k) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, landBuffers[k]);
+        if (land.fresh) gl.bufferData(gl.ARRAY_BUFFER, mesh.data.subarray(0, mesh.n), gl.DYNAMIC_DRAW);
+        for (const [name, size, offset] of attributes) {
+          gl.vertexAttribPointer(block.a[name], size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+        }
+        if (mesh.n) gl.drawArrays(gl.TRIANGLES, 0, mesh.vertices);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      };
+      if (land) {
+        gl.uniform1f(block.u.uShadow, 0);
+        paintLand(land.solid, 0);
+      }
+
       // Shadows: the blocks flattened onto the floor, each pixel darkened once
       gl.enable(gl.STENCIL_TEST);
       gl.stencilFunc(gl.EQUAL, 0, 0xff);
@@ -855,6 +992,10 @@
       gl.depthMask(false);
       paint(zones);
       paint(clear);
+      if (land) {
+        paintLand(land.clear, 1);
+        land.fresh = false;
+      }
       for (const [name] of attributes) gl.disableVertexAttribArray(block.a[name]);
 
       // Particles glow over everything behind them
@@ -871,7 +1012,8 @@
           gl.enableVertexAttribArray(dot.a[name]);
           gl.vertexAttribPointer(dot.a[name], size, gl.FLOAT, false, 32, offset * 4);
         }
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        // In daylight smoke has to darken what is behind it
+        if (!land) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         gl.drawArrays(gl.POINTS, 0, particles.length);
         for (const [name] of layout) gl.disableVertexAttribArray(dot.a[name]);
       }
@@ -901,13 +1043,14 @@
       const step = Math.max(data.every, 4);
       const samples = [];
       for (let t = 0; t < data.ticks; t += step) {
-        const blocks = [], people = [];
+        const blocks = [], people = at(t).a.a.map(who => [who[0], 1, who[2], 1.2]);
         pose(t, (part, c, q, half) => {
           if (Math.hypot(c[0], c[2]) > 30 || c[1] > 26) return;
+          // A film has a sky full of things on their way, and what counts is what comes near
+          if (land && (c[1] > 11 || c[1] < -6 || people.every(who => Math.hypot(c[0] - who[0], c[2] - who[2]) > 15))) return;
           if (c[1] > 3 && look(part.b).name === 'iron_chain') return; // ropes up to the sky
           blocks.push([c[0], Math.max(0, c[1]), c[2], Math.min(2, Math.max(...half))]);
         });
-        for (const who of at(t).a.a) people.push([who[0], 1, who[2], 1.2]);
         samples.push({ blocks, people });
       }
       return { step, samples };
@@ -950,11 +1093,19 @@
       load(next) {
         const first = !data;
         data = next;
+        // What has not moved since the picture before is only a 1 in the file
+        if (data.film) {
+          data.frames.forEach((frame, i) => frame.b.forEach((state, k) => { if (state === 1) frame.b[k] = data.frames[i - 1].b[k]; }));
+        }
+        land = null;
+        if (data.land) layLand(data.land);
+        screen.classList.toggle('dawn', Boolean(land));
+        phase.hidden = Boolean(land);
         restart();
         survey = scout();
         if (first || options.reframe) {
-          camera.az = Math.PI + 0.62;
-          camera.el = 0.55;
+          camera.az = land ? -0.7 : Math.PI + 0.62;
+          camera.el = land ? 0.4 : 0.55;
           camera.zoom = 1;
         }
         aim(Math.max(0.5, canvas.clientWidth / Math.max(1, canvas.clientHeight)));

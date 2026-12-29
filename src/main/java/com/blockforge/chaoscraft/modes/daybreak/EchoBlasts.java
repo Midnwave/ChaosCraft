@@ -57,7 +57,7 @@ final class EchoBlasts extends FireAttack {
         if (ticks % 3 == 0) {
             for (Step step : trail) {
                 double near = Math.min(1, (double) (ticks - step.when) / delay);
-                world().spawnParticle(Particle.FLAME, step.at, 1 + (int) (4 * near), 0.2, 0.05, 0.2, 0.02);
+                air().spawnParticle(Particle.FLAME, step.at, 1 + (int) (4 * near), 0.2, 0.05, 0.2, 0.02);
             }
         }
         while (!trail.isEmpty() && ticks - trail.peek().when >= delay) blast(trail.poll().at, "went back the way they came");

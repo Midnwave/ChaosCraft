@@ -77,7 +77,7 @@ final class BuriedCharges extends FireAttack {
                 glow(top, 2.5, 0.35);
                 continue;
             }
-            if (ticks % 3 == 0) world().spawnParticle(Particle.FLAME, top, 2, 0.25, 0.1, 0.25, 0.02);
+            if (ticks % 3 == 0) air().spawnParticle(Particle.FLAME, top, 2, 0.25, 0.1, 0.25, 0.02);
             if (ticks % 8 == 0) ring(top, get("blast"), left < 40 ? FIRE : GOLD, 1);
             // It ticks faster and faster
             if (left % (left > 100 ? 20 : left > 40 ? 10 : 4) == 0) play(top, Sound.BLOCK_NOTE_BLOCK_HAT, 1.4, left < 40 ? 1.8 : 1.2);
@@ -105,7 +105,7 @@ final class BuriedCharges extends FireAttack {
 
     private void out(Location at) {
         play(at, Sound.BLOCK_FIRE_EXTINGUISH, 1.2, 1);
-        world().spawnParticle(Particle.CLOUD, at, 12, 0.3, 0.2, 0.3, 0.03);
+        air().spawnParticle(Particle.CLOUD, at, 12, 0.3, 0.2, 0.3, 0.03);
     }
 
     @Override

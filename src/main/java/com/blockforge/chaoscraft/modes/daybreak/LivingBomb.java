@@ -140,7 +140,7 @@ final class LivingBomb extends FireAttack {
             Location middle = bomb.middle(world());
             if (bomb.hits >= whole("hits") || mode.land().at(bomb.x, bomb.y, bomb.z) == null) {
                 play(middle, Sound.BLOCK_FIRE_EXTINGUISH, 1.2, 1);
-                world().spawnParticle(Particle.CLOUD, middle, 10, 0.4, 0.4, 0.4, 0.03);
+                air().spawnParticle(Particle.CLOUD, middle, 10, 0.4, 0.4, 0.4, 0.03);
                 drop(bomb.skin);
                 all.remove();
                 continue;
@@ -151,7 +151,7 @@ final class LivingBomb extends FireAttack {
                 reshape(bomb.skin, cube(ticks / beat % 2 == 0 ? 1.03 : 1.1 + 0.2 * ticks / fuse, new Quaternionf()), beat);
                 play(middle, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 1.4, 0.6 + (double) ticks / fuse);
             }
-            if (ticks % 3 == 0) world().spawnParticle(Particle.FLAME, middle, 3, 0.45, 0.45, 0.45, 0.01);
+            if (ticks % 3 == 0) air().spawnParticle(Particle.FLAME, middle, 3, 0.45, 0.45, 0.45, 0.01);
         }
         if (left <= 0) {
             for (Bomb bomb : bombs) {

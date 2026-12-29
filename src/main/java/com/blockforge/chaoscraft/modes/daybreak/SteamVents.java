@@ -140,12 +140,12 @@ final class SteamVents extends SunAttack {
                 double near = Math.min(1, (double) ticks / Math.max(1, from));
                 if (!isOut(vent)) {
                     // Only a little comes through the cracks
-                    if (ticks % 6 == 0) world().spawnParticle(Particle.WHITE_SMOKE, at, 2, 0.3, 0, 0.3, 0.01);
+                    if (ticks % 6 == 0) air().spawnParticle(Particle.WHITE_SMOKE, at, 2, 0.3, 0, 0.3, 0.01);
                     if (ticks % 30 == 0) play(at, Sound.BLOCK_LAVA_EXTINGUISH, 0.25, 0.6);
                     continue;
                 }
-                world().spawnParticle(Particle.CLOUD, at, 0, 0, 0.06 + 0.12 * near, 0, 1);
-                world().spawnParticle(Particle.LAVA, at, Math.random() < 0.15 * near ? 1 : 0, 0.2, 0, 0.2, 0);
+                air().spawnParticle(Particle.CLOUD, at, 0, 0, 0.06 + 0.12 * near, 0, 1);
+                air().spawnParticle(Particle.LAVA, at, Math.random() < 0.15 * near ? 1 : 0, 0.2, 0, 0.2, 0);
                 if (ticks % 15 == 0) play(at, Sound.BLOCK_LAVA_EXTINGUISH, 0.35 + 0.4 * near, 1.2 + 0.7 * near);
             }
         }
@@ -164,7 +164,7 @@ final class SteamVents extends SunAttack {
         if (!isBlocked(vent) && !isOut(vent)) {
             // The floor holds. It jumps, and that is all
             var floor = world().getBlockData(vent.x, vent.mouth - 1, vent.z);
-            world().spawnParticle(Particle.BLOCK, at, 12, 0.3, 0.05, 0.3, 0, floor);
+            air().spawnParticle(Particle.BLOCK, at, 12, 0.3, 0.05, 0.3, 0, floor);
             play(at, floor.getSoundGroup().getHitSound(), 1.4, 0.5);
             return;
         }
@@ -178,7 +178,7 @@ final class SteamVents extends SunAttack {
         double wide = get("width");
         for (int i = 0; i < 26; i++) {
             // A count of 0 makes the three numbers the way it flies
-            world().spawnParticle(Particle.CLOUD, at, 0, (Math.random() - 0.5) * 0.24, 0.25 + Math.random() * 0.3,
+            air().spawnParticle(Particle.CLOUD, at, 0, (Math.random() - 0.5) * 0.24, 0.25 + Math.random() * 0.3,
                     (Math.random() - 0.5) * 0.24, 1);
         }
         ring(at, wide, WHITE, 1.2f);

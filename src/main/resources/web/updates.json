@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: see what each sun attack looks like",
+      "changes": [
+        "The attacks of the sun now have a Preview button on the Attacks tab, like the attacks of the other modes. It plays a film of the attack in the 3D view: the ground, a small house, what breaks, what cracks and what catches fire",
+        "The films are made in the real game against a stand-in player: on an empty server, /cc modes daybreak film makes all of them again, or only one when you name it. So they always show the attacks with your own settings",
+        "The Preview window can also make the sun do that attack to a player right now, while Daybreak runs and the sun is up",
+        "The overview page of Daybreak shows its attacks one after the other"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: the self-test no longer minds growing crystals",
       "changes": [
         "Amethyst, vines, dripstone and other things that grow by themselves while the self-test runs are no longer counted as a problem"

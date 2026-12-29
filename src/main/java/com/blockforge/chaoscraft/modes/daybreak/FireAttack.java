@@ -321,17 +321,17 @@ abstract class FireAttack extends SunAttack {
                     reshape((BlockDisplay) shot.looks.get(0), cube(shot.size, new Quaternionf().rotateXYZ(turned, turned * 0.6f, turned * 0.3f)), 4);
                     reshape((BlockDisplay) shot.looks.get(1), cube(shot.size * 0.82, new Quaternionf().rotateXYZ(0.8f - turned * 0.5f, 0.6f + turned, 0)), 4);
                 }
-                world().spawnParticle(Particle.FLAME, was, 2 + (int) shot.size, wide, wide, wide, 0.02);
-                if (shot.age % 2 == 0) world().spawnParticle(Particle.LARGE_SMOKE, was, 1 + (int) (shot.size / 2), wide, wide, wide, 0.01);
-                if (shot.age % 3 == 0) world().spawnParticle(Particle.LAVA, was, 1, wide, wide, wide, 0);
+                air().spawnParticle(Particle.FLAME, was, 2 + (int) shot.size, wide, wide, wide, 0.02);
+                if (shot.age % 2 == 0) air().spawnParticle(Particle.LARGE_SMOKE, was, 1 + (int) (shot.size / 2), wide, wide, wide, 0.01);
+                if (shot.age % 3 == 0) air().spawnParticle(Particle.LAVA, was, 1, wide, wide, wide, 0);
             }
             case CHARGE -> {
-                world().spawnParticle(Particle.FLAME, was, 2, wide, wide, wide, 0.01);
-                if (shot.age % 2 == 0) world().spawnParticle(Particle.SMOKE, was, 2, wide, wide, wide, 0.01);
+                air().spawnParticle(Particle.FLAME, was, 2, wide, wide, wide, 0.01);
+                if (shot.age % 2 == 0) air().spawnParticle(Particle.SMOKE, was, 2, wide, wide, wide, 0.01);
             }
             case SPARK -> {
-                world().spawnParticle(Particle.FLAME, to, 2, 0.05, 0.05, 0.05, 0.005);
-                world().spawnParticle(Particle.DUST, to, 1, 0, 0, 0, 0, new Particle.DustOptions(GOLD, 1.6f), true);
+                air().spawnParticle(Particle.FLAME, to, 2, 0.05, 0.05, 0.05, 0.005);
+                air().spawnParticle(Particle.DUST, to, 1, 0, 0, 0, 0, new Particle.DustOptions(GOLD, 1.6f), true);
             }
         }
         if (shot.mark != null && shot.age % 4 == 0) ring(shot.mark, get("blast"), shot.age % 8 == 0 ? FIRE : GOLD, 1.3f);
@@ -422,10 +422,10 @@ abstract class FireAttack extends SunAttack {
     /** What a blast looks and sounds like. */
     protected final void burst(Location at, double reach) {
         double size = Math.min(reach, 9), wide = size * 0.35;
-        world().spawnParticle(reach > 3.4 ? Particle.EXPLOSION_EMITTER : Particle.EXPLOSION, at, reach > 3.4 ? 1 : 2, 0.3, 0.3, 0.3, 0, null, true);
-        world().spawnParticle(Particle.FLAME, at, (int) (size * 9), wide, wide, wide, 0.09);
-        world().spawnParticle(Particle.LAVA, at, (int) (size * 3), wide, wide / 2, wide, 0);
-        world().spawnParticle(Particle.LARGE_SMOKE, at, (int) (size * 5), wide, wide, wide, 0.05);
+        air().spawnParticle(reach > 3.4 ? Particle.EXPLOSION_EMITTER : Particle.EXPLOSION, at, reach > 3.4 ? 1 : 2, 0.3, 0.3, 0.3, 0, null, true);
+        air().spawnParticle(Particle.FLAME, at, (int) (size * 9), wide, wide, wide, 0.09);
+        air().spawnParticle(Particle.LAVA, at, (int) (size * 3), wide, wide / 2, wide, 0);
+        air().spawnParticle(Particle.LARGE_SMOKE, at, (int) (size * 5), wide, wide, wide, 0.05);
         play(at, Sound.ENTITY_GENERIC_EXPLODE, Math.min(4, 0.7 + reach * 0.4), Math.max(0.5, 1.25 - reach * 0.09));
         if (reach > 3.4) play(at, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 2, 0.6);
     }

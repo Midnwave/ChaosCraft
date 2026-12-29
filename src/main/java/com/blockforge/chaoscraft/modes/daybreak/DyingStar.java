@@ -56,12 +56,12 @@ final class DyingStar extends FireAttack {
         for (int i = 0; i < 6; i++) {
             Vector out = new Vector(random(-1, 1), random(-0.8, 1), random(-1, 1)).normalize();
             Location from = star.at.clone().add(out.clone().multiply(5));
-            world().spawnParticle(Particle.FLAME, from, 0, -out.getX(), -out.getY(), -out.getZ(), 0.35);
+            air().spawnParticle(Particle.FLAME, from, 0, -out.getX(), -out.getY(), -out.getZ(), 0.35);
         }
         if (ticks % 3 == 0) tear();
         pull(target);
         if (done < 1) return;
-        world().spawnParticle(Particle.FLASH, star.at, 3, 0, 0, 0, 0, Color.fromRGB(0xFFE2C0));
+        air().spawnParticle(Particle.FLASH, star.at, 3, 0, 0, 0, 0, Color.fromRGB(0xFFE2C0));
         // Low enough to dig a crater
         Location at = star.at.clone().subtract(0, HIGH - 1.5, 0);
         blast(clear(star.at, at) ? at : star.at, "was next to a star when it died");
