@@ -475,13 +475,25 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         return room != null && nobody.at().distanceSquared(new Location(world, room.getX() + 0.5, room.getY() + 1, room.getZ() + 0.5)) < 1;
     }
 
-    /** Lava has to come through rock, but not through a floor that is still whole. */
+    /** Is every block of the walls, the floor and the roof of one of the rooms still there? */
+    private boolean isWhole(BlockPos room) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 0; dy <= 4; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (isShell(dx, dy, dz) && mode.land().at(room.getX() + dx, room.getY() + dy, room.getZ() + dz) == null) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Lava has to come through rock, but into the cellar only by a hole that something has broken into it. */
     private void searchBelow() {
         boolean wet = mode.lava().holds(nobody.at());
         if (isIn(cave)) caught |= wet;
         if (!isIn(cellar)) return;
         gnawed |= mode.heat().map().stage(cellar.getX(), cellar.getY(), cellar.getZ()) >= 0;
-        if (wet && mode.getSunConfig().on(SunSetting.WALLS) && intruders.add("lava")) problem("lava got into a cellar with a whole floor of obsidian");
+        if (wet && mode.getSunConfig().on(SunSetting.WALLS) && isWhole(cellar) && intruders.add("lava")) problem("lava got into a cellar of obsidian without a hole in it");
     }
 
     /** One more house stands in the sun all day, as if somebody had used the command during the round. */

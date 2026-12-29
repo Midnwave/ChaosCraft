@@ -1042,6 +1042,14 @@
 
     /** Notes where the blocks and players are every few moments, so the camera can look ahead. */
     function scout() {
+      const near = gather(15), far = land ? gather(28) : near;
+      // What an attack does further off is worth a look when most of it is there
+      const shown = survey => survey.samples.filter(s => s.blocks.length).length;
+      return shown(far) > 2 * shown(near) ? far : near;
+    }
+
+    /** @param reach how far from the players something still counts in a film */
+    function gather(reach) {
       const step = Math.max(data.every, 4);
       const samples = [];
       for (let t = 0; t < data.ticks; t += step) {
@@ -1049,7 +1057,7 @@
         pose(t, (part, c, q, half) => {
           if (Math.hypot(c[0], c[2]) > 30 || c[1] > 26) return;
           // A film has a sky full of things on their way, and what counts is what comes near
-          if (land && (c[1] > 11 || c[1] < -6 || people.every(who => Math.hypot(c[0] - who[0], c[2] - who[2]) > 15))) return;
+          if (land && (c[1] > 11 || c[1] < -6 || people.every(who => Math.hypot(c[0] - who[0], c[2] - who[2]) > reach))) return;
           if (c[1] > 3 && look(part.b).name === 'iron_chain') return; // ropes up to the sky
           blocks.push([c[0], Math.max(0, c[1]), c[2], Math.min(2, Math.max(...half))]);
         });

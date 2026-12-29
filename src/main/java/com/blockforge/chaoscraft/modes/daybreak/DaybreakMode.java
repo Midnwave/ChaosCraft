@@ -402,7 +402,7 @@ public final class DaybreakMode extends AbstractMode {
                 config.number(SunSetting.CAVE_BLOCKS), config.number(SunSetting.CAVE_SECONDS));
     }
 
-    /** One tick of a film: the attack goes on, and nothing else of the day does. */
+    /** One tick of a film: the attack goes on with what it has dropped, and nothing else of the day does. */
     void filmTick(Vector sun) {
         land.tick(0);
         // Right after a shade break, so that every attack has the time it needs
@@ -410,6 +410,7 @@ public final class DaybreakMode extends AbstractMode {
         way = sun;
         heat.tick(way, 0, List::of, rules());
         director.tick(targets(), false, 0, 0);
+        crates.tick(way, false);
         land.flush();
     }
 

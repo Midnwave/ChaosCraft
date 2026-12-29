@@ -30,7 +30,7 @@ import java.util.logging.Level;
  * writes down what it looks like. The stage is taken away again like anything else the mode does to the land.
  */
 final class Filming extends BukkitRunnable {
-    private static final int HALF = 28, HEIGHT = 210, REACH = 6;
+    private static final int HALF = 38, HEIGHT = 210, REACH = 6;
     private static final int LOAD_BY = 1200, SETTLE = 40;
     /** No film is longer than this. */
     private static final int LONGEST = 520, AFTER = 12;

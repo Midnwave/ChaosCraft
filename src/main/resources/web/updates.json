@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: better previews for the Mirage, the saw and the magma wave",
+      "changes": [
+        "The fake crate of the Mirage hung high up out of view in its preview. Now it lands where you can see it",
+        "The preview looks further out when an attack does most of its work further away, like the saw",
+        "The stage the attacks are filmed on is bigger, because the magma wave began past its edge and fell off",
+        "The self-test knows the difference between lava that came in by a broken wall, which is fair, and lava that did not"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: all 40 sun attacks can be watched on the panel",
       "changes": [
         "Every sun attack was filmed on the server, so the Attacks tab has a Preview button for each of them, also after a fresh install",
