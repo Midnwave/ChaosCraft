@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-28",
+      "title": "Daybreak: the self-test no longer minds growing crystals",
+      "changes": [
+        "Amethyst, vines, dripstone and other things that grow by themselves while the self-test runs are no longer counted as a problem"
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Daybreak: no more green chunks left behind",
       "changes": [
         "Chunks further away burn nearest first and several at a time. Before, new ones always went first, so whoever flew or ran left whole chunks with grass and trees behind",

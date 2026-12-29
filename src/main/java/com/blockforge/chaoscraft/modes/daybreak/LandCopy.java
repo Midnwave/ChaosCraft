@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -12,17 +13,24 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Set;
 
 /** Every block of a square of chunks as it is now, to find out later what has become of it. */
 final class LandCopy {
+    /** What grows by itself where there was nothing, or less of it. */
+    private static final Set<Block> GROWS = Set.of(Blocks.SMALL_AMETHYST_BUD, Blocks.MEDIUM_AMETHYST_BUD, Blocks.LARGE_AMETHYST_BUD,
+            Blocks.AMETHYST_CLUSTER, Blocks.POINTED_DRIPSTONE, Blocks.VINE, Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT, Blocks.SUGAR_CANE,
+            Blocks.CACTUS, Blocks.CACTUS_FLOWER, Blocks.BAMBOO, Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM);
+
     /** A block that is not what it was. */
     record Difference(BlockPos pos, BlockState before, BlockState now) {
         /**
-         * What the game does by itself: the same block that only stands differently, like wheat that has grown, or
-         * dirt that grass has spread to. The mode never makes grass.
+         * What the game does by itself: the same block that only stands differently, like wheat that has grown,
+         * dirt that grass has spread to, or something that grows into the air. The mode makes none of these.
          */
         boolean small() {
-            return before.getBlock() == now.getBlock() || before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK);
+            return before.getBlock() == now.getBlock() || before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK)
+                    || (before.isAir() || GROWS.contains(before.getBlock())) && GROWS.contains(now.getBlock());
         }
 
         @Override
