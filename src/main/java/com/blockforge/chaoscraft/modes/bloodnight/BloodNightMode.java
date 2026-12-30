@@ -2,12 +2,15 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.path.Stance;
+import com.blockforge.chaoscraft.api.path.Toughness;
 import com.blockforge.chaoscraft.api.sky.SkyClock;
 import com.blockforge.chaoscraft.api.terrain.Healing;
 import com.blockforge.chaoscraft.api.terrain.StillLand;
 import com.blockforge.chaoscraft.api.terrain.Terrain;
 import com.blockforge.chaoscraft.api.terrain.WorldRecord;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import com.blockforge.chaoscraft.modes.bloodnight.NightScreen.Moment;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -17,6 +20,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 
@@ -29,6 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -51,6 +56,8 @@ public final class BloodNightMode extends AbstractMode {
     private static final int MIDNIGHT = 18_000;
     /** How long the static is at its strongest when the chase begins. */
     private static final int OUTBREAK = 60;
+    /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
+    private static final double ARRIVES_FROM = 40, ARRIVES_TO = 70;
 
     private final BloodConfig config;
     private final SkyClock sky;
@@ -58,6 +65,7 @@ public final class BloodNightMode extends AbstractMode {
     private final BloodHud hud;
     private final Omens omens = new Omens(this);
     private final Lights lights = new Lights();
+    private final Random random = new Random();
 
     private World world;
     private Terrain land;
@@ -76,6 +84,13 @@ public final class BloodNightMode extends AbstractMode {
     private int songLeft;
     /** For how long nobody has been left. */
     private int alone;
+
+    /** How hard blocks are for the giant, itself from the first song on, and what goes on in its head. */
+    private Toughness toughness;
+    private Giant giant;
+    private GiantMind mind;
+    /** Somebody has killed it: ticks until the night is over because of that, or -1. */
+    private int dying = -1;
 
     /** Who takes part, and those of them who are out, because they died or went away. Both are kept until the results are told. */
     private final Set<UUID> in = new HashSet<>(), out = new HashSet<>();
@@ -112,6 +127,7 @@ public final class BloodNightMode extends AbstractMode {
         jumpTo = -1;
         song = null;
         alone = 0;
+        dying = -1;
         in.clear();
         out.clear();
         safe.clear();
@@ -132,6 +148,7 @@ public final class BloodNightMode extends AbstractMode {
         plugin.getMusicManager().stopAll();
         hud.load();
         omens.begin();
+        toughness = config.toughness();
         if (config.on(BloodSetting.BRING)) List.copyOf(Bukkit.getOnlinePlayers()).forEach(this::bring);
         for (Player player : players()) {
             if (!isExempt(player)) in.add(player.getUniqueId());
@@ -190,10 +207,16 @@ public final class BloodNightMode extends AbstractMode {
     private void night() {
         age++;
         if (!isFast()) watchTimer();
-        if (!isFast() && plugin.getModeTimer().isPaused()) return;
+        if (!isFast() && plugin.getModeTimer().isPaused()) {
+            if (giant != null) giant.hold();
+            return;
+        }
         reach(times.at(elapsed()));
         playOn();
-        endWithoutPlayers();
+        if (dying < 0) mind.tick();
+        giant.tick();
+        if (dying > 0 && --dying == 0) plugin.getModeManager().endActiveMode();
+        else endWithoutPlayers();
     }
 
     /** Goes on to a part of the night, through all that come before it. It never goes back, also when time is added. */
@@ -209,19 +232,52 @@ public final class BloodNightMode extends AbstractMode {
             case WARNING -> {
                 // It is there from the start
             }
-            case STEALTH -> sing(Text.STEALTH_SONG);
+            case STEALTH -> {
+                sing(Text.STEALTH_SONG);
+                arrive();
+            }
             case SILENCE -> sing(null);
             case CHASE -> {
                 sing(Text.CHASE_SONG);
-                for (Player player : players()) {
-                    hud.play(player, Text.BIG_SCREAM);
-                    hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
-                }
+                giant.scream(Text.BIG_SCREAM, true);
+                for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
             }
             case OVER -> song = null;
         }
         safe.keySet().removeIf(id -> phase != Phase.STEALTH);
         plugin.getModeManager().refreshLook(this);
+    }
+
+    // ---- The giant ----
+
+    /** It comes out into the open, as far away from everybody as it should be. */
+    private void arrive() {
+        List<Location> here = playing().stream().map(Player::getLocation).toList();
+        Location middle = here.isEmpty() ? world.getSpawnLocation() : here.get(random.nextInt(here.size()));
+        Footholds footholds = new Footholds(land, toughness, random);
+        Location at = footholds.find(Gait.HUNT.physique(config::number).room(Stance.UPRIGHT), middle, ARRIVES_FROM, ARRIVES_TO, here);
+        if (at == null) {
+            // None of the land there is loaded yet
+            at = middle.clone().add(ARRIVES_FROM, 0, 0);
+            at.setY(world.getHighestBlockYAt(at) + 1);
+        }
+        at.setDirection(middle.toVector().subtract(at.toVector()));
+        giant = new Giant(this, toughness, at);
+        giant.act(Pose.SPAWN, Text.NATURAL_SCREAM);
+        mind = new GiantMind(this, giant, footholds);
+    }
+
+    /** Somebody has really done it. @param ticks how long it takes to die */
+    void killed(int ticks) {
+        dying = ticks;
+        setBossKilled(true);
+        if (giant.mob() != null) plugin.getBadgeService().bossBeaten(giant.mob().getUniqueId());
+    }
+
+    /** The mob that takes the hits for it. */
+    @Override
+    public LivingEntity getBoss() {
+        return giant == null ? null : giant.mob();
     }
 
     /** Notices that the timer runs, and makes the jump that was asked for. */
@@ -314,6 +370,9 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("sky", sky::end);
         cleanupStep("screens", hud::clear);
         cleanupStep("lights", lights::goOn);
+        if (giant != null) cleanupStep("giant", giant::sink);
+        giant = null;
+        mind = null;
         if (land != null) {
             cleanupStep("land", () -> {
                 land.record().close();
@@ -427,8 +486,9 @@ public final class BloodNightMode extends AbstractMode {
     List<Player> players() {
         if (world == null) return List.of();
         List<Player> here = new ArrayList<>(world.getPlayers());
-        here.removeIf(this::onTitleScreen);
         here.addAll(standIns);
+        // Somebody the self-test has put into another world is not in this one either
+        here.removeIf(player -> !player.getWorld().equals(world) || onTitleScreen(player));
         return here;
     }
 
@@ -478,7 +538,7 @@ public final class BloodNightMode extends AbstractMode {
         return timer.isRunning() ? Math.max(0, times.length() - timer.getRemainingTicks()) : times.length();
     }
 
-    private boolean isFast() {
+    boolean isFast() {
         return test != null && test.isFast();
     }
 
@@ -518,6 +578,9 @@ public final class BloodNightMode extends AbstractMode {
     public void reload() {
         config.load();
         hud.load();
+        if (giant == null) return;
+        toughness = config.toughness();
+        giant.load(toughness);
     }
 
     BloodHud hud() {
@@ -544,6 +607,11 @@ public final class BloodNightMode extends AbstractMode {
 
     NightTimes times() {
         return times;
+    }
+
+    /** The giant, or null while it is not there. */
+    Giant giant() {
+        return giant;
     }
 
     /** Ticks until the first song begins. */

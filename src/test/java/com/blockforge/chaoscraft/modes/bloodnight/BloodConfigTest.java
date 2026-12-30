@@ -1,14 +1,20 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
+import com.blockforge.chaoscraft.api.path.Toughness;
+import com.blockforge.chaoscraft.api.test.GameBlocks;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Words;
 import com.blockforge.chaoscraft.web.BossFields;
 import com.blockforge.chaoscraft.web.BossFields.Kind;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -84,6 +90,23 @@ class BloodConfigTest {
         assertEquals(List.of("msg", "tell", "r", "help", "cc flashing"), yaml.getStringList("restrictions.allowed-commands"));
         List<String> start = yaml.getStringList("on-start-commands");
         assertTrue(start.indexOf("done") > start.indexOf("wait %chaoscraft_blood_warning_ticks%"), "the warning comes first");
+    }
+
+    @Test
+    void blocksCanBeHarderOrSofter() {
+        GameBlocks.load();
+        List<String> unknown = new ArrayList<>();
+        Map<Block, Double> hardness = BloodConfig.hardness(List.of("obsidian 12", "minecraft:dirt: 3", " minecraft:stone=2.5", "GLASS -1", "nonsense 3", "dirt", "minecraft:dirt", "sand hard", ""), unknown::add);
+        assertEquals(Map.of(Blocks.OBSIDIAN, 12.0, Blocks.DIRT, 3.0, Blocks.STONE, 2.5, Blocks.GLASS, -1.0), hardness);
+        assertEquals(List.of("nonsense 3", "dirt", "minecraft:dirt", "sand hard", ""), unknown);
+        Toughness toughness = new Toughness(hardness);
+        assertEquals(120, Toughness.work(toughness.of(Blocks.OBSIDIAN.defaultBlockState())));
+        assertTrue(Toughness.blocked(toughness.of(Blocks.GLASS.defaultBlockState())));
+
+        // The list that is there at first
+        unknown.clear();
+        assertEquals(5, BloodConfig.hardness(fresh().getStringList("giant.hardness"), unknown::add).size());
+        assertEquals(List.of(), unknown);
     }
 
     @Test

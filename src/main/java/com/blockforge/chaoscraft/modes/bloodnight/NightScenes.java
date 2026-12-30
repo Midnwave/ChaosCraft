@@ -23,8 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.WindCharge;
 import org.bukkit.entity.Zombie;
-import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
+
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -47,23 +46,19 @@ import java.util.stream.Stream;
 /** The night itself: its parts, what players may do in it, who takes part, and that all of it is put back. */
 final class NightScenes {
     private static final String PART = "night";
-    /** Ticks until something that was asked for has to be there. */
-    private static final int SOON = 60;
-    /** Until somebody who has come in has loaded everything, or has seen that they are dead. */
+    /** Ticks until somebody who has come in has loaded everything, or has seen that they are dead. */
     private static final int ARRIVED = 60;
 
     private NightScenes() {}
+
+    static List<Scene> all() {
+        return List.of(new WholeNight(), new Screens(), new Rules(), new ComingAndGoing(), new Stopped());
+    }
 
     /** What these scenes share. */
     private abstract static class Night extends Scene {
         Night(String title) {
             super(PART, title, false);
-        }
-
-        /** Goes on to the first song. */
-        final Script begin(Script script) {
-            return script.then(() -> mode.skipTo(Phase.STEALTH))
-                    .until(SOON, "the first song did not begin after the warning", () -> mode.phase() == Phase.STEALTH);
         }
 
         final Script skip(Script script, Phase to) {
@@ -75,11 +70,6 @@ final class NightScenes {
         final boolean plays(Text song) {
             String wanted = song == null ? "" : mode.config().text(song);
             return Objects.equals(wanted.isBlank() ? null : wanted, mode.plugin().getMusicManager().getCurrentSoundId());
-        }
-
-        final boolean heard(StandIn who, Text sound) {
-            String wanted = mode.config().text(sound);
-            return wanted.isBlank() || who.heard.contains(wanted);
         }
 
         /** What a placeholder says about their screen. */
@@ -284,10 +274,6 @@ final class NightScenes {
             return mode.getModeConfig();
         }
 
-        /** Shows it, and complains when the mode did not do with it what it should. */
-        private <E extends Event & Cancellable> void expect(String what, boolean works, E event) {
-            if (test.show(event).isCancelled() == works) test.problem(what + (works ? " does not work" : " works"));
-        }
 
         private void commands() {
             List<String> allowed = rules().getAllowedCommands();

@@ -231,6 +231,7 @@ class Anim:
         self.channels = {}
         self.hits = []
         self.cues = []
+        self.speed = 0.0        # how many blocks a second the floor goes by under its feet, for the timing sheet
 
     def _list(self, bone, channel):
         return self.channels.setdefault((bone, channel), [])
@@ -443,6 +444,8 @@ class Rig:
             entry = {"length": a.length, "loop": a.loop == "loop", "hits": a.hits}
             if a.cues:
                 entry["cues"] = a.cues
+            if a.speed:
+                entry["speed"] = a.speed
             timing["animations"][a.name] = entry
         timing_path = os.path.join(MODEL_DIR, self.name + ".timing.json")
         with open(timing_path, "w", encoding="utf-8") as f:

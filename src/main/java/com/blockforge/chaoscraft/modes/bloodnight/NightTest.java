@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.HitBody;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.terrain.LandCopy;
 import com.blockforge.chaoscraft.api.terrain.LandCopy.Difference;
@@ -34,6 +35,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -67,8 +69,10 @@ import java.util.logging.LogRecord;
  */
 final class NightTest extends BukkitRunnable implements Listener {
     /** The parts that can be run alone, in the order they are played. */
-    static final List<String> PARTS = List.of("night");
+    static final List<String> PARTS = List.of("night", "senses", "chase");
     static final String QUICK = "--quick";
+    /** Whose listeners hear about what the stand-ins do. */
+    private static final Set<String> HEAR = Set.of(NightTest.class.getPackageName(), AbstractMode.class.getPackageName(), HitBody.class.getPackageName());
     /** Time it may take of one server tick, and how many ticks of the night go into one at most. */
     private static final long PLAY_NANOS = 35_000_000, LOOK_NANOS = 25_000_000;
     private static final int MOST_AT_ONCE = 20;
@@ -91,6 +95,8 @@ final class NightTest extends BukkitRunnable implements Listener {
     private final List<int[]> tickets = new ArrayList<>();
     /** What went wrong, in each scene. */
     private final Map<String, List<String>> problems = new LinkedHashMap<>();
+    /** What else there is to say about the scene that is played. */
+    private final List<String> notes = new ArrayList<>();
 
     private Stage stage = Stage.LOAD;
     private boolean over, starting;
@@ -142,8 +148,10 @@ final class NightTest extends BukkitRunnable implements Listener {
     }
 
     private static List<Scene> all() {
-        return List.of(new NightScenes.WholeNight(), new NightScenes.Screens(), new NightScenes.Rules(), new NightScenes.ComingAndGoing(),
-                new NightScenes.Stopped());
+        List<Scene> all = new ArrayList<>(NightScenes.all());
+        all.addAll(SenseScenes.all());
+        all.addAll(ChaseScenes.all());
+        return all;
     }
 
     /**
@@ -265,7 +273,8 @@ final class NightTest extends BukkitRunnable implements Listener {
     /** Animals and villagers come through it unharmed: they cannot be put back like a block. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onHarm(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof Player) && event.getEntity().getWorld().equals(world)) event.setCancelled(true);
+        Entity hurt = event.getEntity();
+        if (!(hurt instanceof Player) && !hurt.getScoreboardTags().contains(HitBody.TAG) && hurt.getWorld().equals(world)) event.setCancelled(true);
     }
 
     // ---- The scenes ----
@@ -279,6 +288,7 @@ final class NightTest extends BukkitRunnable implements Listener {
             return;
         }
         problems.put(scene.title, new ArrayList<>());
+        notes.clear();
         scene.test = this;
         scene.mode = mode;
         cast.clear();
@@ -348,6 +358,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         long until = System.nanoTime() + PLAY_NANOS;
         // The mode manager plays one tick by itself
         for (int i = 0; i < (scene.fast ? MOST_AT_ONCE : 1); i++) {
+            scene.watch();
             if (!script.tick()) {
                 close();
                 return;
@@ -378,8 +389,11 @@ final class NightTest extends BukkitRunnable implements Listener {
     private void close() {
         if (mode.isActive()) plugin.getModeManager().stopActiveMode();
         mode.standIns(List.of());
+        // Without what the scene has pretended
+        mode.config().load();
         List<String> wrong = problems.get(scene.title);
         report.accept((wrong.isEmpty() ? "  passed: " : "  FAILED: ") + scene.title);
+        notes.forEach(note -> report.accept("    " + note));
         wrong.forEach(problem -> report.accept("    " + problem));
         stage = Stage.HEAL;
     }
@@ -387,6 +401,11 @@ final class NightTest extends BukkitRunnable implements Listener {
     void problem(String what) {
         List<String> here = problems.computeIfAbsent(scene == null ? "The world afterwards" : scene.title, title -> new ArrayList<>());
         if (here.size() < MOST_PROBLEMS && !here.contains(what)) here.add(what);
+    }
+
+    /** Something worth knowing that is not a problem. */
+    void note(String what) {
+        notes.add(what);
     }
 
     // ---- What the stand-ins do ----
@@ -398,8 +417,7 @@ final class NightTest extends BukkitRunnable implements Listener {
      */
     <E extends Event> E show(E event) {
         for (RegisteredListener listener : event.getHandlers().getRegisteredListeners()) {
-            String from = listener.getListener().getClass().getPackageName();
-            if (listener.getPlugin() != plugin || !from.equals(AbstractMode.class.getPackageName()) && !from.equals(getClass().getPackageName())) continue;
+            if (listener.getPlugin() != plugin || !HEAR.contains(listener.getListener().getClass().getPackageName())) continue;
             try {
                 listener.callEvent(event);
             } catch (org.bukkit.event.EventException e) {
@@ -432,6 +450,15 @@ final class NightTest extends BukkitRunnable implements Listener {
         block.setType(Material.AIR, false);
     }
 
+    /** A stand-in empties a bucket of water somewhere. What is there has to go first. */
+    void pour(StandIn actor, int x, int y, int z) {
+        Block block = world.getBlockAt(x, y, z);
+        built.putIfAbsent(Place.pack(x, y, z), block.getState());
+        standing.put(Place.pack(x, y, z), Material.WATER);
+        show(new PlayerBucketEmptyEvent(actor.player, block, block.getRelative(BlockFace.DOWN), BlockFace.UP, Material.WATER_BUCKET, new ItemStack(Material.BUCKET), EquipmentSlot.HAND));
+        block.setType(Material.WATER, false);
+    }
+
     /** What players have built has to be there when the land is back. */
     private void lookAtBuildings() {
         List<String> wrong = problems.get(scene.title);
@@ -454,7 +481,7 @@ final class NightTest extends BukkitRunnable implements Listener {
 
     // ---- What is left of it ----
 
-    @SuppressWarnings("deprecation") // only to compare them, by their names
+    @SuppressWarnings({"deprecation", "removal"}) // only to compare them, by their names
     private Map<String, String> rules() {
         Map<String, String> rules = new LinkedHashMap<>();
         for (String rule : world.getGameRules()) rules.put(rule, String.valueOf(world.getGameRuleValue(rule)));
@@ -530,6 +557,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     private void end(String why) {
         over = true;
         cancel();
+        mode.config().load();
         mode.standIns(List.of());
         mode.test(null);
         plugin.getLogger().removeHandler(ears);

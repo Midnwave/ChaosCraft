@@ -1,0 +1,571 @@
+package com.blockforge.chaoscraft.modes.bloodnight;
+
+import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.dodge.HitBody;
+import com.blockforge.chaoscraft.api.dodge.ModelHost;
+import com.blockforge.chaoscraft.api.path.Ground;
+import com.blockforge.chaoscraft.api.path.Physique;
+import com.blockforge.chaoscraft.api.path.Physique.Room;
+import com.blockforge.chaoscraft.api.path.Route;
+import com.blockforge.chaoscraft.api.path.RouteFinder.Trip;
+import com.blockforge.chaoscraft.api.path.Scout;
+import com.blockforge.chaoscraft.api.path.Stance;
+import com.blockforge.chaoscraft.api.path.Toughness;
+import com.blockforge.chaoscraft.api.path.Walker;
+import com.blockforge.chaoscraft.api.terrain.HeldChunks;
+import com.blockforge.chaoscraft.api.terrain.Terrain;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Cue;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Move;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.SoundCategory;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.logging.Level;
+
+/**
+ * The giant itself: where it is, how it gets about, what it looks like and what can be heard of it. Where it wants
+ * to be and why is up to its {@link GiantMind}.
+ *
+ * <p>It works out by itself where it is. Its model and the unseen mob that takes its hits only follow that, so a
+ * night goes on just the same when nobody sees it, and can be played faster than usual.
+ */
+final class Giant implements Ground {
+    /** What can be heard in its animations, by the names they have there. Its screams depend on what it screams for. */
+    static final Map<String, Text> SOUNDS = Map.ofEntries(Map.entry("step", Text.STEP), Map.entry("thud", Text.STEP), Map.entry("kneel", Text.STEP),
+            Map.entry("scrape", Text.CLAWS), Map.entry("crack", Text.BONES), Map.entry("click", Text.JAWS), Map.entry("tap", Text.TAP),
+            Map.entry("swipe", Text.SWIPE), Map.entry("lunge", Text.SWIPE), Map.entry("slam", Text.SLAM), Map.entry("fall", Text.SLAM), Map.entry("bite", Text.BITE));
+    /** These are its voice. */
+    static final List<String> SCREAMS = List.of("scream", "shriek");
+
+    private static final String TAG = "chaoscraft_giant";
+    /** Chunks to each side of it that are kept loaded. */
+    private static final int HELD = 2;
+    /** With so many blocks between them and nothing else it is close enough to somebody. */
+    private static final int NEAR = 3;
+    /** It digs down so far from somebody, in blocks. */
+    private static final int SHAFT_FROM = 6, SHAFT_TO = 14;
+    /** Ticks until it looks for a way again when it has none. */
+    private static final int SOON = 5;
+    /** For so many ticks nothing is too hard for it when it breaks out of something, unless it is this close to where it wants to be: walls are worth something. */
+    private static final int BREAKS_OUT = 30, CLOSE = 14;
+    /** Faster than this it runs, and slower than this it stands, in blocks a second. */
+    private static final double RUNS = 5, STANDS = 0.4;
+    /** How much slower or faster than it was made an animation can be. */
+    private static final double SLOWEST = 0.25, FASTEST = 1.8, TEARS = 0.6;
+    /** Ticks it looks the same at least. */
+    private static final int SAME = 4;
+    /** Seconds from one animation to the next. */
+    private static final double FADE = 0.2;
+    /** It turns all of itself to look at something that is further to its side than this, in degrees. */
+    private static final float ASIDE = Neck.SIDE / 3;
+    /** How high its eyes are when it stands, and how far ahead of it its mouth is, in blocks. */
+    static final double EYES = 9.6;
+    private static final double MOUTH = 2;
+    /** Blocks that fly apart, and that can be heard to break, in one tick. */
+    private static final int DUST = 4, CRACKS = 1;
+    /** Its big scream sounds as if it were no further away than this share of how far it can be heard. */
+    private static final double EVERYWHERE = 0.6;
+    /** How far it sinks into the ground when the night is over, in blocks, and how many ticks that takes. */
+    private static final double DEEP = 14;
+    private static final int SINKING = 50;
+
+    private final BloodNightMode mode;
+    private final ChaosCraftPlugin plugin;
+    private final Terrain land;
+    private final HeldChunks chunks;
+    private final Random random = new Random();
+    private final Map<Pose, Move> moves = GiantMoves.read();
+    private final Walker walker;
+
+    // What the settings say
+    private final Map<Gait, Physique> bodies = new EnumMap<>(Gait.class);
+    private Toughness toughness;
+    private Scout scout;
+    private double size;
+    private int again, againBelow, free;
+
+    private ModelHost model;
+    private HitBody body;
+    private double health;
+    private boolean dead;
+    private int age;
+
+    /** Where it wants to be, if anywhere, and how it goes there. */
+    private boolean wants;
+    private int toX, toY, toZ;
+    private Gait gait = Gait.WANDER;
+    /** The way it goes and where that leads, and when it last looked for one and to where. */
+    private Route way = Route.NONE;
+    private long wayTo = Long.MIN_VALUE, askedFor;
+    private int askedAt = -1000;
+
+    /** What it does, how many seconds it has been doing that, how fast, and how often it has begun something. */
+    private Pose pose = Pose.IDLE, rests = Pose.IDLE;
+    private double at, tempo = 1;
+    private int begun, same;
+    /** It does something once and stays where it is for that. */
+    private boolean acts;
+    /** What it screams while it does. */
+    private Text voice;
+    /** How fast it has been lately, in blocks a second. */
+    private double pace;
+    private final Neck neck;
+    private Location watches;
+    private int screamsIn;
+
+    /** What the model was told last. */
+    private int shownAt = -1, shown = -1;
+    private double shownTempo = 1;
+    private int dust, cracks;
+
+    Giant(BloodNightMode mode, Toughness toughness, Location from) {
+        this.mode = mode;
+        this.plugin = mode.plugin();
+        this.land = mode.land();
+        this.chunks = new HeldChunks(plugin);
+        this.walker = new Walker(this, Gait.WANDER.physique(mode.config()::number), 1);
+        load(toughness);
+        health = mode.config().number(BloodSetting.GIANT_HEALTH);
+        walker.place(from.getX(), from.getY(), from.getZ(), from.getYaw());
+        neck = new Neck(from.getYaw());
+        screamsIn = pause();
+        chunks.follow(from, HELD);
+        body = new HitBody(from, height(), List.of(TAG), this::hit);
+        model = figure(from);
+    }
+
+    /** Its model, or null when it cannot be shown. */
+    private ModelHost figure(Location from) {
+        if (!ModelHost.canShow(GiantMoves.MODEL)) {
+            plugin.getLogger().warning("[Blood Night] ModelEngine does not have the model " + GiantMoves.MODEL + ", so nobody can see the giant.");
+            return null;
+        }
+        try {
+            return ModelHost.spawn(from, GiantMoves.MODEL, (float) size, mode.config().whole(BloodSetting.SEEN_FROM));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "[Blood Night] The giant cannot be shown", e);
+            return null;
+        }
+    }
+
+    /** Picks up what the settings say now. How big it is only counts for the next one. */
+    void load(Toughness toughness) {
+        BloodConfig config = mode.config();
+        this.toughness = toughness;
+        if (size == 0) size = config.number(BloodSetting.GIANT_SIZE);
+        for (Gait each : Gait.values()) bodies.put(each, each.physique(setting -> setting == BloodSetting.GIANT_SIZE ? size : config.number(setting)));
+        again = config.ticks(BloodSetting.LOOKS_AGAIN);
+        againBelow = config.ticks(BloodSetting.LOOKS_BELOW);
+        free = config.ticks(BloodSetting.FREE_AFTER);
+        scout = new Scout(plugin, land, toughness);
+        walker.body(bodies.get(gait), config.whole(BloodSetting.MOST_BLOCKS));
+    }
+
+    // ---- What it is told ----
+
+    /** Goes to somebody or something, and keeps going there until it is told something else. */
+    void go(Gait gait, int x, int y, int z) {
+        wants = true;
+        toX = x;
+        toY = y;
+        toZ = z;
+        if (gait == this.gait) return;
+        this.gait = gait;
+        walker.body(bodies.get(gait), mode.config().whole(BloodSetting.MOST_BLOCKS));
+        askedAt = -1000;
+    }
+
+    /** Stays where it is. @param rests what it looks like then */
+    void stand(Pose rests) {
+        this.rests = rests;
+        if (!wants) return;
+        wants = false;
+        scout.forget();
+        walker.stop();
+    }
+
+    /** Looks at something, as far as its neck lets it. Null for straight ahead. */
+    void watch(Location what) {
+        watches = what;
+    }
+
+    /** Does something once, and stays where it is until that is over. @param voice what it screams while it does, or null for nothing */
+    void act(Pose pose, Text voice) {
+        acts = true;
+        this.voice = voice;
+        begin(pose);
+    }
+
+    /** Whatever it is in the middle of, it leaves that. */
+    void breakOff() {
+        acts = false;
+    }
+
+    // ---- One tick ----
+
+    void tick() {
+        age++;
+        dust = cracks = 0;
+        if (acts) {
+            walker.stay();
+        } else {
+            findWay();
+            walker.tick();
+        }
+        pace += (walker.went() * 20 - pace) * 0.35;
+        if (!acts && !dead) look();
+        moveOn();
+        turnHead();
+        if (!acts && !dead && mode.phase() != Phase.SILENCE && --screamsIn <= 0) {
+            screamsIn = pause();
+            scream(Text.NATURAL_SCREAM, false);
+        }
+        chunks.follow(at(), HELD);
+        show();
+    }
+
+    /** One tick in which the night stands still. */
+    void hold() {
+        pace = 0;
+        if (!acts && !dead) look();
+        show();
+    }
+
+    /** Follows the way that was found, and looks for a new one every now and then. */
+    private void findWay() {
+        Route found = scout.take();
+        if (found != null) {
+            way = found;
+            wayTo = askedFor;
+            walker.follow(found);
+        }
+        if (!wants || walker.isLeaping() || scout.isBusy()) return;
+        long to = goal();
+        boolean moved = to != wayTo;
+        if (!moved && walker.isThere() && way.arrives()) return;
+        boolean lost = walker.isLost() || walker.isThere() && moved;
+        if (age - askedAt < (lost ? SOON : walker.stance().isUnderground() ? againBelow : again)) return;
+        askedAt = age;
+        askedFor = to;
+        scout.look(bodies.get(gait), new Trip(walker.blockX(), walker.blockY(), walker.blockZ(), walker.stance(), walker.isTearing(), toX, toY, toZ, NEAR,
+                mode.config().on(BloodSetting.BREAKS), Gait.scaled(SHAFT_FROM, size), Gait.scaled(SHAFT_TO, size)), mode.isFast());
+        // What holds it does not get any time for that
+        if (walker.held() >= free && distance(toX + 0.5, toY, toZ + 0.5) > CLOSE * size) walker.burst(BREAKS_OUT);
+    }
+
+    private long goal() {
+        return BlockPos.asLong(toX, toY, toZ);
+    }
+
+    // ---- What it does to the land ----
+
+    @Override
+    public long cell(int x, int y, int z) {
+        return toughness.of(land.state(x, y, z));
+    }
+
+    @Override
+    public boolean tear(int x, int y, int z) {
+        BlockState was = land.state(x, y, z);
+        if (was == null || Toughness.blocked(toughness.of(was))) return false;
+        if (was.isAir()) return true;
+        if (!land.burn(new BlockPos(x, y, z))) return false;
+        if (mode.isFast()) return true;
+        BlockData data = was.asBlockData();
+        if (dust++ < DUST) land.world.spawnParticle(Particle.BLOCK, x + 0.5, y + 0.5, z + 0.5, 10, 0.4, 0.4, 0.4, 0.1, data);
+        if (cracks++ < CRACKS) land.world.playSound(new Location(land.world, x + 0.5, y + 0.5, z + 0.5), data.getSoundGroup().getBreakSound(), SoundCategory.BLOCKS, 2.5f, 0.6f);
+        return true;
+    }
+
+    // ---- What it looks like ----
+
+    /** Looks like what it is doing. */
+    private void look() {
+        same--;
+        Pose now = pose();
+        if (now != pose && (same <= 0 || now == Pose.LEAP)) begin(now);
+        Move move = moves.get(pose);
+        tempo = move.speed() == 0 ? 1 : Math.clamp(pace / size / move.speed(), walker.isTearing() ? TEARS : SLOWEST, FASTEST);
+    }
+
+    private Pose pose() {
+        double pace = this.pace / size;
+        return switch (walker.stance()) {
+            case FLAT -> Pose.FLAT;
+            case SHAFT -> Pose.BURROW;
+            case FOURS, TUNNEL -> pace > STANDS || walker.isTearing() ? Pose.HUNT : Pose.CROUCH;
+            case UPRIGHT -> {
+                if (walker.isLeaping() || walker.isFalling()) yield Pose.LEAP;
+                if (walker.isClimbing()) yield Pose.CLIMB;
+                if (pace > RUNS) yield Pose.RUN;
+                yield walker.isTearing() ? Pose.TEAR : pace > STANDS ? Pose.WALK : rests;
+            }
+        };
+    }
+
+    private void begin(Pose pose) {
+        this.pose = pose;
+        at = 0;
+        tempo = 1;
+        same = SAME;
+        begun++;
+    }
+
+    /** Goes on with what it does, and lets players hear it. */
+    private void moveOn() {
+        Move move = moves.get(pose);
+        double before = at;
+        at += tempo / 20;
+        for (Cue cue : move.between(before, at)) heard(cue);
+        if (at < move.length()) return;
+        if (move.loops()) {
+            at -= move.length();
+        } else if (!dead) {
+            acts = false;
+            same = 0;
+            look();
+        }
+    }
+
+    private void heard(Cue cue) {
+        if (SCREAMS.contains(cue.name())) {
+            if (voice != null) scream(voice, false);
+        } else if (SOUNDS.containsKey(cue.name())) {
+            noise(SOUNDS.get(cue.name()), at(cue.right(), cue.up(), cue.ahead()));
+        }
+    }
+
+    private void turnHead() {
+        float side = neck.turn(walker.yaw(), head(0), dead ? null : watches, pose.looks);
+        // It turns all of itself when it has nothing better to do
+        if (!acts && !dead && walker.isThere() && !walker.isClimbing() && Math.abs(side) > ASIDE) walker.turnTo(walker.yaw() + side);
+    }
+
+    /** Puts the model and the mob where it is, once in each tick of the server. */
+    private void show() {
+        int now = Bukkit.getCurrentTick();
+        if (now == shownAt) return;
+        shownAt = now;
+        Location at = at();
+        if (body != null && body.isThere()) {
+            body.height(height());
+            body.to(at);
+        }
+        if (model == null) return;
+        try {
+            model.to(at, neck.yaw(), neck.pitch());
+            if (shown != begun) {
+                // Coming out of the ground it was not there before
+                model.play(pose.id(), pose == Pose.EMERGE ? 0 : FADE, tempo);
+                shown = begun;
+                shownTempo = tempo;
+            } else if (Math.abs(tempo - shownTempo) > 0.1 * shownTempo) {
+                model.speed(tempo);
+                shownTempo = tempo;
+            }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "[Blood Night] The giant can no longer be shown", e);
+            ModelHost broken = model;
+            model = null;
+            broken.remove();
+        }
+    }
+
+    // ---- What can be heard ----
+
+    private int pause() {
+        double least = mode.config().number(BloodSetting.SCREAM_LEAST), most = Math.max(least, mode.config().number(BloodSetting.SCREAM_MOST));
+        return (int) Math.round((least + random.nextDouble() * (most - least)) * 20);
+    }
+
+    private void noise(Text text, Location from) {
+        double off = random.nextDouble() * 0.16 - 0.08;
+        for (Noise noise : Noise.of(mode.config().text(text))) noise.play(mode.players(), from, off);
+    }
+
+    /** @param everywhere whoever is too far away hears it as well, from the direction it is in */
+    void scream(Text text, boolean everywhere) {
+        String sound = mode.config().text(text);
+        if (sound.isBlank()) return;
+        double far = mode.config().number(BloodSetting.SCREAM_RANGE);
+        Location mouth = head(MOUTH);
+        for (Player player : mode.players()) {
+            Location ears = player.getEyeLocation(), from = mouth;
+            double off = ears.distance(mouth);
+            if (everywhere && off > far * EVERYWHERE) from = ears.clone().add(mouth.toVector().subtract(ears.toVector()).multiply(far * EVERYWHERE / off));
+            else if (off > far) continue;
+            player.playSound(from, sound, SoundCategory.MASTER, (float) far / Noise.REACH, 1);
+        }
+    }
+
+    // ---- Its health ----
+
+    private void hit(Player by, double amount) {
+        if (dead) return;
+        health -= amount;
+        if (health > 0) return;
+        dead = true;
+        wants = false;
+        walker.stop();
+        act(Pose.DEATH, Text.BIG_SCREAM);
+        mode.killed((int) Math.ceil(moves.get(Pose.DEATH).length() * 20));
+    }
+
+    /** The mob that takes its hits, or null. */
+    LivingEntity mob() {
+        return body == null || !body.isThere() ? null : body.mob();
+    }
+
+    double health() {
+        return Math.max(0, health);
+    }
+
+    // ---- The end ----
+
+    /** The night is over: it goes into the ground, and then it is gone. What it does to the land must be over before this. */
+    void sink() {
+        scout.forget();
+        if (body != null) body.remove();
+        body = null;
+        if (model == null || !plugin.isEnabled()) {
+            vanish();
+            return;
+        }
+        Runnable now = this::vanish;
+        plugin.getModeManager().getPendingCleanups().add(now);
+        if (!dead) begin(Pose.BURROW);
+        Location at = at();
+        new BukkitRunnable() {
+            private int left = SINKING;
+
+            @Override
+            public void run() {
+                shownAt = -1;
+                if (left-- > 0 && model != null) {
+                    walker.place(at.getX(), walker.y() - DEEP * size / SINKING, at.getZ(), at.getYaw());
+                    show();
+                    return;
+                }
+                cancel();
+                plugin.getModeManager().getPendingCleanups().remove(now);
+                vanish();
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private void vanish() {
+        if (body != null) body.remove();
+        if (model != null) model.remove();
+        body = null;
+        model = null;
+        chunks.release();
+    }
+
+    // ---- Where it is ----
+
+    Location at() {
+        return new Location(land.world, walker.x(), walker.y(), walker.z(), walker.yaw(), 0);
+    }
+
+    /** A place on it, in blocks from the middle between its feet, at its usual size. */
+    private Location at(double right, double up, double ahead) {
+        return on(at(), size, right, up, ahead);
+    }
+
+    /** The same for a giant that stands somewhere else. */
+    static Location on(Location at, double size, double right, double up, double ahead) {
+        double yaw = Math.toRadians(at.getYaw()), sin = Math.sin(yaw), cos = Math.cos(yaw);
+        return new Location(at.getWorld(), at.getX() + (-cos * right - sin * ahead) * size, at.getY() + up * size, at.getZ() + (-sin * right + cos * ahead) * size);
+    }
+
+    /** Its head, so many blocks further ahead. */
+    private Location head(double ahead) {
+        return at(0, EYES * height() / height(Stance.UPRIGHT), ahead);
+    }
+
+    /** How high it is right now, in blocks. */
+    private double height() {
+        return height(walker.stance());
+    }
+
+    private double height(Stance stance) {
+        return bodies.get(gait).room(stance).height();
+    }
+
+    /** The room it needs to stand somewhere. */
+    Room room() {
+        return bodies.get(gait).room(Stance.UPRIGHT);
+    }
+
+    private double distance(double x, double y, double z) {
+        return Math.sqrt((x - walker.x()) * (x - walker.x()) + (y - walker.y()) * (y - walker.y()) + (z - walker.z()) * (z - walker.z()));
+    }
+
+    double distance(Location to) {
+        return distance(to.getX(), to.getY(), to.getZ());
+    }
+
+    Stance stance() {
+        return walker.stance();
+    }
+
+    Pose doing() {
+        return pose;
+    }
+
+    /** In a few words. */
+    String says() {
+        String says = switch (pose) {
+            case IDLE, WATCH -> "stands";
+            case WALK -> "walks";
+            case RUN -> "runs";
+            case HUNT, CROUCH -> stance().isUnderground() ? "is in its tunnel" : "is on all fours";
+            case FLAT -> "crawls through a hole";
+            case BURROW -> "digs itself down";
+            case CLIMB -> "climbs";
+            case TEAR -> "tears something down";
+            case LEAP -> "is in the air";
+            case SPAWN, EMERGE -> "comes out of the ground";
+            case ROAR -> "screams";
+            case DEATH -> "dies";
+        };
+        return says + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
+    }
+
+    /** Is it in the middle of something it does only once? */
+    boolean isActing() {
+        return acts;
+    }
+
+    boolean isDead() {
+        return dead;
+    }
+
+    /** Is it as close as it gets to where it wants to be? */
+    boolean isThere() {
+        return wants && walker.isThere() && wayTo == goal();
+    }
+
+    /** Is it close enough to strike somebody there right now, with nothing in between? */
+    boolean reaches(Location who) {
+        return walker.gets(who.getBlockX(), who.getBlockY(), who.getBlockZ(), NEAR);
+    }
+
+    /** How long something it does once is, in seconds, until something in it can be heard. */
+    double when(Pose pose, String cue) {
+        return moves.get(pose).when(cue);
+    }
+}

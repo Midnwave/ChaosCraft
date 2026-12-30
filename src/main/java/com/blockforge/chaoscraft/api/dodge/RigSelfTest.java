@@ -142,7 +142,7 @@ public final class RigSelfTest {
         for (Entity entity : world.getEntities()) {
             if (!entity.isValid()) continue;
             var tags = entity.getScoreboardTags();
-            if (tags.contains(RigAttack.TAG) || tags.contains(RigAttack.MOB_TAG) || tags.contains(BossFight.TAG)) count++;
+            if (tags.contains(RigAttack.TAG) || tags.contains(RigAttack.MOB_TAG) || tags.contains(HitBody.TAG)) count++;
         }
         return count;
     }

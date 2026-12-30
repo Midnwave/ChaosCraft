@@ -8,13 +8,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 
 /**
- * Turns hits on a boss's unseen mob into damage to the boss; nothing else can hurt it. Also keeps the
+ * Hands on hits on the unseen mob of a boss, see {@link HitBody}; nothing else can hurt it. Also keeps the
  * things attacks show for effect from being hurt, used or changed.
  */
 public final class BossListener implements Listener {
@@ -52,8 +54,8 @@ public final class BossListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        BossFight fight = BossFight.of(event.getEntity().getUniqueId());
-        if (fight == null) return;
+        HitBody body = HitBody.of(event.getEntity().getUniqueId());
+        if (body == null) return;
         Player by = null;
         if (event instanceof EntityDamageByEntityEvent hit) {
             if (hit.getDamager() instanceof Player player) by = player;
@@ -68,6 +70,17 @@ public final class BossListener implements Listener {
         double amount = event.getDamage();
         // The mob itself never loses health: the boss keeps its own count
         event.setDamage(0);
-        fight.damage(by, amount);
+        body.hit(by, amount);
+    }
+
+    /** It goes where its boss is, so no minecart may pick it up and no portal may take it to another world. */
+    @EventHandler(ignoreCancelled = true)
+    public void onMount(EntityMountEvent event) {
+        if (HitBody.of(event.getEntity().getUniqueId()) != null) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPortal(EntityPortalEvent event) {
+        if (HitBody.of(event.getEntity().getUniqueId()) != null) event.setCancelled(true);
     }
 }

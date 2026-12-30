@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * A little play for a self-test: things that happen one after the other, some after a while and some once
@@ -60,10 +61,15 @@ public final class Script {
 
     /** Waits until something is so, but no longer than this many ticks. */
     public Script until(int most, String otherwise, BooleanSupplier so) {
+        return until(most, () -> otherwise, so);
+    }
+
+    /** @param otherwise what went wrong, asked when that is clear */
+    public Script until(int most, Supplier<String> otherwise, BooleanSupplier so) {
         steps.add(age -> {
             if (so.getAsBoolean()) return true;
             if (age < most) return false;
-            problems.accept(otherwise);
+            problems.accept(otherwise.get());
             return true;
         });
         return this;

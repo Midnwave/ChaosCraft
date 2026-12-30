@@ -378,7 +378,12 @@ public final class BadgeService {
     }
 
     void died(LivingEntity dead) {
-        if (round != null) reward(round.beat(dead.getUniqueId()), How.BOSS);
+        bossBeaten(dead.getUniqueId());
+    }
+
+    /** The mode's boss is dead. One that keeps count of its health by itself has to say so, as the game does not notice. */
+    public void bossBeaten(UUID boss) {
+        if (round != null) reward(round.beat(boss), How.BOSS);
     }
 
     private void reward(Set<UUID> players, How how) {

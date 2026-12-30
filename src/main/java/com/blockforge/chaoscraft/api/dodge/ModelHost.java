@@ -13,12 +13,18 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A ModelEngine figure that goes where an attack script puts it. It hangs either on ModelEngine's
+ * A ModelEngine figure that goes where an attack script or a boss puts it. It hangs either on ModelEngine's
  * "dummy" base, with no mob behind it, or on a real entity, for bosses that players can hit.
  * ModelEngine is reached through reflection, so the plugin builds and runs without it.
  */
-final class ModelHost {
+public final class ModelHost {
     private static final String API = "com.ticxo.modelengine.api.";
+    /** From how far away a figure can be seen, in blocks, when nothing else is asked for. */
+    private static final int SEEN_FROM = 96;
+    /** A game client shows figures from this far away, unless it is told more. */
+    private static final float CLIENT_RANGE = 64;
+    /** Seconds from one animation to the next. */
+    private static final double FADE = 0.15;
 
     private final Object dummy;
     private final Entity base;
@@ -42,7 +48,7 @@ final class ModelHost {
     }
 
     /** Is ModelEngine running with this blueprint loaded? Without both, the attack must not happen. */
-    static boolean canShow(String modelId) {
+    public static boolean canShow(String modelId) {
         if (!Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) return false;
         try {
             return type("ModelEngineAPI").getMethod("getBlueprint", String.class).invoke(null, modelId) != null;
@@ -52,7 +58,7 @@ final class ModelHost {
     }
 
     /** The names of everything a blueprint can do, or null when there is no such blueprint. */
-    static Set<String> animations(String modelId) {
+    public static Set<String> animations(String modelId) {
         if (!canShow(modelId)) return null;
         try {
             Object blueprint = type("ModelEngineAPI").getMethod("getBlueprint", String.class).invoke(null, modelId);
@@ -67,16 +73,22 @@ final class ModelHost {
 
     /** A figure with nothing behind it. */
     static ModelHost spawn(Location at, String modelId, float scale) throws ReflectiveOperationException {
+        return spawn(at, modelId, scale, SEEN_FROM);
+    }
+
+    /** @param seenFrom from how far away it can be seen, in blocks. Never from chunks a player has not loaded */
+    public static ModelHost spawn(Location at, String modelId, float scale, int seenFrom) throws ReflectiveOperationException {
         Class<?> api = type("ModelEngineAPI");
         Class<?> baseType = type("entity.BaseEntity");
         Class<?> dummyType = type("entity.Dummy");
 
         Object dummy = dummyType.getConstructor().newInstance();
         dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
-        dummyType.getMethod("setRenderRadius", int.class).invoke(dummy, 96);
+        dummyType.getMethod("setRenderRadius", int.class).invoke(dummy, seenFrom);
         UUID uuid = (UUID) dummyType.getMethod("getUUID").invoke(dummy);
 
         Object model = createModel(modelId, scale);
+        if (seenFrom > SEEN_FROM) type("model.ActiveModel").getMethod("setViewRange", float.class).invoke(model, seenFrom / CLIENT_RANGE);
         Object modeled = api.getMethod("createModeledEntity", baseType).invoke(null, dummy);
         return attach(new ModelHost(dummy, null, modeled, model,
                 type("model.ActiveModel").getMethod("getAnimationHandler").invoke(model), uuid, at.clone()));
@@ -133,19 +145,47 @@ final class ModelHost {
         since = startedAt;
     }
 
+    /**
+     * Moves the figure and turns it.
+     *
+     * @param headYaw   where it looks, which does not have to be where it goes
+     * @param headPitch how far down it looks
+     */
+    public void to(Location to, float headYaw, float headPitch) throws ReflectiveOperationException {
+        at.setX(to.getX());
+        at.setY(to.getY());
+        at.setZ(to.getZ());
+        at.setYaw(to.getYaw());
+        Class<?> dummyType = type("entity.Dummy");
+        dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
+        dummyType.getMethod("setYHeadRot", float.class).invoke(dummy, headYaw);
+        dummyType.getMethod("setXHeadRot", float.class).invoke(dummy, headPitch);
+    }
+
+    /** Makes the animation that plays right now faster or slower. */
+    public void speed(double speed) throws ReflectiveOperationException {
+        Object playing = type("animation.handler.AnimationHandler").getMethod("getAnimation", String.class).invoke(animations, animation);
+        if (playing != null) type("animation.property.IAnimationProperty").getMethod("setSpeed", double.class).invoke(playing, speed);
+    }
+
     /** Starts an animation, ending the one before it. */
     void play(String name, float speed) throws ReflectiveOperationException {
+        play(name, FADE, speed);
+    }
+
+    /** @param fade seconds it takes from the last animation to this one */
+    public void play(String name, double fade, double speed) throws ReflectiveOperationException {
         Class<?> handler = type("animation.handler.AnimationHandler");
         if (!animation.isEmpty() && !name.equals(animation)) {
             handler.getMethod("stopAnimation", String.class).invoke(animations, animation);
         }
         Method method = handler.getMethod("playAnimation", String.class, double.class, double.class, double.class,
                 boolean.class);
-        method.invoke(animations, name, 0.15, 0.15, (double) speed, true);
+        method.invoke(animations, name, fade, fade, speed, true);
         animation = name;
     }
 
-    void remove() {
+    public void remove() {
         try {
             type("model.ModeledEntity").getMethod("destroy").invoke(modeled);
             type("ModelEngineAPI").getMethod("removeModeledEntity", UUID.class).invoke(null, uuid);

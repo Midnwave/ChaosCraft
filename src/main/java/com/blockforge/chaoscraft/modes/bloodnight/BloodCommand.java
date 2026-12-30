@@ -16,6 +16,9 @@ public final class BloodCommand {
     public static final List<String> ACTIONS = List.of("status", "skip", "show", "reload", "selftest");
     public static final String PERMISSION = "chaoscraft.bloodnight.admin";
     private static final List<Phase> PARTS = List.of(Phase.STEALTH, Phase.CHASE);
+    private static final String GIANT = "giant";
+    /** What can be looked at. */
+    private static final List<String> SHOWS = Stream.concat(Stream.of(GIANT), ScreenPreview.PARTS.stream()).toList();
 
     private final ChaosCraftPlugin plugin;
 
@@ -38,6 +41,7 @@ public final class BloodCommand {
                 say(sender, "/cc modes bloodnight start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight status: how the night is going", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight skip <" + String.join("|", names()) + ">: jump to that part", NamedTextColor.GOLD);
+                say(sender, "/cc modes bloodnight show " + GIANT + " [animation]: look at the giant", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight show <" + String.join("|", ScreenPreview.PARTS) + ">: look at a part of the screen", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight reload: read bloodnight.yml again", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight selftest [" + NightTest.QUICK + "|" + String.join("|", NightTest.PARTS)
@@ -59,7 +63,8 @@ public final class BloodCommand {
             case OVER -> "The night is over.";
         };
         List<Player> playing = mode.playing();
-        say(sender, now + " It has changed " + mode.land().record().size() + " blocks.", NamedTextColor.YELLOW);
+        say(sender, now + " " + mode.land().record().size() + " blocks have changed.", NamedTextColor.YELLOW);
+        if (mode.giant() != null) say(sender, "The giant " + mode.giant().says() + ", and has " + String.format(Locale.ROOT, "%,.0f", mode.giant().health()) + " health.", NamedTextColor.YELLOW);
         say(sender, playing.isEmpty() ? "Nobody is left." : playing.size() + " still in it: "
                 + playing.stream().map(Player::getName).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
     }
@@ -82,8 +87,11 @@ public final class BloodCommand {
         String part = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
         if (!(sender instanceof Player player)) {
             say(sender, "Only players have a screen to show it on.", NamedTextColor.RED);
+        } else if (part.equals(GIANT)) {
+            String problem = GiantPreview.begin(mode, player, args.length < 3 ? null : args[2].toLowerCase(Locale.ROOT));
+            if (problem != null) say(sender, problem, NamedTextColor.RED);
         } else if (!ScreenPreview.PARTS.contains(part)) {
-            say(sender, "Show what? " + String.join(", ", ScreenPreview.PARTS), NamedTextColor.RED);
+            say(sender, "Show what? " + String.join(", ", SHOWS), NamedTextColor.RED);
         } else if (!ScreenPreview.begin(mode, player, part)) {
             say(sender, "The night is running, so that is what you see right now.", NamedTextColor.RED);
         }
@@ -108,10 +116,11 @@ public final class BloodCommand {
     }
 
     public List<String> complete(String[] args) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("show") && args[1].equalsIgnoreCase(GIANT)) return GiantPreview.names();
         if (args.length != 2) return List.of();
         return switch (args[0].toLowerCase(Locale.ROOT)) {
             case "skip" -> names();
-            case "show" -> ScreenPreview.PARTS;
+            case "show" -> SHOWS;
             case "selftest" -> Stream.concat(NightTest.PARTS.stream(), Stream.of(NightTest.QUICK)).toList();
             default -> List.of();
         };

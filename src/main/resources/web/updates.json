@@ -2,6 +2,21 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "The giant of Blood Night is there: it runs, climbs, digs and crawls",
+      "changes": [
+        "It comes out of the ground when the first song begins, walks around, stops to listen and screams every few seconds. In the chase it runs to whoever is closest, at 16 blocks a second. It does not hurt anyone yet",
+        "It finds its own way and looks for a better one every second: around thick walls and through thin ones, up cliffs and thick towers, over gaps and along the bottom of water",
+        "Whoever hides under the ground hears it dig straight down and crawl to them, through a big tunnel or squeezed flat through a small one",
+        "The harder a wall is, the longer it takes. How hard each block is for it is a list in bloodnight.yml (giant.hardness)",
+        "Chests and other blocks with contents never break, it squeezes past them. Everything else is back when the night is over",
+        "Nothing holds it. After 3 seconds it breaks out of whatever is built around it, and minecarts and portals do not take it along. Those two leave the bosses of the other modes alone as well",
+        "Speed, strength, size, health, tunnels and screams are all settings, and so is each sound it makes",
+        "/cc modes bloodnight show giant [animation] shows staff the giant and everything it can do, at any time",
+        "The self-test has fake players who hide in houses made of planks, deepslate, obsidian and chests, in tunnels and in deep water, run away, or build traps. It has to get to every one of them"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Blood Night has its screen: static, words and a clock you can hardly read",
       "changes": [
         "Red static and noise are on the screen the whole time, and words and made-up errors flash all over it. The words are lists in bloodnight.yml",
