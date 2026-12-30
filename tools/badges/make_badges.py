@@ -684,6 +684,30 @@ TTTTTTTTTT
 .kTTkkTTk.
 ..kkTTkk..
 '''),
+    ('blood_night', 'Blood moon', 'coin', 0x2E0508, 'REDSTONE', '''
+..RRRRRR..
+.RRRRRRRR.
+RRkRkkRkRR
+RRkkkkkkRR
+RkkkkkkkkR
+RkrrkkrrkR
+.kkrkkrkk.
+..kkkkkk..
+.kkkkkkkk.
+kkkkkkkkkk
+'''),
+    ('fallen_giant', 'Fallen giant', 'shield', 0x6B1418, 'NETHERITE_SWORD', '''
+.k..kk..k.
+.kk.kk.kk.
+.kkkkkkkk.
+krkrkkrkrk
+kkrkkkkrkk
+krkrkkrkrk
+.kkkkkkkk.
+..kwkwkw..
+...kkkk...
+..........
+'''),
 ]
 
 

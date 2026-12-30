@@ -1,11 +1,9 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.api.combat.Limit;
+import com.blockforge.chaoscraft.api.mode.ModeSetting;
 import com.blockforge.chaoscraft.web.BossFields;
 import com.blockforge.chaoscraft.web.BossFields.Kind;
-import org.bukkit.configuration.ConfigurationSection;
-
-import java.util.List;
 
 import static com.blockforge.chaoscraft.web.BossFields.Kind.*;
 
@@ -13,7 +11,7 @@ import static com.blockforge.chaoscraft.web.BossFields.Kind.*;
  * Every number and switch of Daybreak: where daybreak.yml keeps it, what it is called on the panel,
  * and what it may be. The file and the panel are both made from this list.
  */
-public enum SunSetting {
+public enum SunSetting implements ModeSetting {
     OPENING(Group.ROUND, "song.prepare-intro-seconds", "Intro of the music while preparing (seconds)",
             "The music plays this long in the dark before the warning, the countdown and the crates.",
             NUMBER, 0, 120, 12),
@@ -275,31 +273,8 @@ public enum SunSetting {
         this.field = new BossFields.Field(group, path, label, help, kind, min, max, usual, null);
     }
 
+    @Override
     public BossFields.Field field() {
         return field;
-    }
-
-    public String path() {
-        return field.path();
-    }
-
-    /** What the file has for it, held inside its range; the usual value when the file has none. */
-    double read(ConfigurationSection file) {
-        if (field.kind() == SWITCH) return file.getBoolean(path(), field.fallback() != 0) ? 1 : 0;
-        return Math.max(field.min(), Math.min(field.max(), file.getDouble(path(), field.fallback())));
-    }
-
-    /** Puts its usual value in the file, with a comment that says what it is and what it may be. */
-    void write(ConfigurationSection file) {
-        Object usual = switch (field.kind()) {
-            case SWITCH -> field.fallback() != 0;
-            case WHOLE, TICKS -> (int) field.fallback();
-            default -> field.fallback();
-        };
-        file.set(path(), usual);
-        String what = field.label() + "." + (field.help().isEmpty() ? "" : " " + field.help());
-        String unit = field.kind() == TICKS ? " ticks (20 = 1 second)" : "";
-        file.setComments(path(), field.kind() == SWITCH ? List.of(what)
-                : List.of(what, Limit.range(field.min(), field.max()) + unit + ", usually " + Limit.plain(field.fallback()) + "."));
     }
 }

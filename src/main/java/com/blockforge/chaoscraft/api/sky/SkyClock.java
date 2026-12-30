@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.sky;
 
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -16,15 +16,21 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Moves the sun. The world's own clock runs at the speed the round needs, so the sun glides in every
- * player's game by itself. What time and weather it was before is kept on disk until it is put back,
+ * Moves the sun and the moon. The world's own clock runs at the speed the round needs, so they glide in every
+ * player's game by themselves. What time and weather it was before is kept on disk until it is put back,
  * so a crash in the middle of a round does not leave the world with a strange clock.
  */
-final class SkyClock {
+public final class SkyClock {
+    /** A day of the world, in ticks. */
+    public static final int DAY = 24_000;
+    /** The moon is full on every eighth night. */
+    private static final int MOONS = 8;
     /** Further off than this many ticks of world time and the clock is put right. */
     private static final int SLACK = 6;
     private static final int CHECK_TICKS = 20;
 
+    /** What the mode is called in the log. */
+    private final String mode;
     private final File memory;
     private final Logger log;
     private World world;
@@ -34,16 +40,21 @@ final class SkyClock {
     private int age;
     private boolean cloudy;
 
-    SkyClock(File folder, Logger log) {
+    /**
+     * @param mode   what it is called in the log
+     * @param folder where it keeps what the sky was like
+     */
+    public SkyClock(String mode, File folder, Logger log) {
+        this.mode = mode;
         this.memory = new File(folder, "sky-before.yml");
         this.log = log;
     }
 
     /** Takes over the sky of a world. */
-    void begin(World world) {
+    public void begin(World world) {
         recover();
         this.world = world;
-        this.day = world.getFullTime() - Math.floorMod(world.getFullTime(), SunTimes.DAY);
+        this.day = world.getFullTime() - Math.floorMod(world.getFullTime(), DAY);
         remember();
         world.setGameRule(GameRules.ADVANCE_TIME, true);
         speed = 0;
@@ -53,13 +64,18 @@ final class SkyClock {
         clearWeather();
     }
 
+    /** Goes on to the next night with a full moon, unless it is one already. */
+    public void fullMoon() {
+        day += (long) DAY * Math.floorMod(-(day / DAY), MOONS);
+    }
+
     /**
      * Keeps the sun where it should be.
      *
      * @param time  the world's time it should be, more than 24000 for the day after
      * @param speed how much that grows each tick, 0 to stand still
      */
-    void follow(double time, double speed) {
+    public void follow(double time, double speed) {
         if (world == null) return;
         boolean check = age++ % CHECK_TICKS == 0;
         boolean changed = speed != this.speed;
@@ -84,12 +100,12 @@ final class SkyClock {
     }
 
     /** Thick cloud hides the sun; the biome has no rain, so nothing falls from it. */
-    void cloudy(boolean cloudy) {
+    public void cloudy(boolean cloudy) {
         this.cloudy = cloudy;
         if (world != null) clearWeather();
     }
 
-    boolean isCloudy() {
+    public boolean isCloudy() {
         return cloudy;
     }
 
@@ -97,18 +113,18 @@ final class SkyClock {
         if (world.hasStorm() != cloudy) world.setStorm(cloudy);
         if (world.isThundering()) world.setThundering(false);
         // Longer than any round, so the server does not change it back
-        world.setWeatherDuration(SunTimes.DAY * 4);
+        world.setWeatherDuration(DAY * 4);
     }
 
     /** Degrees the sun is past its highest point: -90 at sunrise, 0 at noon, 90 at sunset. */
-    double angle() {
+    public double angle() {
         if (world == null) return 0;
         double degrees = level().environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE);
         return Math.IEEEremainder(degrees, 360);
     }
 
     /** Gives the sky back as it was. */
-    void end() {
+    public void end() {
         if (world == null) return;
         world = null;
         cloudy = false;
@@ -137,12 +153,12 @@ final class SkyClock {
         try {
             before.save(memory);
         } catch (IOException e) {
-            log.log(Level.WARNING, "[Daybreak] Could not write down what the sky was like", e);
+            log.log(Level.WARNING, "[" + mode + "] Could not write down what the sky was like", e);
         }
     }
 
     /** Puts the sky back that was written down, if there is one. Also after a crash. */
-    void recover() {
+    public void recover() {
         if (!memory.exists()) return;
         YamlConfiguration before = YamlConfiguration.loadConfiguration(memory);
         World was = Bukkit.getWorld(before.getString("world", ""));
@@ -157,8 +173,8 @@ final class SkyClock {
         was.setGameRule(GameRules.ADVANCE_TIME, before.getBoolean("advance-time", true));
         was.setStorm(before.getBoolean("storm", false));
         was.setThundering(before.getBoolean("thunder", false));
-        was.setWeatherDuration(before.getInt("weather-ticks", SunTimes.DAY));
-        if (!memory.delete()) log.warning("[Daybreak] Could not remove " + memory.getName());
+        was.setWeatherDuration(before.getInt("weather-ticks", DAY));
+        if (!memory.delete()) log.warning("[" + mode + "] Could not remove " + memory.getName());
     }
 
     private ServerLevel level() {

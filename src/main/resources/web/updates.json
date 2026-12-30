@@ -2,6 +2,20 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Blood Night begins: the night, without its giant yet",
+      "changes": [
+        "The first part of Blood Night, a godly mode that is rarer than Daybreak: a warning, the first song, 2 seconds of silence and the second song. Each part lasts as long as its song. Nothing hunts anyone yet",
+        "Ender pearls, wind charges, chorus fruit, riptide, portals, elytra, flying and happy ghasts do not work during it. Of the commands only /msg, /tell, /r and /help work, and the list can be changed",
+        "Whoever dies or logs out is out. They only see what players who are still in it see, sneaking goes on to the next one, and F5 works",
+        "Players in other worlds are brought in, and are back where they were afterwards. Whoever joins during the first song takes part and is safe for 15 seconds, later they can only watch",
+        "Survivors get $50,000,000, 50,000 kills, 50 S-kills and the Blood Night badge. There is a secret badge too",
+        "Every block that breaks is written down and put back at the end, also when the mode is stopped or the server crashes",
+        "/cc modes bloodnight selftest plays nights with fake players on an empty server and says in plain words what is wrong",
+        "The commands that work in a mode, traveling and watching only players can now be set for every mode (restrictions in its file), and rewards can have kills and s-kills"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Armageddon has its words back",
       "changes": [
         "The words that flash on the screen, under the health bar and during a teleport are part of ChaosCraft now. Before, ChaosCraft and ChaosCraftSpecialModes used the same name for them, and ChaosCraft won",

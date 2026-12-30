@@ -12,6 +12,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import static java.util.Map.entry;
 
 /**
  * Loads and manages a per-mode YAML config file from plugins/ChaosCraft/modes/{modeName}/
@@ -31,6 +34,9 @@ public class ModeConfig {
     /** What {@code fog.movement} can be. */
     public static final List<String> FOG_MOVEMENTS = Arrays.stream(ModeFog.Movement.values())
             .map(movement -> movement.name().toLowerCase(Locale.ROOT)).toList();
+    static final String ALLOWED_COMMANDS = "restrictions.allowed-commands";
+    static final String ALLOW_TRAVEL = "restrictions.allow-travel";
+    static final String WATCH_PLAYERS = "restrictions.watch-players-only";
     /** What {@link #getStars} gives when a mode leaves the stars alone. */
     static final int USUAL_STARS = -1;
 
@@ -93,16 +99,17 @@ public class ModeConfig {
     }
 
     /** Each mode's own light color and world tint. */
-    private static final Map<String, List<String>> COLORS = Map.of(
-            "bluemoon", List.of("#2E5BFF", "#7C9CFF"),
-            "doom", List.of("#FF3B14", "#FFB08A"),
-            "corruption", List.of("#A030FF", "#C9A0FF"),
-            "freezingice", List.of("#7FE3FF", "#CFF3FF"),
-            "devilsdream", List.of("#55E02A", "#B5E8A0"),
-            "fluffy", List.of("#FF7CC4", "#FFD9EC"),
-            "chain", List.of("#7C97B8", "#B4C2D6"),
-            "seer", List.of("#6A1FD0", "#B79AE8"),
-            "daybreak", List.of("#FFB347", "#FFDCA0"));
+    private static final Map<String, List<String>> COLORS = Map.ofEntries(
+            entry("bluemoon", List.of("#2E5BFF", "#7C9CFF")),
+            entry("doom", List.of("#FF3B14", "#FFB08A")),
+            entry("corruption", List.of("#A030FF", "#C9A0FF")),
+            entry("freezingice", List.of("#7FE3FF", "#CFF3FF")),
+            entry("devilsdream", List.of("#55E02A", "#B5E8A0")),
+            entry("fluffy", List.of("#FF7CC4", "#FFD9EC")),
+            entry("chain", List.of("#7C97B8", "#B4C2D6")),
+            entry("seer", List.of("#6A1FD0", "#B79AE8")),
+            entry("daybreak", List.of("#FFB347", "#FFDCA0")),
+            entry("bloodnight", List.of("#FF1414", "#FF8C82")));
 
     private void addColors(FileConfiguration to) {
         List<String> own = COLORS.get(modeName);
@@ -131,16 +138,19 @@ public class ModeConfig {
     private record Look(String movement, int fog, int closest, String fogColor, String sunset, int stars) {}
 
     private static final Look PLAIN = new Look(null, 96, 48, "#C0D8FF", null, USUAL_STARS);
-    private static final Map<String, Look> LOOKS = Map.of(
-            "bluemoon", new Look(null, 128, 64, "#0A2A8C", null, 100),
-            "doom", new Look("closing", 128, 48, "#5A1408", "#FF2A0A", USUAL_STARS),
-            "corruption", new Look("closing", 144, 56, "#3A1060", "#8A2BE2", USUAL_STARS),
-            "freezingice", new Look("steady", 56, 32, "#CFF3FF", null, 15),
-            "devilsdream", new Look("breathing", 80, 36, "#24380F", "#6FBF20", USUAL_STARS),
-            "fluffy", new Look("steady", 160, 96, "#FFD9EC", "#FF8FC8", USUAL_STARS),
-            "chain", new Look("steady", 96, 48, "#8A97A8", null, 0),
-            "seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS),
-            "daybreak", new Look("breathing", 192, 96, "#FFB56B", "#FF6A1A", USUAL_STARS));
+    private static final Map<String, Look> LOOKS = Map.ofEntries(
+            entry("bluemoon", new Look(null, 128, 64, "#0A2A8C", null, 100)),
+            entry("doom", new Look("closing", 128, 48, "#5A1408", "#FF2A0A", USUAL_STARS)),
+            entry("corruption", new Look("closing", 144, 56, "#3A1060", "#8A2BE2", USUAL_STARS)),
+            entry("freezingice", new Look("steady", 56, 32, "#CFF3FF", null, 15)),
+            entry("devilsdream", new Look("breathing", 80, 36, "#24380F", "#6FBF20", USUAL_STARS)),
+            entry("fluffy", new Look("steady", 160, 96, "#FFD9EC", "#FF8FC8", USUAL_STARS)),
+            entry("chain", new Look("steady", 96, 48, "#8A97A8", null, 0)),
+            entry("seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS)),
+            entry("daybreak", new Look("breathing", 192, 96, "#FFB56B", "#FF6A1A", USUAL_STARS)),
+            entry("bloodnight", new Look("breathing", 112, 64, "#2E0202", "#B00808", 0)));
+    /** Modes whose fog and low sky have their own color from the start. */
+    private static final Set<String> FOG_COLORED = Set.of("bloodnight");
 
     static void addLook(String modeName, FileConfiguration to) {
         Look own = LOOKS.getOrDefault(modeName, PLAIN);
@@ -160,7 +170,7 @@ public class ModeConfig {
             to.set("fog.clear-near-campfires", true);
             to.setComments("fog.clear-near-campfires", List.of("Whether the fog thins out for players near a campfire."));
         }
-        to.set(ModeTint.FOG.enabledPath(), false);
+        to.set(ModeTint.FOG.enabledPath(), FOG_COLORED.contains(modeName));
         to.setComments(ModeTint.FOG.enabledPath(), List.of(
                 "Give the fog its own color, by day and by night. Off = the color of the biome you are in."));
         to.set(ModeTint.FOG.colorPath(), own.fogColor());
@@ -331,6 +341,21 @@ public class ModeConfig {
         return config.getStringList("restrictions.blocked-commands");
     }
 
+    /** The only commands players can use, like "msg" or "cc flashing". Empty = all but the blocked ones. */
+    public List<String> getAllowedCommands() {
+        return config.getStringList(ALLOWED_COMMANDS);
+    }
+
+    /** Whether ender pearls, chorus fruit, wind charges, riptide, portals and flying work. Default true. */
+    public boolean isTravelAllowed() {
+        return config.getBoolean(ALLOW_TRAVEL, true);
+    }
+
+    /** Whether spectators only see what the players still in the round see. Default false. */
+    public boolean isWatchingPlayersOnly() {
+        return config.getBoolean(WATCH_PLAYERS, false);
+    }
+
     private void createDefaults() {
         FileConfiguration defaults = new YamlConfiguration();
 
@@ -454,6 +479,18 @@ public class ModeConfig {
                 "  - \"spawn\"",
                 "  - \"warp\""));
 
+        defaults.set(ALLOWED_COMMANDS, new ArrayList<>());
+        defaults.setComments(ALLOWED_COMMANDS, List.of(
+                "The only commands players can use during this mode. Empty = all but the blocked ones.",
+                "More than one word allows only that part of a command, like \"cc flashing\"."));
+        defaults.set(ALLOW_TRAVEL, true);
+        defaults.setComments(ALLOW_TRAVEL, List.of(
+                "Whether ender pearls, chorus fruit, wind charges, riptide, portals, happy ghasts and flying work."));
+        defaults.set(WATCH_PLAYERS, false);
+        defaults.setComments(WATCH_PLAYERS, List.of(
+                "If true, spectators only see what the players who are still in the round see, and cannot fly around.",
+                "Sneaking takes them to the next player."));
+
         // ── Rewards (tiered) ──────────────────────────────────────────────────
         // Survived rewards — given to players who stayed alive the entire mode
         defaults.set("rewards.survived.money", 0);
@@ -475,6 +512,11 @@ public class ModeConfig {
                 "Console commands run for each survivor. Use %player%.",
                 "Example:",
                 "  - \"give %player% experience_bottle 5\""));
+
+        defaults.set("rewards.survived.kills", 0);
+        defaults.setComments("rewards.survived.kills", List.of("Kills added to the stats of survivors."));
+        defaults.set("rewards.survived.s-kills", 0);
+        defaults.setComments("rewards.survived.s-kills", List.of("S-kills added to the stats of survivors."));
 
         // Died rewards — given to players who died during the mode
         defaults.set("rewards.died.money", 0);

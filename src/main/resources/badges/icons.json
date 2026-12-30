@@ -48,5 +48,7 @@
   {"id": "sun", "name": "Sun", "item": "SUNFLOWER"},
   {"id": "leaf", "name": "Autumn leaf", "item": "OAK_LEAVES"},
   {"id": "clover", "name": "Clover", "item": "LILY_PAD"},
-  {"id": "daybreak", "name": "Sunrise", "item": "BLAZE_ROD"}
+  {"id": "daybreak", "name": "Sunrise", "item": "BLAZE_ROD"},
+  {"id": "blood_night", "name": "Blood moon", "item": "REDSTONE"},
+  {"id": "fallen_giant", "name": "Fallen giant", "item": "NETHERITE_SWORD"}
 ]

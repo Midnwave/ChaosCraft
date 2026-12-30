@@ -65,6 +65,26 @@ public abstract class AbstractMode {
         return false;
     }
 
+    /** Is this the world the mode runs in? Who comes into it is not sent back to where they were. */
+    public boolean isHome(org.bukkit.World world) {
+        return false;
+    }
+
+    /** Is this player in the round, where it can get at them? */
+    public boolean isPlaying(Player player) {
+        var titleScreen = plugin.getTitleScreenService();
+        return (player.getGameMode() == org.bukkit.GameMode.SURVIVAL || player.getGameMode() == org.bukkit.GameMode.ADVENTURE)
+                && !player.isDead() && !isExempt(player)
+                && (titleScreen == null || !titleScreen.isInTitleScreen(player.getUniqueId()));
+    }
+
+    /** Everyone who is still in the round. */
+    public List<Player> playing() {
+        List<Player> playing = new ArrayList<>(plugin.getServer().getOnlinePlayers());
+        playing.removeIf(player -> !isPlaying(player));
+        return playing;
+    }
+
     // ---- How it looks ----
 
     /** The color for this right now, like #3366FF, or null to leave it as it usually is. */

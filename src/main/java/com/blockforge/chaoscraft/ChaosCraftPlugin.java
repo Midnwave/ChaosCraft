@@ -148,6 +148,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         modeManager.registerMode(tutorialMode);
 
         modeManager.registerMode(new com.blockforge.chaoscraft.modes.daybreak.DaybreakMode(this));
+        modeManager.registerMode(new com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode(this));
 
         // Initialize performance service
         performanceService = new PerformanceService(this);
@@ -565,15 +566,16 @@ public class ChaosCraftPlugin extends JavaPlugin {
             getLogger().info("[Reload] " + mode.getName() + " in " + (System.currentTimeMillis() - t) + "ms");
         }
 
-        var sunPack = new com.blockforge.chaoscraft.modes.daybreak.SunPack(this);
-        sunPack.write();
+        var modePacks = java.util.List.of(com.blockforge.chaoscraft.modes.daybreak.SunPack.of(this),
+                com.blockforge.chaoscraft.modes.bloodnight.BloodPack.of(this));
+        modePacks.forEach(com.blockforge.chaoscraft.packs.SoundPack::write);
 
         // The panel last, so it starts with everything else already loaded
         webService.start();
         // After the panel: it hosts the pack files
         packService.load();
         if (badgeService != null) badgeService.addPack();
-        sunPack.list();
+        modePacks.forEach(com.blockforge.chaoscraft.packs.SoundPack::list);
 
         long totalMs = System.currentTimeMillis() - reloadStart;
         getLogger().info("ChaosCraft configuration reloaded in " + totalMs + "ms");
@@ -612,6 +614,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         }
         else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode m) m.getSunConfig().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode m) m.config().load();
     }
 
     // ---- Data layout ----

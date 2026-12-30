@@ -27,9 +27,10 @@ import java.util.*;
 /**
  * Enforces per-mode player restrictions configured in each mode's YAML:
  * - Block world changes
- * - Block specific commands
+ * - Block specific commands, or all but a few
  * - Block elytra
- * - Spectator mode on death (no respawn)
+ * - Block everything that throws, flies or teleports players ({@link TravelRules})
+ * - Spectator mode on death (no respawn), looking on through the eyes of players only ({@link Watching})
  *
  * Water-to-glass is handled separately by mode-specific code (too complex for a generic listener).
  */
@@ -39,8 +40,12 @@ public class ModeRestrictionListener implements Listener {
 
     // Players in spectator mode because they died during a no-respawn mode
     private final Set<UUID> spectatingPlayers = new HashSet<>();
-    // Saved locations for spectating players (restored when mode ends)
+    // Where spectating players go when the mode ends
     private final Map<UUID, Location> savedLocations = new HashMap<>();
+    // So long after dying they are taken out of the death screen, when they are to watch the others
+    private static final long RESPAWN_TICKS = 40L;
+    private final TravelRules travel;
+    private final Watching watching = new Watching();
 
     // Saved on the player, so anyone who was offline when a mode ended (or when
     // the server stopped) is put back to normal the next time they join.
@@ -53,6 +58,15 @@ public class ModeRestrictionListener implements Listener {
         this.spectatorKey = new NamespacedKey(plugin, "mode_spectator");
         this.knockbackKey = new NamespacedKey(plugin, "mode_knockback");
         this.slowedKey = new NamespacedKey(plugin, "mode_slowed");
+        this.travel = new TravelRules(plugin);
+        plugin.getServer().getPluginManager().registerEvents(travel, plugin);
+        plugin.getServer().getPluginManager().registerEvents(watching, plugin);
+    }
+
+    /** Once a tick while a mode runs. */
+    public void tick(AbstractMode mode) {
+        travel.tick(plugin.getServer().getOnlinePlayers());
+        if (mode.getModeConfig().isWatchingPlayersOnly()) watching.tick(mode.playing());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -99,7 +113,7 @@ public class ModeRestrictionListener implements Listener {
         if (!manager.isAnyModeActive()) return;
 
         var mode = manager.getActiveMode();
-        if (mode.isExempt(event.getPlayer())) return;
+        if (mode.isExempt(event.getPlayer()) || mode.isHome(event.getPlayer().getWorld())) return;
 
         if (!mode.getModeConfig().isWorldChangeAllowed()) {
             // Teleport them back to the world they came from
@@ -127,23 +141,11 @@ public class ModeRestrictionListener implements Listener {
         if (mode.isExempt(player)) return;
         if (player.isOp()) return; // Ops bypass
 
-        List<String> blocked = mode.getModeConfig().getBlockedCommands();
-        if (blocked.isEmpty()) return;
-
-        String message = event.getMessage().toLowerCase();
-        // Strip leading /
-        String cmd = message.startsWith("/") ? message.substring(1) : message;
-        // Get just the command name (before any args)
-        String cmdName = cmd.split(" ")[0];
-
-        for (String blockedCmd : blocked) {
-            if (cmdName.equalsIgnoreCase(blockedCmd.toLowerCase())) {
-                event.setCancelled(true);
-                player.sendMessage(
-                        Component.text("You cannot use /" + blockedCmd + " during this mode!", NamedTextColor.RED));
-                return;
-            }
-        }
+        String refused = CommandRules.refused(event.getMessage(), mode.getModeConfig().getAllowedCommands(),
+                mode.getModeConfig().getBlockedCommands());
+        if (refused == null) return;
+        event.setCancelled(true);
+        player.sendMessage(Component.text("You cannot use /" + refused + " during this mode!", NamedTextColor.RED));
     }
 
     // ========================
@@ -181,10 +183,26 @@ public class ModeRestrictionListener implements Listener {
         if (mode.isExempt(player) || mode.isPreparing()) return;
 
         if (!mode.getModeConfig().isRespawnAllowed()) {
-            // Save location before death
-            savedLocations.put(player.getUniqueId(), player.getLocation().clone());
+            savedLocations.put(player.getUniqueId(), player.getWorld().getSpawnLocation());
             spectatingPlayers.add(player.getUniqueId());
+            if (!mode.getModeConfig().isWatchingPlayersOnly()) return;
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline() && player.isDead()) player.spigot().respawn();
+            }, RESPAWN_TICKS);
         }
+    }
+
+    /** Somebody who did not die may only look on until the mode ends, and is then back where they are now. */
+    public void sitOut(Player player) {
+        savedLocations.putIfAbsent(player.getUniqueId(), player.getLocation());
+        spectatingPlayers.add(player.getUniqueId());
+        spectate(player);
+    }
+
+    private void spectate(Player player) {
+        player.getPersistentDataContainer().set(spectatorKey, PersistentDataType.BYTE, (byte) 1);
+        player.setGameMode(GameMode.SPECTATOR);
+        if (plugin.getModeManager().getActiveMode().getModeConfig().isWatchingPlayersOnly()) watching.add(player);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -201,10 +219,9 @@ public class ModeRestrictionListener implements Listener {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 // The mode may have ended during this one-tick wait
                 if (player.isOnline() && spectatingPlayers.contains(player.getUniqueId())) {
-                    player.getPersistentDataContainer().set(spectatorKey, PersistentDataType.BYTE, (byte) 1);
-                    player.setGameMode(GameMode.SPECTATOR);
-                    player.sendMessage(
-                            Component.text("You died! Spectating until the mode ends.", NamedTextColor.GRAY));
+                    spectate(player);
+                    player.sendMessage(Component.text("You died! Spectating until the mode ends."
+                            + (mode.getModeConfig().isWatchingPlayersOnly() ? " Sneak to look at the next player." : ""), NamedTextColor.GRAY));
                 }
             }, 1L);
         }
@@ -295,17 +312,16 @@ public class ModeRestrictionListener implements Listener {
      * are offline keep their markers and are restored when they next join.
      */
     public void restorePlayers() {
+        travel.end();
+        watching.clear();
         for (UUID uuid : spectatingPlayers) {
             Player player = plugin.getServer().getPlayer(uuid);
             if (player != null && player.isOnline()) {
                 player.getPersistentDataContainer().remove(spectatorKey);
                 player.setGameMode(GameMode.SURVIVAL);
 
-                // Teleport to saved location or world spawn
                 Location saved = savedLocations.get(uuid);
-                if (saved != null && saved.getWorld() != null) {
-                    player.teleport(saved.getWorld().getSpawnLocation());
-                }
+                if (saved != null && saved.isWorldLoaded()) player.teleport(saved);
             }
         }
         spectatingPlayers.clear();

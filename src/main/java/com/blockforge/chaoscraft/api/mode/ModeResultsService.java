@@ -26,6 +26,8 @@ import java.util.*;
  *   rewards:
  *     survived:
  *       money: 500
+ *       kills: 100
+ *       s-kills: 1
  *       items:
  *         - "diamond 3"
  *         - "golden_apple 1"
@@ -46,6 +48,8 @@ import java.util.*;
  *           - "broadcast %player% completed the tutorial!"
  */
 public class ModeResultsService {
+
+    private static final String KILLS = "kills", S_KILLS = "s-kills";
 
     private final ChaosCraftPlugin plugin;
 
@@ -157,9 +161,12 @@ public class ModeResultsService {
 
             if (money > 0) {
                 player.sendMessage(Component.text("  + ", NamedTextColor.GREEN)
-                        .append(Component.text("$" + String.format("%.0f", money), NamedTextColor.GOLD))
+                        .append(Component.text("$" + String.format(Locale.ROOT, "%,.0f", money), NamedTextColor.GOLD))
                         .append(Component.text(" for " + reason, NamedTextColor.GRAY)));
             }
+            int kills = rewardSection.getInt(KILLS), sKills = rewardSection.getInt(S_KILLS);
+            if (kills > 0) player.sendMessage(counted(kills, "Kills", reason));
+            if (sKills > 0) player.sendMessage(counted(sKills, "S-Kills", reason));
 
             for (String itemStr : items) {
                 String[] parts = itemStr.split(" ");
@@ -176,7 +183,7 @@ public class ModeResultsService {
                         .append(Component.text(" for " + reason, NamedTextColor.GRAY)));
             }
 
-            if (money <= 0 && items.isEmpty() && badges.isEmpty()) {
+            if (money <= 0 && kills <= 0 && sKills <= 0 && items.isEmpty() && badges.isEmpty()) {
                 player.sendMessage(Component.text("  No rewards", NamedTextColor.GRAY));
             }
         }
@@ -197,7 +204,7 @@ public class ModeResultsService {
 
                     if (bossMoney > 0) {
                         player.sendMessage(Component.text("  + ", NamedTextColor.GREEN)
-                                .append(Component.text("$" + String.format("%.0f", bossMoney), NamedTextColor.GOLD))
+                                .append(Component.text("$" + String.format(Locale.ROOT, "%,.0f", bossMoney), NamedTextColor.GOLD))
                                 .append(Component.text(" for " + bossReason, NamedTextColor.GRAY)));
                     }
                     for (String itemStr : bossItems) {
@@ -219,6 +226,12 @@ public class ModeResultsService {
 
         player.sendMessage(Component.empty());
         player.sendMessage(Component.text("═══════════════════════════════", NamedTextColor.DARK_GRAY));
+    }
+
+    private static Component counted(int many, String what, String reason) {
+        return Component.text("  + ", NamedTextColor.GREEN)
+                .append(Component.text(String.format(Locale.ROOT, "%,d ", many) + what, NamedTextColor.GOLD))
+                .append(Component.text(" for " + reason, NamedTextColor.GRAY));
     }
 
     private Component badgeName(String id) {
@@ -248,7 +261,7 @@ public class ModeResultsService {
     }
 
     /**
-     * Grant rewards from a single config section (money, items, badges, commands).
+     * Grant rewards from a single config section (money, kills, items, badges, commands).
      */
     private void grantRewardSection(Player player, ConfigurationSection section) {
 
@@ -260,6 +273,13 @@ public class ModeResultsService {
             if (economy != null) {
                 economy.getProvider().depositPlayer(player, money);
             }
+        }
+
+        // Kills and s-kills
+        var stats = plugin.getPlayerStatsService();
+        if (stats != null) {
+            if (section.getInt(KILLS) > 0) stats.addKills(player.getUniqueId(), section.getInt(KILLS));
+            if (section.getInt(S_KILLS) > 0) stats.addSKills(player.getUniqueId(), section.getInt(S_KILLS));
         }
 
         // Items

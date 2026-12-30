@@ -121,6 +121,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final com.blockforge.chaoscraft.modes.tutorial.TutorialCommand tutorialHandler;
     private final com.blockforge.chaoscraft.modes.fluffy.FluffyCommand fluffyHandler;
     private final com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand daybreakHandler;
+    private final com.blockforge.chaoscraft.modes.bloodnight.BloodCommand bloodNightHandler;
 
     // Dev GUI
     private final DevGUI devGUI;
@@ -146,6 +147,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         this.tutorialHandler = new com.blockforge.chaoscraft.modes.tutorial.TutorialCommand(plugin);
         this.fluffyHandler = new com.blockforge.chaoscraft.modes.fluffy.FluffyCommand(plugin);
         this.daybreakHandler = new com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand(plugin);
+        this.bloodNightHandler = new com.blockforge.chaoscraft.modes.bloodnight.BloodCommand(plugin);
         this.devGUI = new DevGUI(plugin);
 
         // Register the DevGUI listener
@@ -471,11 +473,20 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 daybreakHandler.run(sender, modeArgs);
                 yield true;
             }
+            case "bloodnight" -> {
+                if (runsBloodNight(sender)) bloodNightHandler.run(sender, modeArgs);
+                else sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+                yield true;
+            }
             default -> {
                 sender.sendMessage(Component.text("Mode '" + modeName + "' does not have admin commands yet.", NamedTextColor.YELLOW));
                 yield true;
             }
         };
+    }
+
+    private static boolean runsBloodNight(CommandSender sender) {
+        return sender.hasPermission(com.blockforge.chaoscraft.modes.bloodnight.BloodCommand.PERMISSION) || sender.hasPermission("chaoscraft.admin");
     }
 
     // ========================
@@ -1167,6 +1178,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                         actions.add("house");
                     }
                 }
+                case "bloodnight" -> {
+                    if (runsBloodNight(sender)) actions.addAll(com.blockforge.chaoscraft.modes.bloodnight.BloodCommand.ACTIONS);
+                }
             }
 
             if (!"chain".equals(modeName) && plugin.getModeManager().getMode(modeName) instanceof DodgeMode
@@ -1251,6 +1265,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 if (!builds && !sender.hasPermission("chaoscraft.daybreak.admin") && !sender.hasPermission("chaoscraft.admin")) yield List.of();
                 yield filterStartsWith(daybreakHandler.complete(modeArgs), args[args.length - 1]);
             }
+            case "bloodnight" -> runsBloodNight(sender) ? filterStartsWith(bloodNightHandler.complete(modeArgs), args[args.length - 1]) : List.of();
             default -> List.of();
         };
     }

@@ -99,6 +99,17 @@
       "In the last minute, mend your weakest wall and be out of sight when it goes silent"
     ]
   },
+  "bloodnight": {
+    "title": "Blood Night",
+    "icon": "blood",
+    "color": "#ff1414",
+    "summary": "A godly mode, rarer than Daybreak and much harder. One giant is after everyone. While the first song plays it has to find them, and when it is over it knows where they are and hunts them until the second one ends.",
+    "survive": [
+      "Stay out of its way for as long as it does not know where you are",
+      "Do not count on flying, pearls, portals or teleport commands: none of them work",
+      "Whoever dies or logs out is out, and can only watch the others"
+    ]
+  },
   "tutorial": {
     "title": "Tutorial",
     "icon": "book",

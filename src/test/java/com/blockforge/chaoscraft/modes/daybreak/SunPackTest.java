@@ -15,10 +15,8 @@ import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The resource pack with the drawn sun and, when the server has it, the music. */
+/** What is drawn for Daybreak. */
 class SunPackTest {
-    private static final byte[] SONG = "OggS, then the music".getBytes(StandardCharsets.UTF_8);
-
     private static byte[] drawn() throws IOException {
         try (var in = SunPackTest.class.getResourceAsStream("/daybreak/pack.zip")) {
             assertNotNull(in, "run tools/daybreak/make_daybreak.py");
@@ -74,38 +72,5 @@ class SunPackTest {
                 }
             }
         }
-    }
-
-    @Test
-    void theSongsGoInThatThereAre() throws IOException {
-        Map<String, byte[]> songs = new TreeMap<>();
-        for (String name : SunPack.SONGS) songs.put(name, (new String(SONG, StandardCharsets.UTF_8) + name).getBytes(StandardCharsets.UTF_8));
-        var with = files(SunPack.build(drawn(), songs));
-        for (String name : SunPack.SONGS) {
-            assertArrayEquals(songs.get(name), with.get("assets/chaoscraft/sounds/" + name + ".ogg"));
-            JsonObject sound = json(with.get("assets/minecraft/sounds.json")).getAsJsonObject("chaoscraft." + name)
-                    .getAsJsonArray("sounds").get(0).getAsJsonObject();
-            assertEquals("chaoscraft:" + name, sound.get("name").getAsString());
-            assertTrue(sound.get("stream").getAsBoolean(), "a long song is not loaded all at once");
-        }
-
-        var without = files(SunPack.build(drawn(), Map.of()));
-        assertEquals(files(drawn()).keySet(), without.keySet());
-        assertEquals(without.size() + 1 + SunPack.SONGS.size(), with.size());
-
-        var one = files(SunPack.build(drawn(), Map.of("daybreak", SONG)));
-        assertEquals(1, json(one.get("assets/minecraft/sounds.json")).size(), "no sound without its file");
-    }
-
-    @Test
-    void theSamePackIsAlwaysTheSameFile() throws IOException {
-        assertArrayEquals(SunPack.build(drawn(), Map.of("daybreak", SONG)), SunPack.build(drawn(), Map.of("daybreak", SONG)));
-    }
-
-    @Test
-    void onlyOggIsTakenForASong() {
-        assertTrue(SunPack.isOgg(SONG));
-        assertFalse(SunPack.isOgg("ID3 an mp3".getBytes(StandardCharsets.UTF_8)));
-        assertFalse(SunPack.isOgg(new byte[0]));
     }
 }

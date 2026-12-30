@@ -314,6 +314,10 @@ public class ModeManager implements Listener {
                     return;
                 }
                 activeMode.onTick();
+                // It may have ended itself
+                if (activeMode == null) return;
+                var restrictions = plugin.getModeRestrictionListener();
+                if (restrictions != null) restrictions.tick(activeMode);
                 // Tick the timer HUD (flash state, sync counter)
                 var hud = plugin.getModeTimerHud();
                 if (hud != null) hud.tick();

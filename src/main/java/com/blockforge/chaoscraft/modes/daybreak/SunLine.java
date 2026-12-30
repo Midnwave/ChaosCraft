@@ -9,7 +9,7 @@ final class SunLine {
     /**
      * The way to the sun, one block long.
      *
-     * @param angle degrees past noon, as {@link SkyClock#angle()} gives it: -90 sunrise, 0 noon, 90 sunset
+     * @param angle degrees past noon, as {@link com.blockforge.chaoscraft.api.sky.SkyClock#angle()} gives it: -90 sunrise, 0 noon, 90 sunset
      */
     static Vector toSun(double angle) {
         double turned = Math.toRadians(angle);

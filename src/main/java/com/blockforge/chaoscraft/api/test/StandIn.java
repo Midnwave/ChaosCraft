@@ -1,18 +1,27 @@
 package com.blockforge.chaoscraft.api.test;
 
+import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.util.Vector;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Somebody who is not there: it has a place in the world and nothing else, and whatever is done to it
+ * Somebody who is not there: it has a place in the world and little else, and most of what is done to it
  * does nothing. With it a mode can be tried out on a server with nobody on it. It is in adventure
  * mode, so attacks aim at it but do not hurt it.
  */
@@ -20,12 +29,28 @@ public final class StandIn implements InvocationHandler {
     private static final double EYES = 1.62;
 
     public final Player player;
+    private final String name;
     private final UUID id = UUID.randomUUID();
     private Location at;
+    private GameMode mode = GameMode.ADVENTURE;
+    private Entity lookingAt;
+    private PersistentDataContainer notes;
+    /** What it was told in chat. */
+    public final List<String> told = new ArrayList<>();
+    /** The names of the sounds it was played. */
+    public final List<String> heard = new ArrayList<>();
+    /** It is dead until it is told to respawn, which only does what this says. */
+    public boolean dead;
+    public Runnable respawn = () -> dead = false;
     /** Gets the particles that only this one would see, while a film is made. */
     public Consumer<Object[]> watch;
 
     public StandIn(Location at) {
+        this("Nobody", at);
+    }
+
+    public StandIn(String name, Location at) {
+        this.name = name;
         this.at = at.clone();
         this.player = (Player) Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{Player.class}, this);
     }
@@ -44,9 +69,46 @@ public final class StandIn implements InvocationHandler {
             case "getLocation" -> at.clone();
             case "getEyeLocation" -> at.clone().add(0, EYES, 0);
             case "getWorld" -> at.getWorld();
+            case "teleport" -> {
+                if (args[0] instanceof Entity other) at = other.getLocation();
+                else at = ((Location) args[0]).clone();
+                yield true;
+            }
             case "getUniqueId" -> id;
-            case "getName", "toString" -> "Nobody";
-            case "getGameMode" -> GameMode.ADVENTURE;
+            case "getName", "toString" -> name;
+            case "getGameMode" -> mode;
+            case "setGameMode" -> {
+                mode = (GameMode) args[0];
+                if (mode != GameMode.SPECTATOR) lookingAt = null;
+                yield null;
+            }
+            case "getSpectatorTarget" -> lookingAt;
+            case "setSpectatorTarget" -> {
+                if (mode != GameMode.SPECTATOR) throw new IllegalStateException(name + " is no spectator");
+                lookingAt = (Entity) args[0];
+                yield null;
+            }
+            case "getPersistentDataContainer" -> {
+                // What an item can hold is the same kind of thing
+                if (notes == null && Bukkit.getServer() != null) notes = new ItemStack(Material.STICK).getItemMeta().getPersistentDataContainer();
+                yield notes;
+            }
+            case "sendMessage" -> {
+                if (args.length == 1 && args[0] instanceof ComponentLike text) told.add(PlainTextComponentSerializer.plainText().serialize(text.asComponent()));
+                yield null;
+            }
+            case "playSound" -> {
+                for (Object arg : args) if (arg instanceof String sound) heard.add(sound);
+                yield null;
+            }
+            case "isDead" -> dead;
+            case "spigot" -> new Player.Spigot() {
+                @Override
+                public void respawn() {
+                    respawn.run();
+                }
+            };
+            case "getServer" -> Bukkit.getServer();
             case "isOnline" -> true;
             case "getHeight" -> 1.8;
             case "getHealth" -> 20.0;

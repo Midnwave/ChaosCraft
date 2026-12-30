@@ -39,6 +39,9 @@ badges:
   daybreak:
     {name: 'Daybreak', color: '#FFB347', description: 'Watched the sun go down again.',
      rarity: epic, how: survive, mode: daybreak, amount: 1, icon: daybreak}
+  blood_night:
+    {name: 'Blood Night', color: '#FF2A2A', description: 'It knew where you were. You are still here.',
+     rarity: legendary, how: survive, mode: bloodnight, amount: 1, icon: blood_night}
   master_of_chaos:
     {name: 'Master of Chaos', color: '#FFC83D', description: 'There is no mode left that you have not survived.',
      rarity: legendary, how: all-modes, icon: crown}
@@ -99,6 +102,9 @@ badges:
   out_of_sight:
     {name: 'Out of Sight', color: '#C88BFF', description: 'The Seer did not see that coming.',
      rarity: legendary, how: boss, mode: seer, amount: 1, icon: blinded_eye}
+  it_bled:
+    {name: 'It Bled', color: '#C4161C', description: 'Nobody was supposed to be able to do that.',
+     rarity: legendary, how: boss, mode: bloodnight, amount: 1, secret: true, icon: fallen_giant}
 
   # ---- From the staff ----
   bug_hunter:

@@ -21,7 +21,7 @@ class BossFieldsTest {
 
     @Test
     void everyFieldIsListedOnceWithADefaultInItsRange() {
-        for (String mode : new String[]{"bluemoon", "seer", "daybreak"}) {
+        for (String mode : new String[]{"bluemoon", "seer", "daybreak", "bloodnight"}) {
             assertTrue(BossFields.has(mode));
             Set<String> seen = new HashSet<>();
             for (BossFields.Field field : BossFields.of(mode)) {

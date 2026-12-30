@@ -36,6 +36,10 @@ import java.util.Optional;
  *   %chaoscraft_daybreak_flash%   - when its timer starts to flash, like 1:00, for startmodetimer
  *   %chaoscraft_daybreak_step%    - how far the sun is across the sky, 0 (sunrise) to 23 (sunset)
  *   %chaoscraft_daybreak_heat%    - how hot the sun has made the player, 0 to 100
+ *   %chaoscraft_blood_warning_ticks% - ticks left of the warning before Blood Night, 0 once it has begun
+ *   %chaoscraft_blood_length%     - how long Blood Night lasts, like 9:30, for startmodetimer
+ *   %chaoscraft_blood_flash%      - when its timer starts to flash, like 1:00, for startmodetimer
+ *   %chaoscraft_blood_phase%      - warning, stealth, silence, chase or over, empty when it is not running
  *   %chaoscraft_hunter_spooky1%   - to spooky7: the words that flash in Armageddon
  *   %chaoscraft_hunter_rng%       - the number its health bar jumps to, 1 to 100
  *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
@@ -127,6 +131,13 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                     yield "0";
                 }
                 yield sun.placeholder(player, identifier.toLowerCase().substring("daybreak_".length()));
+            }
+            // Blood Night
+            case "blood_warning_ticks", "blood_length", "blood_flash", "blood_phase" -> {
+                if (!(manager.getMode("bloodnight") instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode night)) {
+                    yield "0";
+                }
+                yield night.placeholder(identifier.toLowerCase().substring("blood_".length()));
             }
             // Mode Points
             case "mode_points" -> {

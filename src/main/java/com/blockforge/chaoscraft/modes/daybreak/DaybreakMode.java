@@ -6,6 +6,7 @@ import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
+import com.blockforge.chaoscraft.api.sky.SkyClock;
 import com.blockforge.chaoscraft.api.terrain.Healing;
 import com.blockforge.chaoscraft.api.terrain.WorldRecord;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakConfig.Text;
@@ -125,7 +126,7 @@ public final class DaybreakMode extends AbstractMode {
         boolean fresh = !new File(plugin.getDataFolder(), "modes/" + NAME + "/" + NAME + ".yml").exists();
         super(plugin, NAME);
         this.config = new DaybreakConfig(modeConfig, fresh);
-        this.sky = new SkyClock(modeConfig.getModeFolder(), plugin.getLogger());
+        this.sky = new SkyClock("Daybreak", modeConfig.getModeFolder(), plugin.getLogger());
         this.face = new SunFace(plugin);
         this.supplies = new Supplies(plugin, this);
         this.films = new SunFilms(modeConfig.getModeFolder().toPath());

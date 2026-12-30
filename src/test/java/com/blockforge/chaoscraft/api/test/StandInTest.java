@@ -59,6 +59,28 @@ class StandInTest {
         assertEquals(20, player.getHealth());
     }
 
+    @Test
+    void remembersWhereItIsWhatItMayDoAndWhatItWasTold() {
+        Player player = nobody.player, other = new StandIn("Somebody", nobody.at()).player;
+        assertEquals("Somebody", other.getName());
+        assertTrue(player.teleport(new Location(null, 1, 2, 3)));
+        assertEquals(new Location(null, 1, 2, 3), nobody.at());
+        assertThrows(IllegalStateException.class, () -> player.setSpectatorTarget(other), "as the game does it");
+        player.setGameMode(GameMode.SPECTATOR);
+        player.setSpectatorTarget(other);
+        assertEquals(other, player.getSpectatorTarget());
+        player.setGameMode(GameMode.SURVIVAL);
+        assertNull(player.getSpectatorTarget());
+        player.sendMessage(Component.text("hello"));
+        assertEquals(List.of("hello"), nobody.told);
+        player.playSound(nobody.at(), "minecraft:chaoscraft.scream", 1, 1);
+        assertEquals(List.of("minecraft:chaoscraft.scream"), nobody.heard);
+        nobody.dead = true;
+        assertTrue(player.isDead());
+        player.spigot().respawn();
+        assertFalse(player.isDead());
+    }
+
     /** A number of the wrong kind would only be found out in the middle of a self-test. */
     @Test
     void everyAnswerHasTheRightType() {
