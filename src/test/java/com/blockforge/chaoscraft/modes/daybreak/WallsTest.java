@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -22,7 +23,7 @@ class WallsTest {
             for (int x = -half; x <= half; x++) {
                 for (int y = 0; y <= high; y++) {
                     for (int z = -half; z <= half; z++) {
-                        if (Math.abs(x) == half || Math.abs(z) == half || y == 0 || y == high) walls.put(HeatMap.pack(x, y, z), lasts);
+                        if (Math.abs(x) == half || Math.abs(z) == half || y == 0 || y == high) walls.put(Place.pack(x, y, z), lasts);
                     }
                 }
             }
@@ -31,7 +32,7 @@ class WallsTest {
 
         @Override
         public boolean free(int x, int y, int z) {
-            return y >= 0 && !walls.containsKey(HeatMap.pack(x, y, z));
+            return y >= 0 && !walls.containsKey(Place.pack(x, y, z));
         }
 
         @Override
@@ -42,18 +43,18 @@ class WallsTest {
 
         @Override
         public boolean built(int x, int y, int z) {
-            return walls.containsKey(HeatMap.pack(x, y, z));
+            return walls.containsKey(Place.pack(x, y, z));
         }
 
         @Override
         public boolean hit(int x, int y, int z, double far) {
             assertTrue(far >= 0 && far <= 1);
-            Double lasts = walls.get(HeatMap.pack(x, y, z));
+            Double lasts = walls.get(Place.pack(x, y, z));
             // The land itself never breaks here
             if (lasts == null) return false;
-            cracked.add(HeatMap.pack(x, y, z));
+            cracked.add(Place.pack(x, y, z));
             if (power < lasts) return false;
-            walls.remove(HeatMap.pack(x, y, z));
+            walls.remove(Place.pack(x, y, z));
             return true;
         }
 
@@ -63,7 +64,7 @@ class WallsTest {
         }
 
         boolean cracked(int x, int y, int z) {
-            return cracked.contains(HeatMap.pack(x, y, z));
+            return cracked.contains(Place.pack(x, y, z));
         }
     }
 
@@ -80,7 +81,7 @@ class WallsTest {
     @Test
     void throughAHoleThereIsAWayIn() {
         Plain plain = new Plain().house(3, 4, 10);
-        plain.walls.remove(HeatMap.pack(3, 2, 1));
+        plain.walls.remove(Place.pack(3, 2, 1));
         Room room = new Room(plain, 0, 1, 0, 3000);
         assertFalse(room.closed());
         assertFalse(room.sealed());
@@ -129,7 +130,7 @@ class WallsTest {
     void whatAWallKeepsOffIsNotTouched() {
         Plain plain = new Plain().house(3, 4, 75);
         // A pillar of something soft right behind the wall
-        for (int y = 1; y < 4; y++) plain.walls.put(HeatMap.pack(2, y, 0), 1.0);
+        for (int y = 1; y < 4; y++) plain.walls.put(Place.pack(2, y, 0), 1.0);
         plain.blast(4.3, 1.5, 0.5, 4, 40);
         assertTrue(plain.cracked(3, 1, 0), "the wall takes it");
         assertFalse(plain.cracked(2, 1, 0), "what is behind it does not");
@@ -140,7 +141,7 @@ class WallsTest {
     @Test
     void whenTheWallBreaksItGoesOnInside() {
         Plain plain = new Plain().house(3, 4, 30);
-        for (int y = 1; y < 4; y++) plain.walls.put(HeatMap.pack(2, y, 0), 1.0);
+        for (int y = 1; y < 4; y++) plain.walls.put(Place.pack(2, y, 0), 1.0);
         plain.blast(4.3, 1.5, 0.5, 4, 40);
         assertFalse(plain.built(3, 1, 0));
         assertFalse(plain.built(2, 1, 0));
@@ -150,7 +151,7 @@ class WallsTest {
     @Test
     void fromUnderTheFloorNothingComesUpWhileItHolds() {
         Plain plain = new Plain().house(3, 4, 75);
-        plain.walls.put(HeatMap.pack(0, 1, 0), 1.0);
+        plain.walls.put(Place.pack(0, 1, 0), 1.0);
         plain.blast(0.5, 0.5, 0.5, 3, 40);
         assertTrue(plain.cracked(0, 0, 0));
         assertFalse(plain.cracked(0, 1, 0));
@@ -167,7 +168,7 @@ class WallsTest {
                 // Also when it begins in the block next to its middle
                 BlastWave.spread(11, 12, 0, 12 + part, 12.5, 0.5, reach, plain);
                 for (long at : plain.cracked) {
-                    double x = HeatMap.unpackX(at) + 0.5 - 12 - part, y = HeatMap.unpackY(at) - 12, z = HeatMap.unpackZ(at);
+                    double x = Place.x(at) + 0.5 - 12 - part, y = Place.y(at) - 12, z = Place.z(at);
                     assertTrue(Math.sqrt(x * x + y * y + z * z) <= reach + 1e-9);
                 }
             }

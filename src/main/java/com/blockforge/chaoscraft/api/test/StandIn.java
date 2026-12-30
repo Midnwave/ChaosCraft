@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.test;
 
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -13,28 +13,28 @@ import java.util.function.Consumer;
 
 /**
  * Somebody who is not there: it has a place in the world and nothing else, and whatever is done to it
- * does nothing. With it the mode can be tried out on a server with nobody on it. It is in adventure
+ * does nothing. With it a mode can be tried out on a server with nobody on it. It is in adventure
  * mode, so attacks aim at it but do not hurt it.
  */
-final class StandIn implements InvocationHandler {
+public final class StandIn implements InvocationHandler {
     private static final double EYES = 1.62;
 
-    final Player player;
+    public final Player player;
     private final UUID id = UUID.randomUUID();
     private Location at;
     /** Gets the particles that only this one would see, while a film is made. */
-    Consumer<Object[]> watch;
+    public Consumer<Object[]> watch;
 
-    StandIn(Location at) {
+    public StandIn(Location at) {
         this.at = at.clone();
         this.player = (Player) Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{Player.class}, this);
     }
 
-    void at(Location at) {
+    public void at(Location at) {
         this.at = at.clone();
     }
 
-    Location at() {
+    public Location at() {
         return at.clone();
     }
 

@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.terrain.Healing;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Enemy;

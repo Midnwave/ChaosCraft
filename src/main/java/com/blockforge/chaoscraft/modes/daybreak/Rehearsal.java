@@ -2,7 +2,11 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.modes.daybreak.LandCopy.Difference;
+import com.blockforge.chaoscraft.api.terrain.LandCopy.Difference;
+import com.blockforge.chaoscraft.api.terrain.LandCopy;
+import com.blockforge.chaoscraft.api.terrain.Place;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord;
+import com.blockforge.chaoscraft.api.test.StandIn;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -771,7 +775,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (!before.isDone()) return;
         int small = 0, listed = 0, wrong = 0;
         for (Difference difference : differences) {
-            boolean ours = written.has(HeatMap.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
+            boolean ours = written.has(Place.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
             if (!ours && difference.small()) {
                 small++;
                 continue;

@@ -1,6 +1,14 @@
 {
   "updates": [
     {
+      "date": "2026-12-30",
+      "title": "Getting ready for Blood Night",
+      "changes": [
+        "The parts of Daybreak that write down every changed block and put it back afterwards, also after a crash, can now be used by other modes too. Daybreak works as before",
+        "The fake player that Daybreak tests itself with can now test other modes as well"
+      ]
+    },
+    {
       "date": "2026-12-29",
       "title": "Memory goes back when the server is empty",
       "changes": [

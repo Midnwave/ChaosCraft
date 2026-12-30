@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import com.blockforge.chaoscraft.modes.daybreak.HeatMap.Stuff;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,8 +27,8 @@ class DaylightTest {
         boolean cavern;
 
         void put(int x, int y, int z, Stuff stuff) {
-            if (stuff == null) blocks.remove(HeatMap.pack(x, y, z));
-            else blocks.put(HeatMap.pack(x, y, z), stuff);
+            if (stuff == null) blocks.remove(Place.pack(x, y, z));
+            else blocks.put(Place.pack(x, y, z), stuff);
         }
 
         /** A closed house around the middle: walls 3 blocks off, 3 blocks of room, a flat roof. */
@@ -46,7 +47,7 @@ class DaylightTest {
 
         @Override
         public Stuff at(int x, int y, int z) {
-            return y <= 0 ? STONE : blocks.get(HeatMap.pack(x, y, z));
+            return y <= 0 ? STONE : blocks.get(Place.pack(x, y, z));
         }
 
         @Override
@@ -76,7 +77,7 @@ class DaylightTest {
 
         @Override
         public boolean lava(int x, int y, int z) {
-            return lava.contains(HeatMap.pack(x, y, z));
+            return lava.contains(Place.pack(x, y, z));
         }
     }
 
@@ -121,7 +122,7 @@ class DaylightTest {
         for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.put(3, y, z, null);
         assertTrue(land.day() > 0);
         assertNotNull(Daylight.gap(land, new HeatMap(land, null), 0.5, 2.62, 0.5, 0.6));
-        for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.lava.add(HeatMap.pack(3, y, z));
+        for (int z = -2; z <= 2; z++) for (int y = 1; y <= 3; y++) land.lava.add(Place.pack(3, y, z));
         assertEquals(0, land.day());
         assertNull(Daylight.gap(land, new HeatMap(land, null), 0.5, 2.62, 0.5, 0.6));
     }

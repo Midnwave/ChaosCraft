@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import com.blockforge.chaoscraft.modes.daybreak.LavaChase.What;
 import org.junit.jupiter.api.Test;
 
@@ -23,12 +24,12 @@ class LavaChaseTest {
         int lasts = 1000;
 
         void put(int x, int y, int z, What what) {
-            changed.put(HeatMap.pack(x, y, z), what);
+            changed.put(Place.pack(x, y, z), what);
         }
 
         @Override
         public What at(int x, int y, int z) {
-            return changed.getOrDefault(HeatMap.pack(x, y, z), y > SURFACE ? What.FREE : What.LAND);
+            return changed.getOrDefault(Place.pack(x, y, z), y > SURFACE ? What.FREE : What.LAND);
         }
 
         @Override
@@ -46,12 +47,12 @@ class LavaChaseTest {
 
         @Override
         public void glow(int x, int y, int z) {
-            glowed.add(HeatMap.pack(x, y, z));
+            glowed.add(Place.pack(x, y, z));
         }
 
         @Override
         public void gnaw(int x, int y, int z) {
-            if (gnawed.merge(HeatMap.pack(x, y, z), 1, Integer::sum) >= lasts) put(x, y, z, What.FREE);
+            if (gnawed.merge(Place.pack(x, y, z), 1, Integer::sum) >= lasts) put(x, y, z, What.FREE);
         }
 
         List<Room.Cell> room(int x, int y, int z) {
@@ -101,7 +102,7 @@ class LavaChaseTest {
         Ground ground = hole(37, 1, null);
         int steps = until(ground, new LavaChase(), 0, 37, 0, true, 60);
         assertTrue(steps >= LavaChase.START - 1 && steps <= LavaChase.START + 4, "it took " + steps);
-        assertTrue(ground.glowed.contains(HeatMap.pack(0, 36, 0)), "the floor glows before it goes");
+        assertTrue(ground.glowed.contains(Place.pack(0, 36, 0)), "the floor glows before it goes");
     }
 
     @Test
@@ -121,7 +122,7 @@ class LavaChaseTest {
             for (int dz = -3; dz <= 7; dz++) ground.put(dx, 29, dz, What.BUILT);
         }
         assertEquals(-1, until(ground, new LavaChase(), 2, 30, 2, true, 200), "it stays under the floor");
-        assertTrue(ground.gnawed.getOrDefault(HeatMap.pack(2, 29, 2), 0) > 150, "and gnaws at it all the time");
+        assertTrue(ground.gnawed.getOrDefault(Place.pack(2, 29, 2), 0) > 150, "and gnaws at it all the time");
         ground.lasts = 1;
         assertTrue(until(ground, new LavaChase(), 2, 30, 2, true, 40) > 0, "once there is a hole it comes in");
     }
@@ -137,7 +138,7 @@ class LavaChaseTest {
         LavaChase chase = new LavaChase();
         assertEquals(-1, until(ground, chase, 1, 30, 1, true, 100));
         assertEquals(What.LAVA, ground.at(1, 17, 1), "it begins under the lowest layer");
-        assertTrue(ground.gnawed.containsKey(HeatMap.pack(1, 18, 1)) || chase.level() < 30, "and gnaws from there");
+        assertTrue(ground.gnawed.containsKey(Place.pack(1, 18, 1)) || chase.level() < 30, "and gnaws from there");
     }
 
     @Test

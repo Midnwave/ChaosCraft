@@ -1,10 +1,10 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.terrain;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Change;
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Changes;
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Chunk;
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Table;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Change;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Changes;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Chunk;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Table;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -42,8 +42,8 @@ import java.util.logging.Level;
  * is erased when all of it is back. When the server stops first, the rest is done at once; when it crashes, the file is
  * still there and it is done at the next start.
  */
-final class Healing {
-    static final String FILE = "world-before.bin";
+public final class Healing {
+    public static final String FILE = "world-before.bin";
     /** So many chunks are fetched at the same time. Those that are there first are put back first. */
     private static final int AHEAD = 64;
 
@@ -77,6 +77,8 @@ final class Healing {
     }
 
     private final ChaosCraftPlugin plugin;
+    /** What the mode is called in the log. */
+    private final String mode;
     private final World world;
     private final ServerLevel level;
     private final Changes changes;
@@ -94,13 +96,15 @@ final class Healing {
     private boolean done;
 
     /**
+     * @param mode    what it is called in the log
      * @param changes what to put back, erased when all is done
      * @param built   what players put down and should stay, or null after a crash, when nobody knows that any more
      * @param millis  the time it may take of each tick
      */
-    Healing(ChaosCraftPlugin plugin, World world, Changes changes, Set<Long> built, int millis, Runnable whenDone) {
+    public Healing(ChaosCraftPlugin plugin, String mode, World world, Changes changes, Set<Long> built, int millis, Runnable whenDone) {
         this.whenDone = whenDone;
         this.plugin = plugin;
+        this.mode = mode;
         this.world = world;
         this.level = ((CraftWorld) world).getHandle();
         this.changes = changes;
@@ -113,7 +117,7 @@ final class Healing {
                 .thenComparingInt(chunk -> chunk.x).thenComparingInt(chunk -> chunk.z));
     }
 
-    Healing start() {
+    public Healing start() {
         if (!plugin.isEnabled()) {
             finish();
             return this;
@@ -123,21 +127,21 @@ final class Healing {
         return this;
     }
 
-    boolean isDone() {
+    public boolean isDone() {
         return done;
     }
 
     /** Somebody has put something down while this was still at work: it stays. */
-    void keep(int x, int y, int z) {
-        if (built != null) built.add(HeatMap.pack(x, y, z));
+    public void keep(int x, int y, int z) {
+        if (built != null) built.add(Place.pack(x, y, z));
     }
 
-    int healed() {
+    public int healed() {
         return healed;
     }
 
     /** Does everything that is left, and waits for it. */
-    void finish() {
+    public void finish() {
         while (!done) {
             fetch(false);
             coming.forEach(this::heal);
@@ -199,20 +203,20 @@ final class Healing {
         try {
             return changes.read(chunk);
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().log(Level.WARNING, "[Daybreak] Could not read what the chunk at " + (chunk.x << 4) + " " + (chunk.z << 4) + " was", e);
+            plugin.getLogger().log(Level.WARNING, "[" + mode + "] Could not read what the chunk at " + (chunk.x << 4) + " " + (chunk.z << 4) + " was", e);
             return null;
         }
     }
 
     private boolean putBack(LevelChunk chunk, Table table, Change change) {
         long place = change.place();
-        BlockPos pos = new BlockPos(HeatMap.unpackX(place), HeatMap.unpackY(place), HeatMap.unpackZ(place));
+        BlockPos pos = new BlockPos(Place.x(place), Place.y(place), Place.z(place));
         BlockState now = chunk.getBlockState(pos), before = Block.stateById(change.before());
         if (now == before || now.hasBlockEntity()) return false;
-        // Somebody built here since. After a crash that is whatever does not look like the sun's work
+        // Somebody built here since. After a crash that is whatever does not look like the mode's work
         boolean theirs = built == null ? !table.was(change, Block.getId(now)) : built.contains(place);
         if (theirs && !now.isAir() && !now.liquid()) return false;
-        chunk.setBlockState(pos, before, Land.FLAGS);
+        chunk.setBlockState(pos, before, Terrain.FLAGS);
         healed++;
         return true;
     }
@@ -230,8 +234,8 @@ final class Healing {
         for (Entity entity : world.getChunkAt(chunkX, chunkZ).getEntities()) {
             if (!(entity instanceof Mob mob)) continue;
             Location at = mob.getLocation();
-            boolean here = back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY(), at.getBlockZ()))
-                    || back.contains(HeatMap.pack(at.getBlockX(), at.getBlockY() + 1, at.getBlockZ()));
+            boolean here = back.contains(Place.pack(at.getBlockX(), at.getBlockY(), at.getBlockZ()))
+                    || back.contains(Place.pack(at.getBlockX(), at.getBlockY() + 1, at.getBlockZ()));
             if (!here) continue;
             if (stuck(at)) free(mob);
             else if (at.getBlock().isLiquid() && !mob.canBreatheUnderwater()) lift(mob, at);
@@ -267,13 +271,13 @@ final class Healing {
                 changes.delete();
             } else {
                 changes.close();
-                plugin.getLogger().severe("[Daybreak] " + unread + " chunks are not put back, as the disk could not be read. " + FILE
-                        + " is kept, and it is tried again at the next start of the server or of Daybreak.");
+                plugin.getLogger().severe("[" + mode + "] " + unread + " chunks are not put back, as the disk could not be read. " + FILE
+                        + " is kept, and it is tried again at the next start of the server or of the mode.");
             }
         } catch (IOException e) {
-            plugin.getLogger().warning("[Daybreak] Could not remove " + FILE + ": " + e.getMessage());
+            plugin.getLogger().warning("[" + mode + "] Could not remove " + FILE + ": " + e.getMessage());
         }
-        if (healed > 0) plugin.getLogger().info("[Daybreak] The world is as it was: " + healed + " blocks in " + chunks.size()
+        if (healed > 0) plugin.getLogger().info("[" + mode + "] The world is as it was: " + healed + " blocks in " + chunks.size()
                 + " chunks put back in " + Math.round((System.nanoTime() - begun) / 1e8) / 10.0 + " seconds.");
     }
 
@@ -282,7 +286,7 @@ final class Healing {
      *
      * @return the work, or null when there is nothing to do or its world is not there yet
      */
-    static Healing recover(ChaosCraftPlugin plugin, Path file, int millis) {
+    public static Healing recover(ChaosCraftPlugin plugin, String mode, Path file, int millis) {
         if (!Files.isRegularFile(file)) return null;
         try {
             WorldRecord.Left left = WorldRecord.read(file, Healing::stateOf);
@@ -291,23 +295,23 @@ final class Healing {
                 left.changes().close();
                 return null;
             }
-            plugin.getLogger().info("[Daybreak] Putting back " + left.changes().size()
+            plugin.getLogger().info("[" + mode + "] Putting back " + left.changes().size()
                     + " blocks of a round that did not get to its end.");
-            return new Healing(plugin, world, left.changes(), null, millis, () -> {}).start();
+            return new Healing(plugin, mode, world, left.changes(), null, millis, () -> {}).start();
         } catch (IOException e) {
-            plugin.getLogger().warning("[Daybreak] Could not read " + FILE + ": " + e.getMessage());
-            putAside(plugin, file);
+            plugin.getLogger().warning("[" + mode + "] Could not read " + FILE + ": " + e.getMessage());
+            putAside(plugin, mode, file);
             return null;
         }
     }
 
     /** Keeps a file that nothing can be done with, so that a new round does not write over it. */
-    static void putAside(ChaosCraftPlugin plugin, Path file) {
+    public static void putAside(ChaosCraftPlugin plugin, String mode, Path file) {
         if (!Files.isRegularFile(file)) return;
         try {
             Files.move(file, file.resolveSibling(FILE + ".broken"), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            plugin.getLogger().warning("[Daybreak] Could not move " + FILE + " aside: " + e.getMessage());
+            plugin.getLogger().warning("[" + mode + "] Could not move " + FILE + " aside: " + e.getMessage());
         }
     }
 

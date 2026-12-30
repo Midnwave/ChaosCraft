@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -16,20 +16,20 @@ import java.util.List;
 import java.util.Set;
 
 /** Every block of a square of chunks as it is now, to find out later what has become of it. */
-final class LandCopy {
+public final class LandCopy {
     /** What grows by itself where there was nothing, or less of it. */
     private static final Set<Block> GROWS = Set.of(Blocks.SMALL_AMETHYST_BUD, Blocks.MEDIUM_AMETHYST_BUD, Blocks.LARGE_AMETHYST_BUD,
             Blocks.AMETHYST_CLUSTER, Blocks.POINTED_DRIPSTONE, Blocks.VINE, Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT, Blocks.SUGAR_CANE,
             Blocks.CACTUS, Blocks.CACTUS_FLOWER, Blocks.BAMBOO, Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM);
 
     /** A block that is not what it was. */
-    record Difference(BlockPos pos, BlockState before, BlockState now) {
+    public record Difference(BlockPos pos, BlockState before, BlockState now) {
         /**
          * What the game does by itself: the same block that only stands differently, like wheat that has grown,
          * dirt that grass has spread to, a dry field that is dirt again, or something that grows into the air. The mode
          * makes none of these without writing it down.
          */
-        boolean small() {
+        public boolean small() {
             return before.getBlock() == now.getBlock() || before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK)
                     || before.is(Blocks.FARMLAND) && now.is(Blocks.DIRT)
                     || (before.isAir() || GROWS.contains(before.getBlock())) && GROWS.contains(now.getBlock());
@@ -48,7 +48,7 @@ final class LandCopy {
     private final Deque<Copy> left = new ArrayDeque<>();
     private final int chunks;
 
-    LandCopy(ServerLevel level, int chunkX, int chunkZ, int reach) {
+    public LandCopy(ServerLevel level, int chunkX, int chunkZ, int reach) {
         this.level = level;
         for (int x = chunkX - reach; x <= chunkX + reach; x++) {
             for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
@@ -63,16 +63,16 @@ final class LandCopy {
     }
 
     /** How many chunks it is of. */
-    int chunks() {
+    public int chunks() {
         return chunks;
     }
 
-    boolean isDone() {
+    public boolean isDone() {
         return left.isEmpty();
     }
 
     /** Looks at the next chunk and lists what is different in it. */
-    void compareNext(List<Difference> found) {
+    public void compareNext(List<Difference> found) {
         Copy copy = left.poll();
         if (copy == null) return;
         LevelChunk chunk = level.getChunk(copy.x, copy.z);
@@ -92,10 +92,10 @@ final class LandCopy {
     }
 
     /** Makes a block what it was. @return false when it cannot, as it has contents now */
-    boolean putBack(Difference difference) {
+    public boolean putBack(Difference difference) {
         LevelChunk chunk = level.getChunk(difference.pos.getX() >> 4, difference.pos.getZ() >> 4);
         if (chunk.getBlockState(difference.pos).hasBlockEntity() || difference.before.hasBlockEntity()) return false;
-        chunk.setBlockState(difference.pos, difference.before, Land.FLAGS);
+        chunk.setBlockState(difference.pos, difference.before, Terrain.FLAGS);
         return true;
     }
 }

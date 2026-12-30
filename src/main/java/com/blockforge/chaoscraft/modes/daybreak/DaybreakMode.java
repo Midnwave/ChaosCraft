@@ -6,6 +6,8 @@ import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
+import com.blockforge.chaoscraft.api.terrain.Healing;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakConfig.Text;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -133,7 +135,7 @@ public final class DaybreakMode extends AbstractMode {
         // Once the worlds are there: what a crash in the middle of a round left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (land == null && healing == null) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_TIME));
+            if (land == null && healing == null) healing = Healing.recover(plugin, "Daybreak", recordFile(), config.whole(SunSetting.HEAL_TIME));
         }, 100L);
     }
 
@@ -190,7 +192,7 @@ public final class DaybreakMode extends AbstractMode {
         healNow();
         healing = null;
         // Only there when that did not work
-        Healing.putAside(plugin, recordFile());
+        Healing.putAside(plugin, "Daybreak", recordFile());
         try {
             WorldRecord record = new WorldRecord(recordFile(), world.getName(),
                     id -> BlockStateParser.serialize(Block.stateById(id)));
@@ -462,7 +464,7 @@ public final class DaybreakMode extends AbstractMode {
                 land.record().close();
                 // Nothing may flow or fall until all of it is back
                 leaving = land;
-                healing = new Healing(plugin, land.world, land.record().changes(), land.built(),
+                healing = new Healing(plugin, "Daybreak", land.world, land.record().changes(), land.built(),
                         config.whole(SunSetting.HEAL_TIME), () -> {
                             guard.stop();
                             leaving = null;
@@ -487,7 +489,7 @@ public final class DaybreakMode extends AbstractMode {
     /** Puts back at once what is left to do, also of a round that a crash has ended. */
     void healNow() {
         if (land != null) return;
-        if (isHealed()) healing = Healing.recover(plugin, recordFile(), config.whole(SunSetting.HEAL_TIME));
+        if (isHealed()) healing = Healing.recover(plugin, "Daybreak", recordFile(), config.whole(SunSetting.HEAL_TIME));
         if (healing != null) healing.finish();
     }
 

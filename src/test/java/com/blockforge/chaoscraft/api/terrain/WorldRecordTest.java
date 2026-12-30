@@ -1,7 +1,7 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.terrain;
 
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Change;
-import com.blockforge.chaoscraft.modes.daybreak.WorldRecord.Changes;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Change;
+import com.blockforge.chaoscraft.api.terrain.WorldRecord.Changes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,7 +20,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** What Daybreak changed in the world, also after a crash. */
+/** What a mode changed in the world, also after a crash. */
 class WorldRecordTest {
     private static final List<String> BLOCKS = List.of("air", "grass_block", "dirt", "water[level=0]", "lava[level=0]");
 
@@ -34,7 +34,7 @@ class WorldRecordTest {
     private WorldRecord begin() throws IOException {
         WorldRecord record = new WorldRecord(file(), "ChaosCraft", BLOCKS::get) {
             @Override
-            void write(ByteBuffer bytes, long at) throws IOException {
+            protected void write(ByteBuffer bytes, long at) throws IOException {
                 if (!full) {
                     super.write(bytes, at);
                     return;
@@ -166,18 +166,18 @@ class WorldRecordTest {
         long[] places = new long[5000];
         Random random = new Random(4);
         for (int i = 0; i < places.length; i++) {
-            places[i] = HeatMap.pack(random.nextInt(-40, 40), random.nextInt(-64, 320), random.nextInt(-40, 40));
+            places[i] = Place.pack(random.nextInt(-40, 40), random.nextInt(-64, 320), random.nextInt(-40, 40));
             record.changed(places[i], 1 + i % 3, 0);
         }
         long[] different = Arrays.stream(places).distinct().sorted().toArray();
         assertEquals(different.length, record.size());
         assertArrayEquals(different, list(record.changes()).stream().mapToLong(Change::place).toArray());
         for (long place : places) assertTrue(record.has(place));
-        assertFalse(record.has(HeatMap.pack(200, 64, 0)));
+        assertFalse(record.has(Place.pack(200, 64, 0)));
         for (var chunk : record.changes().chunks()) {
             for (var change : record.changes().read(chunk).changes()) {
-                assertEquals(chunk.x, HeatMap.unpackX(change.place()) >> 4);
-                assertEquals(chunk.z, HeatMap.unpackZ(change.place()) >> 4);
+                assertEquals(chunk.x, Place.x(change.place()) >> 4);
+                assertEquals(chunk.z, Place.z(change.place()) >> 4);
             }
         }
     }
@@ -190,7 +190,7 @@ class WorldRecordTest {
         Map<Long, int[]> wanted = new HashMap<>();
         for (int tick = 0; tick < 2000; tick++) {
             for (int i = random.nextInt(60); i > 0; i--) {
-                long place = HeatMap.pack(random.nextInt(-24, 24), random.nextInt(40, 60), random.nextInt(-24, 24));
+                long place = Place.pack(random.nextInt(-24, 24), random.nextInt(40, 60), random.nextInt(-24, 24));
                 int[] known = wanted.get(place);
                 int before = known == null ? random.nextInt(BLOCKS.size()) : known[1], after = random.nextInt(BLOCKS.size());
                 wanted.put(place, new int[]{known == null ? before : known[0], after});
@@ -218,7 +218,7 @@ class WorldRecordTest {
         record.flush();
         full = true;
         record.changed(2, 2, 0);
-        record.changed(HeatMap.pack(100, 60, 100), 3, 0);
+        record.changed(Place.pack(100, 60, 100), 3, 0);
         assertThrows(IOException.class, record::flush);
         record.changed(3, 4, 0);
         assertThrows(IOException.class, record::flush);

@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import com.blockforge.chaoscraft.modes.daybreak.HeatMap.Rules;
 import com.blockforge.chaoscraft.modes.daybreak.HeatMap.Stuff;
 import com.blockforge.chaoscraft.modes.daybreak.HeatMap.Watcher;
@@ -36,7 +37,7 @@ class HeatMapTest {
         int top = 40;
 
         void put(int x, int y, int z, Stuff stuff) {
-            blocks.put(HeatMap.pack(x, y, z), stuff);
+            blocks.put(Place.pack(x, y, z), stuff);
         }
 
         /** A layer of blocks around the middle. */
@@ -45,7 +46,7 @@ class HeatMapTest {
         }
 
         boolean there(int x, int y, int z) {
-            return blocks.containsKey(HeatMap.pack(x, y, z));
+            return blocks.containsKey(Place.pack(x, y, z));
         }
 
         /** Lets the sun shine for one second. */
@@ -67,12 +68,12 @@ class HeatMapTest {
 
         @Override
         public Stuff at(int x, int y, int z) {
-            return blocks.get(HeatMap.pack(x, y, z));
+            return blocks.get(Place.pack(x, y, z));
         }
 
         @Override
         public boolean placed(int x, int y, int z) {
-            return !natural.contains(HeatMap.pack(x, y, z));
+            return !natural.contains(Place.pack(x, y, z));
         }
 
         @Override
@@ -98,12 +99,12 @@ class HeatMapTest {
 
         @Override
         public void cracked(HeatMap.Hot block, int stage) {
-            cracks.put(HeatMap.pack(block.x, block.y, block.z), stage);
+            cracks.put(Place.pack(block.x, block.y, block.z), stage);
         }
 
         @Override
         public void burned(int x, int y, int z, Stuff stuff) {
-            blocks.remove(HeatMap.pack(x, y, z));
+            blocks.remove(Place.pack(x, y, z));
             burned.add(x + " " + y + " " + z);
         }
     }
@@ -194,7 +195,7 @@ class HeatMapTest {
             }
 
             private boolean burned(int x, int y, int z) {
-                return blocks.containsKey(HeatMap.pack(x, y, z));
+                return blocks.containsKey(Place.pack(x, y, z));
             }
 
             @Override
@@ -204,7 +205,7 @@ class HeatMapTest {
 
             @Override
             public void burned(int x, int y, int z, Stuff stuff) {
-                blocks.put(HeatMap.pack(x, y, z), stuff);
+                blocks.put(Place.pack(x, y, z), stuff);
             }
         };
         land.top = 4 + thick;
@@ -235,7 +236,7 @@ class HeatMapTest {
         Land land = new Land();
         land.layer(5, 2, STONE);
         for (int second = 0; second < 10; second++) land.second(0, 1, at(0.5, 1, 0.5));
-        long middle = HeatMap.pack(0, 5, 0);
+        long middle = Place.pack(0, 5, 0);
         assertTrue(land.cracks.get(middle) >= 5);
         land.clouds = true;
         for (int second = 0; second < 25; second++) land.second(0, 1, at(0.5, 1, 0.5));
@@ -275,10 +276,10 @@ class HeatMapTest {
     @Test
     void placesSurviveBeingPacked() {
         for (int[] place : new int[][]{{0, 0, 0}, {-1, -64, -1}, {29_999_999, 319, -29_999_999}, {1331, 107, -657}}) {
-            long packed = HeatMap.pack(place[0], place[1], place[2]);
-            assertEquals(place[0], HeatMap.unpackX(packed));
-            assertEquals(place[1], HeatMap.unpackY(packed));
-            assertEquals(place[2], HeatMap.unpackZ(packed));
+            long packed = Place.pack(place[0], place[1], place[2]);
+            assertEquals(place[0], Place.x(packed));
+            assertEquals(place[1], Place.y(packed));
+            assertEquals(place[2], Place.z(packed));
         }
     }
 }

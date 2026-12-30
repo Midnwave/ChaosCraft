@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -201,8 +202,8 @@ final class SunFilm {
     /** A block has become something else. */
     void block(BlockPos pos, BlockState now) {
         int x = pos.getX() - origin.getBlockX(), y = pos.getY() - origin.getBlockY(), z = pos.getZ() - origin.getBlockZ();
-        changed.put(HeatMap.pack(x, y, z), now.isAir() ? 0 : look(now));
-        cracks.remove(HeatMap.pack(pos.getX(), pos.getY(), pos.getZ()));
+        changed.put(Place.pack(x, y, z), now.isAir() ? 0 : look(now));
+        cracks.remove(Place.pack(pos.getX(), pos.getY(), pos.getZ()));
         if (now.isAir()) dot(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 0.35, 0x7D736A, 3);
     }
 
@@ -361,7 +362,7 @@ final class SunFilm {
     private void hotBlocks(Map<Long, Integer> into) {
         if (heat == null) return;
         for (HeatMap.Hot block : heat.hot()) {
-            if (block.stage() >= 0) into.put(HeatMap.pack(block.x, block.y, block.z), block.stage());
+            if (block.stage() >= 0) into.put(Place.pack(block.x, block.y, block.z), block.stage());
         }
     }
 
@@ -373,12 +374,12 @@ final class SunFilm {
     }
 
     private long moved(long place) {
-        return HeatMap.pack(HeatMap.unpackX(place) - origin.getBlockX(), HeatMap.unpackY(place) - origin.getBlockY(), HeatMap.unpackZ(place) - origin.getBlockZ());
+        return Place.pack(Place.x(place) - origin.getBlockX(), Place.y(place) - origin.getBlockY(), Place.z(place) - origin.getBlockZ());
     }
 
     private static JsonArray blocks(Map<Long, Integer> blocks) {
         JsonArray list = new JsonArray();
-        blocks.forEach((place, what) -> list.add(numbers(1, HeatMap.unpackX(place), HeatMap.unpackY(place), HeatMap.unpackZ(place), what)));
+        blocks.forEach((place, what) -> list.add(numbers(1, Place.x(place), Place.y(place), Place.z(place), what)));
         return list;
     }
 

@@ -1,5 +1,7 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -243,7 +245,7 @@ final class HeatMap {
             Stuff stuff = world.at(line.x, line.y, ray.z);
             if (stuff == null) continue;
             if (stuff.keeps) {
-                Hot block = hot.get(pack(line.x, line.y, ray.z));
+                Hot block = hot.get(Place.pack(line.x, line.y, ray.z));
                 if (block != null && block.through) {
                     // It stays hot for as long as the sun shines through it
                     block.pass = pass;
@@ -258,7 +260,7 @@ final class HeatMap {
     /** @return how much of the time is left for what is behind it, which is only so in thick land */
     private double hit(Line line, Ray ray, Stuff stuff, double time) {
         int x = line.x, y = line.y, z = ray.z;
-        long place = pack(x, y, z);
+        long place = Place.pack(x, y, z);
         if (stuff.seconds == Double.POSITIVE_INFINITY || !lit.add(place)) return 0;
         double t = ray.from - line.gone;
         // Whoever comes first behind it
@@ -318,7 +320,7 @@ final class HeatMap {
 
     /** The block there is new, so it is cold. */
     void forget(int x, int y, int z) {
-        Hot block = hot.remove(pack(x, y, z));
+        Hot block = hot.remove(Place.pack(x, y, z));
         if (block != null && block.stage >= 0) fate.cracked(block, -1);
     }
 
@@ -337,13 +339,13 @@ final class HeatMap {
 
     /** Has this block, which has contents, become so hot that the sun shines through? */
     boolean through(int x, int y, int z) {
-        Hot block = hot.get(pack(x, y, z));
+        Hot block = hot.get(Place.pack(x, y, z));
         return block != null && block.through;
     }
 
     /** How far a block is cracked, 0 to 9, or -1. */
     int stage(int x, int y, int z) {
-        Hot block = hot.get(pack(x, y, z));
+        Hot block = hot.get(Place.pack(x, y, z));
         return block == null ? -1 : block.stage;
     }
 
@@ -351,7 +353,7 @@ final class HeatMap {
     void heat(int x, int y, int z, double share) {
         Stuff stuff = world.at(x, y, z);
         if (stuff == null || stuff.seconds == Double.POSITIVE_INFINITY) return;
-        long place = pack(x, y, z);
+        long place = Place.pack(x, y, z);
         Hot block = hot.computeIfAbsent(place, k -> new Hot(x, y, z, ++ids));
         block.pass = pass;
         block.heat += share;
@@ -417,22 +419,5 @@ final class HeatMap {
 
     private static long key(int p, int z) {
         return (long) p << 32 | z & 0xFFFFFFFFL;
-    }
-
-    /** A block's place in one number. */
-    static long pack(int x, int y, int z) {
-        return (x & 0x3FFFFFFL) << 38 | (z & 0x3FFFFFFL) << 12 | (y & 0xFFFL);
-    }
-
-    static int unpackX(long place) {
-        return (int) (place >> 38);
-    }
-
-    static int unpackY(long place) {
-        return (int) (place << 52 >> 52);
-    }
-
-    static int unpackZ(long place) {
-        return (int) (place << 26 >> 38);
     }
 }

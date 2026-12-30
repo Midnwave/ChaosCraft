@@ -2,6 +2,8 @@ package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AttackType;
+import com.blockforge.chaoscraft.api.terrain.Place;
+import com.blockforge.chaoscraft.api.test.StandIn;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -269,7 +271,7 @@ final class Filming extends BukkitRunnable {
 
     private void save() throws IOException {
         Map<Long, Integer> house = new LinkedHashMap<>();
-        house().forEach((pos, state) -> house.put(HeatMap.pack(pos.getX() - origin.getBlockX(), pos.getY() - HEIGHT, pos.getZ() - origin.getBlockZ()), film.look(state)));
+        house().forEach((pos, state) -> house.put(Place.pack(pos.getX() - origin.getBlockX(), pos.getY() - HEIGHT, pos.getZ() - origin.getBlockZ()), film.look(state)));
         JsonObject whole = film.cut(HALF, LAYERS.stream().map(film::look).toList(), house, inside, SunLine.toSun(SUN));
         if (SunFilm.isEmpty(whole)) {
             report.accept("  " + id + " has nothing to look at");

@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.test;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;

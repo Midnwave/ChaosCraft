@@ -1,4 +1,4 @@
-package com.blockforge.chaoscraft.modes.daybreak;
+package com.blockforge.chaoscraft.api.terrain;
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
@@ -32,7 +32,7 @@ import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 
 /**
- * Every block Daybreak changed, and what it was before. It is written to disk as it happens, so that a
+ * Every block a mode changed, and what it was before. It is written to disk as it happens, so that a
  * crash in the middle of a round does not leave the land burned.
  *
  * <p>A dried up sea is millions of blocks, so what they were is only in the file. In memory is no more than
@@ -41,7 +41,7 @@ import java.util.function.ToIntFunction;
  * <p>Blocks are numbers here (the server's block state ids). The file says in words what each number
  * means. It uses no server types, so it can be tested on its own.
  */
-class WorldRecord {
+public class WorldRecord {
     private static final int VERSION = 1;
     private static final int WORD = 1, CHANGE = 2;
     /** A change in the file: its kind, the place, what was there and what is there now. */
@@ -52,10 +52,10 @@ class WorldRecord {
     private static final int AIR = 0;
 
     /** One block: what it was, and what the mode last made of it. */
-    record Change(long place, int before, int after) {}
+    public record Change(long place, int before, int after) {}
 
     private static int spot(long place) {
-        return (HeatMap.unpackY(place) & 0xFFF) << 8 | (HeatMap.unpackZ(place) & 15) << 4 | HeatMap.unpackX(place) & 15;
+        return (Place.y(place) & 0xFFF) << 8 | (Place.z(place) & 15) << 4 | Place.x(place) & 15;
     }
 
     private static long both(int before, int after) {
@@ -63,8 +63,8 @@ class WorldRecord {
     }
 
     /** A chunk where something changed: which blocks, and where in the file it says what they were. */
-    static final class Chunk {
-        final int x, z;
+    public static final class Chunk {
+        public final int x, z;
         /** A bit for each block that changed, 64 of them side by side. */
         private final Int2LongOpenHashMap touched = new Int2LongOpenHashMap();
         private int size;
@@ -108,13 +108,13 @@ class WorldRecord {
         }
 
         /** How many blocks changed. */
-        int size() {
+        public int size() {
             return size;
         }
     }
 
     /** What the file says about one chunk. */
-    static final class Table {
+    public static final class Table {
         private static final long NOTHING = -1;
 
         private final int x, z;
@@ -141,18 +141,18 @@ class WorldRecord {
             between.computeIfAbsent(spot, s -> new IntOpenHashSet(4)).add((int) known);
         }
 
-        List<Change> changes() {
+        public List<Change> changes() {
             List<Change> all = new ArrayList<>(blocks.size());
             for (Int2LongMap.Entry entry : blocks.int2LongEntrySet()) {
                 int spot = entry.getIntKey();
-                all.add(new Change(HeatMap.pack((x << 4) + (spot & 15), spot >> 8, (z << 4) + (spot >> 4 & 15)),
+                all.add(new Change(Place.pack((x << 4) + (spot & 15), spot >> 8, (z << 4) + (spot >> 4 & 15)),
                         (int) (entry.getLongValue() >> 32), (int) entry.getLongValue()));
             }
             return all;
         }
 
         /** Did the mode make this of a place at some time in the round? */
-        boolean was(Change change, int state) {
+        public boolean was(Change change, int state) {
             if (change.after == state) return true;
             IntOpenHashSet others = between == null ? null : between.get(spot(change.place));
             return others != null && others.contains(state);
@@ -160,7 +160,7 @@ class WorldRecord {
     }
 
     /** Everything that changed, by chunk. */
-    static final class Changes {
+    public static final class Changes {
         private final Map<Long, Chunk> chunks = new LinkedHashMap<>();
         private final Path path;
         private final FileChannel file;
@@ -176,7 +176,7 @@ class WorldRecord {
         }
 
         private Chunk chunk(long place, boolean make) {
-            int x = HeatMap.unpackX(place) >> 4, z = HeatMap.unpackZ(place) >> 4;
+            int x = Place.x(place) >> 4, z = Place.z(place) >> 4;
             if (last != null && last.x == x && last.z == z) return last;
             long key = (long) x << 32 | z & 0xFFFFFFFFL;
             Chunk chunk = chunks.get(key);
@@ -193,16 +193,16 @@ class WorldRecord {
             return chunk;
         }
 
-        boolean has(long place) {
+        public boolean has(long place) {
             Chunk chunk = chunk(place, false);
             return chunk != null && chunk.has(place);
         }
 
-        int size() {
+        public int size() {
             return size;
         }
 
-        Collection<Chunk> chunks() {
+        public Collection<Chunk> chunks() {
             return chunks.values();
         }
 
@@ -211,7 +211,7 @@ class WorldRecord {
         }
 
         /** Looks up in the file what a chunk was. Any thread may do that once nothing is written down any more. */
-        Table read(Chunk chunk) throws IOException {
+        public Table read(Chunk chunk) throws IOException {
             Table table = new Table(chunk);
             int parts = chunk.from.size();
             for (int part = 0; part < parts; ) {
@@ -240,12 +240,12 @@ class WorldRecord {
         }
 
         /** Lets go of the file, which stays. */
-        void close() throws IOException {
+        public void close() throws IOException {
             file.close();
         }
 
         /** All of it is put back, so nobody needs the file any more. */
-        void delete() throws IOException {
+        public void delete() throws IOException {
             close();
             Files.deleteIfExists(path);
         }
@@ -264,7 +264,7 @@ class WorldRecord {
     private boolean closed;
 
     /** Begins a new record, in place of what is in the file. */
-    WorldRecord(Path file, String world, IntFunction<String> names) throws IOException {
+    public WorldRecord(Path file, String world, IntFunction<String> names) throws IOException {
         this.names = names;
         Files.createDirectories(file.toAbsolutePath().getParent());
         changes = new Changes(file, FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
@@ -280,7 +280,7 @@ class WorldRecord {
     }
 
     /** Notes that a block became another one. What it was at first is kept however often it changes. */
-    void changed(long place, int before, int after) {
+    public void changed(long place, int before, int after) {
         if (closed) return;
         name(before);
         name(after);
@@ -300,7 +300,7 @@ class WorldRecord {
      *
      * @param under what was there before their block, or null when it is not one of theirs
      */
-    void changed(long place, Integer under, int before, int after) {
+    public void changed(long place, Integer under, int before, int after) {
         if (under == null || has(place)) changed(place, before, after);
         else if (under != AIR || after != AIR) changed(place, under, after);
     }
@@ -321,7 +321,7 @@ class WorldRecord {
      * Writes what was noted to the file, the changes of each chunk side by side. Once a tick, so the file is
      * never behind the world. When it fails nothing is lost: it stays in memory, and the next time tries again.
      */
-    void flush() throws IOException {
+    public void flush() throws IOException {
         if (waiting.isEmpty() && words.size() == 0) return;
         int many = 0;
         for (Chunk chunk : waiting) many += chunk.waiting.size() / 2;
@@ -347,30 +347,30 @@ class WorldRecord {
     }
 
     /** Puts all of this into the file at that place. */
-    void write(ByteBuffer bytes, long at) throws IOException {
+    protected void write(ByteBuffer bytes, long at) throws IOException {
         while (bytes.hasRemaining()) at += changes.file.write(bytes, at);
     }
 
     /** How many bytes are free on the disk with the file. One that does not say counts as empty. */
-    long room() {
+    public long room() {
         long free = changes.path.toFile().getUsableSpace();
         return free > 0 ? free : Long.MAX_VALUE;
     }
 
-    boolean has(long place) {
+    public boolean has(long place) {
         return changes.has(place);
     }
 
-    Changes changes() {
+    public Changes changes() {
         return changes;
     }
 
-    int size() {
+    public int size() {
         return changes.size();
     }
 
     /** No more changes are noted. The file stays, to put them back from: see {@link Changes#delete}. */
-    void close() {
+    public void close() {
         if (closed) return;
         closed = true;
         try {
@@ -381,14 +381,14 @@ class WorldRecord {
     }
 
     /** What a round that never ended left behind. */
-    record Left(String world, Changes changes) {}
+    public record Left(String world, Changes changes) {}
 
     /**
      * Finds out what is in a file. One that breaks off in the middle, as after a crash, gives everything up to there.
      *
      * @param states finds a block's number from its words, -1 when there is no such block any more
      */
-    static Left read(Path file, ToIntFunction<String> states) throws IOException {
+    public static Left read(Path file, ToIntFunction<String> states) throws IOException {
         Int2IntOpenHashMap now = new Int2IntOpenHashMap();
         now.defaultReturnValue(-1);
         FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);

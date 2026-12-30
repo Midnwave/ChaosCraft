@@ -1,5 +1,7 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,7 +49,7 @@ final class Room {
     Room(Cells cells, int x, int y, int z, int most) {
         Deque<Cell> next = new ArrayDeque<>();
         next.add(new Cell(x, y, z));
-        from.put(HeatMap.pack(x, y, z), NOWHERE);
+        from.put(Place.pack(x, y, z), NOWHERE);
         Cell sky = null;
         while (!next.isEmpty() && from.size() <= most) {
             Cell cell = next.poll();
@@ -55,10 +57,10 @@ final class Room {
                 sky = cell;
                 break;
             }
-            long here = HeatMap.pack(cell.x, cell.y, cell.z);
+            long here = Place.pack(cell.x, cell.y, cell.z);
             for (int[] side : SIDES) {
                 int nx = cell.x + side[0], ny = cell.y + side[1], nz = cell.z + side[2];
-                long there = HeatMap.pack(nx, ny, nz);
+                long there = Place.pack(nx, ny, nz);
                 if (from.containsKey(there)) continue;
                 if (!cells.free(nx, ny, nz)) {
                     built |= cells.built(nx, ny, nz);
@@ -74,8 +76,8 @@ final class Room {
 
     private List<Cell> wayFrom(Cell sky) {
         List<Cell> way = new ArrayList<>();
-        for (long at = HeatMap.pack(sky.x, sky.y, sky.z); at != NOWHERE; at = from.get(at)) {
-            way.add(new Cell(HeatMap.unpackX(at), HeatMap.unpackY(at), HeatMap.unpackZ(at)));
+        for (long at = Place.pack(sky.x, sky.y, sky.z); at != NOWHERE; at = from.get(at)) {
+            way.add(new Cell(Place.x(at), Place.y(at), Place.z(at)));
         }
         return Collections.unmodifiableList(way);
     }
@@ -98,11 +100,11 @@ final class Room {
     /** Every place of it, or as many as it has looked at. */
     List<Cell> cells() {
         List<Cell> cells = new ArrayList<>(from.size());
-        for (long at : from.keySet()) cells.add(new Cell(HeatMap.unpackX(at), HeatMap.unpackY(at), HeatMap.unpackZ(at)));
+        for (long at : from.keySet()) cells.add(new Cell(Place.x(at), Place.y(at), Place.z(at)));
         return cells;
     }
 
     boolean holds(int x, int y, int z) {
-        return from.containsKey(HeatMap.pack(x, y, z));
+        return from.containsKey(Place.pack(x, y, z));
     }
 }

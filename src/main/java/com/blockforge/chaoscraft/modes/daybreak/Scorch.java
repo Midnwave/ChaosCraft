@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
+import com.blockforge.chaoscraft.api.terrain.Place;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -407,7 +408,7 @@ final class Scorch {
     private boolean isCovered(int x, int y, int z, Map<Long, Integer> roofs) {
         BlockState state = land.state(x, y, z);
         if (state == null || !isWet(state)) return false;
-        return y < roofs.computeIfAbsent(HeatMap.pack(x, 0, z), column -> {
+        return y < roofs.computeIfAbsent(Place.pack(x, 0, z), column -> {
             int top = land.top(x, z);
             for (int at = top; at > top - DEEPEST; at--) {
                 BlockState above = land.state(x, at, z);
