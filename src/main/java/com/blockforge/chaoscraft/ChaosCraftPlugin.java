@@ -82,6 +82,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     private com.blockforge.chaoscraft.services.shop.gui.ShopGUIListener shopGUIListener;
     private com.blockforge.chaoscraft.services.mobspawn.MobSpawnService mobSpawnService;
     private com.blockforge.chaoscraft.services.todo.TodoStorage todoStorage;
+    private com.blockforge.chaoscraft.services.words.ArmageddonWords armageddonWords;
 
     // Per-player join tick tracker for BetterHud animation sync
     private final Map<UUID, Long> playerJoinTicks = new HashMap<>();
@@ -215,6 +216,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         // Initialize to-do list system
         todoStorage = new com.blockforge.chaoscraft.services.todo.TodoStorage(this);
+
+        // The words that flash in Armageddon
+        armageddonWords = new com.blockforge.chaoscraft.services.words.ArmageddonWords(this);
+        if (getServer().getPluginManager().getPlugin("ChaosCraftSpecialModes") != null) {
+            getLogger().warning("ChaosCraftSpecialModes is part of ChaosCraft now. Remove its jar, or Armageddon has no words.");
+        }
 
         // Initialize Mode Timer HUD
         modeTimerHud = new ModeTimerHud(this);
@@ -501,6 +508,14 @@ public class ChaosCraftPlugin extends JavaPlugin {
             badgesCmd.setTabCompleter(handler);
         }
 
+        // /hunter placeholders, which Armageddon's script uses
+        var hunterCmd = getCommand("hunter");
+        if (hunterCmd != null) {
+            var handler = new HunterCommand(armageddonWords);
+            hunterCmd.setExecutor(handler);
+            hunterCmd.setTabCompleter(handler);
+        }
+
         // /points command
         var pointsCmd = getCommand("points");
         if (pointsCmd != null) {
@@ -534,6 +549,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         if (playerStatsService != null) playerStatsService.reload();
         if (badgeService != null) badgeService.reload();
         if (shopService != null) shopService.reload();
+        if (armageddonWords != null) armageddonWords.load();
 
         getLogger().info("[Reload] Services in " + (System.currentTimeMillis() - reloadStart) + "ms");
 
@@ -815,6 +831,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public ClaimsService getClaimsService() { return claimsService; }
     public ModePointsService getModePointsService() { return modePointsService; }
     public ModeTimerHud getModeTimerHud() { return modeTimerHud; }
+    public com.blockforge.chaoscraft.services.words.ArmageddonWords getArmageddonWords() { return armageddonWords; }
     public com.blockforge.chaoscraft.api.mode.ModeResultsService getModeResultsService() { return modeResultsService; }
     public com.blockforge.chaoscraft.api.mode.ModeRestrictionListener getModeRestrictionListener() { return modeRestrictionListener; }
     public com.blockforge.chaoscraft.services.stats.PlayerStatsService getPlayerStatsService() { return playerStatsService; }

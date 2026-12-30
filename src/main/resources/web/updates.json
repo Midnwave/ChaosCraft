@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Armageddon has its words back",
+      "changes": [
+        "The words that flash on the screen, under the health bar and during a teleport are part of ChaosCraft now. Before, ChaosCraft and ChaosCraftSpecialModes used the same name for them, and ChaosCraft won",
+        "All of them are in armageddon.yml and /cc reload reads it again",
+        "After the first teleport the word in the middle stayed on FOUND YOU for the rest of the mode. Now it changes again",
+        "The ChaosCraftSpecialModes jar is not needed any more. /hunter only has the part left that the script of Armageddon uses"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Getting ready for Blood Night",
       "changes": [
         "The parts of Daybreak that write down every changed block and put it back afterwards, also after a crash, can now be used by other modes too. Daybreak works as before",

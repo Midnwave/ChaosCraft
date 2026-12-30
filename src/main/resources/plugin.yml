@@ -38,6 +38,11 @@ commands:
     usage: /endmode
     permission: chaoscraft.mode.end
 
+  hunter:
+    description: Starts and stops the words that flash in Armageddon, for its script
+    usage: /hunter placeholders <start|stop|freeze6|unfreeze6>
+    permission: chaoscraft.mode.trigger
+
   # ===== Performance =====
   ccperformance:
     description: MythicMobs performance limiter management

@@ -36,6 +36,8 @@ import java.util.Optional;
  *   %chaoscraft_daybreak_flash%   - when its timer starts to flash, like 1:00, for startmodetimer
  *   %chaoscraft_daybreak_step%    - how far the sun is across the sky, 0 (sunrise) to 23 (sunset)
  *   %chaoscraft_daybreak_heat%    - how hot the sun has made the player, 0 to 100
+ *   %chaoscraft_hunter_spooky1%   - to spooky7: the words that flash in Armageddon
+ *   %chaoscraft_hunter_rng%       - the number its health bar jumps to, 1 to 100
  *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
  *   %chaoscraft_badge_name%       - name of the badge the player wears
  *   %chaoscraft_badges_count%     - how many badges the player has
@@ -307,6 +309,9 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
             }
 
             default -> {
+                if (identifier.toLowerCase().startsWith("hunter_")) {
+                    yield plugin.getArmageddonWords().placeholder(identifier.toLowerCase().substring("hunter_".length()));
+                }
                 // Does the player have this badge (%chaoscraft_has_badge_<id>%)
                 if (identifier.startsWith("has_badge_")) {
                     String badgeId = identifier.substring("has_badge_".length());
