@@ -83,6 +83,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     private com.blockforge.chaoscraft.services.mobspawn.MobSpawnService mobSpawnService;
     private com.blockforge.chaoscraft.services.todo.TodoStorage todoStorage;
     private com.blockforge.chaoscraft.services.words.ArmageddonWords armageddonWords;
+    private final com.blockforge.chaoscraft.api.hud.Flashing flashing = new com.blockforge.chaoscraft.api.hud.Flashing(this);
 
     // Per-player join tick tracker for BetterHud animation sync
     private final Map<UUID, Long> playerJoinTicks = new HashMap<>();
@@ -614,7 +615,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         }
         else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode m) m.getSunConfig().load();
-        else if (mode instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode m) m.config().load();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode m) m.reload();
     }
 
     // ---- Data layout ----
@@ -835,6 +836,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public ModePointsService getModePointsService() { return modePointsService; }
     public ModeTimerHud getModeTimerHud() { return modeTimerHud; }
     public com.blockforge.chaoscraft.services.words.ArmageddonWords getArmageddonWords() { return armageddonWords; }
+    public com.blockforge.chaoscraft.api.hud.Flashing getFlashing() { return flashing; }
     public com.blockforge.chaoscraft.api.mode.ModeResultsService getModeResultsService() { return modeResultsService; }
     public com.blockforge.chaoscraft.api.mode.ModeRestrictionListener getModeRestrictionListener() { return modeRestrictionListener; }
     public com.blockforge.chaoscraft.services.stats.PlayerStatsService getPlayerStatsService() { return playerStatsService; }

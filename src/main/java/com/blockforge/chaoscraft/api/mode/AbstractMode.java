@@ -92,6 +92,11 @@ public abstract class AbstractMode {
         return modeConfig.getColor(tint);
     }
 
+    /** Does it have a timer of its own on the screen, so that the one for all modes has to stay away? */
+    public boolean hasOwnTimer() {
+        return false;
+    }
+
     /** Is the mode's fog there right now, when it has one? */
     public boolean hasFog() {
         return true;

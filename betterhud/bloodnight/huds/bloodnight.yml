@@ -1,0 +1,123 @@
+# Blood Night's screen. Made by tools/bloodnight/make_hud.py.
+
+# Everyone has it, and it only shows while the plugin says so. No command has to switch anything on
+blood_night:
+  default: true
+  conditions:
+    1:
+      first: "papi:chaoscraft_blood_hud"
+      second: "'true'"
+      operation: '=='
+  layouts:
+    1:
+      name: blood_static_layout
+      x: 0
+      y: 0
+    2:
+      name: blood_timer_layout
+      x: 50
+      y: 3
+    3:
+      name: blood_bar_layout
+      x: 50
+      y: 3
+    4:
+      name: blood_bar_words_layout
+      x: 50
+      y: 3
+    5:
+      name: blood_word_1_layout
+      x: 30
+      y: 30
+    6:
+      name: blood_word_2_layout
+      x: 35
+      y: 70
+    7:
+      name: blood_word_3_layout
+      x: 75
+      y: 30
+    8:
+      name: blood_word_4_layout
+      x: 75
+      y: 70
+    9:
+      name: blood_word_5_layout
+      x: 50
+      y: 50
+    10:
+      name: blood_word_6_layout
+      x: 20
+      y: 50
+    11:
+      name: blood_word_7_layout
+      x: 50
+      y: 80
+    12:
+      name: blood_screen_layout
+      x: 0
+      y: 0
+    13:
+      name: blood_screen_layout
+      x: 33.3333
+      y: 0
+    14:
+      name: blood_screen_layout
+      x: 66.6666
+      y: 0
+    15:
+      name: blood_screen_layout
+      x: 0
+      y: 50
+    16:
+      name: blood_screen_layout
+      x: 33.3333
+      y: 50
+    17:
+      name: blood_screen_layout
+      x: 66.6666
+      y: 50
+    18:
+      name: blood_edge_left_layout
+      x: 0
+      y: 50
+    19:
+      name: blood_edge_right_layout
+      x: 100
+      y: 50
+    20:
+      name: blood_edge_top_left_layout
+      x: 50
+      y: 0
+    21:
+      name: blood_edge_top_right_layout
+      x: 50
+      y: 0
+    22:
+      name: blood_edge_bottom_left_layout
+      x: 50
+      y: 100
+    23:
+      name: blood_edge_bottom_right_layout
+      x: 50
+      y: 100
+    24:
+      name: blood_giant_layout
+      x: 50
+      y: 100
+    25:
+      name: blood_giant_face_layout
+      x: 50
+      y: 50
+    26:
+      name: blood_screen_word_layout
+      x: 50
+      y: 70
+    27:
+      name: blood_big_layout
+      x: 50
+      y: 38
+    28:
+      name: blood_black_layout
+      x: 0
+      y: 0

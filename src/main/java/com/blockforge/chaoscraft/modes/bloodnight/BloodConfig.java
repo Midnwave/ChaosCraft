@@ -5,12 +5,18 @@ import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import com.blockforge.chaoscraft.packs.OggSound;
 import com.blockforge.chaoscraft.packs.SoundPack;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -28,8 +34,14 @@ public final class BloodConfig {
                 "The song of the chase." + file(BloodPack.CHASE_SONG)),
         WARNING("sounds.warning", BloodPack.SOUND + BloodPack.WARNING,
                 "Heard while the sky turns red, before anything happens." + file(BloodPack.WARNING)),
+        FAR_SCREAM("sounds.far-scream", BloodPack.SOUND + BloodPack.BIG_SCREAM,
+                "Heard once during the warning, from far away." + file(BloodPack.BIG_SCREAM)),
         BIG_SCREAM("sounds.big-scream", BloodPack.SOUND + BloodPack.BIG_SCREAM,
-                "The scream when the chase begins." + file(BloodPack.BIG_SCREAM));
+                "The scream when the chase begins." + file(BloodPack.BIG_SCREAM)),
+        TELEPORT("sounds.teleport", BloodPack.SOUND + BloodPack.TELEPORT,
+                "Heard by whoever it teleports to, while the pictures are up." + file(BloodPack.TELEPORT)),
+        LAUGH("sounds.laugh", BloodPack.SOUND + BloodPack.LAUGH,
+                "Heard by them when it is there." + file(BloodPack.LAUGH));
 
         final String path;
         final String usual;
@@ -46,6 +58,16 @@ public final class BloodConfig {
         }
     }
 
+    /** The lists of words. What is in them at first, and what they are for, is in {@link #WORDS}. */
+    enum Words {
+        SCREEN, BAR, TELEPORT;
+
+        String path() {
+            return "words." + name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private static final String WORDS = "/bloodnight/words.yml";
     private static final String WARNED = "wait %chaoscraft_blood_warning_ticks%";
     private static final List<String> START = List.of(
             "biome spoof all bloodnight",
@@ -93,7 +115,23 @@ public final class BloodConfig {
             yaml.setComments(text.path, List.of(text.comment));
             added = true;
         }
+        YamlConfiguration usual = null;
+        for (Words words : Words.values()) {
+            if (yaml.contains(words.path())) continue;
+            if (usual == null) usual = usualWords();
+            yaml.set(words.path(), usual.getStringList(words.path()));
+            yaml.setComments(words.path(), usual.getComments(words.path()));
+            added = true;
+        }
         return added;
+    }
+
+    private static YamlConfiguration usualWords() {
+        try (Reader in = new InputStreamReader(BloodConfig.class.getResourceAsStream(WORDS), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** What a new file has that differs from the other modes. */
@@ -144,6 +182,10 @@ public final class BloodConfig {
 
     String text(Text text) {
         return file.get().getString(text.path, text.usual);
+    }
+
+    List<HudWord> words(Words words) {
+        return HudWord.of(file.get().getStringList(words.path()));
     }
 
     /** How long a part of the night is, in ticks: as long as it is set to, or else as long as its song. */

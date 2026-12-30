@@ -11,9 +11,9 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Staff commands: {@code /cc modes bloodnight <status|skip|reload|selftest>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes bloodnight <status|skip|show|reload|selftest>}. Starting and stopping work as for any mode. */
 public final class BloodCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "reload", "selftest");
+    public static final List<String> ACTIONS = List.of("status", "skip", "show", "reload", "selftest");
     public static final String PERMISSION = "chaoscraft.bloodnight.admin";
     private static final List<Phase> PARTS = List.of(Phase.STEALTH, Phase.CHASE);
 
@@ -28,6 +28,7 @@ public final class BloodCommand {
         switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
             case "status" -> status(sender, mode);
             case "skip" -> skip(sender, mode, args);
+            case "show" -> show(sender, mode, args);
             case "reload" -> {
                 plugin.reloadModeSettings(mode);
                 say(sender, "bloodnight.yml reloaded.", NamedTextColor.GREEN);
@@ -37,6 +38,7 @@ public final class BloodCommand {
                 say(sender, "/cc modes bloodnight start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight status: how the night is going", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight skip <" + String.join("|", names()) + ">: jump to that part", NamedTextColor.GOLD);
+                say(sender, "/cc modes bloodnight show <" + String.join("|", ScreenPreview.PARTS) + ">: look at a part of the screen", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight reload: read bloodnight.yml again", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight selftest [" + NightTest.QUICK + "|" + String.join("|", NightTest.PARTS)
                         + "]: play nights with fake players on an empty server and look for problems", NamedTextColor.GOLD);
@@ -76,6 +78,17 @@ public final class BloodCommand {
         }
     }
 
+    private void show(CommandSender sender, BloodNightMode mode, String[] args) {
+        String part = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
+        if (!(sender instanceof Player player)) {
+            say(sender, "Only players have a screen to show it on.", NamedTextColor.RED);
+        } else if (!ScreenPreview.PARTS.contains(part)) {
+            say(sender, "Show what? " + String.join(", ", ScreenPreview.PARTS), NamedTextColor.RED);
+        } else if (!ScreenPreview.begin(mode, player, part)) {
+            say(sender, "The night is running, so that is what you see right now.", NamedTextColor.RED);
+        }
+    }
+
     private void selfTest(CommandSender sender, BloodNightMode mode, String[] args) {
         boolean quick = false;
         String part = null;
@@ -98,6 +111,7 @@ public final class BloodCommand {
         if (args.length != 2) return List.of();
         return switch (args[0].toLowerCase(Locale.ROOT)) {
             case "skip" -> names();
+            case "show" -> ScreenPreview.PARTS;
             case "selftest" -> Stream.concat(NightTest.PARTS.stream(), Stream.of(NightTest.QUICK)).toList();
             default -> List.of();
         };

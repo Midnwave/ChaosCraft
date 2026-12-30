@@ -8,13 +8,14 @@ import com.blockforge.chaoscraft.api.terrain.StillLand;
 import com.blockforge.chaoscraft.api.terrain.Terrain;
 import com.blockforge.chaoscraft.api.terrain.WorldRecord;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import com.blockforge.chaoscraft.modes.bloodnight.NightScreen.Moment;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.world.level.block.Block;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -31,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 /**
  * Blood Night, the first godly mode: one giant is after everyone. At first it does not know where they are and
@@ -47,10 +49,15 @@ public final class BloodNightMode extends AbstractMode {
     /** If the start commands have not started the timer by now, they are not going to. */
     private static final int TIMER_BY = 60;
     private static final int MIDNIGHT = 18_000;
+    /** How long the static is at its strongest when the chase begins. */
+    private static final int OUTBREAK = 60;
 
     private final BloodConfig config;
     private final SkyClock sky;
     private final NightListener listener = new NightListener(this);
+    private final BloodHud hud;
+    private final Omens omens = new Omens(this);
+    private final Lights lights = new Lights();
 
     private World world;
     private Terrain land;
@@ -85,6 +92,7 @@ public final class BloodNightMode extends AbstractMode {
         super(plugin, NAME);
         this.config = new BloodConfig(plugin, modeConfig, fresh);
         this.sky = new SkyClock(TITLE, modeConfig.getModeFolder(), plugin.getLogger());
+        this.hud = new BloodHud(plugin, config);
         // Once the worlds are there: what a crash in the middle of a night left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -122,10 +130,13 @@ public final class BloodNightMode extends AbstractMode {
         sky.begin(world);
         if (config.on(BloodSetting.FULL_MOON)) sky.fullMoon();
         plugin.getMusicManager().stopAll();
+        hud.load();
+        omens.begin();
         if (config.on(BloodSetting.BRING)) List.copyOf(Bukkit.getOnlinePlayers()).forEach(this::bring);
         for (Player player : players()) {
             if (!isExempt(player)) in.add(player.getUniqueId());
-            play(player, Text.WARNING);
+            hud.play(player, Text.WARNING);
+            player.sendMessage(plugin.getFlashing().warning(player));
         }
     }
 
@@ -163,12 +174,17 @@ public final class BloodNightMode extends AbstractMode {
         if (world == null) return;
         land.tick();
         sky.follow(MIDNIGHT, 0);
+        lights.tick();
         if (phase == Phase.WARNING) {
             if (warningLeft > 0) warningLeft--;
+            omens.tick(1 - (double) warningLeft / times.warning());
         } else {
             night();
         }
-        if (land != null) land.flush();
+        // It may have ended itself
+        if (land == null) return;
+        land.flush();
+        screens();
     }
 
     private void night() {
@@ -197,7 +213,10 @@ public final class BloodNightMode extends AbstractMode {
             case SILENCE -> sing(null);
             case CHASE -> {
                 sing(Text.CHASE_SONG);
-                for (Player player : players()) play(player, Text.BIG_SCREAM);
+                for (Player player : players()) {
+                    hud.play(player, Text.BIG_SCREAM);
+                    hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
+                }
             }
             case OVER -> song = null;
         }
@@ -251,9 +270,39 @@ public final class BloodNightMode extends AbstractMode {
         if (song != null && songLeft > 0 && --songLeft == 0) sing(song);
     }
 
-    private void play(Player player, Text sound) {
-        String id = config.text(sound);
-        if (!id.isBlank()) player.playSound(player, id, SoundCategory.MASTER, 1f, 1f);
+    // ---- The screen ----
+
+    private void screens() {
+        List<Player> here = players();
+        Moment now = now();
+        for (Player player : here) hud.tick(player, now, strength(phase));
+        for (Player player : here) {
+            if (player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() instanceof Player other) hud.share(player, other);
+        }
+        hud.keep(here.stream().map(Player::getUniqueId).collect(Collectors.toSet())::contains);
+    }
+
+    /** The other one would show the right time right over it. */
+    @Override
+    public boolean hasOwnTimer() {
+        return true;
+    }
+
+    /** What the clock on the screen goes by. */
+    private Moment now() {
+        if (isFast() && phase != Phase.WARNING) return new Moment(phase, Math.max(0, times.length() - age), false);
+        if (!timed) return new Moment(phase, -1, true);
+        var timer = plugin.getModeTimer();
+        return new Moment(phase, timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
+    }
+
+    /** How strong the static is in a part of the night, 0 to 3. */
+    int strength(Phase phase) {
+        return switch (phase) {
+            case WARNING, SILENCE, OVER -> 0;
+            case STEALTH -> config.whole(BloodSetting.STATIC_FAR);
+            case CHASE -> Math.ceilDiv(config.whole(BloodSetting.STATIC_FAR) + config.whole(BloodSetting.STATIC_CLOSE), 2);
+        };
     }
 
     // ---- The end ----
@@ -263,6 +312,8 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("listener", () -> HandlerList.unregisterAll(listener));
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
         cleanupStep("sky", sky::end);
+        cleanupStep("screens", hud::clear);
+        cleanupStep("lights", lights::goOn);
         if (land != null) {
             cleanupStep("land", () -> {
                 land.record().close();
@@ -330,6 +381,7 @@ public final class BloodNightMode extends AbstractMode {
         }
         UUID id = player.getUniqueId();
         if (in.contains(id) && !out.contains(id)) return;
+        player.sendMessage(plugin.getFlashing().warning(player));
         if (phase == Phase.WARNING) {
             in.add(id);
         } else if (phase == Phase.STEALTH && !out.contains(id)) {
@@ -441,15 +493,18 @@ public final class BloodNightMode extends AbstractMode {
         else jumpTo = times.length() - times.start(wanted);
     }
 
-    /** %chaoscraft_blood_...%, for the start commands. */
-    public String placeholder(String what) {
+    /** %chaoscraft_blood_...%, for the start commands and for the screen, which asks from threads of its own. */
+    public String placeholder(Player player, String what) {
         return switch (what) {
             case "warning_ticks" -> String.valueOf(isPreparing() ? warningLeft : 0);
             // The night that runs goes on with the length it began with
             case "length" -> NightTimes.clock((isActive() && times != null ? times : NightTimes.of(config)).length());
             case "flash" -> NightTimes.clock(config.ticks(BloodSetting.FLASH));
             case "phase" -> isActive() ? phase.name().toLowerCase(Locale.ROOT) : "";
-            default -> "";
+            default -> {
+                String says = hud.value(player == null ? null : player.getUniqueId(), what);
+                yield says == null ? "" : says;
+            }
         };
     }
 
@@ -457,6 +512,20 @@ public final class BloodNightMode extends AbstractMode {
 
     public BloodConfig config() {
         return config;
+    }
+
+    /** Picks up what bloodnight.yml says now. */
+    public void reload() {
+        config.load();
+        hud.load();
+    }
+
+    BloodHud hud() {
+        return hud;
+    }
+
+    Lights lights() {
+        return lights;
     }
 
     ChaosCraftPlugin plugin() {

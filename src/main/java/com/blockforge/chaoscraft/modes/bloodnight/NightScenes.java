@@ -6,12 +6,15 @@ import com.blockforge.chaoscraft.api.test.StandIn;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
+import io.papermc.paper.math.BlockPosition;
+import me.clip.placeholderapi.PlaceholderAPI;
 import net.minecraft.core.BlockPos;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HappyGhast;
@@ -34,9 +37,12 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /** The night itself: its parts, what players may do in it, who takes part, and that all of it is put back. */
 final class NightScenes {
@@ -74,6 +80,21 @@ final class NightScenes {
         final boolean heard(StandIn who, Text sound) {
             String wanted = mode.config().text(sound);
             return wanted.isBlank() || who.heard.contains(wanted);
+        }
+
+        /** What a placeholder says about their screen. */
+        final String on(StandIn who, String what) {
+            return mode.hud().value(who.player.getUniqueId(), what);
+        }
+
+        final boolean has(StandIn who, String what) {
+            return ScreenCheck.has(name -> on(who, name), what);
+        }
+
+        /** What BetterHud hears when it asks for something about them. */
+        final String asked(StandIn who, String placeholder) {
+            return Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
+                    ? PlaceholderAPI.setPlaceholders(who.player, "%chaoscraft_" + placeholder + "%") : "";
         }
 
         /** Do they only look on, and at somebody who is still in it? */
@@ -121,7 +142,7 @@ final class NightScenes {
             script.expect("it does not begin with the warning", () -> mode.phase() == Phase.WARNING && mode.isPreparing())
                     .expect("the warning cannot be heard", () -> heard(sleeper, Text.WARNING))
                     .expect("they can be hurt during the warning", () -> mode.isSafe(sleeper.player))
-                    .expect("the start commands are not told how long the warning is", () -> !mode.placeholder("warning_ticks").equals("0"))
+                    .expect("the start commands are not told how long the warning is", () -> !mode.placeholder(null, "warning_ticks").equals("0"))
                     .pause(40)
                     .expect("the warning is over too soon", () -> mode.phase() == Phase.WARNING)
                     .expect("it is not midnight", () -> Math.abs(home.getWorld().getTime() - 18_000) < 40)
@@ -145,6 +166,97 @@ final class NightScenes {
             skip(script, Phase.OVER).until(200, "the night does not end when the timer is over", () -> !mode.isActive())
                     .expect("whoever is left has not survived", () -> mode.hasSurvived(sleeper.player))
                     .expect("the music goes on after the end", () -> plays(null));
+        }
+    }
+
+    /** What they have on their screens: one of them as it usually is, the other one does not want anything to flash. */
+    static final class Screens extends Night {
+        private static final List<String> SIZES = List.of("giant_far", "giant_near", "giant_face");
+        private static final int WATCHED = 100;
+        private StandIn viewer, calm;
+        private Location home;
+        private int readable, late;
+        /** How it came closer while it teleported, and everything the calm one had to look at. */
+        private final List<String> sizes = new ArrayList<>();
+        private final Set<String> pictures = new HashSet<>();
+
+        Screens() {
+            super("Static, words, clock, lights and the pictures of a teleport");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            this.home = home;
+            viewer = new StandIn("Viewer", home);
+            calm = new StandIn("Calm", home.clone().add(2, 0, 0));
+            mode.plugin().getFlashing().turn(calm.player, false);
+            return List.of(viewer, calm);
+        }
+
+        @Override
+        void write(Script script) {
+            int warning = mode.config().ticks(BloodSetting.WARNING), x = home.getBlockX(), y = home.getBlockY(), z = home.getBlockZ();
+            script.expect("they are not told how to turn the flashing off", () -> !viewer.told.isEmpty() && !calm.told.isEmpty())
+                    .then(() -> {
+                        test.build(viewer, x - 1, y + 2, z, Material.GLOWSTONE);
+                        test.build(viewer, x, y + 3, z, Material.SEA_LANTERN);
+                        test.build(viewer, x + 1, y, z, Material.TORCH);
+                    })
+                    .until(warning, "there is no static during the warning", () -> has(viewer, "static_1") || has(viewer, "static_2") || has(viewer, "static_3"))
+                    .expect("the clock is there too soon", () -> !has(viewer, "title") && !has(viewer, "clock") && !has(viewer, "time"));
+            if (mode.config().on(BloodSetting.LIGHTS)) {
+                script.until(warning, "the lights do not go out during the warning", () -> !viewer.sees.isEmpty())
+                        .expect("the lights that are out can still be seen", () -> viewer.sees.values().stream().noneMatch(light -> light.getLightEmission() > 0))
+                        .expect("they also go out for somebody who does not want anything to flash", () -> calm.sees.isEmpty());
+            }
+            begin(script).pause(20)
+                    .expect("the lights do not come back", () -> viewer.sees.entrySet().stream().allMatch(light -> isThere((BlockPosition) light.getKey(), light.getValue())))
+                    .until(SOON, "the clock does not come", () -> has(viewer, "clock") || has(viewer, "time"))
+                    .expect("BetterHud is not told that there is a screen", () -> asked(viewer, "blood_hud").equals("true"))
+                    .expect("the timer of the other modes is up as well", () -> asked(viewer, "mode_timer_active").equals("false"))
+                    .during(WATCHED, () -> {
+                        if (has(viewer, "time") || has(viewer, "time_red")) readable++;
+                        if (!has(calm, "time") && !has(calm, "time_red")) late++;
+                        look(calm);
+                    })
+                    .expect("the clock can be read for the wrong part of each second", () -> Math.abs(readable - WATCHED * mode.config().number(BloodSetting.REAL_TIME)) <= 2)
+                    .expect("the clock cannot be read all the time by somebody who does not want anything to flash", () -> late == 0)
+                    .expect("something flickers for somebody who does not want that", () -> pictures.size() == 1)
+                    .until(600, "no words come up", () -> ScreenCheck.words(what -> on(viewer, what)) > 0);
+            teleport(script);
+            skip(script, Phase.CHASE).pause(2)
+                    .expect("its health bar does not come with the chase", () -> on(viewer, "bar").equals("true") && on(calm, "bar").equals("true"))
+                    .expect("the static is not at its strongest when the chase begins", () -> has(viewer, "static_3"))
+                    .pause(20)
+                    .then(() -> mode.plugin().getModeManager().stopActiveMode())
+                    .expect("the screen is still there after the end", () -> !has(viewer, "hud") && !has(calm, "hud"));
+        }
+
+        private void teleport(Script script) {
+            int ticks = ScreenLook.of(mode.config()).teleportTicks();
+            script.then(() -> {
+                pictures.clear();
+                mode.hud().teleport(viewer.player);
+                mode.hud().teleport(calm.player);
+            }).pause(1).during(ticks - 2, () -> {
+                SIZES.stream().filter(size -> has(viewer, size) && !sizes.contains(size)).forEach(sizes::add);
+                if (!has(viewer, "screen") && !has(viewer, "veil")) sizes.add("nothing");
+                look(calm);
+            })
+                    .expect("it does not come closer in the pictures of its teleport: " + SIZES, () -> sizes.equals(SIZES))
+                    .expect("its teleport flickers for somebody who does not want that", () -> pictures.size() == 1)
+                    .expect("the teleport cannot be heard", () -> heard(viewer, Text.TELEPORT) && heard(calm, Text.TELEPORT))
+                    .until(5, "the pictures of its teleport stay", () -> !has(viewer, "screen") && !has(viewer, "veil"))
+                    .expect("it does not laugh when it is there", () -> heard(viewer, Text.LAUGH) && heard(calm, Text.LAUGH));
+        }
+
+        private void look(StandIn who) {
+            pictures.add(String.join(" ", Stream.of("static_1", "static_2", "static_3", "noise_1", "title", "fill", "screen", "veil", "edges",
+                    "giant_far", "giant_near", "giant_face", "screen_word", "black").map(what -> on(who, what)).toList()));
+        }
+
+        private boolean isThere(BlockPosition at, BlockData light) {
+            return home.getWorld().getBlockData(at.blockX(), at.blockY(), at.blockZ()).equals(light);
         }
     }
 
@@ -267,6 +379,8 @@ final class NightScenes {
                     .expect("whoever comes in late is not safe at first", () -> grace < ARRIVED + 20 || mode.isSafe(late.player));
             if (mode.getModeConfig().isWatchingPlayersOnly()) {
                 script.expect("whoever is dead does not watch a player", () -> watches(dies))
+                        .expect("whoever watches has another screen than the one they watch", () -> NightScreen.NOTHING.keySet().stream()
+                                .allMatch(what -> on(dies, what).equals(mode.hud().value(dies.player.getSpectatorTarget().getUniqueId(), what))))
                         .then(() -> {
                             watched = dies.player.getSpectatorTarget();
                             test.show(new PlayerStopSpectatingEntityEvent(dies.player, watched));
@@ -289,7 +403,7 @@ final class NightScenes {
                     .pause(10)
                     .expect("the night ends at once when nobody is left", () -> mode.isActive())
                     .until(mode.config().ticks(BloodSetting.ALONE) + SOON, "the night goes on with nobody left", () -> !mode.isActive())
-                    .expect("somebody has survived", () -> java.util.stream.Stream.of(stays, helps, quits, dies, late, tooLate)
+                    .expect("somebody has survived", () -> Stream.of(stays, helps, quits, dies, late, tooLate)
                             .noneMatch(who -> mode.hasSurvived(who.player)));
         }
 

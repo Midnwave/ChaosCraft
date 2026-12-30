@@ -142,7 +142,8 @@ final class NightTest extends BukkitRunnable implements Listener {
     }
 
     private static List<Scene> all() {
-        return List.of(new NightScenes.WholeNight(), new NightScenes.Rules(), new NightScenes.ComingAndGoing(), new NightScenes.Stopped());
+        return List.of(new NightScenes.WholeNight(), new NightScenes.Screens(), new NightScenes.Rules(), new NightScenes.ComingAndGoing(),
+                new NightScenes.Stopped());
     }
 
     /**
@@ -351,11 +352,20 @@ final class NightTest extends BukkitRunnable implements Listener {
                 close();
                 return;
             }
+            lookAtScreens();
             if (!scene.fast || !mode.isActive() || mode.isPreparing()) return;
             long from = System.nanoTime();
             mode.onTick();
             time(System.nanoTime() - from);
             if (System.nanoTime() > until) return;
+        }
+    }
+
+    /** Whatever happens, what they have on their screens has to make sense. */
+    private void lookAtScreens() {
+        for (Player player : cast) {
+            String wrong = ScreenCheck.wrong(what -> mode.hud().value(player.getUniqueId(), what));
+            if (wrong != null) problem("on the screen of " + player.getName() + ", " + wrong);
         }
     }
 
@@ -373,7 +383,6 @@ final class NightTest extends BukkitRunnable implements Listener {
         wrong.forEach(problem -> report.accept("    " + problem));
         stage = Stage.HEAL;
     }
-
 
     void problem(String what) {
         List<String> here = problems.computeIfAbsent(scene == null ? "The world afterwards" : scene.title, title -> new ArrayList<>());

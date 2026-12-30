@@ -47,7 +47,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             "function", "entertitlescreen", "exittitlescreen", "item", "itemtag",
             "settings", "codes", "useragreement", "play",
             "kills", "setkills", "addkills", "setskills", "addskills", "setsurvivals", "addsurvivals",
-            "badge", "shop"
+            "badge", "shop", "flashing"
     );
 
     // Permission required for each subcommand (for tab-complete filtering and help display)
@@ -81,7 +81,8 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             Map.entry("setsurvivals", "chaoscraft.admin"),
             Map.entry("addsurvivals", "chaoscraft.admin"),
             Map.entry("badge", "chaoscraft.badges.admin"),
-            Map.entry("shop", "chaoscraft.shop.use")
+            Map.entry("shop", "chaoscraft.shop.use"),
+            Map.entry("flashing", "chaoscraft.use")
     );
 
     private static final List<String> TIMER_SUBS = List.of("set", "add", "remove", "pause", "resume");
@@ -90,6 +91,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final List<String> DEBUG_SUBS = List.of("on", "off", "attacks");
     private static final List<String> UPDATE_SUBS = List.of("check", "download");
     private static final List<String> MODE_ACTIONS = List.of("start", "stop");
+    private static final List<String> ON_OFF = List.of("on", "off");
     private static final List<String> FUNCTION_SUBS = List.of(
             "startmodetimer", "stopmodetimer", "addtime", "removetime", "pausetimer", "resumetimer",
             "verifyexittitlescreen",
@@ -182,6 +184,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
             case "reload" -> handleReload(sender);
             case "exempt" -> handleExempt(sender, args);
             case "function" -> handleFunction(sender, args);
+            case "flashing" -> handleFlashing(sender, subArgs);
             // Ported subcommands -- delegate to their own command classes
             case "entertitlescreen" -> enterTitleScreenCmd.onCommand(sender, command, label, subArgs);
             case "exittitlescreen" -> exitTitleScreenCmd.onCommand(sender, command, label, subArgs);
@@ -250,6 +253,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Core
         helpSection(sender, "Core", NamedTextColor.GOLD);
         helpLine(sender, "/cc help", "chaoscraft.use", "Show this help menu");
+        helpLine(sender, "/cc flashing <on|off>", "chaoscraft.use", "Turn flashing pictures off for yourself");
         helpLine(sender, "/cc reload", "chaoscraft.admin", "Reload all configs");
         helpLine(sender, "/cc timer <set|add|remove|pause|resume> [val]", "chaoscraft.admin", "Mode timer management");
         helpLine(sender, "/cc exempt <add|remove|list> [player]", "chaoscraft.admin", "Attack-exempt player management");
@@ -308,6 +312,23 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         if (permission != null && !sender.hasPermission(permission)) return;
         sender.sendMessage(Component.text("  " + command, NamedTextColor.AQUA)
                 .append(Component.text(" — " + description, NamedTextColor.GRAY)));
+    }
+
+    // ========================
+    // Flashing pictures
+    // ========================
+
+    private boolean handleFlashing(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text("Only players have a screen that can flash.", NamedTextColor.RED));
+            return true;
+        }
+        var flashing = plugin.getFlashing();
+        String wanted = args.length == 0 ? "" : args[0].toLowerCase();
+        if (ON_OFF.contains(wanted)) flashing.turn(player, wanted.equals("on"));
+        player.sendMessage(Component.text(flashing.isOff(player) ? "Flashing pictures are off for you. /cc flashing on turns them on again."
+                : "Flashing pictures are on for you. /cc flashing off turns them off.", NamedTextColor.GRAY));
+        return true;
     }
 
     // ========================
@@ -1090,6 +1111,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 case "panel" -> filterStartsWith(List.of("logout"), args[1]);
                 case "packs" -> filterStartsWith(List.of("list", "reload", "send"), args[1]);
                 case "function" -> filterStartsWith(FUNCTION_SUBS, args[1]);
+                case "flashing" -> filterStartsWith(ON_OFF, args[1]);
                 default -> List.of();
             };
         }

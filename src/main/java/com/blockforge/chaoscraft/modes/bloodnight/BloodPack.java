@@ -16,10 +16,10 @@ public final class BloodPack {
     static final String SOUND = "minecraft:chaoscraft.";
 
     static final String STEALTH_SONG = "bloodnightstealth", CHASE_SONG = "bloodnightchase", WARNING = "bloodnightwarning";
-    static final String BIG_SCREAM = "bnscream";
+    static final String BIG_SCREAM = "bnscream", TELEPORT = "bloodnightteleport", LAUGH = "bloodnightlaugh";
 
     private static final List<Sound> SOUNDS = List.of(new Sound(STEALTH_SONG, true), new Sound(CHASE_SONG, true),
-            new Sound(WARNING, true), new Sound(BIG_SCREAM, false));
+            new Sound(WARNING, true), new Sound(BIG_SCREAM, false), new Sound(TELEPORT, false), new Sound(LAUGH, false));
 
     private BloodPack() {}
 

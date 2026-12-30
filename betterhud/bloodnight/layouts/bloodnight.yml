@@ -1,0 +1,559 @@
+# Blood Night's screen. Made by tools/bloodnight/make_hud.py.
+
+blood_static_layout:
+  offset: left
+  images:
+    1:
+      name: blood_noise_1
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.25
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    2:
+      name: blood_noise_right_1
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.25
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    3:
+      name: blood_noise_2
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.5
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    4:
+      name: blood_noise_right_2
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.5
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    5:
+      name: blood_noise_3
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    6:
+      name: blood_noise_right_3
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    7:
+      name: blood_static_1
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.35
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    8:
+      name: blood_static_right_1
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.35
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    9:
+      name: blood_static_2
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.65
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    10:
+      name: blood_static_right_2
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.65
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    11:
+      name: blood_static_3
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    12:
+      name: blood_static_right_3
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+
+blood_timer_layout:
+  images:
+    1:
+      name: blood_title
+      layer: 5
+      x: 0
+      y: 0
+  texts:
+    1:
+      name: cc_timer_font
+      pattern: "<#A80C10>[papi:chaoscraft_blood_clock]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+    2:
+      name: cc_timer_font
+      pattern: "<white>[papi:chaoscraft_blood_time]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+    3:
+      name: cc_timer_font
+      pattern: "<#FF2020>[papi:chaoscraft_blood_time_red]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+
+blood_bar_layout:
+  images:
+    1:
+      name: blood_bar_empty
+      layer: 5
+      x: 0
+      y: 57
+      render-scale:
+        x: 0.75
+        y: 0.75
+      conditions:
+        1:
+          first: "papi:chaoscraft_blood_bar"
+          second: "'true'"
+          operation: '=='
+    2:
+      name: blood_bar_fill
+      layer: 6
+      x: 0
+      y: 57
+      render-scale:
+        x: 0.75
+        y: 0.75
+      conditions:
+        1:
+          first: "papi:chaoscraft_blood_bar"
+          second: "'true'"
+          operation: '=='
+    3:
+      name: blood_bar
+      layer: 7
+      x: 0
+      y: 32
+      render-scale:
+        x: 0.75
+        y: 0.75
+      conditions:
+        1:
+          first: "papi:chaoscraft_blood_bar"
+          second: "'true'"
+          operation: '=='
+
+blood_bar_words_layout:
+  texts:
+    1:
+      name: default_font
+      pattern: "<#FF3A3A>[papi:chaoscraft_blood_bar_word]"
+      align: center
+      layer: 8
+      x: 28
+      y: 65
+
+blood_word_1_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_1]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_1]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_2_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_2]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_2]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_3_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_3]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_3]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_4_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_4]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_4]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_5_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_5]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_5]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_6_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_6]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_6]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_word_7_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#FF2A2A>[papi:chaoscraft_blood_word_7]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+    2:
+      name: blood_scary
+      pattern: "<#E80C10>[papi:chaoscraft_blood_scary_7]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+blood_screen_layout:
+  offset: left
+  images:
+    1:
+      name: blood_screen
+      layer: 30
+      x: 0
+      y: 0
+      render-scale:
+        x: 5
+        y: 5
+        static-scale: true
+    2:
+      name: blood_veil
+      layer: 30
+      x: 0
+      y: 0
+      opacity: 0.62
+      render-scale:
+        x: 5
+        y: 5
+        static-scale: true
+
+blood_edge_left_layout:
+  offset: left
+  images:
+    1:
+      name: blood_edge_left
+      layer: 31
+      x: 0
+      y: -282
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_edge_right_layout:
+  offset: right
+  images:
+    1:
+      name: blood_edge_right
+      layer: 31
+      x: 0
+      y: -282
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_edge_top_left_layout:
+  offset: right
+  images:
+    1:
+      name: blood_edge_top_left
+      layer: 31
+      x: 0
+      y: 0
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_edge_top_right_layout:
+  offset: left
+  images:
+    1:
+      name: blood_edge_top_right
+      layer: 31
+      x: 0
+      y: 0
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_edge_bottom_left_layout:
+  offset: right
+  images:
+    1:
+      name: blood_edge_bottom_left
+      layer: 31
+      x: 0
+      y: -106
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_edge_bottom_right_layout:
+  offset: left
+  images:
+    1:
+      name: blood_edge_bottom_right
+      layer: 31
+      x: 0
+      y: -106
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+blood_giant_layout:
+  images:
+    1:
+      name: blood_giant_far
+      layer: 32
+      x: 0
+      y: -150
+      render-scale:
+        x: 0.63
+        y: 0.63
+    2:
+      name: blood_giant_near
+      layer: 32
+      x: 0
+      y: -250
+      render-scale:
+        x: 1.05
+        y: 1.05
+
+blood_giant_face_layout:
+  images:
+    1:
+      name: blood_giant_face
+      layer: 32
+      x: 0
+      y: -190
+      render-scale:
+        x: 1.9
+        y: 1.9
+
+blood_screen_word_layout:
+  texts:
+    1:
+      name: blood_scary
+      pattern: "<#F01014>[papi:chaoscraft_blood_screen_word]"
+      align: center
+      layer: 34
+      x: 0
+      y: 0
+      scale: 3.6
+      render-scale:
+        x: 0.6
+        y: 0.6
+
+blood_big_layout:
+  texts:
+    1:
+      name: blood_scary
+      pattern: "<#F01014>[papi:chaoscraft_blood_big]"
+      align: center
+      layer: 36
+      x: 0
+      y: 0
+      scale: 4.4
+      render-scale:
+        x: 0.6
+        y: 0.6
+
+blood_black_layout:
+  offset: left
+  images:
+    1:
+      name: blood_black
+      layer: 35
+      x: 0
+      y: 0
+      render-scale:
+        x: 256
+        y: 256
+        static-scale: true

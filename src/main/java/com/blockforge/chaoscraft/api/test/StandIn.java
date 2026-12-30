@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -16,7 +17,9 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -39,6 +42,8 @@ public final class StandIn implements InvocationHandler {
     public final List<String> told = new ArrayList<>();
     /** The names of the sounds it was played. */
     public final List<String> heard = new ArrayList<>();
+    /** The blocks it was told are there, by their position, whatever the world has in their place. */
+    public final Map<Object, BlockData> sees = new HashMap<>();
     /** It is dead until it is told to respawn, which only does what this says. */
     public boolean dead;
     public Runnable respawn = () -> dead = false;
@@ -101,6 +106,10 @@ public final class StandIn implements InvocationHandler {
                 for (Object arg : args) if (arg instanceof String sound) heard.add(sound);
                 yield null;
             }
+            case "sendMultiBlockChange" -> {
+                ((Map<?, ?>) args[0]).forEach((where, what) -> sees.put(where, (BlockData) what));
+                yield null;
+            }
             case "isDead" -> dead;
             case "spigot" -> new Player.Spigot() {
                 @Override
@@ -109,6 +118,7 @@ public final class StandIn implements InvocationHandler {
                 }
             };
             case "getServer" -> Bukkit.getServer();
+            case "getPlayer" -> self;
             case "isOnline" -> true;
             case "getHeight" -> 1.8;
             case "getHealth" -> 20.0;

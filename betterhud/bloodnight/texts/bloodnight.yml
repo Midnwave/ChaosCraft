@@ -1,0 +1,6 @@
+# Blood Night's screen. Made by tools/bloodnight/make_hud.py.
+
+# The scratchy letters of the tutorial, but finer. This font has no digits and no dots
+blood_scary:
+  file: ScaryNotes.otf
+  scale: 30

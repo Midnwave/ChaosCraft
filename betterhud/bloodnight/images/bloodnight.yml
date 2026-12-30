@@ -1,0 +1,434 @@
+# Blood Night's screen. Made by tools/bloodnight/make_hud.py.
+
+blood_static_1:
+  type: sequence
+  files:
+    - bloodnight/static_1.png
+    - bloodnight/static_2.png
+    - bloodnight/static_3.png
+    - bloodnight/static_4.png
+    - bloodnight/static_5.png
+    - bloodnight/static_6.png
+    - bloodnight/static_7.png
+    - bloodnight/static_8.png
+    - bloodnight/static_9.png
+    - bloodnight/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_1"
+      max: 10
+
+blood_static_2:
+  type: sequence
+  files:
+    - bloodnight/static_1.png
+    - bloodnight/static_2.png
+    - bloodnight/static_3.png
+    - bloodnight/static_4.png
+    - bloodnight/static_5.png
+    - bloodnight/static_6.png
+    - bloodnight/static_7.png
+    - bloodnight/static_8.png
+    - bloodnight/static_9.png
+    - bloodnight/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_2"
+      max: 10
+
+blood_static_3:
+  type: sequence
+  files:
+    - bloodnight/static_1.png
+    - bloodnight/static_2.png
+    - bloodnight/static_3.png
+    - bloodnight/static_4.png
+    - bloodnight/static_5.png
+    - bloodnight/static_6.png
+    - bloodnight/static_7.png
+    - bloodnight/static_8.png
+    - bloodnight/static_9.png
+    - bloodnight/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_3"
+      max: 10
+
+blood_static_right_1:
+  type: sequence
+  files:
+    - bloodnight/static_right_1.png
+    - bloodnight/static_right_2.png
+    - bloodnight/static_right_3.png
+    - bloodnight/static_right_4.png
+    - bloodnight/static_right_5.png
+    - bloodnight/static_right_6.png
+    - bloodnight/static_right_7.png
+    - bloodnight/static_right_8.png
+    - bloodnight/static_right_9.png
+    - bloodnight/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_1"
+      max: 10
+
+blood_static_right_2:
+  type: sequence
+  files:
+    - bloodnight/static_right_1.png
+    - bloodnight/static_right_2.png
+    - bloodnight/static_right_3.png
+    - bloodnight/static_right_4.png
+    - bloodnight/static_right_5.png
+    - bloodnight/static_right_6.png
+    - bloodnight/static_right_7.png
+    - bloodnight/static_right_8.png
+    - bloodnight/static_right_9.png
+    - bloodnight/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_2"
+      max: 10
+
+blood_static_right_3:
+  type: sequence
+  files:
+    - bloodnight/static_right_1.png
+    - bloodnight/static_right_2.png
+    - bloodnight/static_right_3.png
+    - bloodnight/static_right_4.png
+    - bloodnight/static_right_5.png
+    - bloodnight/static_right_6.png
+    - bloodnight/static_right_7.png
+    - bloodnight/static_right_8.png
+    - bloodnight/static_right_9.png
+    - bloodnight/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_static_3"
+      max: 10
+
+blood_noise_1:
+  type: sequence
+  files:
+    - bloodnight/noise_1.png
+    - bloodnight/noise_2.png
+    - bloodnight/noise_3.png
+    - bloodnight/noise_4.png
+    - bloodnight/noise_5.png
+    - bloodnight/noise_6.png
+    - bloodnight/noise_7.png
+    - bloodnight/noise_8.png
+    - bloodnight/noise_9.png
+    - bloodnight/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_1"
+      max: 10
+
+blood_noise_2:
+  type: sequence
+  files:
+    - bloodnight/noise_1.png
+    - bloodnight/noise_2.png
+    - bloodnight/noise_3.png
+    - bloodnight/noise_4.png
+    - bloodnight/noise_5.png
+    - bloodnight/noise_6.png
+    - bloodnight/noise_7.png
+    - bloodnight/noise_8.png
+    - bloodnight/noise_9.png
+    - bloodnight/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_2"
+      max: 10
+
+blood_noise_3:
+  type: sequence
+  files:
+    - bloodnight/noise_1.png
+    - bloodnight/noise_2.png
+    - bloodnight/noise_3.png
+    - bloodnight/noise_4.png
+    - bloodnight/noise_5.png
+    - bloodnight/noise_6.png
+    - bloodnight/noise_7.png
+    - bloodnight/noise_8.png
+    - bloodnight/noise_9.png
+    - bloodnight/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_3"
+      max: 10
+
+blood_noise_right_1:
+  type: sequence
+  files:
+    - bloodnight/noise_right_1.png
+    - bloodnight/noise_right_2.png
+    - bloodnight/noise_right_3.png
+    - bloodnight/noise_right_4.png
+    - bloodnight/noise_right_5.png
+    - bloodnight/noise_right_6.png
+    - bloodnight/noise_right_7.png
+    - bloodnight/noise_right_8.png
+    - bloodnight/noise_right_9.png
+    - bloodnight/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_1"
+      max: 10
+
+blood_noise_right_2:
+  type: sequence
+  files:
+    - bloodnight/noise_right_1.png
+    - bloodnight/noise_right_2.png
+    - bloodnight/noise_right_3.png
+    - bloodnight/noise_right_4.png
+    - bloodnight/noise_right_5.png
+    - bloodnight/noise_right_6.png
+    - bloodnight/noise_right_7.png
+    - bloodnight/noise_right_8.png
+    - bloodnight/noise_right_9.png
+    - bloodnight/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_2"
+      max: 10
+
+blood_noise_right_3:
+  type: sequence
+  files:
+    - bloodnight/noise_right_1.png
+    - bloodnight/noise_right_2.png
+    - bloodnight/noise_right_3.png
+    - bloodnight/noise_right_4.png
+    - bloodnight/noise_right_5.png
+    - bloodnight/noise_right_6.png
+    - bloodnight/noise_right_7.png
+    - bloodnight/noise_right_8.png
+    - bloodnight/noise_right_9.png
+    - bloodnight/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_noise_3"
+      max: 10
+
+blood_title:
+  type: sequence
+  files:
+    - bloodnight/title_1.png
+    - bloodnight/title_2.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_title"
+      max: 2
+
+blood_screen:
+  type: sequence
+  files:
+    - bloodnight/screen_1.png
+    - bloodnight/screen_2.png
+    - bloodnight/screen_3.png
+    - bloodnight/screen_4.png
+    - bloodnight/screen_5.png
+    - bloodnight/screen_6.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_screen"
+      max: 6
+
+blood_veil:
+  type: sequence
+  files:
+    - bloodnight/screen_1.png
+    - bloodnight/screen_2.png
+    - bloodnight/screen_3.png
+    - bloodnight/screen_4.png
+    - bloodnight/screen_5.png
+    - bloodnight/screen_6.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_veil"
+      max: 6
+
+blood_edge_left:
+  type: sequence
+  files:
+    - bloodnight/edge_left_1.png
+    - bloodnight/edge_left_1.png
+    - bloodnight/edge_left_2.png
+    - bloodnight/edge_left_2.png
+    - bloodnight/edge_left_3.png
+    - bloodnight/edge_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_edge_right:
+  type: sequence
+  files:
+    - bloodnight/edge_right_1.png
+    - bloodnight/edge_right_1.png
+    - bloodnight/edge_right_2.png
+    - bloodnight/edge_right_2.png
+    - bloodnight/edge_right_3.png
+    - bloodnight/edge_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_edge_top_left:
+  type: sequence
+  files:
+    - bloodnight/edge_top_left_1.png
+    - bloodnight/edge_top_left_1.png
+    - bloodnight/edge_top_left_2.png
+    - bloodnight/edge_top_left_2.png
+    - bloodnight/edge_top_left_3.png
+    - bloodnight/edge_top_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_edge_top_right:
+  type: sequence
+  files:
+    - bloodnight/edge_top_right_1.png
+    - bloodnight/edge_top_right_1.png
+    - bloodnight/edge_top_right_2.png
+    - bloodnight/edge_top_right_2.png
+    - bloodnight/edge_top_right_3.png
+    - bloodnight/edge_top_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_edge_bottom_left:
+  type: sequence
+  files:
+    - bloodnight/edge_bottom_left_1.png
+    - bloodnight/edge_bottom_left_1.png
+    - bloodnight/edge_bottom_left_2.png
+    - bloodnight/edge_bottom_left_2.png
+    - bloodnight/edge_bottom_left_3.png
+    - bloodnight/edge_bottom_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_edge_bottom_right:
+  type: sequence
+  files:
+    - bloodnight/edge_bottom_right_1.png
+    - bloodnight/edge_bottom_right_1.png
+    - bloodnight/edge_bottom_right_2.png
+    - bloodnight/edge_bottom_right_2.png
+    - bloodnight/edge_bottom_right_3.png
+    - bloodnight/edge_bottom_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_edges"
+      max: 6
+
+blood_giant_far:
+  type: sequence
+  files:
+    - bloodnight/giant_1.png
+    - bloodnight/giant_2.png
+    - bloodnight/giant_3.png
+    - bloodnight/giant_4.png
+    - bloodnight/giant_5.png
+    - bloodnight/giant_6.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_giant_far"
+      max: 6
+
+blood_giant_near:
+  type: sequence
+  files:
+    - bloodnight/giant_1.png
+    - bloodnight/giant_2.png
+    - bloodnight/giant_3.png
+    - bloodnight/giant_4.png
+    - bloodnight/giant_5.png
+    - bloodnight/giant_6.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_giant_near"
+      max: 6
+
+blood_giant_face:
+  type: sequence
+  files:
+    - bloodnight/giant_1.png
+    - bloodnight/giant_2.png
+    - bloodnight/giant_3.png
+    - bloodnight/giant_4.png
+    - bloodnight/giant_5.png
+    - bloodnight/giant_6.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_giant_face"
+      max: 6
+
+blood_black:
+  type: sequence
+  files:
+    - bloodnight/black.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_black"
+      max: 1
+
+blood_bar_fill:
+  type: listener
+  file: bloodnight/bar_fill.png
+  split: 100
+  split-type: left
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_blood_fill"
+      max: 100
+
+blood_bar:
+  type: single
+  file: bloodnight/bar.png
+
+blood_bar_empty:
+  type: single
+  file: bloodnight/bar_empty.png

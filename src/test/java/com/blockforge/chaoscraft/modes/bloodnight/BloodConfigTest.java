@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Words;
 import com.blockforge.chaoscraft.web.BossFields;
 import com.blockforge.chaoscraft.web.BossFields.Kind;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -38,6 +39,11 @@ class BloodConfigTest {
             assertEquals(text.usual, yaml.getString(text.path));
             assertFalse(yaml.getComments(text.path).isEmpty(), text.path);
         }
+        for (Words words : Words.values()) {
+            assertTrue(paths.add(words.path()), words.path() + " is there twice");
+            assertTrue(yaml.getStringList(words.path()).size() >= 10, words.path());
+            assertFalse(yaml.getComments(words.path()).isEmpty(), words.path());
+        }
         assertFalse(BloodConfig.complete(yaml), "nothing is added twice");
     }
 
@@ -56,11 +62,13 @@ class BloodConfigTest {
         yaml.set(BloodSetting.FULL_MOON.path(), false);
         yaml.set(BloodSetting.HEAL_TIME.path(), 100_000);
         yaml.set(Text.CHASE_SONG.path, "minecraft:something");
+        yaml.set(Words.BAR.path(), List.of("NOTHING ELSE"));
         BloodConfig.complete(yaml);
         assertEquals(5, BloodSetting.SILENCE.read(yaml));
         assertEquals(0, BloodSetting.FULL_MOON.read(yaml));
         assertEquals(200, BloodSetting.HEAL_TIME.read(yaml), "held inside its range");
         assertEquals("minecraft:something", yaml.getString(Text.CHASE_SONG.path));
+        assertEquals(List.of("NOTHING ELSE"), yaml.getStringList(Words.BAR.path()));
     }
 
     @Test

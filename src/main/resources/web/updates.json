@@ -2,6 +2,20 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Blood Night has its screen: static, words and a clock you can hardly read",
+      "changes": [
+        "Red static and noise are on the screen the whole time, and words and made-up errors flash all over it. The words are lists in bloodnight.yml",
+        "The title of the timer flickers. Its clock shows gibberish, and the real time for a quarter of each second",
+        "Its health bar comes with the chase, jumps up and down and has words of its own",
+        "When it teleports to somebody, they see it come closer on a red, broken screen and hear it laugh when it is there. That lasts as long as its sound",
+        "During the warning the static cracks through more and more often, lights go out for a moment and something screams far away",
+        "/cc flashing off turns off everything that flashes for yourself. A line in chat tells everyone about it before the night begins",
+        "/cc modes bloodnight show <stealth|chase|teleport|found|blinks|lights> shows staff a part of the screen at any time",
+        "It all hangs on one HUD that BetterHud shows by itself, so no commands have to run every tick any more"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Blood Night begins: the night, without its giant yet",
       "changes": [
         "The first part of Blood Night, a godly mode that is rarer than Daybreak: a warning, the first song, 2 seconds of silence and the second song. Each part lasts as long as its song. Nothing hunts anyone yet",
