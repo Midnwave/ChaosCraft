@@ -39,7 +39,8 @@ class WalkerTest {
         final Set<Stance> stances = EnumSet.noneOf(Stance.class);
         /** Seconds it took, or -1 when it never got there. */
         double seconds = -1;
-        double farthest;
+        /** The most blocks in one tick, and the most of that that its legs did on the ground. */
+        double farthest, longest;
         int mostAtOnce, bursts, leaps;
         /** Which way it had its face while it climbed. */
         final List<Float> climbed = new ArrayList<>();
@@ -84,6 +85,7 @@ class WalkerTest {
                 if (walker.isLeaping()) leaps++;
                 if (walker.isClimbing()) climbed.add(walker.yaw());
                 farthest = Math.max(farthest, walker.went());
+                if (!walker.isClimbing()) longest = Math.max(longest, walker.strode());
                 stances.add(walker.stance());
                 write(tick);
                 if (near > 0) continue;
@@ -196,6 +198,18 @@ class WalkerTest {
         new Hunt(forest, RouteFinderTest.giant(), 60, FLOOR, 0, 30).arrives(3.4, 9);
     }
 
+    /** It looks as fast as its legs are, so it would begin to run at every step up. */
+    @Test
+    void goesUpStepsWithoutRunning() {
+        TestLand steps = new TestLand();
+        for (int i = 1; i <= 3; i++) steps.fill(4 * i, FLOOR, -20, 40, FLOOR + 2 * i - 1, 20, Blocks.DIRT);
+        double walks = 2.3;
+        Physique body = RouteFinderTest.giant().with(Stance.UPRIGHT, new Room(5, 11, 3, 15), walks).with(Stance.FOURS, new Room(5, 6, 2, 3), walks / 2);
+        Hunt hunt = new Hunt(steps, body, 18, FLOOR + 6, 0, 20).arrives(5, 12);
+        assertEquals(walks / 20, hunt.longest, 0.001);
+        assertTrue(hunt.farthest > 3 * hunt.longest, () -> "it never went up a step: " + String.join("\n", hunt.diary));
+    }
+
     private static void tree(TestLand land, int x, int z, Block trunk, Block leaves) {
         land.fill(x - 2, FLOOR + 3, z - 2, x + 2, FLOOR + 5, z + 2, leaves).fill(x, FLOOR, z, x, FLOOR + 5, z, trunk);
     }
@@ -259,6 +273,28 @@ class WalkerTest {
         int top = FLOOR + 60;
         Hunt hunt = new Hunt(new TestLand().fill(38, FLOOR, -2, 42, top - 1, 2, Blocks.STONE_BRICKS), RouteFinderTest.giant(), 40, top, 0, 30).arrives(6, 14);
         assertTrue(hunt.walker.y() > top - 16);
+    }
+
+    /** It strikes at somebody on top of a tower while it hangs on the side of it, so it has to turn to them and not back to the wall. */
+    @Test
+    void turnsToSomebodyWhileItHangsOnAWall() {
+        TestLand land = new TestLand().fill(3, FLOOR, -20, 20, FLOOR + 40, 20, Blocks.STONE_BRICKS);
+        Walker walker = new Walker(land, RouteFinderTest.giant(), MOST);
+        walker.place(0.5, FLOOR + 15, 0.5, 0, Stance.UPRIGHT);
+        for (int i = 0; i < 20; i++) walker.tick();
+        assertTrue(walker.isClimbing() && walker.y() == FLOOR + 15, "it does not hold on to the wall");
+        assertEquals(-90, walker.yaw(), 0.1, "it has the wall in front of it");
+        for (int i = 0; i < 10; i++) {
+            walker.turnTo(-10, 0.5);
+            walker.tick();
+        }
+        assertEquals(1, Math.cos(Math.toRadians(walker.yaw() - 90)), 0.001, () -> "it turns back to the wall: " + walker.yaw());
+        // In the middle of an attack nobody tells it that any more, and it still keeps looking there
+        for (int i = 0; i < 20; i++) walker.stay();
+        assertEquals(1, Math.cos(Math.toRadians(walker.yaw() - 90)), 0.001, () -> "it turns back to the wall while it strikes: " + walker.yaw());
+        for (int i = 0; i < 20; i++) walker.tick();
+        assertEquals(1, Math.cos(Math.toRadians(walker.yaw() + 90)), 0.001, () -> "it never turns back to the wall: " + walker.yaw());
+        assertEquals(FLOOR + 15, walker.y());
     }
 
     @Test

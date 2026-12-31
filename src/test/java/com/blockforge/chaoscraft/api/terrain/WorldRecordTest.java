@@ -144,6 +144,34 @@ class WorldRecordTest {
         assertEquals(List.of(3, 0, 1, 1), before);
     }
 
+    /** The land has a hole, somebody builds in there, and that is torn down as well: it is what they have built that comes back. */
+    @Test
+    void whatWasBuiltForGoodCountsFromThenOn() throws IOException {
+        WorldRecord record = begin();
+        record.changed(1, 1, 0);
+        record.changed(2, 1, 0);
+        record.flush();
+        record.anew(1, 2, 0);
+        record.anew(3, 2, 0);
+        for (boolean written : new boolean[]{false, true}) {
+            if (written) record.flush();
+            assertEquals(List.of(2, 1, 2), list(record.changes()).stream().map(Change::before).toList(), "written: " + written);
+        }
+        // Only the last time counts, and what happens to it after that changes nothing
+        record.anew(2, 3, 0);
+        record.anew(2, 2, 4);
+        record.changed(2, 4, 0);
+        record.close();
+        for (Changes changes : List.of(record.changes(), read(BLOCKS).changes())) {
+            List<Change> all = list(changes);
+            assertEquals(List.of(2, 2, 2), all.stream().map(Change::before).toList());
+            assertEquals(List.of(0, 0, 0), all.stream().map(Change::after).toList());
+            assertEquals(3, changes.size());
+        }
+        // A server that does not know dirt any more puts back what was there before that: grass, and water, which is number 2 there
+        assertEquals(List.of(1, 2), list(read(List.of("air", "grass_block", "water[level=0]", "lava[level=0]")).changes()).stream().map(Change::before).toList());
+    }
+
     @Test
     void afterACrashEverythingItMadeOfAPlaceIsKnown() throws IOException {
         WorldRecord record = begin();

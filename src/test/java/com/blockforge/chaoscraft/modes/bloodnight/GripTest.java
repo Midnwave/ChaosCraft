@@ -87,6 +87,19 @@ class GripTest {
         assertEquals(1, grip.level(ONE));
     }
 
+    /** After a hit it goes away by itself, which is nothing they have managed. */
+    @Test
+    void aRestIsNoWayToGetAway() {
+        follows(ONE, 10, true, 20);
+        grip.rests();
+        age += 500;
+        assertEquals(-1, follows(ONE, 45, false, 1000));
+        assertEquals(0, grip.level(ONE));
+        // As soon as it has them again it counts as before
+        follows(ONE, 10, true, 20);
+        assertEquals(200, follows(ONE, 40, false, 400));
+    }
+
     @Test
     void whoeverNeverHelpedBeginsWithOne() {
         grip.begin(RULES, ONE);

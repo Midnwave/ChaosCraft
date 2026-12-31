@@ -69,6 +69,11 @@ final class Grip {
         return who != null && had && age - since >= HAD && raise(rules, who, age);
     }
 
+    /** It goes away from them by itself for a while, so that is not how they get away from it. */
+    void rests() {
+        after = null;
+    }
+
     private boolean raise(Rules rules, UUID who, int age) {
         if (level(who) >= rules.most || last.containsKey(who) && age - last.get(who) < AGAIN) return false;
         levels.merge(who, 1, Integer::sum);

@@ -138,8 +138,7 @@ public class ModeRestrictionListener implements Listener {
 
         var mode = manager.getActiveMode();
         Player player = event.getPlayer();
-        if (mode.isExempt(player)) return;
-        if (player.isOp()) return; // Ops bypass
+        if (mode.isExempt(player) || player.isOp() || player.hasPermission("chaoscraft.admin")) return;
 
         String refused = CommandRules.refused(event.getMessage(), mode.getModeConfig().getAllowedCommands(),
                 mode.getModeConfig().getBlockedCommands());

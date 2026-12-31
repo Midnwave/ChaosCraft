@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Shout;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
+import com.blockforge.chaoscraft.modes.bloodnight.Rampage.Goal;
 import com.blockforge.chaoscraft.modes.bloodnight.Targets.Choice;
 import com.blockforge.chaoscraft.modes.bloodnight.Teleports.Why;
 import org.bukkit.Location;
@@ -19,8 +20,10 @@ import java.util.UUID;
 final class GiantMind {
     /** Only when it is this far away it teleports to somebody because they were left alone, in blocks. */
     private static final double SOME_WAY = 30;
-    /** For so many ticks it cannot get any closer to somebody and still does not reach them, or it does and there is nothing it can do to them. */
+    /** For so many ticks it does not get any closer to somebody than it was, or it reaches them and there is nothing it can do to them. */
     private static final int NO_WAY = 160;
+    /** It has to get so much closer that this counts, and whoever is so much further away than it has been to them has gone somewhere else, in blocks. Time in which it tears something down only counts for so much. */
+    private static final double GAINS = 1, GONE = 30, TEARING = 0.4;
     /** It has to get on by so many blocks. When it does not for so long after it has begun to break free, it is stuck, in ticks. */
     private static final double GETS_ON = 4;
     private static final int STUCK = 40;
@@ -28,9 +31,28 @@ final class GiantMind {
     private static final int LOOKS_AGAIN = 10, SEES_AGAIN = 5;
     /** When it reaches somebody and there is nothing it can do to them for so many ticks, it goes so close to them, in blocks. And after so many it tears at what is around them. */
     private static final int IDLE = 10, CLOSER = 1, TEARS = 30;
+    /** When so many attacks in a row have hit nobody it gets closer for so many ticks before the next one. */
+    private static final int IN_VAIN = 3, CLOSES_IN = 12;
     /** When it was tearing something down so many ticks before it got to somebody, it has broken in there. It screams for that, but not again for a while. */
     private static final int BROKE_IN = 20, SCREAMS_AGAIN = 300;
-    /** It comes back so far from the last player, in blocks. */
+    /** With so many players from the start nobody gets a rest any more, but for the last one of them. */
+    private static final int ENOUGH = 4;
+    /** How much faster than their number the rest gets shorter. */
+    private static final double FASTER = 1.5;
+    /** It runs as fast as it can when it would need so many times as long as it has left. When its speed changes by less than this nobody would see it. */
+    private static final double HURRIES_MOST = 3, NOTICED = 0.03;
+    /** Somebody is out in the open when nothing is further above them than this, and when they are no further above the ground around them, in blocks. That is so far to each side. */
+    private static final int COVER = 6, HIGH = 5, SIDE = 5;
+    private static final int[][] SIDES = {{SIDE, 0}, {-SIDE, 0}, {0, SIDE}, {0, -SIDE}};
+    /** Whoever is so close to somebody else is run over together with them, in blocks. */
+    private static final double TOGETHER = 4;
+    /** How much longer it takes to get to somebody for each block they are above or below it, in seconds. */
+    private static final double EACH_UP = 0.1;
+    /** When nothing may hit somebody for so much longer than it takes to get to them it does not run at them yet, in ticks. */
+    private static final int EARLY = 6;
+    /** When it is further down in the ground than this it comes up somewhere else instead of digging its way out, in blocks. */
+    private static final int DEEP = 8;
+    /** It comes back so far from somebody, in blocks. */
     private static final double BACK_FROM = 30, BACK_TO = 50;
     /** How long the static is stronger for whoever it comes for, and for whoever has got away, and what the screen says to them stays there, in ticks. */
     private static final int SPOTTED = 16, AWAY = 40, SAYS = 24;
@@ -39,10 +61,14 @@ final class GiantMind {
     private final Giant giant;
     private final Strikes strikes;
     private final Targets targets = new Targets();
+    private final Rampage rampage = new Rampage();
     private final Grip grip = new Grip();
     private final Teleports teleports;
+    private final Hands hands;
 
     private boolean roared;
+    /** How fast it is next to usual because of the hearts that still beat, and with everything else that makes it faster. */
+    private double hearty = 1, fast = 1;
     /** Ticks since the chase began. */
     private int age;
     /** Whom it is after, or null. */
@@ -51,15 +77,20 @@ final class GiantMind {
     private boolean sees;
     /** It has come for them because they were alone, and has not got anywhere near them yet. */
     private boolean lonely;
-    /** For how many ticks it could not get any closer, could not get on, and could not do anything to somebody it reaches. */
-    private int waits, held, idle;
+    /** The closest it has been to them, in blocks, for how many ticks it has not got any closer than that, and for how many it could not get on. */
+    private double closest, waits, held;
     private Location heldAt;
+    /** For how many ticks it could not do anything to somebody it reaches, how many attacks in a row have hit nobody, and for how many ticks it still only gets closer because of that. */
+    private int idle, vain, closesIn;
     private int looksAt;
     /** When it last tore something down, and screamed because it had broken in. */
     private int tore = -BROKE_IN, screamed = -SCREAMS_AGAIN;
     /** It goes away as soon as its attack is over, and is away for so many ticks. */
     private boolean leaves;
     private int away;
+    /** It runs through a crowd: the run it is on, or null. And whether it is after a single one of them for a while in between. */
+    private Charge charge;
+    private boolean single;
     /** How many have died. */
     private int kills;
 
@@ -68,6 +99,7 @@ final class GiantMind {
         this.giant = giant;
         this.strikes = strikes;
         this.teleports = new Teleports(mode, giant, footholds, grip, random);
+        this.hands = new Hands(mode, random);
     }
 
     void tick() {
@@ -95,6 +127,8 @@ final class GiantMind {
     /** The chase begins. @param hearts how many blood hearts still beat */
     void begin(int hearts) {
         teleports.begin(hearts);
+        hearty = fast = 1 + mode.config().number(BloodSetting.HEART_POWER) * hearts;
+        giant.faster(fast);
         if (!mode.config().on(BloodSetting.GRIP_IDLE) || !mode.stealth().hearts().wereThere()) return;
         for (Player player : mode.playing()) if (!mode.stealth().hearts().hasHelped(player.getUniqueId())) grip.begin(Grip.Rules.of(mode.config()), player.getUniqueId());
     }
@@ -103,26 +137,32 @@ final class GiantMind {
 
     private void hunt() {
         age++;
+        boolean led = mode.test() != null && mode.test().leads();
         teleports.tick();
+        if (!led) {
+            runs();
+            hands.tick(age);
+        }
         follow();
         if (teleports.isOnItsWay()) return;
         if (away > 0) {
             if (--away == 0) comeBack();
             return;
         }
-        if (strikes.isBusy() || mode.test() != null && mode.test().leads()) return;
+        if (strikes.isBusy() || led) return;
         if (giant.isGone()) comeBack();
         if (!giant.isUp() || giant.isActing()) return;
-        List<Player> all = mode.playing().stream().filter(player -> !mode.isSafe(player)).toList();
-        if (leaves) {
+        List<Player> all = fair();
+        // Nobody has it on their heels for too long. When there is nobody else it could go to it goes away
+        if (leaves || all.size() == 1 && targets.isOver(Targets.Rules.of(mode.config()), age)) {
             leaves = false;
-            // Only the last one gets a rest
-            if (all.size() == 1) {
-                giant.dive();
-                away = Math.max(Giant.DIVING + 1, mode.config().ticks(BloodSetting.BREAKS_OFF));
+            int rest = rest(all.size());
+            if (rest > 0) {
+                goesAway(rest);
                 return;
             }
         }
+        if (rages(all)) return;
         choose(all);
         if (prey == null) {
             giant.watch(null);
@@ -130,11 +170,20 @@ final class GiantMind {
             return;
         }
         if (giant.isTearing()) tore = age;
-        if (strikes.strike(prey)) {
+        if (vain >= IN_VAIN) {
+            vain = 0;
+            closesIn = CLOSES_IN;
+        }
+        if (closesIn > 0) {
+            closesIn--;
+        } else if (strikes.strike(prey)) {
             idle = 0;
+            // It may only have turned to them
+            if (strikes.isBusy()) vain++;
+            return;
+        } else if (idle >= TEARS && strikes.tearAt(prey)) {
             return;
         }
-        if (idle >= TEARS && strikes.tearAt(prey)) return;
         Why why = why();
         if (why != null && age >= looksAt && teleports.isReady(prey)) {
             if (teleports.go(prey, why)) {
@@ -144,19 +193,174 @@ final class GiantMind {
             looksAt = age + LOOKS_AGAIN;
         }
         Location at = prey.getLocation();
-        giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), idle > IDLE ? CLOSER : Giant.NEAR);
+        giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), idle > IDLE || closesIn > 0 ? CLOSER : Giant.NEAR);
         giant.watch(prey.getEyeLocation());
+    }
+
+    private List<Player> fair() {
+        return mode.playing().stream().filter(player -> !mode.isSafe(player)).toList();
+    }
+
+    /** Leaves everybody alone for so many ticks. */
+    private void goesAway(int ticks) {
+        giant.dive();
+        grip.rests();
+        away = Math.max(Giant.DIVING + 1, ticks);
+        targets.rests(Targets.Rules.of(mode.config()), age + away);
+    }
+
+    // ---- How much time it has for each of them ----
+
+    /** The more of them are left and the less time there is, the more it hurries: up to 1 it has enough time for all of them, and at 2 only half of what it needs. */
+    double hurry() {
+        return hurry(mode.playing().size());
+    }
+
+    private double hurry(int left) {
+        return hurry(left, mode.config().number(BloodSetting.EACH_TAKES), (mode.times().length() - mode.elapsed()) / 20);
+    }
+
+    /** @param each how many seconds it usually needs for one of them @param seconds how many are left */
+    static double hurry(int players, double each, double seconds) {
+        return players * each / Math.max(1, seconds);
+    }
+
+    /** It runs faster when it is in a hurry. */
+    private void runs() {
+        double now = hearty * faster(hurry(), mode.config().number(BloodSetting.HURRY_SPEED));
+        if (Math.abs(now - fast) < NOTICED) return;
+        fast = now;
+        giant.faster(now);
+    }
+
+    /** How much faster it runs than usual when it is in a hurry. @param most by so much at most */
+    static double faster(double hurry, double most) {
+        return 1 + most * Math.clamp((hurry - 1) / (HURRIES_MOST - 1), 0, 1);
+    }
+
+    /** For how many ticks it goes away when it has got somebody, also during the first song. When it is in a hurry it does not. @param left how many are still in it */
+    int rest(int left) {
+        BloodConfig config = mode.config();
+        if (hurry(left) >= 1) return 0;
+        return (int) Math.max(left == 1 ? config.ticks(BloodSetting.BREAKS_OFF) : 0, config.ticks(BloodSetting.ALONE_REST) * few(mode.company()));
+    }
+
+    /** @return from 1 for somebody who plays alone to 0 when there are enough of them for everybody to get a rest while it is after the others */
+    static double few(int players) {
+        double none = Math.pow(ENOUGH, -FASTER);
+        return Math.max(0, (Math.pow(Math.max(1, players), -FASTER) - none) / (1 - none));
+    }
+
+    // ---- Right through a crowd ----
+
+    /** Is it running through all of them right now, and not after a single one? */
+    boolean isRampant() {
+        return rampage.isOn();
+    }
+
+    /** With so many players that it has no time for one after the other it runs right through them, and is only now and then after a single one. @return whether it does the first of that right now */
+    private boolean rages(List<Player> all) {
+        double from = mode.config().number(BloodSetting.CROWD_FROM);
+        if (charge != null) {
+            Player at = charge.getTargetPlayer();
+            rampage.ran(at.getUniqueId(), charge.hasMet(at), !charge.gaveUp(), age);
+            charge = null;
+        }
+        if (from <= 0 || all.size() < Rampage.CROWD || hurry(all.size()) < from || !strikes.canCharge()) {
+            rampage.ends();
+            single = false;
+            return false;
+        }
+        if (single) {
+            // Until they have had their turn, or are out. Whom it takes next is only decided when it has run through the others again
+            if (prey == null || !targets.isDone(Targets.Rules.of(mode.config()), choices(all), age)) return false;
+            single = false;
+        }
+        if (!rampage.isOn()) {
+            rampage.begins(age);
+            targets.rests(Targets.Rules.of(mode.config()), age);
+            if (giant.stance().isUnderground() && giant.out().getY() - giant.at().getY() > DEEP) {
+                goesAway(0);
+                return true;
+            }
+        }
+        if (!rampage.isOver(age) && runsThrough(all)) return true;
+        // It is somebody's turn whom it cannot get like that
+        rampage.ends();
+        single = true;
+        turnsTo(null, false);
+        return false;
+    }
+
+    /** Runs at whoever it can hit next. @return false when there is nobody it could get like that */
+    private boolean runsThrough(List<Player> all) {
+        Player who = next(all);
+        if (who == null) return false;
+        targets.passes(choices(all), age);
+        if (who != prey) turnsTo(who, false);
+        if (strikes.sparedFor(who) > seconds(who) * 20 + EARLY) {
+            // Nobody else is left it could run at, so it stays with them until something may hit them again
+            Location at = who.getLocation();
+            giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), Giant.NEAR);
+            giant.watch(who.getEyeLocation());
+        } else {
+            charge = strikes.charge(who);
+        }
+        return true;
+    }
+
+    /** Whom it gets the soonest when it just runs at them, or null when they are all somewhere else. */
+    private Player next(List<Player> all) {
+        Goal next = rampage.next(all.stream().filter(this::isOut).map(player -> goal(player, all)).toList(), age);
+        return next == null ? null : all.stream().filter(player -> player.getUniqueId().equals(next.id())).findFirst().orElseThrow();
+    }
+
+    private Goal goal(Player who, List<Player> all) {
+        Location at = who.getLocation();
+        int near = (int) all.stream().filter(other -> other != who && other.getLocation().distance(at) <= TOGETHER).count();
+        return new Goal(who.getUniqueId(), Math.max(seconds(who), strikes.sparedFor(who) / 20.0), near, Senses.health(who));
+    }
+
+    /** How long it takes to get to somebody out in the open, in seconds. */
+    private double seconds(Player who) {
+        Location at = who.getLocation();
+        return giant.distance(at) / giant.speed() + Math.abs(at.getY() - giant.at().getY()) * EACH_UP;
+    }
+
+    /** Are they somewhere it can just run to? Deep down and high up they are not. */
+    private boolean isOut(Player who) {
+        Location at = who.getLocation();
+        int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
+        if (mode.land().ground(x, z) + 1 - y > COVER) return false;
+        for (int[] side : SIDES) if (y - mode.land().ground(x + side[0], z + side[1]) - 1 <= HIGH) return true;
+        return false;
+    }
+
+    // ---- After one of them ----
+
+    private List<Choice> choices(List<Player> all) {
+        // It never gets those who are deep down or high up when it runs through the others, so they come first in between
+        int ahead = Math.max(0, mode.config().ticks(BloodSetting.TURN_ALONE) - Rampage.NEVER);
+        return all.stream().map(player -> {
+            boolean out = !single || isOut(player);
+            return new Choice(player.getUniqueId(), giant.distance(player.getLocation()), grip.level(player.getUniqueId()),
+                    single && out && !rampage.isTooHard(player.getUniqueId(), age), out ? 0 : ahead);
+        }).toList();
     }
 
     /** Whom it goes after from now on. */
     private void choose(List<Player> all) {
-        List<Choice> choices = all.stream().map(player -> new Choice(player.getUniqueId(), giant.distance(player.getLocation()), grip.level(player.getUniqueId()))).toList();
-        UUID now = targets.pick(Targets.Rules.of(mode.config()), choices, age);
+        UUID now = targets.pick(Targets.Rules.of(mode.config()), choices(all), age);
         if (now != null && prey != null && now.equals(prey.getUniqueId())) return;
+        turnsTo(now == null ? null : all.stream().filter(player -> player.getUniqueId().equals(now)).findFirst().orElse(null), targets.wasAlone());
+    }
+
+    /** From now on it is after somebody else, or after nobody. */
+    private void turnsTo(Player who, boolean wasAlone) {
         Player before = prey;
         if (before != null && grip.leave(Grip.Rules.of(mode.config()), age) && mode.isPlaying(before)) remembers(before);
-        prey = now == null ? null : all.stream().filter(player -> player.getUniqueId().equals(now)).findFirst().orElse(null);
-        lonely = targets.wasAlone();
+        prey = who;
+        lonely = wasAlone;
         calm();
         if (prey == null) return;
         mode.hud().burst(prey, NightScreen.STRENGTHS, SPOTTED);
@@ -165,9 +369,16 @@ final class GiantMind {
     }
 
     private void calm() {
-        waits = held = idle = 0;
-        heldAt = null;
+        idle = vain = closesIn = 0;
+        getsOn();
         sees = false;
+    }
+
+    /** Nothing keeps it from them right now. */
+    private void getsOn() {
+        closest = Double.MAX_VALUE;
+        waits = held = 0;
+        heldAt = null;
     }
 
     /** Why it should not run there, or null when it should. */
@@ -179,18 +390,24 @@ final class GiantMind {
                 screamed = age;
                 giant.scream(Text.BIG_SCREAM, false);
             }
-            waits = held = 0;
+            getsOn();
             if (!strikes.isResting()) idle++;
             return idle >= NO_WAY ? Why.NO_WAY : null;
         }
         idle = 0;
-        waits = giant.isThere() ? waits + 1 : 0;
+        double counts = giant.isTearing() ? TEARING : 1;
+        if (far < closest - GAINS || far > closest + GONE) {
+            closest = far;
+            waits = 0;
+        } else {
+            waits += counts;
+        }
         Location here = giant.at();
         if (heldAt == null || heldAt.distance(here) > GETS_ON) {
             heldAt = here;
             held = 0;
         } else {
-            held++;
+            held += counts;
         }
         if (far <= SOME_WAY) lonely = false;
         if (far > mode.config().number(BloodSetting.TELEPORT_FAR)) return Why.FAR;
@@ -218,25 +435,34 @@ final class GiantMind {
 
     /** Comes out of the ground again, somewhere else than it went in. */
     private void comeBack() {
-        List<Player> all = mode.playing();
-        teleports.comeOut(all.isEmpty() ? giant.at() : (prey != null && all.contains(prey) ? prey : all.getFirst()).getLocation(), BACK_FROM, BACK_TO, Text.NATURAL_SCREAM);
+        List<Player> all = fair();
+        Player to = rampage.isOn() ? next(all) : null;
+        if (to == null) {
+            choose(all);
+            to = prey;
+        }
+        calm();
+        teleports.comeOut(to == null ? giant.at() : to.getLocation(), BACK_FROM, BACK_TO, Text.NATURAL_SCREAM);
     }
 
     // ---- What it hears about ----
 
-    /** Its claws have got somebody. */
-    void caught(Player who) {
-        if (mode.phase() == Phase.CHASE && mode.config().number(BloodSetting.BREAKS_OFF) > 0) leaves = true;
+    /** Something has got somebody. @param itself it was the giant itself, and not only one of its hands somewhere else */
+    void caught(Player who, boolean itself) {
+        targets.got(who.getUniqueId());
+        if (!itself) return;
+        vain = 0;
+        leaves = true;
     }
 
     /** Somebody has died. */
     void died() {
         kills++;
-        giant.stronger(1 + mode.config().number(BloodSetting.KILL_POWER) * kills);
+        giant.stronger(strength());
     }
 
-    /** How much harder than usual it hits by now. */
-    double fierce() {
+    /** How strong it is by now next to usual, when it tears something down. What its hits do stays the same. */
+    double strength() {
         return 1 + mode.config().number(BloodSetting.KILL_POWER) * kills;
     }
 
@@ -253,5 +479,19 @@ final class GiantMind {
 
     Teleports teleports() {
         return teleports;
+    }
+
+    Hands hands() {
+        return hands;
+    }
+
+    /** How it went when it ran through a crowd, in a few words. */
+    String rampaged() {
+        return rampage.says();
+    }
+
+    /** The night is over. */
+    void clear() {
+        hands.clear();
     }
 }

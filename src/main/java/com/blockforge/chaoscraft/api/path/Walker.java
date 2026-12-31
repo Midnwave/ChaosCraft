@@ -58,12 +58,14 @@ public final class Walker {
     /** Ticks until it tears into what is in its way, ticks since it last did, and until it is in another stance. */
     private int windingUp, sinceTorn = LET_GO, changing;
     private boolean climbing, hanging, wading, leaping;
+    /** Somebody has told it which way to turn in this tick, so it does not turn to the wall it hangs on. */
+    private boolean told;
     /** For so many ticks nothing is too hard for it. */
     private int bursting;
     /** Blocks it has gone with nothing under it. */
     private double floating;
-    /** How far it got in the last tick. */
-    private double went;
+    /** How far it got in the last tick, and how much of that its legs did. */
+    private double went, strode;
     /** Where it last got to, and for how many ticks it has not got any further. */
     private double heldX, heldY, heldZ;
     private int held;
@@ -168,11 +170,15 @@ public final class Walker {
         climbing = false;
         sinceTorn = Math.min(sinceTorn + 1, LET_GO);
         bursting = Math.max(0, bursting - 1);
+        // Whoever makes it stay where it is also says which way it looks
         if (goes) go();
-        else rest();
+        else rest(false);
+        told = false;
         past.removeIf((long at) -> Math.abs(Place.x(at) - x) > 8 || Math.abs(Place.z(at) - z) > 8);
-        floating += Math.hypot(x - fromX, z - fromZ);
-        went = Math.sqrt((x - fromX) * (x - fromX) + (y - fromY) * (y - fromY) + (z - fromZ) * (z - fromZ));
+        double along = Math.hypot(x - fromX, z - fromZ);
+        floating += along;
+        went = Math.hypot(along, y - fromY);
+        strode = climbing || stance == Stance.SHAFT ? went : along;
         if (!goes || isThere() || Math.abs(x - heldX) + Math.abs(y - heldY) + Math.abs(z - heldZ) > ANYWHERE) {
             heldX = x;
             heldY = y;
@@ -191,7 +197,7 @@ public final class Walker {
         }
         pass();
         if (isThere() || floating > MOMENTUM) {
-            rest();
+            rest(!told);
             return;
         }
         Step to = route.steps().get(next);
@@ -210,13 +216,13 @@ public final class Walker {
         else walk(to);
     }
 
-    /** Stands there, or hangs on to a wall. */
-    private void rest() {
+    /** Stands there, or hangs on to a wall. @param turns to that wall, that is */
+    private void rest(boolean turns) {
         wading = false;
         if (hanging && floating <= MOMENTUM) {
             climbing = true;
             falling = 0;
-            faceWall();
+            if (turns) faceWall();
         } else {
             fall();
         }
@@ -270,7 +276,7 @@ public final class Walker {
         dx /= left;
         dz /= left;
         ahead(LOOK);
-        if (Math.hypot(aheadX - x, aheadZ - z) > 1) turnTo(aheadX, aheadZ);
+        if (Math.hypot(aheadX - x, aheadZ - z) > 1) face(aheadX, aheadZ);
         Room room = body.room(stance);
         int level = Math.max(blockY(), to.y());
         double speed = body.speed(stance) / 20;
@@ -331,7 +337,7 @@ public final class Walker {
         double dx = to.x() + 0.5 - x, dz = to.z() + 0.5 - z, left = Math.hypot(dx, dz), step = Math.min(body.speed(stance) / 20, left);
         leaping = left - step > 0.01;
         falling = 0;
-        turnTo(to.x() + 0.5, to.z() + 0.5);
+        face(to.x() + 0.5, to.z() + 0.5);
         if (left > 0) {
             x += dx / left * step;
             z += dz / left * step;
@@ -453,7 +459,7 @@ public final class Walker {
             most = firm;
             to = 90 * side;
         }
-        turnTo(to);
+        turn(to);
     }
 
     private boolean blocked(int by) {
@@ -527,12 +533,22 @@ public final class Walker {
         return work;
     }
 
-    /** Turns towards a place, as far as it can in one tick. */
+    /** Turns towards a place, as far as it can in one tick. On a wall it only turns back to that when nobody tells it to turn any more. */
     public void turnTo(double toX, double toZ) {
-        turnTo((float) Math.toDegrees(Math.atan2(x - toX, toZ - z)));
+        told = true;
+        face(toX, toZ);
     }
 
     public void turnTo(float to) {
+        told = true;
+        turn(to);
+    }
+
+    private void face(double toX, double toZ) {
+        turn((float) Math.toDegrees(Math.atan2(x - toX, toZ - z)));
+    }
+
+    private void turn(float to) {
         float off = to - yaw;
         off -= 360 * (float) Math.floor((off + 180) / 360);
         yaw += Math.clamp(off, -TURN, TURN);
@@ -623,6 +639,11 @@ public final class Walker {
     /** Blocks it got on in the last tick. */
     public double went() {
         return went;
+    }
+
+    /** How much of that its legs did. When it goes up a step in the ground that is quick, but it does not run for that. */
+    public double strode() {
+        return strode;
     }
 
     /** For how many ticks it has wanted to go somewhere and did not get anywhere, whether it was tearing or not. */

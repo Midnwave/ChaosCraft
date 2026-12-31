@@ -1,6 +1,38 @@
 {
   "updates": [
     {
+      "date": "2026-12-31",
+      "title": "Blood Night after its first tests on the server: no safe places, and no crowd is too big for it",
+      "changes": [
+        "Its claws, its arm and the ground it throws go through chests, barrels and other blocks with something in them. Those never break, so a room made of chests was a perfectly safe place before",
+        "It throws the ground at players however high up they are, so a very high tower of chests does not help either",
+        "Its arm only gets somebody through a hole now. When its hand was right inside a thin wall it went through that without breaking it",
+        "When there is no way to somebody it waits right below them, where it can tear their tower down. Before, it often stood on some hill close by",
+        "When it climbs up to somebody it turns to them and hits. Before, it turned back to the wall in the middle of its strike",
+        "When it does not get any closer to somebody for 8 seconds it teleports to them, also when it keeps running around below their platform",
+        "After three strikes in a row that hit nobody it goes closer before the next one",
+        "Whoever it has hit, felt through the ground or found next to their bed during the first song has it after them for certain",
+        "It only throws something when its arm has room for that, and not through the wall of whatever it is locked into",
+        "After the breath it comes out of the ground at the same height as the player, and not on a hill above them",
+        "It goes up steps without breaking into a run for a moment at each of them",
+        "With many players it no longer runs from one to the next without touching them. When several have been left alone for too long it takes the closest one, and it stays until it has had the time to strike. Whoever always keeps a little behind it gets their turn as well",
+        "Its hits always do the same damage, no matter how many are playing and how many it has killed already. Each kill only makes it tear things down faster",
+        "With many players it hurries instead: the more are still alive for the time that is left, the shorter its pauses and the faster it runs, by up to 40%. From which number of seconds for each player on it does that, and how much faster it gets, can be changed on the panel",
+        "New attack, the charge: it runs right at somebody and through everybody who is in its way. When it is close it no longer turns, so whoever turns aside then is not hit",
+        "With a big crowd it charges again and again, right through everybody, those who are almost dead first, and in between it gets those who are deep down or high up. When it starts to do that can be changed on the panel as well",
+        "New attack, the buried hand: while it hurries, its hands look after everybody who stays in one place, all of them at once. After 6 seconds red veins grow around their feet, and after 10 seconds a hand comes out of the ground there and grabs whoever is still close to it. Caves, bunkers and towers do not help against that. Whoever runs when it scratches under their feet is not hit. The times can be changed on the panel",
+        "The self-test plays whole nights with 24 and with 50 fake players now. None of the 50 got through, and the last one of them was out right before the end",
+        "Whoever plays alone gets a rest of 35 seconds after each hit, also during the first song, and it comes back from somewhere else. With two or three players the rest is shorter, and with more there is none. Without it one player got all the hits that are meant for ten. The seconds can be changed on the panel",
+        "It is not after the last player all the time any more either. When it has been with them for 25 seconds and still does not get them, it goes away for as long as after a hit",
+        "Nobody has it on their heels for more than 25 seconds during the first song either. After that it goes into the ground, comes out somewhere else and has to find them again. Before, it could hit the same player over and over until they were out",
+        "What somebody builds in a hole that the giant has made comes back when that is torn down as well. Before, the ground from before the hole came back in its place. That counts for Daybreak too",
+        "When it hits somebody during the first song it lets them run for 5 seconds, and stands there and screams. Before, it hit four times within six seconds, so whoever was found had no chance to get out of its sight. That can be changed on the panel too",
+        "Whoever looks on in creative mode no longer ends the night after 8 seconds",
+        "Staff can use all commands during a mode when they have the permission chaoscraft.admin, and not only as operators",
+        "/cc modes bloodnight selftest whole only plays the whole nights with fake players. They now count how much each hit takes, and say what has given players away and what the giant did with its time"
+      ]
+    },
+    {
       "date": "2026-12-30",
       "title": "The ground is where it should be again next to the spawn",
       "changes": [

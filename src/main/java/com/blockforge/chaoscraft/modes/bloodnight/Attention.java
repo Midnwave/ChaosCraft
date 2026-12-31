@@ -8,8 +8,8 @@ import java.util.UUID;
 
 /** What it has noticed: about players, and about things that lie around or make a noise. It forgets all of that after a while. */
 final class Attention {
-    /** So sure it has to be to go and look, to hurry there, and to know for certain. */
-    static final double LOOKS = 0.3, HURRIES = 0.6, SURE = 1;
+    /** So sure it has to be to go and look, to hurry there, and to know for certain. The last one is a little less than all there is, as it makes up its mind a moment later. */
+    static final double LOOKS = 0.3, HURRIES = 0.6, SURE = 0.98;
     /** How much less sure it is after each second without anything new. */
     private static final double FADES = 0.02;
     /** For each block that something is further away it is worth so much less. */

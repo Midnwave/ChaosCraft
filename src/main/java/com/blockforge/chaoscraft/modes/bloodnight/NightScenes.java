@@ -15,6 +15,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HappyGhast;
@@ -50,7 +51,7 @@ final class NightScenes {
     private NightScenes() {}
 
     static List<Scene> all() {
-        return List.of(new WholeNight(), new Screens(), new Rules(), new ComingAndGoing(), new Stopped());
+        return List.of(new WholeNight(), new Screens(), new Rules(), new ComingAndGoing(), new OneHand(), new Stopped());
     }
 
     /** What these scenes share. */
@@ -64,7 +65,6 @@ final class NightScenes {
                     .then(() -> mode.skipTo(to))
                     .until(SOON + mode.config().ticks(BloodSetting.SILENCE), "the night did not go on to: " + to, () -> mode.phase() == to);
         }
-
 
         /** What a placeholder says about their screen. */
         final String on(StandIn who, String what) {
@@ -367,10 +367,16 @@ final class NightScenes {
                     .expect("whoever comes in during the chase does not just watch", () -> watches(tooLate))
                     .expect("they are not told why", () -> !tooLate.told.isEmpty())
                     .then(() -> {
-                        test.kill(stays);
+                        stays.player.setGameMode(GameMode.CREATIVE);
                         test.leave(helps);
                         test.kill(late);
                         if (traveller != null) test.kill(traveller);
+                    })
+                    .pause(mode.config().ticks(BloodSetting.ALONE) + 20)
+                    .expect("the night ends although somebody in creative still looks on", () -> mode.isActive() && !mode.isPlaying(stays.player))
+                    .then(() -> {
+                        stays.player.setGameMode(GameMode.SURVIVAL);
+                        test.kill(stays);
                     })
                     .pause(10)
                     .expect("the night ends at once when nobody is left", () -> mode.isActive())
@@ -398,6 +404,44 @@ final class NightScenes {
         }
     }
 
+    /** What nobody sees in a night that is played fast: one of its hands is made of many parts, and all of them have to go again. */
+    static final class OneHand extends Night {
+        private static final double AROUND = 12;
+        private StandIn stands;
+
+        OneHand() {
+            super("One of its hands comes out of the ground and goes back into it");
+        }
+
+        @Override
+        boolean leads() {
+            return true;
+        }
+
+        @Override
+        List<StandIn> cast() {
+            return List.of(stands = new StandIn("Stander", home));
+        }
+
+        private int parts() {
+            return home.getWorld().getNearbyEntitiesByType(BlockDisplay.class, stands.at(), AROUND, one -> one.getScoreboardTags().contains(BuriedHand.TAG)).size();
+        }
+
+        @Override
+        void write(Script script) {
+            // Staff can have it scratch for longer than usual
+            int most = 15 * SECOND, parts = BuriedHand.hand(0).size();
+            begin(script);
+            skip(script, Phase.CHASE).then(() -> mode.strikes().grab(stands.player))
+                    .until(most, () -> "its hand is not there, only " + parts() + " of " + parts + " parts of it", () -> parts() == parts)
+                    .expect("it cannot be heard under the ground", () -> heard(stands, Text.SCRATCHES))
+                    .expect("it hits them before they see it", () -> !wasHit(stands, 0))
+                    .until(SECOND, "it does not hit whoever stays there", () -> wasHit(stands, 0))
+                    .expect("its hand is gone too soon", () -> parts() == parts)
+                    .until(3 * SECOND, () -> parts() + " parts of its hand are still there", () -> parts() == 0);
+        }
+    }
+
     /** Staff stop it in the middle, with half a house torn down. */
     static final class Stopped extends Night {
         private StandIn builder;
@@ -422,6 +466,10 @@ final class NightScenes {
                     }
                 }
                 tear(x + 3, y, z);
+                // Where there was a hole somebody builds, and that is torn down as well
+                tear(x - 4, y - 1, z);
+                test.build(builder, x - 4, y - 1, z, Material.STONE_BRICKS);
+                tear(x - 4, y - 1, z);
                 // Something in the place of what was torn down, and one block the builder takes away again
                 test.build(builder, x, y, z, Material.GLASS);
                 test.build(builder, x - 3, y, z, Material.DIRT);
@@ -429,6 +477,7 @@ final class NightScenes {
             }).pause(20)
                     .expect("a chest was broken", () -> home.getWorld().getType(x + 3, y, z) == Material.CHEST)
                     .expect("the hut is still there", () -> home.getWorld().getType(x + 1, y, z + 1).isAir())
+                    .expect("what was built in the hole is still there", () -> home.getWorld().getType(x - 4, y - 1, z).isAir())
                     .then(() -> mode.plugin().getModeManager().stopActiveMode())
                     .expect("it does not stop", () -> !mode.isActive() && plays(null));
         }

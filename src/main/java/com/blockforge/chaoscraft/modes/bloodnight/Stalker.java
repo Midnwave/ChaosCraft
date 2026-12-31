@@ -74,6 +74,8 @@ final class Stalker {
     private static final int UNDER = 40;
     /** After the breath: from so far away at least, after so many ticks, so close behind them, and not again for a while. */
     private static final double CREEPS_FROM = 48, BEHIND_FROM = 9, BEHIND_TO = 14, BEHIND = 110;
+    /** And no higher or lower than so many blocks: on top of a hill it is not right behind anybody. */
+    private static final double LEVEL = 5;
     private static final int BREATHES = 75, CREEPS_AGAIN = 1500;
     /** When that does not work out it is still closer than before. */
     private static final double OTHERWISE_FROM = 18, OTHERWISE_TO = 40;
@@ -83,7 +85,8 @@ final class Stalker {
     /** It screams at whoever it sees for so many ticks before it runs, and not again for a while. */
     private static final int ROARS = 36, ROARS_AGAIN = 400, STATIC = 30;
     /** So far it guesses somebody has got since it lost them, and how sure it is about that. */
-    private static final double GUESSES = 14, GUESS = 0.65;
+    static final double GUESSES = 14;
+    private static final double GUESS = 0.65;
     /** Ticks after which it can no longer look somebody in the face. */
     private static final int GLIMPSE = 10;
 
@@ -97,16 +100,17 @@ final class Stalker {
     private int age;
     /** How many there were at the most. */
     private int most;
-    /** Whom it comes for, or null, and since when. */
+    /** Whom it comes for, or null, since when, and when it got to them, or -1. */
     private Hider prey;
-    private int since;
+    private int since, met;
     /** What it is busy with, or null, how much had been noticed about that when it last looked, and for how many ticks there has been nothing new. */
     private Clue clue;
     private int news, quiet;
     /** Which way they were going when it last noticed them, and whether they were going at all. */
     private double wayX, wayZ;
     private boolean went;
-    private int roaring, roared = -ROARS_AGAIN;
+    /** For how many ticks it still stands there and screams, when it has last seen somebody and done that, for how many it lets whoever it has just hit run, and for how many it goes away after that. */
+    private int roaring, roared = -ROARS_AGAIN, lets, rests;
 
     private Errand errand = Errand.STROLL;
     /** Where it goes for that, or null when it has nothing to do, how, and whether that is still a long way. */
@@ -128,6 +132,8 @@ final class Stalker {
     private double outFrom, outTo;
     private int under;
     private Hider behind;
+    /** It has left everybody alone for a while. */
+    private boolean rested;
 
     Stalker(Stealth stealth, Footholds footholds) {
         this.stealth = stealth;
@@ -141,6 +147,8 @@ final class Stalker {
 
     void tick() {
         age++;
+        // Also when it is in the middle of a strike right then
+        if (prey != null && met < 0 && giant.isUp() && giant.distance(prey.at) <= Targets.THERE) met = age;
         // What it has begun to do to somebody it finishes first
         if (giant.isDead() || mode.strikes().isBusy()) return;
         if (!giant.isUp()) {
@@ -151,7 +159,7 @@ final class Stalker {
         if (giant.doing() == Pose.SPAWN || giant.doing() == Pose.EMERGE) return;
         most = Math.max(most, stealth.hiders().size());
         if (age % KNOWS_AGAIN == 0) knowsTheLast();
-        if (age % DECIDES == 0) decide();
+        if (age % DECIDES == 0 || prey == null && to == null) decide();
         if (!giant.isUp()) return;
         if (prey != null) hunt();
         else if (to == null) next();
@@ -391,9 +399,10 @@ final class Stalker {
         giant.breakOff();
         prey = who;
         since = age;
+        met = -1;
         clue = sure;
         to = null;
-        roaring = 0;
+        roaring = lets = rests = 0;
         isNew();
         if (sure.why == Sense.SIGHT) {
             roar();
@@ -422,12 +431,33 @@ final class Stalker {
             return;
         }
         Player player = prey.player;
+        Location place = new Location(mode.world(), clue.x, clue.y, clue.z);
+        if (lets > 0) {
+            if (lets == mode.config().ticks(BloodSetting.HEAD_START)) giant.act(Pose.ROAR, Text.NATURAL_SCREAM);
+            else if (!giant.isActing()) giant.stand(Pose.WATCH);
+            giant.watch(age - prey.seenAt <= GLIMPSE ? player.getEyeLocation() : place.add(0, 1, 0));
+            // Whoever is out of its sight by now is that much closer to being safe
+            if (clue.news != news) isNew();
+            else quiet++;
+            if (--lets == 0) giant.breakOff();
+            return;
+        }
+        if (rests > 0) {
+            goAway(rests);
+            return;
+        }
         if (roaring > 0) {
             giant.watch(player.getEyeLocation());
             if (--roaring == 0) giant.breakOff();
             return;
         }
         if (giant.isActing()) return;
+        // Nobody has it on their heels for too long, as in the chase. The way to them does not count
+        if (met >= 0 && age - met >= mode.config().ticks(BloodSetting.TURN_MOST)) {
+            mode.tip(player, "It has given up on you for now.");
+            goAway(Math.max(UNDER, mode.mind().rest(stealth.hiders().size())));
+            return;
+        }
         if (prey.seen >= 1 && age - prey.seenAt <= GLIMPSE && age - roared >= ROARS_AGAIN) {
             roar();
             return;
@@ -442,7 +472,6 @@ final class Stalker {
             lose();
             return;
         }
-        Location place = new Location(mode.world(), clue.x, clue.y, clue.z);
         giant.go(Gait.PROWL, place.getBlockX(), place.getBlockY(), place.getBlockZ());
         giant.watch(age - prey.seenAt <= GLIMPSE ? player.getEyeLocation() : place.add(0, 1, 0));
     }
@@ -456,6 +485,24 @@ final class Stalker {
         mode.hud().burst(prey.player, NightScreen.STRENGTHS, STATIC);
         mode.hud().play(prey.player, Text.SPOTTED);
         mode.tip(prey.player, "It has seen you. Get out of its sight and stay quiet.");
+    }
+
+    /** Its claws have got somebody. It would rather see them run than have it over with that soon, and when there are only a few of them it goes away after that. */
+    void caught(Player who) {
+        if (prey == null || prey.player != who) return;
+        if (met < 0) met = age;
+        lets = mode.config().ticks(BloodSetting.HEAD_START);
+        rests = Math.max(0, mode.mind().rest(stealth.hiders().size()) - lets);
+        if (lets > 0) mode.tip(who, "It lets you run. Get out of its sight and stay quiet.");
+    }
+
+    /** Leaves everybody alone for so many ticks. When it comes back it has to find them again. */
+    private void goAway(int ticks) {
+        Location from = prey.at;
+        attention.forget(clue);
+        leave();
+        travel(from, OUT_FROM, OUT_TO, ticks, null);
+        rested = true;
     }
 
     /** They got away from it. It guesses which way, and has a look there. */
@@ -476,7 +523,7 @@ final class Stalker {
         prey = null;
         clue = null;
         to = null;
-        roaring = 0;
+        roaring = lets = rests = 0;
         errand = Errand.STROLL;
         giant.watch(null);
     }
@@ -498,10 +545,20 @@ final class Stalker {
         Hider who = behind;
         behind = null;
         if (who != null && who == prey && isFair(who) && !who.roofed && comeOutBehind(who)) return;
+        boolean back = rested;
+        rested = false;
+        // They had a lot of time to go somewhere else
+        if (back && !stealth.hiders().isEmpty()) outNear = List.copyOf(stealth.hiders()).get(random.nextInt(stealth.hiders().size())).at;
         Location at = footholds.findUnseen(giant.room(), outNear, outFrom, outTo, stealth.hiders().stream().map(Hider::head).toList());
         // None of the land there is loaded
         if (at == null) at = surface(giant.at().getX(), giant.at().getY(), giant.at().getZ());
-        rise(at, outNear, null);
+        if (!back) {
+            rise(at, outNear, null);
+            return;
+        }
+        // It has no idea where they are, so it does not look right at them
+        double angle = random.nextDouble() * 2 * Math.PI;
+        rise(at, at.clone().add(Math.cos(angle), 0, Math.sin(angle)), Text.NATURAL_SCREAM);
     }
 
     private void rise(Location at, Location to, Text voice) {
@@ -513,7 +570,7 @@ final class Stalker {
     private boolean comeOutBehind(Hider who) {
         Location head = who.head();
         Location at = footholds.find(giant.room(), who.at, BEHIND_FROM, BEHIND_TO, List.of(),
-                there -> Sight.aside(head.getX(), head.getZ(), head.getYaw(), there.getX(), there.getZ()) >= BEHIND);
+                there -> Math.abs(there.getY() - who.at.getY()) <= LEVEL && Sight.aside(head.getX(), head.getZ(), head.getYaw(), there.getX(), there.getZ()) >= BEHIND);
         if (at == null) return false;
         rise(at, who.at, Text.BIG_SCREAM);
         roared = age;
@@ -534,6 +591,11 @@ final class Stalker {
     /** What it is busy with, or null. */
     Clue clue() {
         return clue;
+    }
+
+    /** Has it just hit whoever it comes for, and lets them run? */
+    boolean lets() {
+        return lets > 0;
     }
 
     /** In a few words, for staff. */

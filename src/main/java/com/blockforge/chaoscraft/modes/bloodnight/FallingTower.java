@@ -58,7 +58,7 @@ final class FallingTower extends GiantAttack {
         return aim.stuck() && aim.upright() && aim.grounded() && aim.up() > HIGH && mode.config().on(BloodSetting.BREAKS) && !tower(who).isEmpty();
     }
 
-    /** What somebody stands on, one layer after the other from the bottom to the top. Nothing when that is no tower, or when its foot is somewhere else. */
+    /** What somebody stands on, one layer after the other from the bottom to the top. Nothing when that is no tower, when its foot is somewhere else, or when all of it never breaks. */
     private Deque<List<Long>> tower(Player who) {
         Location at = who.getLocation(), stands = giant().at();
         int x = at.getBlockX(), z = at.getBlockZ(), floor = stands.getBlockY(), top = NONE;
@@ -92,7 +92,8 @@ final class FallingTower extends GiantAttack {
         Deque<List<Long>> tower = new ArrayDeque<>(layers.values());
         boolean close = layers.keySet().iterator().next() <= floor + FOOT
                 && tower.getFirst().stream().anyMatch(one -> Math.hypot(Place.x(one) + 0.5 - stands.getX(), Place.z(one) + 0.5 - stands.getZ()) <= CLOSE * giant().size());
-        return close ? tower : new ArrayDeque<>();
+        boolean breaks = close && layers.values().stream().flatMap(List::stream).anyMatch(one -> giant().isWall(Place.x(one), Place.y(one), Place.z(one)));
+        return breaks ? tower : new ArrayDeque<>();
     }
 
     private boolean isFirm(int x, int y, int z) {

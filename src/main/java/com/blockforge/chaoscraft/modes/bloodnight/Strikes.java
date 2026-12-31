@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -35,6 +37,8 @@ final class Strikes {
     private static final double SIDES = 2.4, HIGH = 8, LOW = 2;
     /** How much of the way somebody moves is new in each tick, and from how many blocks in a tick on somebody else has moved them. */
     private static final double NEW = 0.3, MOVED = 3;
+    /** None of its attacks hits any sooner than this after it has begun, in ticks. */
+    private static final int SOONEST = 6;
     /** Nothing a boat is made of holds this. */
     private static final float SMASH = 1000;
 
@@ -72,7 +76,7 @@ final class Strikes {
     static List<GiantAttack> all(BloodNightMode mode) {
         List<GiantAttack> all = new ArrayList<>();
         for (Melee.Kind kind : Melee.KINDS) all.add(new Melee(mode, kind));
-        all.addAll(List.of(new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode)));
+        all.addAll(List.of(new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode), new Charge(mode), new BuriedHand(mode)));
         return all;
     }
 
@@ -82,7 +86,7 @@ final class Strikes {
         boolean busy = isBusy();
         for (GiantAttack attack : List.copyOf(running)) attack.tick();
         running.removeIf(attack -> !attack.isActive());
-        if (busy && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE));
+        if (busy && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE) / Math.max(1, mode.mind().hurry()));
     }
 
     /** Is it in the middle of an attack? What it has thrown flies on by itself. */
@@ -94,7 +98,8 @@ final class Strikes {
 
     /** Does something to somebody, or turns to them for that. @return false when there is nothing it can do to them from here */
     boolean strike(Player who) {
-        if (isResting() || isBusy() || giant.isActing()) return false;
+        // Right after a hit the next one would be for nothing
+        if (isResting() || isBusy() || giant.isActing() || sparedFor(who) > SOONEST) return false;
         Aim aim = aim(who);
         List<GiantAttack> fitting = new ArrayList<>();
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
@@ -136,8 +141,36 @@ final class Strikes {
     }
 
     private boolean isReady(GiantAttack attack) {
+        return age >= ready.getOrDefault(attack.getId(), 0) && isAllowed(attack);
+    }
+
+    private boolean isAllowed(GiantAttack attack) {
         return attack.getConfig().isEnabled() && attack.getConfig().getChance() > 0 && (mode.phase() == Phase.CHASE || !attack.isOnlyForTheChase())
-                && age >= ready.getOrDefault(attack.getId(), 0) && (mode.test() == null || mode.test().allows(attack.getId()));
+                && (mode.test() == null || mode.test().allows(attack.getId()));
+    }
+
+    private GiantAttack one(String id) {
+        return (GiantAttack) mode.getAttackRegistry().get(1, AttackType.BOSS, id);
+    }
+
+    /** May it run right through players? */
+    boolean canCharge() {
+        return isAllowed(one(Charge.ID));
+    }
+
+    /** Runs right at somebody, however long ago it last did that. */
+    Charge charge(Player who) {
+        return (Charge) begin(one(Charge.ID), who);
+    }
+
+    /** May its hands come out of the ground? */
+    boolean canGrab() {
+        return isAllowed(one(BuriedHand.ID));
+    }
+
+    /** One of them does, under somebody. */
+    void grab(Player who) {
+        begin(one(BuriedHand.ID), who);
     }
 
     private GiantAttack pick(List<GiantAttack> fitting) {
@@ -199,13 +232,25 @@ final class Strikes {
 
     /** Was somebody hit only just now? Then nothing else hits them for a moment. */
     boolean isSpared(Player who) {
-        return spared.getOrDefault(who.getUniqueId(), 0) > age;
+        return sparedFor(who) > 0;
     }
 
-    void landed(Player who, String attack) {
+    /** For how many ticks nothing hits them. */
+    int sparedFor(Player who) {
+        return Math.max(0, spared.getOrDefault(who.getUniqueId(), 0) - age);
+    }
+
+    /** Where it runs to in a straight line right now, whoever is in its way, or null. */
+    Location straightTo() {
+        return running.stream().filter(Charge.class::isInstance).map(attack -> ((Charge) attack).straightTo()).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** Something has hit somebody. @param size half hearts, before armor and everything else that softens a hit */
+    void landed(Player who, GiantAttack attack, double size) {
         spared.put(who.getUniqueId(), age + mode.config().ticks(BloodSetting.MERCY));
-        if (mode.test() != null) mode.test().reached(who, attack);
-        mode.mind().caught(who);
+        if (mode.test() != null) mode.test().reached(who, attack.getId(), size);
+        if (mode.phase() == Phase.STEALTH) mode.stealth().stalker().caught(who);
+        else mode.mind().caught(who, attack.isItself());
     }
 
     /** Nothing carries them away from it any more: boats and minecarts break, and animals lose their rider. */

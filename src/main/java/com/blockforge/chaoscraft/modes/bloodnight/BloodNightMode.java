@@ -271,9 +271,7 @@ public final class BloodNightMode extends AbstractMode {
             }
             case CHASE -> {
                 sing(Text.CHASE_SONG);
-                int hearts = stealth.burst();
-                giant.faster(1 + config.number(BloodSetting.HEART_POWER) * hearts);
-                mind.begin(hearts);
+                mind.begin(stealth.burst());
                 giant.scream(Text.BIG_SCREAM, true);
                 for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
             }
@@ -376,9 +374,9 @@ public final class BloodNightMode extends AbstractMode {
         }
     }
 
-    /** With everyone dead or gone there is no reason to go on. Staff who only look on can watch it for as long as they like. */
+    /** With everyone dead or gone there is no reason to go on. Staff who only look on, also in creative, can watch it for as long as they like. */
     private void endWithoutPlayers() {
-        if (in.isEmpty() || phase == Phase.OVER || !playing().isEmpty()) {
+        if (in.isEmpty() || phase == Phase.OVER || players().stream().map(Player::getUniqueId).anyMatch(id -> in.contains(id) && !out.contains(id))) {
             alone = 0;
         } else if (++alone >= config.ticks(BloodSetting.ALONE)) {
             plugin.getModeManager().endActiveMode();
@@ -477,6 +475,7 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("screens", hud::clear);
         cleanupStep("lights", lights::goOn);
         if (strikes != null) cleanupStep("attacks", strikes::clear);
+        if (mind != null) cleanupStep("hands", mind::clear);
         if (stealth != null) cleanupStep("hearts and eyes", stealth::clear);
         if (giant != null) cleanupStep("giant", giant::sink);
         stealth = null;
@@ -610,6 +609,11 @@ public final class BloodNightMode extends AbstractMode {
         List<Player> playing = players();
         playing.removeIf(player -> !isPlaying(player));
         return playing;
+    }
+
+    /** How many have taken part so far, also those who are out. */
+    int company() {
+        return in.size();
     }
 
     @Override

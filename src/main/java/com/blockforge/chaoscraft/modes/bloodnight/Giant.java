@@ -186,6 +186,16 @@ final class Giant implements Ground {
         BloodConfig config = mode.config();
         this.toughness = toughness;
         if (size == 0) size = config.number(BloodSetting.GIANT_SIZE);
+        again = config.ticks(BloodSetting.LOOKS_AGAIN);
+        againBelow = config.ticks(BloodSetting.LOOKS_BELOW);
+        free = config.ticks(BloodSetting.FREE_AFTER);
+        scout = new Scout(plugin, land, toughness);
+        grow();
+    }
+
+    /** How fast and how strong it is from now on. */
+    private void grow() {
+        BloodConfig config = mode.config();
         for (Gait each : Gait.values()) {
             bodies.put(each, each.physique(setting -> switch (setting) {
                 case GIANT_SIZE -> size;
@@ -194,10 +204,6 @@ final class Giant implements Ground {
                 default -> config.number(setting);
             }));
         }
-        again = config.ticks(BloodSetting.LOOKS_AGAIN);
-        againBelow = config.ticks(BloodSetting.LOOKS_BELOW);
-        free = config.ticks(BloodSetting.FREE_AFTER);
-        scout = new Scout(plugin, land, toughness);
         walker.body(bodies.get(gait), config.whole(BloodSetting.MOST_BLOCKS));
     }
 
@@ -219,6 +225,12 @@ final class Giant implements Ground {
         if (gait == this.gait) return;
         this.gait = gait;
         walker.body(bodies.get(gait), mode.config().whole(BloodSetting.MOST_BLOCKS));
+        askedAt = -1000;
+    }
+
+    /** Runs somewhere right now. It does not wait until it is time to look for a way again. */
+    void run(Location to) {
+        go(Gait.HUNT, to.getBlockX(), to.getBlockY(), to.getBlockZ(), 1);
         askedAt = -1000;
     }
 
@@ -270,13 +282,13 @@ final class Giant implements Ground {
     /** From now on it runs this much faster than the settings say. */
     void faster(double times) {
         faster = times;
-        load(toughness);
+        grow();
     }
 
     /** From now on it is this much stronger than the settings say. */
     void stronger(double times) {
         stronger = times;
-        load(toughness);
+        grow();
     }
 
     /** Goes into the ground where it is. After {@link #DIVING} ticks it is nowhere, until it {@link #rise comes out} somewhere else. */
@@ -355,7 +367,7 @@ final class Giant implements Ground {
             findWay();
             walker.tick();
         }
-        pace += (walker.went() * 20 - pace) * 0.35;
+        pace += (walker.strode() * 20 - pace) * 0.35;
         if (!acts && !dead) look();
         moveOn();
         turnHead();
@@ -457,11 +469,20 @@ final class Giant implements Ground {
         return (int) Math.floor(at);
     }
 
-    /** The middle of the first firm block between two places, or null when nothing is in the way. Those that the places are in do not count. */
+    /** Does a block stop its claws? What has contents never breaks and it squeezes past that, so nobody can be safe behind it. */
+    static boolean stops(BlockState state, Toughness toughness) {
+        return state != null && !state.hasBlockEntity() && Toughness.firm(toughness.of(state)) > 0;
+    }
+
+    boolean isWall(int x, int y, int z) {
+        return stops(land.state(x, y, z), toughness);
+    }
+
+    /** The middle of the first block between two places that {@link #stops stops} it, or null when nothing is in the way. Those that the places are in do not count. */
     Location wall(Location from, Location to) {
         Location[] wall = new Location[1];
         Sight.through((x, y, z) -> {
-            if (Toughness.firm(cell(x, y, z)) == 0) return 0;
+            if (!isWall(x, y, z)) return 0;
             wall[0] = new Location(land.world, x + 0.5, y + 0.5, z + 0.5);
             return 1;
         }, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());

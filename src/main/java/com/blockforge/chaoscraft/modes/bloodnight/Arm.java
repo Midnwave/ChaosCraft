@@ -24,7 +24,8 @@ final class Arm {
         Location shoulder = Giant.on(stands, size, 0, HIGH, FROM), middle = who.clone().add(0, 1, 0), hand = shoulder;
         for (double ahead = FROM; ahead <= TO; ahead++) {
             Location there = Giant.on(stands, size, 0, HIGH, ahead);
-            if (there.distance(middle) < hand.distance(middle)) hand = there;
+            // Nor does its hand stop in the middle of a wall and feel what is behind that
+            if (there.distance(middle) < hand.distance(middle) && !giant.isWall(there.getBlockX(), there.getBlockY(), there.getBlockZ())) hand = there;
         }
         return hand.distance(middle) <= HAND * size && giant.wall(shoulder, hand) == null && giant.wall(hand, middle) == null;
     }

@@ -508,12 +508,13 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         return room != null && nobody.at().distanceSquared(new Location(world, room.getX() + 0.5, room.getY() + 1, room.getZ() + 0.5)) < 1;
     }
 
-    /** Is every block of the walls, the floor and the roof of one of the rooms still there? */
-    private boolean isWhole(BlockPos room) {
+    /** Is every block of the walls, the floor and the roof of one of the rooms still there? @param orLava it can also have turned into lava, which keeps the light out as well */
+    private boolean isWhole(BlockPos room, boolean orLava) {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dy = 0; dy <= 4; dy++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    if (isShell(dx, dy, dz) && mode.land().at(room.getX() + dx, room.getY() + dy, room.getZ() + dz) == null) return false;
+                    int x = room.getX() + dx, y = room.getY() + dy, z = room.getZ() + dz;
+                    if (isShell(dx, dy, dz) && mode.land().at(x, y, z) == null && !(orLava && mode.land().lava(x, y, z))) return false;
                 }
             }
         }
@@ -526,7 +527,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         if (isIn(cave)) caught |= wet;
         if (!isIn(cellar)) return;
         gnawed |= mode.heat().map().stage(cellar.getX(), cellar.getY(), cellar.getZ()) >= 0;
-        if (wet && mode.getSunConfig().on(SunSetting.WALLS) && isWhole(cellar) && intruders.add("lava")) problem("lava got into a cellar of obsidian without a hole in it");
+        if (wet && mode.getSunConfig().on(SunSetting.WALLS) && isWhole(cellar, false) && intruders.add("lava")) problem("lava got into a cellar of obsidian without a hole in it");
     }
 
     /** One more house stands in the sun all day, as if somebody had used the command during the round. */
@@ -620,7 +621,8 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         double day = mode.heat().daylight(eye.getX(), eye.getY(), eye.getZ(), mode.way(), glass);
         if (outside) {
             dayOutside = Math.max(dayOutside, day);
-        } else if (day > dayBelow) {
+        } else if (day > dayBelow && isWhole(cave, true)) {
+            // Through a hole that an attack has bored down to them it may get in
             dayBelow = day;
             int[] at = Daylight.gap(mode.land(), mode.heat().map(), eye.getX(), eye.getY(), eye.getZ(), glass);
             gap = " at " + eye.getBlockX() + " " + eye.getBlockY() + " " + eye.getBlockZ() + ", in by " + Arrays.toString(at) + " during " + mode.director().names();
@@ -776,7 +778,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         int small = 0, listed = 0, wrong = 0;
         for (Difference difference : differences) {
             boolean ours = written.has(Place.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
-            if (!ours && difference.small()) {
+            if (difference.overgrown() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
                 small++;
                 continue;
             }

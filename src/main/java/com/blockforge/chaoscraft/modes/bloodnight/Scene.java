@@ -32,11 +32,16 @@ abstract class Scene {
     static final int SECOND = 20;
     /** How fast players are, in blocks a second. */
     static final double SPRINTS = 5.6, WALKS = 4.3, SNEAKS = 1.3;
+    /** So much is the end of somebody, in half hearts before armor: about four usual hits. That is what players with good armor take when nothing heals them. */
+    private static final double TAKES = 6400;
     /** So long the chase is at least, however long its song is, in seconds. */
     private static final int LONG = 900;
     /** So far away from home somebody goes who wants to get away from it, in blocks, and into which of so many directions. */
     private static final double FAR = 90;
     private static final int WAYS = 8;
+    /** How far to its side somebody can be and still be right in front of it, in degrees, and how much of them it has to see there. */
+    private static final int[] SIDES = {0, 10, -10, 20, -20, 30, -30};
+    private static final double CLEAR = 0.6;
     /** Falling, in blocks a tick: how much faster each tick, and the most. */
     private static final double PULL = 0.08, FASTEST_FALL = 3.9;
 
@@ -138,6 +143,19 @@ abstract class Scene {
         return hit(who, since) != null;
     }
 
+    /** From now on they have as much health as players with good armor. */
+    final void canTake(StandIn who) {
+        who.health = who.mostHealth = TAKES;
+    }
+
+    /** Takes from them what a hit does. @return whether that was the end of them */
+    final boolean suffers(StandIn who, NightTest.Hit hit) {
+        who.health = Math.max(0, who.health - hit.size());
+        if (who.health > 0) return false;
+        test.kill(who);
+        return true;
+    }
+
     /** Shows it, and complains when the mode did not do with it what it should. */
     final <E extends Event & Cancellable> void expect(String what, boolean works, E event) {
         if (test.show(event).isCancelled() == works) test.problem(what + (works ? " does not work" : " works"));
@@ -183,12 +201,14 @@ abstract class Scene {
         return test.show(new PrePlayerAttackEntityEvent(who.player, what, true)).isCancelled();
     }
 
-    /** For how long it has been after somebody and for how long they have been alone, both without a break, and the longest of each, in ticks. */
+    /** For how long it has been after somebody and for how long they have been alone, both without a break, and the longest of each, in ticks. And how often it was after them, and for how long together. */
     static final class Turns {
-        int now, alone, longest, loneliest;
+        int now, alone, longest, loneliest, times, all;
 
         /** One more tick. @param after it is after them @param with and it is at least close to them */
         void tick(boolean after, boolean with) {
+            if (after && now == 0) times++;
+            if (after) all++;
             now = after ? now + 1 : 0;
             alone = with ? 0 : alone + 1;
             longest = Math.max(longest, now);
@@ -212,6 +232,31 @@ abstract class Scene {
     /** On the ground, so many blocks to the right of the giant and ahead of it. */
     final Location near(double right, double ahead) {
         return ground(Giant.on(mode.giant().at(), 1, right, 0, ahead));
+    }
+
+    /** On the ground, so many blocks away from the giant where it sees somebody: as straight ahead of it as possible, or a little closer when there is a cliff or a tree in the way. */
+    final Location seen(double blocks) {
+        Location eyes = mode.giant().eyes();
+        for (double far = blocks; far > blocks / 2; far -= 2) {
+            for (int side : SIDES) {
+                double angle = Math.toRadians(side);
+                Location there = near(Math.sin(angle) * far, Math.cos(angle) * far);
+                if (Sight.through(mode.land(), eyes, there.getX(), there.getY() + 1, there.getZ()) > CLEAR) return there;
+            }
+        }
+        return near(0, blocks);
+    }
+
+    /** On the ground, so many blocks away from the giant and about as high up as it is: ahead of it, or wherever there is no cliff. */
+    final Location level(double blocks) {
+        double high = mode.giant().at().getY();
+        Location best = null;
+        for (int i = 0; i < WAYS; i++) {
+            double angle = 2 * Math.PI * i / WAYS;
+            Location there = near(Math.sin(angle) * blocks, Math.cos(angle) * blocks);
+            if (best == null || Math.abs(there.getY() - high) < Math.abs(best.getY() - high)) best = there;
+        }
+        return best;
     }
 
     /** A dry place as far away from the giant as possible. */

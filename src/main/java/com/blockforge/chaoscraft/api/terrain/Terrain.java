@@ -173,7 +173,9 @@ public class Terrain {
         if (from == to || from.hasBlockEntity()) return false;
         long place = Place.pack(pos.getX(), pos.getY(), pos.getZ());
         BlockState under = placed.remove(place);
-        note(place, kept.remove(place) ? null : under, from, to);
+        note(place, kept.contains(place) ? null : under, from, to);
+        kept.remove(place);
+        swung.remove(place);
         write(chunk, pos, from, to, tell);
         return true;
     }
@@ -210,14 +212,17 @@ public class Terrain {
         BlockState from = state(pos.getX(), pos.getY(), pos.getZ());
         if (stuck || from == null || from == to || from.hasBlockEntity()) return;
         long place = Place.pack(pos.getX(), pos.getY(), pos.getZ());
-        if (kept.contains(place)) swung.add(place);
         if (!placed.containsKey(place) || lent.contains(place) || kept.contains(place)) note(place, null, from, to);
+        if (kept.contains(place)) swung.add(place);
         write(chunk(pos.getX() >> 4, pos.getZ() >> 4), pos, from, to, Tell.BLOCK);
     }
 
     /** @param under what was there before a player put something down, or null when nobody did */
     private void note(long place, BlockState under, BlockState from, BlockState to) {
-        record.changed(place, under == null ? null : Integer.valueOf(Block.getId(under)), Block.getId(from), Block.getId(to));
+        int before = Block.getId(from), after = Block.getId(to);
+        // What players have built is there for good, also where the mode had made a hole before that
+        if (kept.contains(place) && !swung.contains(place) && !lent.contains(place)) record.anew(place, before, after);
+        else record.changed(place, under == null ? null : Integer.valueOf(Block.getId(under)), before, after);
     }
 
     /** Takes a block away, with everything that hung on it or stood on it. */

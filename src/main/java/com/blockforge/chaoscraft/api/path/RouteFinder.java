@@ -32,6 +32,8 @@ public final class RouteFinder {
     private static final double CARE = 0.1;
     /** Making a little more of what is left than it can be finds a good way much sooner. */
     private static final double TRUST = 1.2;
+    /** When it does not get to somebody, what is still between them counts for so much less above it or below it than to its side: from right under them it can do the most. */
+    private static final double HEIGHT = 0.25;
     /** So many places it looks at before it makes do with the best way so far. */
     private static final int MOST = 15_000;
     /** This close to the edge of what is known there is no point in going on. */
@@ -78,6 +80,9 @@ public final class RouteFinder {
         private int[] heap = new int[1024];
         private float[] worth = new float[1024];
         private int waiting;
+        /** Where it is closest to them of all the places it can stay at, and how far off that still is, in blocks. */
+        private int closest;
+        private double least = Double.MAX_VALUE;
 
         Search(Survey land, Physique body, Trip trip) {
             this.land = land;
@@ -93,17 +98,31 @@ public final class RouteFinder {
 
         Route run() {
             reach(-1, trip.x, trip.y, trip.z, trip.stance, 0, trip.tears || trip.stance.isUnderground());
-            int looked = 0, best = 0;
+            int looked = 0;
             while (waiting > 0 && looked < MOST) {
                 int next = take();
                 if (done[next]) continue;
                 done[next] = true;
                 looked++;
                 if (isThere(next)) return route(next, !beyond, looked);
-                if (guesses[next] < guesses[best]) best = next;
                 look(next);
             }
-            return route(best, false, looked);
+            return route(closest, false, looked);
+        }
+
+        /** It can stay there. Is that the closest it gets? With two that are as good it is the first one, so it does not walk back and forth between them. */
+        private void stays(int at, Stance stance, int x, int y, int z) {
+            Room room = body.room(stance);
+            double off = Math.hypot(aside(room, x, toX), aside(room, z, toZ));
+            if (!beyond) off += HEIGHT * Math.max(0, Math.max(trip.toY - y - room.reach(), y - 2 - trip.toY));
+            if (off >= least) return;
+            least = off;
+            closest = at;
+        }
+
+        /** How many blocks are missing to one side. */
+        private int aside(Room room, int from, int to) {
+            return Math.max(0, Math.abs(from - to) - room.width() / 2 - trip.near);
         }
 
         private boolean isThere(int at) {
@@ -119,7 +138,7 @@ public final class RouteFinder {
         private double guess(int x, int y, int z, Stance stance) {
             if (stance.isUnderground() && !beyond) return underground(x, y, z, stance);
             Room room = body.room(stance);
-            double dx = Math.max(0, Math.abs(x - toX) - room.width() / 2 - trip.near), dz = Math.max(0, Math.abs(z - toZ) - room.width() / 2 - trip.near);
+            double dx = aside(room, x, toX), dz = aside(room, z, toZ);
             double way = Math.sqrt(dx * dx + dz * dz) / fastest;
             if (beyond) return TRUST * way;
             int up = trip.toY - y - room.reach(), down = y - 2 - trip.toY;
@@ -144,7 +163,7 @@ public final class RouteFinder {
             if (!body.can(stance)) return Double.MAX_VALUE / 4;
             Room room = body.room(stance);
             int up = trip.toY - y;
-            double dx = Math.max(0, Math.abs(x - toX) - room.width() / 2 - trip.near), dz = Math.max(0, Math.abs(z - toZ) - room.width() / 2 - trip.near);
+            double dx = aside(room, x, toX), dz = aside(room, z, toZ);
             double way = Math.sqrt(dx * dx + dz * dz + (double) up * up);
             if (way == 0) return 0;
             int x0 = Math.min(x, toX), x1 = Math.max(x, toX), y0 = Math.min(y, trip.toY), y1 = Math.max(y, trip.toY) + room.height() - 1, z0 = Math.min(z, toZ), z1 = Math.max(z, toZ);
@@ -162,6 +181,7 @@ public final class RouteFinder {
                 return;
             }
             boolean stands = stands(stance, x, y, z);
+            if (stands) stays(at, stance, x, y, z);
             // Where it is right now it may just have run over an edge, so it can still get further away from it
             if (!stands && from[at] >= 0 && !(stance == Stance.UPRIGHT && holds(x, y, z))) {
                 fall(at, stance, x, y, z);

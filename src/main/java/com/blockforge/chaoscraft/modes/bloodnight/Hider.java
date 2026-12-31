@@ -20,7 +20,7 @@ final class Hider {
     /** Nobody gets on by so many blocks in a tick, so somebody else has moved them. */
     private static final double MOVED = 2;
     /** Walking is heard from this share of the distance that running is heard from. */
-    private static final double WALKING = 0.42;
+    static final double WALKING = 0.42;
     /** Seconds of running until a heart is as loud as it gets, and until it has calmed down again. */
     private static final double TIRES = 4, RESTS = 8;
     /** With so many blocks between their head and the surface they are in a cave and not just in a house. */

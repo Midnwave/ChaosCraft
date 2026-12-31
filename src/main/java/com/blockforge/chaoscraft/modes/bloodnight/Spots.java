@@ -25,8 +25,13 @@ final class Spots {
      * @param roofed  under a roof for so long, places wear out faster
      * @param faster  by this much
      * @param outside until they have been outside for so long
+     * @param late    in a place that was used up before there are veins after so long
      */
-    record Rules(int veins, int comes, double around, int roofed, double faster, int outside) {
+    record Rules(int veins, int comes, double around, int roofed, double faster, int outside, int late) {
+        Rules(int veins, int comes, double around, int roofed, double faster, int outside) {
+            this(veins, comes, around, roofed, faster, outside, 0);
+        }
+
         static Rules of(BloodConfig config) {
             return new Rules(config.ticks(BloodSetting.SPOT_VEINS), config.ticks(BloodSetting.SPOT_COMES), config.number(BloodSetting.SPOT_AROUND),
                     config.ticks(BloodSetting.ROOF_SECONDS), config.number(BloodSetting.ROOF_FASTER), config.ticks(BloodSetting.ROOF_OUTSIDE));
@@ -34,7 +39,7 @@ final class Spots {
 
         /** How worn a place is from the start when it was used up before. */
         double again() {
-            return veins > 0 ? Math.min(veins, comes) : comes / 2.0;
+            return Math.max(0, (veins > 0 ? Math.min(veins, comes) : comes / 2.0) - late);
         }
     }
 

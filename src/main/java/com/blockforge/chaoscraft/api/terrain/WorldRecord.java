@@ -43,9 +43,12 @@ import java.util.function.ToIntFunction;
  */
 public class WorldRecord {
     private static final int VERSION = 1;
-    private static final int WORD = 1, CHANGE = 2;
+    /** What there is in the file. After the last one nothing counts any more that was noted about the same block before. */
+    private static final int WORD = 1, CHANGE = 2, ANEW = 3;
     /** A change in the file: its kind, the place, what was there and what is there now. */
     private static final int CHANGE_BYTES = 1 + 8 + 4 + 4;
+    /** The same for what is not in the file yet, as no block has a number as high as that. */
+    private static final long IS_ANEW = Long.MIN_VALUE;
     /** Parts of the file this near to each other are read in one go, but not more than so much at once. */
     private static final int GAP = 4096, AT_ONCE = 1 << 20;
     /** The number of air, on every server. */
@@ -130,12 +133,12 @@ public class WorldRecord {
             blocks.defaultReturnValue(NOTHING);
         }
 
-        /** The first change of a place only counts when it is known what was there. */
-        private void note(long place, int before, int after) {
+        /** The first change of a place only counts when it is known what was there. @param anew it is as if this were the first one */
+        private void note(long place, int before, int after, boolean anew) {
             int spot = spot(place);
             long known = blocks.get(spot);
             if (known == NOTHING && before < 0) return;
-            blocks.put(spot, both(known == NOTHING ? before : (int) (known >> 32), after));
+            blocks.put(spot, both(known == NOTHING || anew && before >= 0 ? before : (int) (known >> 32), after));
             if (known == NOTHING || (int) known == after) return;
             if (between == null) between = new Int2ObjectOpenHashMap<>();
             between.computeIfAbsent(spot, s -> new IntOpenHashSet(4)).add((int) known);
@@ -225,15 +228,16 @@ public class WorldRecord {
                 for (; part < next; part++) {
                     bytes.position((int) (chunk.from.getLong(part) - from));
                     for (int left = chunk.many.getInt(part); left > 0; left--) {
-                        if (bytes.get() != CHANGE) throw new IOException("the file is damaged");
-                        table.note(bytes.getLong(), known(bytes.getInt()), known(bytes.getInt()));
+                        int kind = bytes.get();
+                        if (kind != CHANGE && kind != ANEW) throw new IOException("the file is damaged");
+                        table.note(bytes.getLong(), known(bytes.getInt()), known(bytes.getInt()), kind == ANEW);
                     }
                 }
             }
             if (chunk.waiting != null) {
                 for (int i = 0; i < chunk.waiting.size(); i += 2) {
-                    long both = chunk.waiting.getLong(i + 1);
-                    table.note(chunk.waiting.getLong(i), (int) (both >> 32), (int) both);
+                    long noted = chunk.waiting.getLong(i + 1), both = noted & ~IS_ANEW;
+                    table.note(chunk.waiting.getLong(i), (int) (both >> 32), (int) both, noted < 0);
                 }
             }
             return table;
@@ -281,6 +285,15 @@ public class WorldRecord {
 
     /** Notes that a block became another one. What it was at first is kept however often it changes. */
     public void changed(long place, int before, int after) {
+        note(place, before, after, 0);
+    }
+
+    /** Notes a change of something that is there for good by now, like a wall that a player has built where there was a hole. That is what comes back, and not what was there before the hole. */
+    public void anew(long place, int before, int after) {
+        note(place, before, after, IS_ANEW);
+    }
+
+    private void note(long place, int before, int after, long kind) {
         if (closed) return;
         name(before);
         name(after);
@@ -290,7 +303,7 @@ public class WorldRecord {
             waiting.add(chunk);
         }
         chunk.waiting.add(place);
-        chunk.waiting.add(both(before, after));
+        chunk.waiting.add(both(before, after) | kind);
     }
 
     /**
@@ -329,7 +342,8 @@ public class WorldRecord {
         bytes.put(words.toByteArray());
         for (Chunk chunk : waiting) {
             for (int i = 0; i < chunk.waiting.size(); i += 2) {
-                bytes.put((byte) CHANGE).putLong(chunk.waiting.getLong(i)).putLong(chunk.waiting.getLong(i + 1));
+                long noted = chunk.waiting.getLong(i + 1);
+                bytes.put((byte) (noted < 0 ? ANEW : CHANGE)).putLong(chunk.waiting.getLong(i)).putLong(noted & ~IS_ANEW);
             }
         }
         write(bytes.flip(), end);
@@ -404,7 +418,7 @@ public class WorldRecord {
                     if (kind == WORD) {
                         int number = in.readInt();
                         now.put(number, states.applyAsInt(in.readUTF()));
-                    } else if (kind == CHANGE) {
+                    } else if (kind == CHANGE || kind == ANEW) {
                         long at = count.at - 1, place = in.readLong();
                         int before = now.get(in.readInt());
                         in.readInt();

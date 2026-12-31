@@ -9,6 +9,7 @@ import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Move;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import com.blockforge.chaoscraft.modes.bloodnight.Melee.Kind;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -171,6 +172,18 @@ class MeleeTest {
             assertTrue(from.up() > 0 && from.up() < 12, kind.id() + " comes from " + from);
         }
         assertEquals(3.2, Melee.ABOVE.apply(new Spot(0, 0, 0)).up(), 1e-9);
+    }
+
+    /** Chests and the like never break, so if they stopped it a room made of them would be the safest place there is. */
+    @Test
+    void nobodyIsSafeBehindWhatNeverBreaks() {
+        for (Block block : List.of(Blocks.CHEST, Blocks.BARREL, Blocks.FURNACE, Blocks.SHULKER_BOX, Blocks.WATER, Blocks.TORCH, Blocks.AIR)) {
+            assertFalse(Giant.stops(block.defaultBlockState(), toughness), block + " stops it");
+        }
+        for (Block block : List.of(Blocks.STONE, Blocks.OAK_PLANKS, Blocks.OBSIDIAN, Blocks.GLASS, Blocks.OAK_DOOR, Blocks.BEDROCK)) {
+            assertTrue(Giant.stops(block.defaultBlockState(), toughness), block + " does not stop it");
+        }
+        assertFalse(Giant.stops(null, toughness));
     }
 
     @Test

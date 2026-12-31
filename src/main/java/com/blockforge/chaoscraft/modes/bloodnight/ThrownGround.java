@@ -30,14 +30,16 @@ final class ThrownGround extends GiantAttack {
     private static final String SPEED = "speed";
     /** For so many seconds it still turns to them. */
     private static final double AIMS = 1.15;
-    /** How far away somebody has to be, and how high above it when it could still get closer to them, in blocks. */
-    private static final double FROM = 8, TO = 70, HIGH = 15, BELOW = 40;
+    /** How far away somebody has to be, and how high above it when it could still get closer to them, in blocks. It gets as high as the world is. */
+    private static final double FROM = 8, TO = 400, HIGH = 15, BELOW = 40;
+    /** So high up its arm begins, in blocks. */
+    private static final double SHOULDER = 7;
     /** How much faster it falls each tick, in blocks a tick. */
     private static final double FALLS = 12 / 400.0;
     /** It aims at where somebody is going, but not all the way. */
     private static final double LEADS = 0.7;
-    /** It is gone after so many ticks, and looks for something it hits each time after so many blocks. */
-    private static final int FLIES = 100;
+    /** It gets to somebody in so many ticks at the most, however far away they are. It is gone after so many, and looks for something it hits each time after so many blocks. */
+    private static final int LONGEST = 50, FLIES = 100;
     private static final double STEP = 0.5;
     /** It bursts so close to somebody, and hits everyone so far around it, in blocks. Behind something it is only half as bad. */
     private static final double CLOSE = 1.6, AROUND = 3, BEHIND = 0.5;
@@ -76,7 +78,17 @@ final class ThrownGround extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= FROM && aim.off() <= TO && (aim.stuck() || aim.up() > HIGH && aim.far() <= BELOW);
+        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= FROM && aim.off() <= TO && (aim.stuck() || aim.up() > HIGH && aim.far() <= BELOW) && hasRoom(who);
+    }
+
+    /** Can it stretch out its arm towards somebody? What it is locked into it does not throw anything out of. */
+    private boolean hasRoom(Player who) {
+        Cue lets = giant().move(Pose.THROW).cues().stream().filter(cue -> cue.name().equals("throw")).findFirst().orElseThrow();
+        // As if it had turned to them already
+        Location stands = giant().at();
+        stands.setDirection(who.getLocation().toVector().subtract(stands.toVector()).setY(0));
+        double size = giant().size();
+        return giant().wall(Giant.on(stands, size, 0, SHOULDER, 0), Giant.on(stands, size, lets.right(), lets.up(), lets.ahead())) == null;
     }
 
     @Override
@@ -160,7 +172,7 @@ final class ThrownGround extends GiantAttack {
         double speed = get(SPEED) * Difficulty.of(BloodNightMode.NAME).get(Knob.SPEED) / 20;
         // Without anybody to throw it at it goes straight on
         Location to = prey == null ? giant().place(0, 0, BELOW) : prey.getLocation();
-        double ticks = Math.max(1, at.distance(to) / speed);
+        double ticks = Math.clamp(at.distance(to) / speed, 1, LONGEST);
         if (prey != null) to = mode.strikes().soon(prey, ticks * LEADS).add(0, prey.getHeight() / 2, 0);
         way = to.toVector().subtract(at.toVector()).multiply(1 / ticks);
         way.setY(way.getY() + FALLS * (ticks - 1) / 2);
@@ -189,7 +201,7 @@ final class ThrownGround extends GiantAttack {
     }
 
     private boolean hasHit() {
-        return Toughness.firm(giant().cell(at.getBlockX(), at.getBlockY(), at.getBlockZ())) > 0 || all().stream().anyMatch(who -> middle(who).distance(at) <= CLOSE);
+        return giant().isWall(at.getBlockX(), at.getBlockY(), at.getBlockZ()) || all().stream().anyMatch(who -> middle(who).distance(at) <= CLOSE);
     }
 
     private void burst() {

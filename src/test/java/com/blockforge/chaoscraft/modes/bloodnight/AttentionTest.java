@@ -39,6 +39,16 @@ class AttentionTest {
         assertNull(attention.about(TWO));
     }
 
+    /** It makes up its mind a moment after it has noticed something, and must not doubt that again until then. */
+    @Test
+    void itStaysSureUntilItHasMadeUpItsMind() {
+        Clue sure = attention.notice(ONE, Sense.PAIN, 0, 0, 0, 1, 1);
+        for (int i = 0; i < 2; i++) attention.fade(Senses.EVERY, null);
+        assertSame(sure, attention.best(0, 0, 0, Attention.SURE, null));
+        attention.fade(20 * 5, null);
+        assertNull(attention.best(0, 0, 0, Attention.SURE, null), "that was a while ago");
+    }
+
     @Test
     void itGoesWhereItIsWorthTheMost() {
         assertNull(attention.best(0, 0, 0, 0, null));

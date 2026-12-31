@@ -1,6 +1,5 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,10 +13,13 @@ import java.util.UUID;
  * just stand there and watch.
  */
 final class Targets {
-    /** It stays with somebody for so many ticks at least, and as long as there are enough others for their turn no longer than this has to be. */
+    /** It stays with somebody for so many ticks at least, and as long as there are enough others for their turn no longer than this has to be. The way to them does not count, or nobody could be reached who is deep down or far up. */
     static final int LEAST = 100, SHORTEST = 160;
-    /** Whoever is so close to it is not left alone, in blocks. */
+    /** It has got to somebody when it is so close to them, in blocks. */
+    static final double THERE = 10;
+    /** Whoever is so close to it is not left alone, in blocks. But while it is after somebody else, so much of that time counts as if they were: the safest place would be right behind it otherwise. */
     static final double WITH = 30;
+    private static final double BEHIND = 0.5;
     /** Somebody else has to be so much closer to make it leave before that. */
     private static final double CLOSER = 0.5;
     /** How much closer somebody looks to it for each time they got away from it, and when they have been alone for as long as they may. */
@@ -41,16 +43,29 @@ final class Targets {
         }
     }
 
-    /** Somebody it could be after. @param grip how often they got away from it */
-    record Choice(UUID id, double distance, int grip) {}
+    /**
+     * Somebody it could be after.
+     *
+     * @param grip  how often they got away from it
+     * @param easy  it gets them anyway when it runs through everybody, so the others come first
+     * @param ahead they have been alone for too long so many ticks sooner than anybody else, but not while it leaves them alone on purpose
+     */
+    record Choice(UUID id, double distance, int grip, boolean easy, int ahead) {
+        Choice(UUID id, double distance, int grip) {
+            this(id, distance, grip, false, 0);
+        }
+    }
 
-    /** Whom it is after, or null, and since when. */
+    /** Whom it is after, or null, since when, and when it got to them, or -1. */
     private UUID now;
-    private int since;
+    private int since, there = -1;
     /** It came for them because they had been left alone. */
     private boolean lonely;
-    /** When it was last after somebody or close to them, and until when it does not come back to somebody it has left. */
-    private final Map<UUID, Integer> with = new HashMap<>(), rests = new HashMap<>();
+    /** When it has looked at them last, and for how many ticks each of them has been alone. */
+    private int looked;
+    private final Map<UUID, Double> alone = new HashMap<>();
+    /** Until when it does not come back to somebody it has left. */
+    private final Map<UUID, Integer> rests = new HashMap<>();
 
     /**
      * Makes up its mind.
@@ -60,50 +75,110 @@ final class Targets {
      * @return whom it is after now, or null when there is nobody
      */
     UUID pick(Rules rules, List<Choice> all, int age) {
+        Choice next = next(rules, all, age);
+        if (next != null) take(next, rules, age, isLonely(rules, next));
+        return now;
+    }
+
+    /** Has whoever it was after had their turn, or are they out? It does not take anybody else by that, so nobody loses the time they have waited for. */
+    boolean isDone(Rules rules, List<Choice> all, int age) {
+        return next(rules, all, age) != null || now == null;
+    }
+
+    /** Whom it would take now, or null when it goes on with the one it is after, or when there is nobody. */
+    private Choice next(Rules rules, List<Choice> all, int age) {
+        passes(all, age);
+        if (now != null && there < 0 && far(all) <= THERE) there = age;
+        if (all.isEmpty() || now != null && all.size() == 1) return null;
+        List<Choice> others = all.stream().filter(one -> !one.id.equals(now)).toList();
+        List<Choice> left = first(others.stream().filter(one -> isLonely(rules, one)).toList());
+        List<Choice> next = left.isEmpty() ? first(others.stream().filter(one -> !rests.containsKey(one.id)).toList()) : left;
+        if (now != null && stays(rules, all, next, !left.isEmpty(), age)) return null;
+        // When they all have their rest it takes whoever is not the one it is leaving
+        return (next.isEmpty() ? others : next).stream().min(Comparator.comparingDouble(one -> looks(rules, one))).orElseThrow();
+    }
+
+    /** Have they been alone for too long? */
+    private boolean isLonely(Rules rules, Choice one) {
+        double waited = alone.get(one.id);
+        return waited >= rules.alone || waited + one.ahead >= rules.alone && !rests.containsKey(one.id);
+    }
+
+    /** Time has passed for everybody. */
+    void passes(List<Choice> all, int age) {
+        double passed = age - looked;
+        looked = age;
         Set<UUID> here = new HashSet<>();
         for (Choice one : all) {
             here.add(one.id);
-            if (one.distance <= WITH || one.id.equals(now)) with.put(one.id, age);
-            else with.putIfAbsent(one.id, age);
+            if (one.id.equals(now)) alone.put(one.id, 0.0);
+            else alone.merge(one.id, one.distance <= WITH ? passed * BEHIND : passed, Double::sum);
         }
-        with.keySet().retainAll(here);
+        alone.keySet().retainAll(here);
         rests.keySet().retainAll(here);
         rests.values().removeIf(until -> until <= age);
         if (!here.contains(now)) now = null;
-        if (all.isEmpty() || now != null && all.size() == 1) return now;
-        Choice left = all.stream().filter(one -> age - with.get(one.id) >= rules.alone).max(Comparator.comparingInt(one -> age - with.get(one.id))).orElse(null);
-        if (now != null) {
-            if (age - since < LEAST) return now;
-            if (left != null) return take(left, rules, age, true);
-            double far = all.stream().filter(one -> one.id.equals(now)).mapToDouble(Choice::distance).min().orElse(0);
-            boolean over = age - since >= rules.turn(all.size());
-            if (!over && all.stream().noneMatch(one -> isFree(one) && one.distance < far * CLOSER)) return now;
-        } else if (left != null) {
-            return take(left, rules, age, true);
-        }
-        List<Choice> free = new ArrayList<>(all.stream().filter(this::isFree).toList());
-        // They all have their rest, so it takes whoever is not the one it is leaving
-        if (free.isEmpty()) free.addAll(all.stream().filter(one -> !one.id.equals(now)).toList());
-        return take(free.stream().min(Comparator.comparingDouble(one -> looks(rules, one, age))).orElseThrow(), rules, age, false);
     }
 
-    private boolean isFree(Choice one) {
-        return !one.id.equals(now) && !rests.containsKey(one.id);
+    /** It has got somebody, whether it was after them or not. */
+    void got(UUID who) {
+        alone.replace(who, 0.0);
     }
 
-    /** How far away somebody looks to it. */
-    private double looks(Rules rules, Choice one, int age) {
-        return one.distance * (1 - GRIP * one.grip) * (1 - ALONE * Math.min(1, (double) (age - with.get(one.id)) / rules.alone));
+    /** Those it does not get in any other way, when there are any. */
+    private static List<Choice> first(List<Choice> all) {
+        List<Choice> hard = all.stream().filter(one -> !one.easy).toList();
+        return hard.isEmpty() ? all : hard;
     }
 
-    private UUID take(Choice one, Rules rules, int age, boolean lonely) {
+    /**
+     * Does it go on with the one it is after?
+     *
+     * @param next whom it could take instead
+     * @param left have those been alone for too long?
+     */
+    private boolean stays(Rules rules, List<Choice> all, List<Choice> next, boolean left, int age) {
+        double far = far(all);
+        int with = there < 0 ? 0 : age - there;
+        if (age - since >= rules.longest || with >= rules.turn(all.size())) return false;
+        if (age - since < LEAST) return true;
+        if (left && with >= LEAST) return false;
+        // It has set out for somebody who was alone, so it gets there first
+        if (lonely && there < 0) return true;
+        return next.stream().noneMatch(one -> one.distance < far * CLOSER);
+    }
+
+    /** How far away the one it is after is. */
+    private double far(List<Choice> all) {
+        return all.stream().filter(one -> one.id.equals(now)).mapToDouble(Choice::distance).min().orElse(0);
+    }
+
+    /** How far away somebody looks to it. When several have been alone for too long the closest one is next, but nobody has to wait forever because of that. */
+    private double looks(Rules rules, Choice one) {
+        double waited = (alone.get(one.id) + one.ahead) / rules.alone;
+        return one.distance * (1 - GRIP * one.grip) * (waited < 1 ? 1 - ALONE * waited : (1 - ALONE) / (waited * waited * waited));
+    }
+
+    private void take(Choice one, Rules rules, int age, boolean lonely) {
         if (now != null) rests.put(now, age + rules.rests);
         now = one.id;
         since = age;
+        there = -1;
         this.lonely = lonely;
-        with.put(now, age);
+        alone.put(now, 0.0);
         rests.remove(now);
-        return now;
+    }
+
+    /** Has it been with somebody for as long as it may, also when there is nobody else it could go to? The way to them does not count, or it would never get to whoever hides deep down. */
+    boolean isOver(Rules rules, int age) {
+        return now != null && there >= 0 && age - there >= rules.longest;
+    }
+
+    /** It leaves everybody alone for a while, and makes up its mind anew after that. @param back when it comes back */
+    void rests(Rules rules, int back) {
+        if (now != null) rests.put(now, back + rules.rests);
+        now = null;
+        lonely = false;
     }
 
     /** Did it come for whoever it is after because they had been left alone for too long? */

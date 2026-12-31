@@ -70,7 +70,7 @@ import java.util.logging.LogRecord;
  */
 final class NightTest extends BukkitRunnable implements Listener {
     /** The parts that can be run alone. */
-    static final List<String> PARTS = List.of("night", "senses", "attacks", "chase");
+    static final List<String> PARTS = List.of("night", "senses", "attacks", "chase", "whole");
     static final String QUICK = "--quick";
     /** Whose listeners hear about what the stand-ins do. */
     private static final Set<String> HEAR = Set.of(NightTest.class.getPackageName(), AbstractMode.class.getPackageName(), HitBody.class.getPackageName());
@@ -86,8 +86,8 @@ final class NightTest extends BukkitRunnable implements Listener {
 
     private enum Stage { LOAD, NEXT, PLAY, HEAL, LOOK }
 
-    /** Somebody was hit. @param at ticks since the first song began */
-    record Hit(UUID who, String attack, double at) {}
+    /** Somebody was hit. @param size half hearts, before armor @param at ticks since the first song began */
+    record Hit(UUID who, String attack, double size, double at) {}
 
     /** It has begun to teleport to somebody. @param why null when it comes through the ceiling, which counts as well */
     record Teleport(UUID who, Teleports.Why why, double at) {}
@@ -394,8 +394,8 @@ final class NightTest extends BukkitRunnable implements Listener {
     }
 
     /** Somebody was hit. */
-    void reached(Player who, String attack) {
-        hits.add(new Hit(who.getUniqueId(), attack, mode.elapsed()));
+    void reached(Player who, String attack, double size) {
+        hits.add(new Hit(who.getUniqueId(), attack, size, mode.elapsed()));
     }
 
     /** It goes to somebody where nobody sees it. That may not happen all the time. */
@@ -670,7 +670,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         for (Difference difference : differences) {
             BlockPos at = difference.pos();
             boolean ours = records.stream().anyMatch(record -> record.has(Place.pack(at.getX(), at.getY(), at.getZ())));
-            if (!ours && difference.small()) {
+            if (difference.overgrown() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
                 small++;
                 continue;
             }

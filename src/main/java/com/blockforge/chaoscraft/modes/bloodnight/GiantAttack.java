@@ -75,6 +75,11 @@ abstract class GiantAttack extends AbstractAttack {
         return false;
     }
 
+    /** Is it the giant itself that gets them with that, from where it is? */
+    boolean isItself() {
+        return true;
+    }
+
     /** Ticks until it is worth looking again when it does not fit. */
     int looksAgain() {
         return 1;
@@ -105,7 +110,12 @@ abstract class GiantAttack extends AbstractAttack {
 
     /** Is it still about somebody? Each of them only once. */
     protected final boolean isNew(Player who) {
-        return !met.contains(who.getUniqueId()) && !mode.isSafe(who) && !mode.strikes().isSpared(who);
+        return !hasMet(who) && !mode.isSafe(who) && !mode.strikes().isSpared(who);
+    }
+
+    /** Is it over for them already? */
+    protected final boolean hasMet(Player who) {
+        return met.contains(who.getUniqueId());
     }
 
     /** It is over for them, whether they were hit or something was in the way. */
@@ -118,23 +128,21 @@ abstract class GiantAttack extends AbstractAttack {
         return mode.playing().stream().filter(this::isNew).toList();
     }
 
-    /** One hit. @param push where that throws them, in blocks a tick, or null for nowhere */
+    /** One hit. However many players there are, it always does the same. @param push where that throws them, in blocks a tick, or null for nowhere */
     protected final void hit(Player who, double share, String death, Vector push) {
         meet(who);
-        mode.strikes().landed(who, getId());
+        boolean percent = config.isPercentDamage();
+        double size = DamageForAll.of(BloodNightMode.NAME, percent, get(percent ? PERCENT : AMOUNT)).pick() * share
+                * (percent ? Difficulty.damage(BloodNightMode.NAME) : Difficulty.flatDamage(BloodNightMode.NAME));
+        mode.strikes().landed(who, this, percent ? size / SHARE : size);
         Strikes.unseat(who);
-        if (!isExempt(who)) hurt(who, share, death);
+        if (!isExempt(who)) {
+            if (percent) plugin.getChaosDamage().hurt(who, size, 0.5, death);
+            else plugin.getChaosDamage().hurtFlat(who, size, 1, death);
+        }
         // Whoever stands there for the self-test is neither hurt nor moved
         double far = mode.config().number(BloodSetting.THROWS);
         if (push != null && far > 0 && !who.isDead()) who.setVelocity(push.multiply(far));
-    }
-
-    private void hurt(Player who, double share, String death) {
-        var damage = plugin.getChaosDamage();
-        boolean percent = config.isPercentDamage();
-        double size = DamageForAll.of(BloodNightMode.NAME, percent, get(percent ? PERCENT : AMOUNT)).pick() * share * mode.mind().fierce();
-        if (percent) damage.hurt(who, size * Difficulty.damage(BloodNightMode.NAME), 0.5, death);
-        else damage.hurtFlat(who, size * Difficulty.flatDamage(BloodNightMode.NAME), 1, death);
     }
 
     /**
@@ -152,14 +160,26 @@ abstract class GiantAttack extends AbstractAttack {
                 Spot at = giant.spot(who.getLocation());
                 if (!blow.hits(before, now, at.right(), at.up(), at.ahead(), WIDE / giant.size(), who.getHeight() / giant.size())) continue;
                 Location wall = mode.strikes().wall(from.apply(at), who);
-                if (wall == null && (!swings || mode.strikes().isWide(who))) {
-                    hit(who, 1, death, push.of(giant, who));
-                    continue;
-                }
-                meet(who);
-                if (wall != null) giant.rip(wall.getX(), wall.getY(), wall.getZ(), AROUND, WALL);
+                if (wall == null && swings && !mode.strikes().isWide(who)) meet(who);
+                else lands(who, wall, death, push);
             }
         }
+    }
+
+    /**
+     * Hits somebody, unless something firm is in between. Then that is gone instead.
+     *
+     * @param wall the middle of what is in between, or null when nothing is
+     * @return whether they were hit
+     */
+    protected final boolean lands(Player who, Location wall, String death, Push push) {
+        if (wall == null) {
+            hit(who, 1, death, push.of(giant(), who));
+            return true;
+        }
+        meet(who);
+        giant().rip(wall.getX(), wall.getY(), wall.getZ(), AROUND, WALL);
+        return false;
     }
 
     @Override

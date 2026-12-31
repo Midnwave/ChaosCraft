@@ -107,6 +107,29 @@ class RouteFinderTest {
         assertTrue(Math.abs(pole.last().x() - 40) <= 6 && pole.last().y() == FLOOR, () -> told(pole));
     }
 
+    /** From there it can do the most about somebody who is too high up. It does not run up a hill or into a tunnel only because that is a little higher or quicker. */
+    @Test
+    void waitsRightBelowWhoeverItCannotGetTo() {
+        int top = FLOOR + 100;
+        TestLand pole = new TestLand().fill(40, FLOOR, 0, 40, top - 1, 0, Blocks.COBBLESTONE), platform = new TestLand().fill(28, top - 1, -12, 52, top - 1, 12, Blocks.OAK_PLANKS);
+        for (TestLand land : List.of(pole, platform)) {
+            for (int up = 0; up < 9; up++) land.fill(54 + up, FLOOR + up, -30, 90, FLOOR + up, 30, Blocks.STONE);
+            Route route = near(land, 0, FLOOR, 0, 40, top, 0);
+            Step last = route.last();
+            assertFalse(route.arrives(), () -> told(route));
+            assertTrue(Math.abs(last.x() - 40) <= 5 && Math.abs(last.z()) <= 5 && last.y() == FLOOR && last.stance() == Stance.UPRIGHT, () -> told(route));
+            // And when it is there it stays there
+            Route again = near(land, last.x(), last.y(), last.z(), 40, top, 0);
+            assertTrue(again.isEmpty(), () -> told(again));
+        }
+    }
+
+    /** Close enough to strike, as the giant wants to be, with as much around it as it looks at in the game. */
+    private static Route near(TestLand land, int x, int y, int z, int toX, int toY, int toZ) {
+        Trip trip = new Trip(x, y, z, Stance.UPRIGHT, false, toX, toY, toZ, 3, true, SHAFT_FROM, SHAFT_TO);
+        return RouteFinder.find(new Survey(Scout.area(trip, -64, 319), land, TestLand.TOUGHNESS, null), giant(), trip);
+    }
+
     @Test
     void goesThroughAThinWallAndAroundAThickOne() {
         TestLand thin = new TestLand().fill(30, FLOOR, -24, 30, FLOOR + 20, 24, Blocks.COBBLESTONE);

@@ -472,7 +472,7 @@ public class ModeConfig {
         defaults.set("restrictions.blocked-commands", new ArrayList<>());
         defaults.setComments("restrictions.blocked-commands", List.of(
                 "Command aliases that players cannot use during this mode.",
-                "Blocks the command for non-exempt, non-op players.",
+                "Staff can still use them: operators, and whoever has chaoscraft.admin.",
                 "Example:",
                 "  - \"home\"",
                 "  - \"tpa\"",
@@ -482,7 +482,8 @@ public class ModeConfig {
         defaults.set(ALLOWED_COMMANDS, new ArrayList<>());
         defaults.setComments(ALLOWED_COMMANDS, List.of(
                 "The only commands players can use during this mode. Empty = all but the blocked ones.",
-                "More than one word allows only that part of a command, like \"cc flashing\"."));
+                "More than one word allows only that part of a command, like \"cc flashing\".",
+                "Staff can still use all of them."));
         defaults.set(ALLOW_TRAVEL, true);
         defaults.setComments(ALLOW_TRAVEL, List.of(
                 "Whether ender pearls, chorus fruit, wind charges, riptide, portals, happy ghasts and flying work."));

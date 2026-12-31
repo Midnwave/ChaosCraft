@@ -43,7 +43,7 @@ final class SenseScenes {
 
     static List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(new Stroll(), new Unnoticed(), new Sneaker(), new Bush(), new Camper(), new Hole(), new Seen(), new Eyed(),
-                new Helper(), new Lazy(), new Lured(), new Decoys(), new Frightened(), new Ambushed(), new Struck(), new LastOnes()));
+                new Helper(), new Lazy(), new Lured(), new Decoys(), new Frightened(), new Ambushed(), new Struck(), new Spared(), new Clung(), new LastOnes()));
         all.add(new Way(Sense.STEPS, "running", way -> way.runs(14)));
         all.add(new Way(Sense.BLOCKS, "breaking blocks", way -> {
             way.stays(0, 12);
@@ -115,6 +115,7 @@ final class SenseScenes {
         List<StandIn> cast() {
             for (Sense way : Sense.ways()) off(way.setting);
             OTHERS.forEach(this::off);
+            mode.config().pretend(BloodSetting.TURN_MOST, BloodSetting.TURN_MOST.field().max());
             return List.of(hides = new StandIn("Hider", home));
         }
 
@@ -127,6 +128,15 @@ final class SenseScenes {
         /** Goes on to the first song, and waits until it is out of the ground. */
         final Script awake(Script script) {
             return begin(script).until(10 * SECOND, "it does not come out of the ground", () -> !mode.giant().isActing());
+        }
+
+        /** Goes on to the first song, and then somebody is right in front of it until it has noticed them. It may look the other way right then. */
+        final Script shown(Script script) {
+            return awake(script).until(30 * SECOND, () -> "it does not notice somebody right in front of it, " + says(), () -> {
+                if (mode.stealth().stalker().prey() != null) return true;
+                hides.at(seen(14));
+                return false;
+            });
         }
 
         final void puts(int dx, int dy, int dz, Material what) {
@@ -282,7 +292,7 @@ final class SenseScenes {
         @Override
         void write(Script script) {
             awake(script).then(() -> {
-                Location at = near(0, 14);
+                Location at = seen(14);
                 int bx = at.getBlockX(), by = at.getBlockY(), bz = at.getBlockZ();
                 test.build(hides, bx, by, bz, Material.TALL_GRASS.createBlockData("[half=lower]"));
                 test.build(hides, bx, by + 1, bz, Material.TALL_GRASS.createBlockData("[half=upper]"));
@@ -380,7 +390,7 @@ final class SenseScenes {
         @Override
         void write(Script script) {
             awake(script).until(30 * SECOND, () -> "it does not come for somebody right in front of it, " + says(), () -> {
-                hides.at(near(0, 14));
+                hides.at(seen(14));
                 return isAfterThem();
             })
                     .until(SECOND, "it does not scream at them", () -> mode.giant().doing() == GiantMoves.Pose.ROAR && heard(hides, Text.SPOTTED))
@@ -587,23 +597,24 @@ final class SenseScenes {
             return clue == null ? 0 : clue.sure;
         }
 
-        private void throwOne() {
-            where = near(0, 20);
-            lands(Snowball.class, where);
+        /** It hears that when it is not on its way through the ground right then. */
+        private Script throwOne(Script script) {
+            return script.until(10 * SECOND, "it does not come out of the ground again", () -> mode.giant().isUp()).then(() -> {
+                where = level(20);
+                lands(Snowball.class, where);
+            });
         }
 
         @Override
         void write(Script script) {
-            awake(script).then(this::throwOne).then(() -> first = lured())
+            throwOne(awake(script)).then(() -> first = lured())
                     .expect("it does not hear a snowball", () -> first > 0)
                     .until(30 * SECOND, () -> "it does not go to look, " + says(), () -> mode.giant().distance(where) < LOOKS_FROM)
-                    .until(30 * SECOND, "it does not leave again", () -> lured() == 0)
-                    .then(this::throwOne)
-                    .expect("the second one does not work half as well", () -> Math.abs(lured() / first - 0.5) < 0.1)
+                    .until(30 * SECOND, "it does not leave again", () -> lured() == 0);
+            throwOne(script).expect("the second one does not work half as well", () -> Math.abs(lured() / first - 0.5) < 0.1)
                     .until(60 * SECOND, "it does not forget the second one", () -> lured() == 0)
-                    .expect("it knows who it was too soon", () -> clue(hides) == null)
-                    .then(this::throwOne)
-                    .expect("it does not come for whoever has thrown the third one", () -> isNoticed(Sense.LURE));
+                    .expect("it knows who it was too soon", () -> clue(hides) == null);
+            throwOne(script).expect("it does not come for whoever has thrown the third one", () -> isNoticed(Sense.LURE));
         }
     }
 
@@ -688,8 +699,12 @@ final class SenseScenes {
 
     /** Somebody who hears it breathe, and this time it is really there. */
     static final class Ambushed extends Search {
+        /** So far away from them it is at first: no closer than it has to be for that, and not so far that it would go there through the ground anyway, in blocks. */
+        private static final double AWAY = 50;
+        /** It has already begun to walk around when it gets to know where they are, in ticks. */
+        private static final int WALKS_FOR = 10;
         /** So close behind them it has to be, in blocks, and so far to the side of where they look, in degrees. */
-        private static final double CLOSE = 17, BEHIND = 100;
+        private static final double CLOSE = 15, BEHIND = 100;
 
         Ambushed() {
             super("After the breath it comes out of the ground right behind them");
@@ -704,14 +719,14 @@ final class SenseScenes {
 
         private boolean isBehind() {
             Location at = mode.giant().at(), who = hides.at();
-            return at.distance(who) <= CLOSE && Sight.aside(who.getX(), who.getZ(), who.getYaw(), at.getX(), at.getZ()) >= BEHIND;
+            return Math.hypot(at.getX() - who.getX(), at.getZ() - who.getZ()) <= CLOSE && Sight.aside(who.getX(), who.getZ(), who.getYaw(), at.getX(), at.getZ()) >= BEHIND;
         }
 
         @Override
         void write(Script script) {
-            awake(script).then(() -> hides.at(away()))
-                    // Until it has been seen that they are there now
-                    .pause(2 * Senses.EVERY)
+            awake(script).then(() -> mode.giant().rise(ground(place(AWAY, 0, 0)), null))
+                    .until(10 * SECOND, "it does not come out of the ground", () -> !mode.giant().isActing())
+                    .pause(WALKS_FOR)
                     .then(() -> mode.stealth().call(mode.stealth().hider(hides.player.getUniqueId()), Sense.PLACE, Double.MAX_VALUE, 1))
                     .until(SECOND, "it does not go into the ground", () -> !mode.giant().isUp())
                     .until(5 * SECOND, "nothing breathes behind them", () -> heard(hides, Text.BREATH))
@@ -721,24 +736,101 @@ final class SenseScenes {
         }
     }
 
-    /** Somebody who stands in front of it until it has caught up with them. */
+    /** Somebody who stands in front of it until it has caught up with them, and stays there after that. */
     static final class Struck extends Search {
         Struck() {
-            super("It already strikes during the first song when it catches up with somebody");
+            super("It already strikes during the first song when it catches up with somebody, and lets them run after that");
         }
 
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY);
+            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY, BloodSetting.HEAD_START);
+            // It stays with them, as it would with somebody who is not alone
+            off(BloodSetting.BREAKS_OFF, BloodSetting.ALONE_REST);
             return cast;
         }
 
         @Override
         void write(Script script) {
-            awake(script).then(() -> hides.at(near(0, 14)))
-                    .until(60 * SECOND, () -> "it does not strike at them, " + says(), () -> !test.hits().isEmpty())
-                    .then(() -> test.hits().stream().findFirst().ifPresent(hit -> test.note(String.format(Locale.ROOT, "it hit them with %s after %.1f seconds", hit.attack(), hit.at() / SECOND))));
+            shown(script).until(60 * SECOND, () -> "it does not strike at them, " + says(), () -> !test.hits().isEmpty())
+                    .until(30 * SECOND, () -> "it does not strike again at somebody who does not run, " + says(), () -> test.hits().size() > 1)
+                    .then(() -> {
+                        if (test.hits().size() < 2) return;
+                        NightTest.Hit hit = test.hits().getFirst();
+                        double waits = (test.hits().get(1).at() - hit.at()) / SECOND;
+                        test.note(String.format(Locale.ROOT, "it hit them with %s after %.1f seconds, and again %.1f seconds later", hit.attack(), hit.at() / SECOND, waits));
+                        if (waits < BloodSetting.HEAD_START.field().fallback()) test.problem("it does not let them run for long enough");
+                    });
+        }
+    }
+
+    /** Somebody who plays alone, and is hit during the first song. */
+    static final class Spared extends Search {
+        /** So far away from them it comes back at least, in blocks, and so much sooner than after all of the rest, in ticks: it goes into the ground first. */
+        private static final double LEAST = 25;
+        private static final int SOONER = 4 * SECOND;
+        private int gone;
+
+        Spared() {
+            super("Whoever plays alone also gets a rest when it hits them during the first song");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY, BloodSetting.HEAD_START, BloodSetting.ALONE_REST);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            int lets = (int) BloodSetting.HEAD_START.field().fallback() * SECOND, rest = (int) BloodSetting.ALONE_REST.field().fallback() * SECOND;
+            shown(script).until(60 * SECOND, () -> "it does not strike at them, " + says(), () -> !test.hits().isEmpty())
+                    .until(lets + 5 * SECOND, () -> "it does not leave them after a hit, " + says(), () -> mode.giant().isGone())
+                    .then(() -> hides.heard.clear())
+                    .until(rest - lets + 2 * SECOND, "it does not come back", () -> {
+                        if (mode.giant().isGone()) gone++;
+                        return !mode.giant().isGone();
+                    })
+                    .expect("it comes back too soon", () -> gone >= rest - lets - SOONER)
+                    .expect("it comes back right where they are", () -> mode.giant().distance(hides.at()) >= LEAST)
+                    .expect("it still knows where they are", () -> mode.stealth().stalker().prey() == null)
+                    .until(3 * SECOND, "nobody can hear that it is back", () -> heard(hides, Text.NATURAL_SCREAM))
+                    .expect("it has hit them more than once", () -> test.hits().size() == 1);
+        }
+    }
+
+    /** Somebody who stays right in front of it, and it does nothing to them. */
+    static final class Clung extends Search {
+        /** It needs so long to get to them, and may be so much too late or too early after that, in ticks. */
+        private static final int WAY = 30 * SECOND, ABOUT = 2 * SECOND;
+        private int with;
+
+        Clung() {
+            super("It does not stay with the same player for too long during the first song either");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(Sense.SIGHT.setting, BloodSetting.TURN_MOST);
+            // It only goes away for as long as it takes to get somewhere else
+            off(BloodSetting.BREAKS_OFF, BloodSetting.ALONE_REST);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            int most = (int) BloodSetting.TURN_MOST.field().fallback() * SECOND;
+            shown(script).until(WAY, () -> "it does not get to them, " + says(), () -> mode.stealth().stalker().prey() != null && mode.giant().distance(hides.at()) <= Targets.THERE)
+                    .until(most + ABOUT, () -> "it is after them for too long, " + says(), () -> {
+                        with++;
+                        return mode.giant().isGone();
+                    })
+                    .expect("it leaves them too soon", () -> with >= most - ABOUT)
+                    .expect("it still knows where they are", () -> mode.stealth().stalker().prey() == null)
+                    .until(10 * SECOND, "it does not come back", () -> !mode.giant().isGone());
         }
     }
 

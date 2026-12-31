@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 
@@ -151,16 +152,16 @@ final class Senses {
     private void smell(Hider hider) {
         double range = range(Sense.BLOOD);
         if (range <= 0) return;
-        double health = health(hider);
+        double health = health(hider.player);
         if (health > UNHURT) return;
         double near = near(giant.distance(hider.at), range * (1 - health));
         if (near > 0) notice(hider, Sense.BLOOD, 0.02 + 0.06 * near, 0.45 + 0.45 * near);
     }
 
     /** How much of their health somebody has left, from 0 to 1. */
-    private static double health(Hider hider) {
-        AttributeInstance most = hider.player.getAttribute(Attribute.MAX_HEALTH);
-        return most == null || most.getValue() <= 0 ? 1 : hider.player.getHealth() / most.getValue();
+    static double health(Player player) {
+        AttributeInstance most = player.getAttribute(Attribute.MAX_HEALTH);
+        return most == null || most.getValue() <= 0 ? 1 : Math.clamp(player.getHealth() / most.getValue(), 0, 1);
     }
 
     // ---- Seeing ----

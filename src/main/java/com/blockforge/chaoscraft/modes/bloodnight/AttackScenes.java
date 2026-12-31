@@ -22,7 +22,7 @@ final class AttackScenes {
 
     static List<Scene> all() {
         return List.of(new ClawSweep(), new Stomp(), new OverheadClaw(), new Bite(), new TunnelClaw(), new TunnelBite(), new Slam(), new Arms(), new Glass(),
-                new Thrown(), new Ceiling(), new ThinTower());
+                new Thrown(), new Ceiling(), new ThinTower(), new RunOver(), new Hand());
     }
 
     /** Blocks as the giant sees them, from the first to the last one: to its right (less than 0 is to its left), above its feet, and ahead of it. */
@@ -118,7 +118,7 @@ final class AttackScenes {
                 now = 0;
                 // As it is at first, and not as staff have made it
                 GiantAttack usual = Strikes.all(mode).stream().filter(one -> one.getId().equals(attack)).findFirst().orElseThrow();
-                if (!knows && hurts() && !usual.fits(mode.strikes().aim(who.player), who.player)) test.problem("it would never do that by itself to somebody who is there");
+                if (!knows && hurts() && usual.isItself() && !usual.fits(mode.strikes().aim(who.player), who.player)) test.problem("it would never do that by itself to somebody who is there");
                 runs = mode.strikes().begin(usual, who.player);
             }).until(LONGEST, "it never gets done with it", () -> {
                 acts(who, knows, now++);
@@ -310,6 +310,9 @@ final class AttackScenes {
 
     /** They are in a narrow tunnel, close to the opening or at the end of it. */
     static final class Arms extends Duel {
+        /** Any closer than this there is no room for a wall between it and somebody, in blocks. */
+        private static final int CLOSE = 6;
+
         Arms() {
             super("reaching_arm", "Reaching arm: it does not get to the end of a long hole");
         }
@@ -323,6 +326,20 @@ final class AttackScenes {
         @Override
         Location stands(boolean knows) {
             return at(0, 0, knows ? 14 : 8);
+        }
+
+        /** Walls all around somebody stop it as well, however far away they are and however thin that is. */
+        @Override
+        void after(StandIn who, boolean knows) {
+            if (knows) return;
+            for (int far = CLOSE; far <= Arm.REACH; far++) {
+                fill(new Box(-2, 2, 0, 3, 3, 16), Blocks.AIR);
+                fill(new Box(-2, 2, 0, 3, far - 2, far + 2), Blocks.STONE);
+                fill(new Box(-1, 1, 0, 2, far - 1, far + 1), Blocks.AIR);
+                for (double off = -1; off <= 1; off += 0.5) {
+                    if (Arm.gets(mode.giant(), mode.giant().at(), at(0, 0, far + off))) test.problem("it goes right through a thin wall that is " + (far - 2) + " blocks away");
+                }
+            }
         }
     }
 
@@ -412,6 +429,71 @@ final class AttackScenes {
         @Override
         void after(StandIn who, boolean knows) {
             if (!heard(who, Text.SCRATCHES)) test.problem("they cannot hear it scratch at the ceiling");
+        }
+    }
+
+    /** They turn aside when it no longer does. */
+    static final class RunOver extends Duel {
+        /** So long the lane it runs along is, so far that goes to each side, and so high up nothing is in the way, in blocks. */
+        private static final int LONG = 34, SIDE = 9, HIGH = 14;
+        /** They begin with it after so many ticks, and stay on the lane. */
+        private static final int STEPS = 10;
+        private static final double MOST = 7;
+
+        RunOver() {
+            super(Charge.ID, "Charge: whoever turns aside when it is close is not run over");
+        }
+
+        @Override
+        void builds(boolean knows) {
+            fill(new Box(-SIDE, SIDE, -1, -1, 0, LONG), Blocks.STONE);
+            fill(new Box(-SIDE, SIDE, 0, HIGH, 0, LONG), Blocks.AIR);
+        }
+
+        /** As close as somebody can be to it when it begins with that. */
+        private double far() {
+            return Charge.FROM * mode.giant().speed() + 1;
+        }
+
+        @Override
+        Location stands(boolean knows) {
+            return at(0, 0, far());
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            if (knows && now >= STEPS) who.at(at(-Math.min(MOST, (now - STEPS) * STEP), 0, far()));
+        }
+    }
+
+    /** They run when it scratches under their feet. */
+    static final class Hand extends Duel {
+        private static final int RUNS = 8;
+        private static final Box GROUND = new Box(-2, 2, -3, -1, 6, 10);
+
+        Hand() {
+            super(BuriedHand.ID, "Buried hand: whoever runs when it scratches under them is not hit");
+        }
+
+        @Override
+        void builds(boolean knows) {
+            fill(GROUND, Blocks.STONE);
+            hasToBreak("the ground it comes out of", GROUND, Blocks.STONE);
+        }
+
+        @Override
+        Location stands(boolean knows) {
+            return at(0, 0, 8);
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            if (knows && now >= RUNS) who.at(who.at().add(0, 0, STEP));
+        }
+
+        @Override
+        void after(StandIn who, boolean knows) {
+            if (!heard(who, Text.SCRATCHES)) test.problem("they cannot hear it scratch under the ground");
         }
     }
 

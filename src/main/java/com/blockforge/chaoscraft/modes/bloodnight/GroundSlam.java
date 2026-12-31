@@ -42,11 +42,11 @@ final class GroundSlam extends GiantAttack {
         return roof > 0 && roof <= get(ROOF);
     }
 
-    /** How many firm blocks there are between somebody's head and its fists. */
+    /** How many blocks between somebody's head and its fists stop those. */
     private int roof(Player who) {
         Location at = who.getLocation();
         int roof = 0;
-        for (int y = at.getBlockY() + 2; y <= top(); y++) if (Toughness.firm(giant().cell(at.getBlockX(), y, at.getBlockZ())) > 0) roof++;
+        for (int y = at.getBlockY() + 2; y <= top(); y++) if (giant().isWall(at.getBlockX(), y, at.getBlockZ())) roof++;
         return roof;
     }
 
@@ -101,7 +101,7 @@ final class GroundSlam extends GiantAttack {
                 int x = at.getBlockX() + dx, z = at.getBlockZ() + dz, left = (int) get(ROOF);
                 if (dx * dx + dz * dz > AROUND * AROUND) continue;
                 for (int y = top(); y >= at.getBlockY() + 2 && left > 0; y--) {
-                    if (Toughness.firm(giant().cell(x, y, z)) == 0) continue;
+                    if (!giant().isWall(x, y, z)) continue;
                     giant().tear(x, y, z);
                     left--;
                 }
