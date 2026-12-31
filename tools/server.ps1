@@ -9,6 +9,8 @@
 #   server.ps1 get /server.properties C:\some\folder\server.properties
 #   server.ps1 put C:\path\ChaosCraft.jar /plugins     (backs up the old file first; add -New for a name
 #                                                       that is not on the server yet)
+#   server.ps1 put-all C:\path\pictures /plugins/BetterHud/assets/bloodnight
+#                                                      (all files of a folder at once, old ones are backed up)
 #   server.ps1 mkdir /plugins/ChaosCraft/sounds      (makes a folder; fine when it is already there)
 #   server.ps1 rm /plugins/old.jar
 #   server.ps1 backup /plugins/ChaosCraft             (zips a folder on the server and downloads it)
@@ -19,7 +21,7 @@
 #   server.ps1 port-add                               (asks the host for one more port)
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'mkdir', 'rm', 'backup',
+    [ValidateSet('servers', 'status', 'start', 'stop', 'restart', 'kill', 'cmd', 'log', 'ls', 'get', 'put', 'put-all', 'mkdir', 'rm', 'backup',
         'snapshots', 'snapshot', 'snapshot-restore', 'ports', 'port-add')]
     [string]$Action = 'status',
     [Parameter(Position = 1)][string]$Arg1,
@@ -86,6 +88,20 @@ function Invoke-Patiently([scriptblock]$Request) {
             if ($status -ne 429 -or $try -ge 6) { throw }
             Start-Sleep -Seconds 15
         }
+    }
+}
+
+# Big uploads sometimes drop partway with a connection error, so try a few times, each with a fresh
+# upload address
+function Send-Files([string[]]$Files, $Dir) {
+    $parts = $Files | ForEach-Object { '-F'; "files=@$_" }
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        $url = (Invoke-Panel GET "$server/files/upload").attributes.url
+        curl.exe -sS --fail -A server-script $parts "$url&directory=$([Uri]::EscapeDataString($Dir))"
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($attempt -eq 5) { throw "Upload failed $attempt times (curl exit $LASTEXITCODE)" }
+        "Upload attempt $attempt failed, trying again"
+        Start-Sleep -Seconds 10
     }
 }
 
@@ -177,17 +193,26 @@ switch ($Action) {
                 if ($listed -or $status -ne 404) { throw "Could not back up the old $name, so nothing was uploaded. $_" }
             }
         }
-        # Big uploads sometimes drop partway with a connection error, so try a few times, each with a
-        # fresh upload address
-        for ($attempt = 1; $attempt -le 5; $attempt++) {
-            $url = (Invoke-Panel GET "$server/files/upload").attributes.url
-            curl.exe -sS --fail -A server-script -F "files=@$local" "$url&directory=$([Uri]::EscapeDataString($dir))"
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($attempt -eq 5) { throw "Upload failed $attempt times (curl exit $LASTEXITCODE)" }
-            "Upload attempt $attempt failed, trying again"
-            Start-Sleep -Seconds 10
-        }
+        Send-Files $local $dir
         "Uploaded $name to $dir"
+    }
+    'put-all' {
+        if (-not $Arg1 -or -not $Arg2) { throw 'put-all needs: local-folder remote-folder' }
+        $files = @(Get-ChildItem -LiteralPath $Arg1 -File)
+        if (-not $files) { throw "There are no files in $Arg1" }
+        $dir = ConvertTo-RemotePath $Arg2
+        $there = @((Invoke-Panel GET "$server/files/list?directory=$([Uri]::EscapeDataString($dir))").data.attributes)
+        if ($there.Count -ge 250) { throw "$dir has more files than the panel lists, so what would be replaced is not known" }
+        $old = @($files | Where-Object { $there.name -ccontains $_.Name })
+        if ($old) {
+            $backupDir = Join-Path $filesDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $dir.Replace('/', '\'))
+            New-Item -ItemType Directory -Force $backupDir | Out-Null
+            foreach ($file in $old) { Invoke-Patiently { Save-RemoteFile ($dir.TrimEnd('/') + "/$($file.Name)") (Join-Path $backupDir $file.Name) } }
+            "Backed up $($old.Count) old files to $backupDir"
+        }
+        # A command cannot be longer than about 32,000 letters
+        for ($i = 0; $i -lt $files.Count; $i += 100) { Send-Files $files[$i..([Math]::Min($i + 100, $files.Count) - 1)].FullName $dir }
+        "Uploaded $($files.Count) files to $dir"
     }
     'backup' {
         if (-not $Arg1) { throw 'backup needs a remote folder' }

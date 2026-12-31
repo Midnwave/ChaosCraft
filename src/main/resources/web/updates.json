@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "The server tool can upload a whole folder at once",
+      "changes": [
+        "Installing a mode with many pictures no longer keeps the server down for minutes. Files that get replaced are backed up first, as before"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Blood Night on the web panel, and whole nights with fake players",
       "changes": [
         "Blood Night has a tab of its own on the panel. Every setting is a slider, a switch or a field with a short explanation, and an arrow brings back the usual value",
