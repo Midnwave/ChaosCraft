@@ -19,22 +19,14 @@ import java.util.UUID;
  * of that, and of everything that grows around them in the meantime.
  */
 final class Stealth {
-    /** Its senses get sharper this many times over the song. */
-    private static final int SHARPER = 2;
-    /** How much of its scream has to get to somebody so that it comes back from them, and how much that tells it. */
-    private static final double ECHOES = 0.4, ECHO = 0.55;
-    /** When somebody dies: how much it knows about whoever was barely close enough. */
-    private static final double SAW = 0.5;
-    /** What a trick makes it think, when it is far away and right next to it. */
-    private static final double FAINT = 0.35, CLEAR = 0.8;
-    /** And how sure it is about whoever has tried the same thing too often. */
-    private static final double KNOWS = 0.95;
+    /** How much of its scream has to get to somebody so that it comes back from them. */
+    private static final double ECHOES = 0.4;
 
     private final BloodNightMode mode;
     private final Giant giant;
     private final Random random = new Random();
     private final Map<UUID, Hider> hiders = new LinkedHashMap<>();
-    private final Attention attention = new Attention();
+    private final Attention attention;
     private final Spots spots = new Spots();
     private final Senses senses;
     private final Traces traces;
@@ -51,9 +43,10 @@ final class Stealth {
     Stealth(BloodNightMode mode, Giant giant, Footholds footholds) {
         this.mode = mode;
         this.giant = giant;
+        this.attention = new Attention(() -> Attention.Rules.of(config()::number));
         this.senses = new Senses(mode, giant, attention);
-        this.traces = new Traces(land());
-        this.homes = new Homes(land());
+        this.traces = new Traces(land(), config());
+        this.homes = new Homes(land(), config());
         this.veins = new Veins(land(), random);
         this.hearts = new Hearts(this);
         this.eyes = new Eyes(this);
@@ -96,7 +89,7 @@ final class Stealth {
             here.add(player.getUniqueId());
             Hider hider = hiders.computeIfAbsent(player.getUniqueId(), id -> new Hider(player));
             hider.safe = mode.isSafe(player);
-            hider.follow(land(), Senses.EVERY);
+            hider.follow(land(), config(), Senses.EVERY);
         }
         hiders.keySet().removeIf(id -> {
             if (here.contains(id)) return false;
@@ -120,8 +113,8 @@ final class Stealth {
 
     /** How much further its senses reach by now. */
     private double sharp() {
-        int steps = Math.min(SHARPER, (int) (mode.elapsed() * (SHARPER + 1) / Math.max(1, mode.times().stealth())));
-        return 1 + config().number(BloodSetting.SHARPER) * steps / SHARPER;
+        int all = config().whole(BloodSetting.SHARPER_STEPS), steps = Math.min(all, (int) (mode.elapsed() * (all + 1) / Math.max(1, mode.times().stealth())));
+        return 1 + config().number(BloodSetting.SHARPER) * steps / all;
     }
 
     // ---- What it hears about ----
@@ -156,10 +149,12 @@ final class Stealth {
         double works = config().on(BloodSetting.LEARNS) ? attention.works(hider.id, with) : 1;
         attention.fooled(hider.id, with);
         if (works > 0) {
-            attention.notice(Sense.LURE, at.getX(), at.getY(), at.getZ(), (FAINT + (CLEAR - FAINT) * near) * works);
+            double far = config().number(BloodSetting.LURE_FAR), close = config().number(BloodSetting.LURE_CLOSE);
+            attention.notice(Sense.LURE, at.getX(), at.getY(), at.getZ(), (far + (close - far) * near) * works);
             return;
         }
-        attention.notice(hider.id, Sense.LURE, hider.at.getX(), hider.at.getY(), hider.at.getZ(), KNOWS, KNOWS);
+        double knows = config().number(BloodSetting.LURE_KNOWS);
+        attention.notice(hider.id, Sense.LURE, hider.at.getX(), hider.at.getY(), hider.at.getZ(), knows, knows);
         mode.tip(player, "It knows that trick by now, and that it was you.");
     }
 
@@ -167,7 +162,8 @@ final class Stealth {
     void arrow(Player player, Location from, Location at) {
         Hider hider = hiders.get(player.getUniqueId());
         if (hider == null || hider.safe || !giant.isUp() || giant.distance(at) > senses.range(Sense.ARROWS)) return;
-        attention.notice(hider.id, Sense.ARROWS, from.getX(), from.getY(), from.getZ(), 0.75, 0.75);
+        double tells = config().number(BloodSetting.ARROW_TELLS);
+        attention.notice(hider.id, Sense.ARROWS, from.getX(), from.getY(), from.getZ(), tells, tells);
     }
 
     /** Something of its own lets it know about somebody. @param blocks from how far away it feels that */
@@ -188,7 +184,7 @@ final class Stealth {
         if (!at.getWorld().equals(mode.world())) return;
         for (Hider hider : hiders.values()) {
             double near = Senses.near(hider.distance(at), senses.range(Sense.KILLS));
-            if (near > 0 && !hider.id.equals(player.getUniqueId())) call(hider, Sense.KILLS, Double.MAX_VALUE, SAW + (1 - SAW) * near);
+            if (near > 0 && !hider.id.equals(player.getUniqueId())) call(hider, Sense.KILLS, Double.MAX_VALUE, Senses.part(config().number(BloodSetting.KILL_TELLS), near));
         }
     }
 
@@ -199,7 +195,7 @@ final class Stealth {
         for (Hider hider : hiders.values()) {
             if (giant.distance(hider.at) > range) continue;
             Location head = hider.head();
-            if (senses.through(mouth, head.getX(), head.getY(), head.getZ()) >= ECHOES) call(hider, Sense.ECHO, range, ECHO);
+            if (senses.through(mouth, head.getX(), head.getY(), head.getZ()) >= ECHOES) call(hider, Sense.ECHO, range, config().number(BloodSetting.ECHO_TELLS));
         }
     }
 

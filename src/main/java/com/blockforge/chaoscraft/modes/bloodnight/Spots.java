@@ -13,9 +13,6 @@ import java.util.UUID;
  * the same place, and long under a roof every place wears out faster.
  */
 final class Spots {
-    /** While they are somewhere else, a place gets better again by this much of the time. */
-    private static final double RECOVERS = 1 / 3.0;
-
     /**
      * What the settings say, with times in ticks. A time of 0 means never.
      *
@@ -26,15 +23,22 @@ final class Spots {
      * @param faster  by this much
      * @param outside until they have been outside for so long
      * @param late    in a place that was used up before there are veins after so long
+     * @param better  while they are somewhere else, a place needs so many times as long to get better again
      */
-    record Rules(int veins, int comes, double around, int roofed, double faster, int outside, int late) {
+    record Rules(int veins, int comes, double around, int roofed, double faster, int outside, int late, double better) {
+        private static final double BETTER = BloodSetting.SPOT_RECOVERS.field().fallback();
+
         Rules(int veins, int comes, double around, int roofed, double faster, int outside) {
             this(veins, comes, around, roofed, faster, outside, 0);
         }
 
+        Rules(int veins, int comes, double around, int roofed, double faster, int outside, int late) {
+            this(veins, comes, around, roofed, faster, outside, late, BETTER);
+        }
+
         static Rules of(BloodConfig config) {
             return new Rules(config.ticks(BloodSetting.SPOT_VEINS), config.ticks(BloodSetting.SPOT_COMES), config.number(BloodSetting.SPOT_AROUND),
-                    config.ticks(BloodSetting.ROOF_SECONDS), config.number(BloodSetting.ROOF_FASTER), config.ticks(BloodSetting.ROOF_OUTSIDE));
+                    config.ticks(BloodSetting.ROOF_SECONDS), config.number(BloodSetting.ROOF_FASTER), config.ticks(BloodSetting.ROOF_OUTSIDE), 0, config.number(BloodSetting.SPOT_RECOVERS));
         }
 
         /** How worn a place is from the start when it was used up before. */
@@ -84,7 +88,7 @@ final class Spots {
             stay.roofed = 0;
         }
         stay.here = place(rules, stay, x, y, z);
-        for (Place place : stay.places) if (place != stay.here) place.worn -= ticks * RECOVERS;
+        for (Place place : stay.places) if (place != stay.here) place.worn -= ticks / rules.better;
         stay.places.removeIf(place -> place != stay.here && place.worn <= 0);
         stay.here.worn += ticks * (isStuffy(rules, stay) ? rules.faster : 1);
         if (rules.comes <= 0 || stay.here.worn < rules.comes) return false;

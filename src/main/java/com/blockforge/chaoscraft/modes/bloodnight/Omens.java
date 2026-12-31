@@ -15,12 +15,6 @@ import java.util.UUID;
  * and once something screams far away.
  */
 final class Omens {
-    /** Ticks between two cracks, at the start and at the end. */
-    private static final int SELDOM = 70, OFTEN = 12;
-    /** How long the lights stay out. */
-    private static final int DARK = 3;
-    /** How far the warning is when it screams. */
-    private static final double SCREAMS_AT = 0.7;
     /** Nothing is further away than this, next to how far it can be heard at all. */
     private static final double CLOSE = 0.02;
 
@@ -50,9 +44,9 @@ final class Omens {
             int strength = 1 + (int) (share * 2.99), ticks = lasts(mode.config().whole(BloodSetting.FLASH_LEAST), mode.config().whole(BloodSetting.FLASH_MOST), share, random);
             mode.hud().burst(player, strength, ticks);
             mode.whiteNoise().crack(player, strength, ticks);
-            if (mode.config().on(BloodSetting.LIGHTS) && !mode.plugin().getFlashing().isOff(player)) mode.lights().goOut(player, DARK);
+            if (mode.config().on(BloodSetting.LIGHTS) && !mode.plugin().getFlashing().isOff(player)) mode.lights().goOut(player, mode.config().whole(BloodSetting.OMEN_LIGHTS));
         }
-        if (screamed || share < SCREAMS_AT) return;
+        if (screamed || share < mode.config().number(BloodSetting.OMEN_SCREAM)) return;
         screamed = true;
         // Everyone hears it from the same direction
         double angle = random.nextDouble() * 2 * Math.PI;
@@ -77,7 +71,8 @@ final class Omens {
     }
 
     private int pause(double share) {
-        int most = (int) (SELDOM + (OFTEN - SELDOM) * share);
+        int seldom = mode.config().ticks(BloodSetting.OMEN_SELDOM), often = mode.config().ticks(BloodSetting.OMEN_OFTEN);
+        int most = (int) (seldom + (often - seldom) * share);
         return most / 2 + random.nextInt(most / 2 + 1);
     }
 }

@@ -7,8 +7,8 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 final class Beat {
     /** The second beat comes so long after the first one. */
     static final double SECOND = 6;
-    /** However often it is squeezed, there is always so much time in between. */
-    private static final double LEAST_REST = 5;
+    /** However often it is squeezed, there is always so much time in between, as long as nobody has changed that. */
+    private static final double LEAST_REST = BloodSetting.HEART_REST.field().fallback() * 20;
 
     enum Squeeze {
         RIGHT, WRONG,
@@ -16,20 +16,25 @@ final class Beat {
         AGAIN
     }
 
-    private final double close;
+    private final double close, rest;
     private double every;
     private double age, last, before = Double.NEGATIVE_INFINITY;
     /** When the rest began in which it was squeezed last. */
     private double squeezed = Double.NEGATIVE_INFINITY;
 
-    /** @param close so close to a beat a squeeze is wrong */
     Beat(double every, double close) {
+        this(every, close, LEAST_REST);
+    }
+
+    /** @param close so close to a beat a squeeze is wrong @param rest there is always so much time for one in between */
+    Beat(double every, double close, double rest) {
         this.close = close;
+        this.rest = rest;
         this.every = Math.max(every, least());
     }
 
     private double least() {
-        return SECOND + 2 * close + LEAST_REST;
+        return SECOND + 2 * close + rest;
     }
 
     /** @return whether it beats right now */

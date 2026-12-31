@@ -21,8 +21,6 @@ import java.util.logging.Logger;
 final class Growth {
     /** Seconds from one animation to the next. */
     private static final double FADE = 0.08;
-    /** It glows by itself, or nobody would find it at night. From 0 to 15. */
-    private static final int GLOWS = 12;
 
     private final Logger log;
     private final Location at;
@@ -38,6 +36,8 @@ final class Growth {
      * @param middle how far its middle is above its foot
      */
     Growth(BloodNightMode mode, Location at, String tag, String model, Material plain, double width, double height, double middle) {
+        // It glows by itself, or nobody would find it at night
+        int glows = mode.config().whole(BloodSetting.GROWTHS_GLOW);
         this.log = mode.plugin().getLogger();
         this.at = at.clone();
         this.touch = at.getWorld().spawn(at.clone().add(0, middle - height / 2, 0), Interaction.class, made -> {
@@ -50,7 +50,7 @@ final class Growth {
         if (ModelHost.canShow(model)) {
             try {
                 this.model = ModelHost.spawn(at, model, 1, mode.config().whole(BloodSetting.SEEN_FROM));
-                this.model.light(GLOWS, GLOWS);
+                this.model.light(glows, glows);
                 return;
             } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
                 log.log(Level.WARNING, "[Blood Night] " + model + " cannot be shown", e);
@@ -61,7 +61,7 @@ final class Growth {
             made.setBlock(plain.createBlockData());
             made.setTransformation(new Transformation(new Vector3f((float) -size / 2, (float) (middle - size / 2), (float) -size / 2), new AxisAngle4f(),
                     new Vector3f((float) size), new AxisAngle4f()));
-            made.setBrightness(new Display.Brightness(GLOWS, GLOWS));
+            made.setBrightness(new Display.Brightness(glows, glows));
             made.setPersistent(false);
             made.addScoreboardTag(tag);
         });

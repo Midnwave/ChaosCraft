@@ -35,26 +35,18 @@ final class Scares {
     }
 
     private static final String TAG = "chaoscraft_breath";
-    /** It is scary enough when it is closer than this, in blocks. Then the next one waits for so many ticks. */
-    private static final double CLOSE = 25;
+    /** When it is scary enough already the next one waits for so many ticks. */
     private static final int WAITS = 100;
-    /** How much sooner and later than usual one can come. */
-    private static final double LEAST = 0.6, MOST = 1.4;
 
-    /** They hear their own heart when it is this close, and as fast and loud as it gets here, in blocks. */
-    private static final double HEART_FROM = 42, HEART_CLOSE = 8;
-    private static final int SLOWEST = 34, FASTEST = 9;
-    /** And after they have run, up to this fast. */
-    private static final int TIRED = 13;
-    private static final double TIRED_FROM = 0.35;
+    /** So loud their own heart has to be after they have run until they hear it, and up to this fast it gets then, next to the fastest. */
+    private static final double TIRED_FROM = 0.35, TIRED = 13 / 9.0;
 
     /** How far behind their head it breathes, in blocks, how many ticks later, and how long it stays there. */
     private static final double BEHIND = 1.1;
     private static final int BREATHES = 24;
     static final int BREATH = 70;
-    /** The song stops so many ticks before it goes on again, for this share of the players. */
+    /** The song stops so many ticks before it goes on again. */
     private static final int HUSHED = 95;
-    private static final double SOME = 0.65;
 
     /** Ticks somebody has to walk before it takes one step too many, how much later that is, and for how long it waits for them to stop. */
     private static final int WALKS = 40, LATE = 8, LISTENS = 500;
@@ -63,16 +55,14 @@ final class Scares {
 
     /** Three blinks, so many ticks apart, each so long. It is there a little after they begin. */
     private static final int BLINKS = 3, BETWEEN = 25, BLINK = 5, THERE = 2;
-    /** So far ahead of them it stands, in blocks, and so much higher or lower. */
-    private static final double[] STANDS = {25, 11};
+    /** So far ahead of them it stands the first two times, and no higher or lower than so many blocks. */
+    private static final List<BloodSetting> STANDS = List.of(BloodSetting.BLINKS_FIRST, BloodSetting.BLINKS_THEN);
     private static final int LEVEL = 5;
     /** How much of it they have to be able to see, and how high that is, in blocks. */
     private static final double SEEN = 0.4, CHEST = 7;
 
-    /** It laughs at everyone who is so close to where it searches, from so far away, in blocks. */
-    private static final double LAUGHS_WITHIN = 26, LAUGHS_FROM = 13;
-    /** Brighter than this it is not dark. */
-    private static final int DARK = 6;
+    /** Its laugh seems to come from no further away than this, in blocks. */
+    private static final double LAUGHS_FROM = 13;
 
     /** What goes on with one player. */
     private static final class Nerves {
@@ -135,8 +125,8 @@ final class Scares {
     }
 
     private int pause() {
-        double every = config.ticks(BloodSetting.SCARE_EVERY);
-        return every <= 0 ? WAITS : (int) (every * (LEAST + random.nextDouble() * (MOST - LEAST)));
+        double every = config.ticks(BloodSetting.SCARE_EVERY), varies = config.number(BloodSetting.SCARE_VARIES);
+        return every <= 0 ? WAITS : (int) (every * (1 - varies + random.nextDouble() * 2 * varies));
     }
 
     private double distance(Hider hider) {
@@ -148,7 +138,7 @@ final class Scares {
             nerves.next += WAITS;
             return;
         }
-        if (stealth.stalker().prey() == nerves.hider || distance(nerves.hider) < CLOSE || nerves.breath != null || hushed.containsKey(nerves.hider.player)) {
+        if (stealth.stalker().prey() == nerves.hider || distance(nerves.hider) < config.number(BloodSetting.SCARE_CLOSE) || nerves.breath != null || hushed.containsKey(nerves.hider.player)) {
             nerves.next = stealth.age() + WAITS;
             return;
         }
@@ -176,10 +166,12 @@ final class Scares {
 
     private void beat(Nerves nerves) {
         if (--nerves.heart > 0 || !config.on(BloodSetting.HEARTBEAT)) return;
-        double near = Math.clamp(1 - (distance(nerves.hider) - HEART_CLOSE) / (HEART_FROM - HEART_CLOSE), 0, 1), tired = nerves.hider.tired;
+        double close = config.number(BloodSetting.HEARTBEAT_CLOSE), from = Math.max(close + 0.01, config.number(BloodSetting.HEARTBEAT_FROM));
+        double near = Math.clamp(1 - (distance(nerves.hider) - close) / (from - close), 0, 1), tired = nerves.hider.tired;
         if (near <= 0 && tired < TIRED_FROM) return;
-        double every = near > 0 ? SLOWEST + (FASTEST - SLOWEST) * near : SLOWEST;
-        if (tired >= TIRED_FROM) every = Math.min(every, SLOWEST + (TIRED - SLOWEST) * tired);
+        int slowest = config.ticks(BloodSetting.HEARTBEAT_SLOWEST), fastest = config.ticks(BloodSetting.HEARTBEAT_FASTEST);
+        double every = slowest + (fastest - slowest) * near;
+        if (tired >= TIRED_FROM) every = Math.min(every, slowest + (fastest * TIRED - slowest) * tired);
         nerves.heart = (int) every;
         String heart = config.text(Text.HEARTBEAT);
         if (!heart.isBlank()) nerves.hider.player.playSound(nerves.hider.player, heart, SoundCategory.MASTER, (float) Math.max(0.2 + 0.8 * near, 0.5 * tired), 1);
@@ -229,7 +221,7 @@ final class Scares {
             int goesOn = length * part / 100;
             if (at == goesOn - HUSHED) {
                 for (Nerves nerves : all.values()) {
-                    if (nerves.hider.safe || stealth.stalker().prey() == nerves.hider || random.nextDouble() >= SOME) continue;
+                    if (nerves.hider.safe || stealth.stalker().prey() == nerves.hider || random.nextDouble() >= config.number(BloodSetting.BREATH_SOME)) continue;
                     Player player = nerves.hider.player;
                     mode.plugin().getMusicManager().stopFor(player);
                     stopPart(player);
@@ -289,7 +281,8 @@ final class Scares {
         List<Location> stands = new ArrayList<>();
         Location head = nerves.hider.head();
         double yaw = Math.toRadians(head.getYaw());
-        for (double far : STANDS) {
+        for (BloodSetting stand : STANDS) {
+            double far = config.number(stand);
             Location at = head.clone().add(-Math.sin(yaw) * far, 0, Math.cos(yaw) * far);
             at.setY(stealth.land().ground(at.getBlockX(), at.getBlockZ()) + 1);
             if (Math.abs(at.getY() - nerves.hider.at.getY()) > LEVEL) return false;
@@ -309,7 +302,7 @@ final class Scares {
         int which = nerves.blinked / BETWEEN, since = nerves.blinked % BETWEEN;
         if (since == 0) mode.hud().blink(player, BLINK);
         if (since == THERE) {
-            if (which < STANDS.length) stand(nerves, nerves.stands.get(which));
+            if (which < STANDS.size()) stand(nerves, nerves.stands.get(which));
             else vanish(nerves);
             mode.hud().burst(player, 1 + which, BLINK);
         }
@@ -342,9 +335,10 @@ final class Scares {
     /** It is about to search somewhere: whoever is close to that and in the dark hears it laugh. @param from where it is */
     void laugh(Location around, Location from) {
         if (!config.on(BloodSetting.LAUGHS)) return;
+        double within = config.number(BloodSetting.LAUGHS_WITHIN), dark = config.whole(BloodSetting.LAUGHS_DARK);
         for (Hider hider : stealth.hiders()) {
             Location head = hider.head();
-            if (hider.safe || hider.distance(around) > LAUGHS_WITHIN || brightness(head) > DARK) continue;
+            if (hider.safe || hider.distance(around) > within || brightness(head) > dark) continue;
             double far = head.distance(from);
             Location laughs = far <= LAUGHS_FROM ? from : head.clone().add(from.toVector().subtract(head.toVector()).multiply(LAUGHS_FROM / far));
             for (Noise noise : Noise.of(config.text(Text.LAUGH_BACKWARDS))) noise.play(hider.player, laughs, 0);

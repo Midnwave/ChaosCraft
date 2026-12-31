@@ -67,6 +67,14 @@ class AttentionTest {
         attention.forget((Clue) null);
     }
 
+    @Test
+    void itOnlyComesForPlayers() {
+        attention.notice(Sense.SQUEEZE, 0, 0, 0, 1);
+        assertNull(attention.sure(0, 0, 0, null), "a thing cannot be hunted, however sure it is about that");
+        Clue somebody = attention.notice(ONE, Sense.PAIN, 90, 0, 0, 1, 1);
+        assertSame(somebody, attention.sure(0, 0, 0, null), "however much closer the thing is");
+    }
+
     /** Forgetting what it once knew must not take away what it has found out since. */
     @Test
     void oldNewsDoNotTakeNewOnesAway() {

@@ -19,19 +19,13 @@ import java.util.Random;
 /** Red moonbeams that wander after somebody who is out in the open. Whoever stands in one for too long is shown to the giant. */
 final class Moonbeams {
     private static final String TAG = "chaoscraft_moonbeam";
-    /** There is one more for so many players. */
-    private static final int PLAYERS = 8;
-    /** One comes down so far from somebody, in blocks, and is there for so many ticks. */
-    private static final double FROM = 12, TO = 18;
-    private static final int LASTS = 440;
-    /** How far it reaches from its middle, and how high it is, in blocks. */
-    private static final double RADIUS = 1.9, HIGH = 48;
+    /** How high one is, in blocks. */
+    private static final double HIGH = 48;
     /** Ticks until it can be seen in all its strength, and until it is gone once it has shown somebody. */
     private static final int COMES = 16, SHOWS = 24;
     /** It moves on after so many ticks. */
     private static final int STEP = 2;
-    /** How sure the giant is about whoever it shows. */
-    private static final double TELLS = 0.8;
+
     /** How big a space with a background is when it is not made any bigger, in blocks. */
     private static final double PIXEL = 0.025, SPACE_WIDE = 5 * PIXEL, SPACE_HIGH = 10 * PIXEL;
     /** How wide each part of it is, next to the whole of it, and how dense, from 0 to 255. */
@@ -45,35 +39,40 @@ final class Moonbeams {
         final Hider after;
         final List<TextDisplay> shown = new ArrayList<>();
         final Location at;
+        /** How far it reaches from its middle, in blocks. */
+        final double radius;
         int age, inIt, leaves = -1;
 
-        Beam(Hider after, Location at) {
+        Beam(Hider after, Location at, double radius) {
             this.after = after;
             this.at = at;
+            this.radius = radius;
         }
     }
 
     private final Stealth stealth;
     private final BloodNightMode mode;
+    private final BloodConfig config;
     private final List<Beam> beams = new ArrayList<>();
     private int next;
 
     Moonbeams(Stealth stealth) {
         this.stealth = stealth;
         this.mode = stealth.mode();
-        this.next = mode.config().ticks(BloodSetting.MOONBEAM_EVERY);
+        this.config = stealth.config();
+        this.next = config.ticks(BloodSetting.MOONBEAM_EVERY);
     }
 
     void tick() {
-        int every = mode.config().ticks(BloodSetting.MOONBEAM_EVERY);
+        int every = config.ticks(BloodSetting.MOONBEAM_EVERY), lasts = config.ticks(BloodSetting.MOONBEAM_LASTS);
         if (every > 0 && stealth.age() >= next && stealth.senses().range(Sense.MOONBEAMS) > 0) {
             next = stealth.age() + every;
-            if (beams.size() <= stealth.hiders().size() / PLAYERS) come();
+            if (beams.size() <= stealth.hiders().size() / config.whole(BloodSetting.MOONBEAM_PLAYERS)) come();
         }
         for (Iterator<Beam> all = beams.iterator(); all.hasNext(); ) {
             Beam beam = all.next();
             beam.age++;
-            if (beam.leaves == 0 || beam.age > LASTS) {
+            if (beam.leaves == 0 || beam.age > lasts) {
                 beam.shown.forEach(TextDisplay::remove);
                 all.remove();
             } else if (beam.leaves > 0) {
@@ -91,13 +90,14 @@ final class Moonbeams {
         if (open.isEmpty()) return;
         Random random = stealth.random();
         Hider after = open.get(random.nextInt(open.size()));
-        double angle = random.nextDouble() * 2 * Math.PI, far = FROM + random.nextDouble() * (TO - FROM);
+        double from = config.number(BloodSetting.MOONBEAM_FROM), to = Math.max(from, config.number(BloodSetting.MOONBEAM_TO));
+        double angle = random.nextDouble() * 2 * Math.PI, far = from + random.nextDouble() * (to - from);
         Location at = after.at.clone().add(Math.cos(angle) * far, 0, Math.sin(angle) * far);
         at.setYaw(0);
         at.setPitch(0);
         ground(at);
-        Beam beam = new Beam(after, at);
-        for (int i = 0; i < WIDTHS.length; i++) beam.shown.add(light(at, 2 * RADIUS * WIDTHS[i], DENSE[i]));
+        Beam beam = new Beam(after, at, config.number(BloodSetting.MOONBEAM_RADIUS));
+        for (int i = 0; i < WIDTHS.length; i++) beam.shown.add(light(at, 2 * beam.radius * WIDTHS[i], DENSE[i]));
         beams.add(beam);
         mode.noise(Text.MOONBEAM, at, 0);
     }
@@ -135,12 +135,12 @@ final class Moonbeams {
         if (beam.age == STEP) {
             for (int i = 0; i < beam.shown.size(); i++) {
                 beam.shown.get(i).setInterpolationDelay(0);
-                beam.shown.get(i).setTransformation(shape(2 * RADIUS * WIDTHS[i], DENSE[i]));
+                beam.shown.get(i).setTransformation(shape(2 * beam.radius * WIDTHS[i], DENSE[i]));
             }
         }
         if (beam.age % STEP != 0) return;
         double dx = beam.after.at.getX() - beam.at.getX(), dz = beam.after.at.getZ() - beam.at.getZ(), far = Math.hypot(dx, dz);
-        double most = mode.config().number(BloodSetting.MOONBEAM_SPEED) * STEP / 20;
+        double most = config.number(BloodSetting.MOONBEAM_SPEED) * STEP / 20;
         if (far > 0.1 && stealth.hider(beam.after.id) == beam.after) {
             beam.at.add(dx / far * Math.min(far, most), 0, dz / far * Math.min(far, most));
             ground(beam.at);
@@ -149,7 +149,7 @@ final class Moonbeams {
         if (mode.isFast()) return;
         double angle = stealth.random().nextDouble() * 2 * Math.PI;
         for (int i = 0; i < 4; i++, angle += Math.PI / 2) {
-            Location edge = beam.at.clone().add(Math.cos(angle) * RADIUS, 0.1, Math.sin(angle) * RADIUS);
+            Location edge = beam.at.clone().add(Math.cos(angle) * beam.radius, 0.1, Math.sin(angle) * beam.radius);
             mode.world().spawnParticle(Particle.TRAIL, edge, 1, 0.05, 0.02, 0.05, 0, new Particle.Trail(edge, EDGE, SPARKS));
         }
     }
@@ -160,18 +160,18 @@ final class Moonbeams {
         Hider in = null;
         for (Hider hider : stealth.hiders()) {
             Location at = hider.player.getLocation();
-            if (!hider.safe && !hider.roofed && Math.hypot(at.getX() - beam.at.getX(), at.getZ() - beam.at.getZ()) <= RADIUS) in = hider;
+            if (!hider.safe && !hider.roofed && Math.hypot(at.getX() - beam.at.getX(), at.getZ() - beam.at.getZ()) <= beam.radius) in = hider;
         }
         if (in == null) {
             beam.inIt = Math.max(0, beam.inIt - 1);
             return;
         }
         if (beam.inIt++ == 0) mode.tip(in.player, "You stand in a moonbeam. Get out of it before it shows you.");
-        if (beam.inIt < mode.config().ticks(BloodSetting.MOONBEAM_SECONDS)) return;
+        if (beam.inIt < config.ticks(BloodSetting.MOONBEAM_SECONDS)) return;
         beam.leaves = SHOWS;
         for (TextDisplay light : beam.shown) light.setBackgroundColor(Color.fromARGB(150, 255, 70, 70));
         mode.noise(Text.MOONBEAM_SHOWS, beam.at, 0);
-        stealth.call(in, Sense.MOONBEAMS, stealth.senses().range(Sense.MOONBEAMS), TELLS);
+        stealth.call(in, Sense.MOONBEAMS, stealth.senses().range(Sense.MOONBEAMS), config.number(BloodSetting.MOONBEAM_TELLS));
     }
 
     void clear() {

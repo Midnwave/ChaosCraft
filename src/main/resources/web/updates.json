@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Everything about the first song of Blood Night is a setting",
+      "changes": [
+        "How long somebody can walk or run without sneaking before the giant comes for them, and how long it has to see somebody for that, in seconds",
+        "How loud every kind of noise is, how well it sees in the dark, in bushes and in water, and what else gives players away",
+        "How it is lured, how it searches, how long and how far, and when it screams, knocks or comes out of the ground",
+        "Everything about its red eyes, threads, moonbeams, blood hearts and frights",
+        "That is 179 new settings, each with an explanation, on the Blood Night tab and in the file of the mode. Nothing plays any different until somebody changes them"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The rage of Celestial Ivory can be heard",
       "changes": [
         "The rage of Celestial Ivory was silent, because the name of its sound had a mistake in it. The plugin also corrects that in the file on the server, and changes nothing else there",

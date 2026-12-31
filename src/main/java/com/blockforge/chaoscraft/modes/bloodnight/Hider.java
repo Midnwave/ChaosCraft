@@ -15,26 +15,19 @@ import java.util.UUID;
 
 /** What the first song keeps about one player: how they move, what is around them, and how much it has seen of them. */
 final class Hider {
-    /** Slower than this nobody hears them, and faster than this they run, in blocks a second. */
-    private static final double STILL = 0.9, RUNS = 5;
     /** Nobody gets on by so many blocks in a tick, so somebody else has moved them. */
     private static final double MOVED = 2;
-    /** Walking is heard from this share of the distance that running is heard from. */
-    static final double WALKING = 0.42;
-    /** Seconds of running until a heart is as loud as it gets, and until it has calmed down again. */
-    private static final double TIRES = 4, RESTS = 8;
-    /** With so many blocks between their head and the surface they are in a cave and not just in a house. */
-    private static final int CAVE = 5;
-    /** What is lower than this does not hide anybody, in blocks, and so many blocks of leaves around a head do. */
+    /** Walking is heard from this share of the distance that running is heard from, as long as nobody has changed that. */
+    static final double WALKING = BloodSetting.WALKING_HEARD.field().fallback();
+    /** What is lower than this does not hide anybody, in blocks. */
     private static final double HIGH = 0.78;
-    private static final int LEAVES = 2;
 
     final Player player;
     final UUID id;
     /** Where they were when it last looked, how fast they were on the way there, in blocks a second, and which way that was. */
     Location at;
     double speed, wayX, wayZ;
-    boolean sneaks, runs;
+    boolean goes, sneaks, runs;
     /** Is there something over their head, and is that a lot? */
     boolean roofed, under;
     /** They sneak in tall grass, a bush or leaves. */
@@ -54,32 +47,34 @@ final class Hider {
     }
 
     /** Some ticks later: how have they moved, and where are they now? */
-    void follow(Terrain land, int ticks) {
+    void follow(Terrain land, BloodConfig config, int ticks) {
         Location now = player.getLocation();
         double dx = now.getX() - at.getX(), dz = now.getZ() - at.getZ(), gone = Math.hypot(dx, dz);
         speed = gone > MOVED * ticks ? 0 : gone * 20 / ticks;
-        if (speed > STILL) {
+        goes = speed > config.number(BloodSetting.MOVING_FROM);
+        if (goes) {
             wayX = dx / gone;
             wayZ = dz / gone;
         }
         at = now;
         sneaks = player.isSneaking();
-        runs = speed > STILL && !sneaks && (speed > RUNS || player.isSprinting());
-        tired = Math.clamp(tired + (runs ? ticks / (TIRES * 20) : -ticks / (RESTS * 20)), 0, 1);
+        runs = goes && !sneaks && (speed > config.number(BloodSetting.RUNNING_FROM) || player.isSprinting());
+        tired = Math.clamp(tired + (runs ? ticks / (config.number(BloodSetting.TIRED_AFTER) * 20) : -ticks / (config.number(BloodSetting.TIRED_RESTS) * 20)), 0, 1);
         int x = at.getBlockX(), z = at.getBlockZ(), eyes = player.getEyeLocation().getBlockY(), ground = land.ground(x, z);
         roofed = ground > eyes;
-        under = ground - eyes >= CAVE;
-        hidden = sneaks && isHidden(land, x, at.getBlockY(), z, eyes);
+        under = ground - eyes >= config.whole(BloodSetting.CAVES_FROM);
+        hidden = sneaks && isHidden(land, x, at.getBlockY(), z, eyes, config.whole(BloodSetting.SIGHT_LEAVES));
     }
 
-    private static boolean isHidden(Terrain land, int x, int feet, int z, int eyes) {
+    /** @param many so many blocks of leaves around a head hide it */
+    private static boolean isHidden(Terrain land, int x, int feet, int z, int eyes, int many) {
         if (hides(land, x, feet, z) || eyes != feet && hides(land, x, eyes, z)) return true;
         int leaves = 0;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockState state = land.state(x + side.getStepX(), eyes, z + side.getStepZ());
             if (state != null && state.getBlock() instanceof LeavesBlock) leaves++;
         }
-        return leaves >= LEAVES;
+        return leaves >= many;
     }
 
     /** Is there a plant that is high enough for somebody who sneaks? */
@@ -92,13 +87,18 @@ final class Hider {
     }
 
     /** How loud they move: 1 when they run, 0 when nobody can hear it. */
-    double loud() {
-        if (!isGoing() || sneaks) return 0;
-        return runs || player.isInsideVehicle() ? 1 : WALKING;
+    double loud(BloodConfig config) {
+        if (!goes) return 0;
+        return sneaks ? config.number(BloodSetting.SNEAKING_HEARD) : rushes() ? 1 : config.number(BloodSetting.WALKING_HEARD);
+    }
+
+    /** Do they run, or does something carry them? */
+    boolean rushes() {
+        return runs || player.isInsideVehicle();
     }
 
     boolean isGoing() {
-        return speed > STILL;
+        return goes;
     }
 
     /** Where their eyes are right now, and which way they look. */

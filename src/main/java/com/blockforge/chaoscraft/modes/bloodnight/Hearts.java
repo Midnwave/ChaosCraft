@@ -32,20 +32,14 @@ final class Hearts {
     private static final double WIDE = 1.7, HIGH = 2.1;
     /** They come one after the other, so many ticks apart, and each time it looks for a place so often. */
     private static final int EVERY = 10, TRIES = 12;
-    /** So far they are from each other at least, in blocks. */
-    private static final double APART = 26;
+
     /** Ticks until one is all there, until it is gone after it has stopped, and until it can be squeezed wrong again. */
     static final int GROWS = 20, STOPS = 50, CALMS = 12;
-    /** Players see and hear everything a little later than it happens. More than so many ticks do not count. */
-    private static final double LATEST = 8;
+
     /** With each squeeze its beats sound this much higher. */
     private static final double HIGHER = 0.09;
-    /** After so many beats a red pillar shows where it is, so high in blocks. */
-    private static final int SHOWS = 4, PILLAR = 14;
-    /** That glows for so many ticks. */
+    /** The red light over one glows for so many ticks. */
     private static final int GLOWS = 40;
-    /** How sure it is about a place where a heart has stopped. */
-    private static final double GIVEN_AWAY = 0.95;
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 0, 8), 1.8f);
     private static final Color LIGHT = Color.fromRGB(255, 20, 20);
 
@@ -111,7 +105,7 @@ final class Hearts {
         List<Hider> hiders = List.copyOf(stealth.hiders());
         if (hiders.isEmpty()) return null;
         Random random = stealth.random();
-        double from = config.number(BloodSetting.HEART_FROM), to = Math.max(from, config.number(BloodSetting.HEART_TO));
+        double from = config.number(BloodSetting.HEART_FROM), to = Math.max(from, config.number(BloodSetting.HEART_TO)), apart = config.number(BloodSetting.HEART_APART);
         for (int i = 0; i < TRIES; i++) {
             Location middle = hiders.get(random.nextInt(hiders.size())).at;
             double angle = random.nextDouble() * 2 * Math.PI, far = from + random.nextDouble() * (to - from);
@@ -119,7 +113,7 @@ final class Hearts {
             int ground = stealth.land().ground(x, z);
             if (!isOpen(x, ground, z)) continue;
             Location at = new Location(mode.world(), x + 0.5, ground + 1, z + 0.5, random.nextFloat() * 360, 0);
-            if (hiders.stream().anyMatch(hider -> hider.distance(at) < from) || hearts.stream().anyMatch(heart -> heart.at.distance(at) < APART)) continue;
+            if (hiders.stream().anyMatch(hider -> hider.distance(at) < from) || hearts.stream().anyMatch(heart -> heart.at.distance(at) < apart)) continue;
             return at;
         }
         return null;
@@ -139,7 +133,7 @@ final class Hearts {
     private void grow(Location at) {
         Growth growth = new Growth(mode, at, TAG, MODEL, Material.NETHER_WART_BLOCK, WIDE, HIGH, HIGH / 2);
         growth.play("grow");
-        Heart heart = new Heart(at, growth, new Beat(config.number(BloodSetting.HEART_BEAT) * 20, config.number(BloodSetting.HEART_CLOSE) * 20));
+        Heart heart = new Heart(at, growth, new Beat(config.number(BloodSetting.HEART_BEAT) * 20, config.number(BloodSetting.HEART_CLOSE) * 20, config.number(BloodSetting.HEART_REST) * 20));
         heart.busy = GROWS;
         hearts.add(heart);
         any = true;
@@ -154,8 +148,10 @@ final class Hearts {
         if (mode.isFast()) return;
         Location middle = heart.at.clone().add(0, HIGH / 2, 0);
         mode.world().spawnParticle(Particle.DUST, middle, 10, 0.6, 0.7, 0.6, 0, BLOOD);
-        if (heart.beats % SHOWS != 1) return;
-        for (int up = 1; up <= PILLAR; up++) {
+        // Now and then a red light shows where it is
+        int shows = config.whole(BloodSetting.HEART_LIGHT), high = config.whole(BloodSetting.HEART_LIGHT_HIGH);
+        if (shows <= 0 || (heart.beats - 1) % shows != 0) return;
+        for (int up = 1; up <= high; up++) {
             Location at = heart.at.clone().add(0, HIGH + up, 0);
             mode.world().spawnParticle(Particle.TRAIL, at, 3, 0.12, 0.4, 0.12, 0, new Particle.Trail(at, LIGHT, GLOWS), true);
         }
@@ -167,7 +163,8 @@ final class Hearts {
             if (!heart.growth.is(what)) continue;
             Hider hider = stealth.hider(player.getUniqueId());
             if (hider == null || heart.stops >= 0) return true;
-            Squeeze squeeze = heart.beat.squeeze(Math.min(LATEST, player.getPing() / 50.0));
+            // Players see and hear everything a little later than it happens
+            Squeeze squeeze = heart.beat.squeeze(Math.min(config.ticks(BloodSetting.HEART_PING), player.getPing() / 50.0));
             if (squeeze == Squeeze.RIGHT) right(heart, hider);
             else if (squeeze == Squeeze.WRONG && heart.busy <= 0) wrong(heart, hider);
             return true;
@@ -205,8 +202,9 @@ final class Hearts {
         heart.growth.play("stop");
         heart.growth.leave();
         mode.noise(Text.HEART_STOPS, heart.at, 0);
-        stealth.attention().notice(Sense.SQUEEZE, heart.at.getX(), heart.at.getY(), heart.at.getZ(), GIVEN_AWAY);
-        mode.tip(by.player, "It has stopped. The giant knows where that was, so get away from here.");
+        double tells = config.number(BloodSetting.HEART_GIVEN_AWAY);
+        if (tells > 0) stealth.attention().notice(Sense.SQUEEZE, heart.at.getX(), heart.at.getY(), heart.at.getZ(), tells);
+        mode.tip(by.player, tells > 0 ? "It has stopped. The giant knows where that was, so get away from here." : "It has stopped.");
     }
 
     private void blood(Heart heart, int much) {

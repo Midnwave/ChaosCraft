@@ -87,8 +87,9 @@ final class BloodReport {
     private void searches() {
         Stealth stealth = mode.stealth();
         say(MIND, "Its AI: it %s.%s", stealth.stalker().says(), stealth.stalker().lets() ? " It has just hit them and lets them run." : "");
+        Attention.Rules rules = stealth.attention().rules();
         say(MIND, "It has a look when it is %.0f%% sure about something, hurries at %.0f%%, and comes for somebody at %.0f%%. Its senses reach %.1f times as far as at the start.",
-                100 * Attention.LOOKS, 100 * Attention.HURRIES, 100 * Attention.SURE, stealth.senses().sharp());
+                100 * rules.looks(), 100 * rules.hurries(), 100 * rules.comes(), stealth.senses().sharp());
         say(MIND, "%d blood hearts still beat, %d red eyes are open.", stealth.hearts().left(), stealth.eyes().places().size());
     }
 

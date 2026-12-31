@@ -23,19 +23,19 @@ final class Homes {
     /** Two beds that are closer than this belong together, in blocks. */
     private static final double TOGETHER = 10;
     private static final int MOST = 40;
-    /** Ticks until the same smoke makes it curious again, and until it looks at the same bed again. */
-    private static final int AGAIN = 1200;
     /** So high above a fire the smoke can be seen, in blocks, and how much of that it has to see. */
     private static final double HIGH = 4, SEEN = 0.3;
 
     private final Terrain land;
+    private final BloodConfig config;
     /** Beds, and from when on it looks at them. */
     private final Map<Location, Integer> beds = new HashMap<>();
     /** Fires it has noticed, and until when it does not care about them any more. */
     private final Map<Long, Integer> smoke = new HashMap<>();
 
-    Homes(Terrain land) {
+    Homes(Terrain land, BloodConfig config) {
         this.land = land;
+        this.config = config;
     }
 
     /** @param turn which of the players it is, so that it does not look around all of them at once */
@@ -68,8 +68,8 @@ final class Homes {
         if (!giant.isUp() || giant.distance(at) > range || smoke.getOrDefault(place, 0) > age) return;
         // It has to come out somewhere
         if (senses.through(giant.eyes(), at.getX(), at.getY() + HIGH, at.getZ()) < SEEN) return;
-        smoke.put(place, age + AGAIN);
-        attention.notice(Sense.SMOKE, at.getX(), at.getY(), at.getZ(), 0.5);
+        smoke.put(place, age + config.ticks(BloodSetting.SMOKE_AGAIN));
+        attention.notice(Sense.SMOKE, at.getX(), at.getY(), at.getZ(), config.number(BloodSetting.SMOKE_TELLS));
     }
 
     /** One of the beds that are not too far away from it, or null. It does not go to the same one again for a while. */
@@ -84,7 +84,7 @@ final class Homes {
         });
         if (close.isEmpty()) return null;
         Location bed = close.get(random.nextInt(close.size()));
-        beds.put(bed, age + AGAIN);
+        beds.put(bed, age + config.ticks(BloodSetting.BED_SAME));
         return bed;
     }
 }

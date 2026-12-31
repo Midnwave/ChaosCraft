@@ -31,23 +31,18 @@ final class Eyes {
     private static final String TAG = "chaoscraft_eye";
     /** How many there are in all at most. */
     private static final int MOST = 40;
-    /** They grow so far from somebody, in blocks, so far apart, and belong to whoever is no further away than this. */
-    private static final double FROM = 5, TO = 13, APART = 3.5, AROUND = 17;
+    /** They belong to whoever is no further away than this, in blocks. */
+    private static final double AROUND = 17;
     /** Nobody is there to see those that are further away from everyone than this. */
     private static final double FORGOTTEN = 40;
     /** Nobody sees one grow: it is at least so many degrees to the side of where they look. */
     private static final double ASIDE = 55;
-    /** Ticks between the first ones, and until one is open. */
-    private static final int FIRST = 14;
+    /** Ticks until one is open. */
     static final int OPENS = 26;
     /** Each time it looks for a place so often. */
     private static final int TRIES = 6;
-    /** How far to the side one can see, in degrees, and how much of somebody has to be in sight. */
-    private static final double CONE = 70, SHOWS = 0.5;
-    /** Whoever sneaks is only seen from so much of the distance. */
-    private static final double SNEAKING = 0.5;
-    /** From so far away the giant hears one shriek, in blocks. */
-    private static final double CALLS = 140;
+    /** How much of somebody has to be in sight. */
+    private static final double SHOWS = 0.5;
     /** Ticks until one is gone after it has shrieked and after it was hit. */
     static final int SHRIEKS = 28, BURSTS = 7;
     /** How far it can turn, in degrees to each side and up and down. */
@@ -117,16 +112,17 @@ final class Eyes {
     private boolean grow(Hider hider) {
         int most = config.whole(BloodSetting.EYES_NEAR), before = grown.getOrDefault(hider.id, 0);
         long near = eyes.stream().filter(eye -> hider.distance(eye.at) <= AROUND).count();
-        next.put(hider.id, stealth.age() + (before < most ? FIRST : config.ticks(BloodSetting.EYE_AGAIN)));
+        next.put(hider.id, stealth.age() + config.ticks(before < most ? BloodSetting.EYE_FIRST : BloodSetting.EYE_AGAIN));
         if (near >= most || eyes.size() >= MOST || stealth.senses().range(Sense.EYES) <= 0) return false;
+        double from = config.number(BloodSetting.EYE_FROM), to = Math.max(from, config.number(BloodSetting.EYE_TO)), apart = config.number(BloodSetting.EYE_APART);
         Location head = hider.head();
         Random random = stealth.random();
         for (int i = 0; i < TRIES; i++) {
             double way = Math.toRadians(head.getYaw() + (random.nextBoolean() ? 1 : -1) * (ASIDE + random.nextDouble() * (180 - ASIDE))), up = random.nextDouble() * 0.7 - 0.2;
-            RayTraceResult hit = mode.world().rayTraceBlocks(head, new Vector(-Math.sin(way), up, Math.cos(way)), TO, FluidCollisionMode.NEVER, true);
+            RayTraceResult hit = mode.world().rayTraceBlocks(head, new Vector(-Math.sin(way), up, Math.cos(way)), to, FluidCollisionMode.NEVER, true);
             if (hit == null || hit.getHitBlock() == null || hit.getHitBlockFace() == null || !fits(hit.getHitBlock(), hit.getHitBlockFace())) continue;
             Location at = middle(hit.getHitBlock(), hit.getHitBlockFace());
-            if (hider.distance(at) < FROM || eyes.stream().anyMatch(eye -> eye.at.distance(at) < APART)) continue;
+            if (hider.distance(at) < from || eyes.stream().anyMatch(eye -> eye.at.distance(at) < apart)) continue;
             Growth growth = new Growth(mode, at.clone().add(at.getDirection().multiply(OUT)), TAG, MODEL, Material.REDSTONE_BLOCK, SIZE, SIZE, 0);
             growth.play("grow");
             eyes.add(new Eye(hit.getHitBlock(), at, growth, stealth.age()));
@@ -163,18 +159,18 @@ final class Eyes {
     // ---- What they see ----
 
     private void look(Eye eye) {
-        double range = stealth.senses().range(Sense.EYES), closest = Double.MAX_VALUE;
+        double range = stealth.senses().range(Sense.EYES), sneaking = config.number(BloodSetting.EYE_SNEAKING), closest = Double.MAX_VALUE;
         Hider before = eye.sees;
         eye.sees = null;
         for (Hider hider : stealth.hiders()) {
             double far = hider.distance(eye.at);
-            if (hider.safe || hider.hidden || far > range * (hider.sneaks ? SNEAKING : 1) || far >= closest || !isInSight(eye, hider)) continue;
+            if (hider.safe || hider.hidden || far > range * (hider.sneaks ? sneaking : 1) || far >= closest || !isInSight(eye, hider)) continue;
             closest = far;
             eye.sees = hider;
         }
         double part = Senses.EVERY / Math.max(1.0, config.ticks(BloodSetting.EYE_SECONDS));
         if (eye.sees == null) {
-            eye.seen = Math.max(0, eye.seen - part / 2);
+            eye.seen = Math.max(0, eye.seen - part / config.number(BloodSetting.EYE_FORGETS));
             if (before != null) eye.growth.play("idle");
             return;
         }
@@ -189,13 +185,13 @@ final class Eyes {
         eye.growth.play("shriek");
         eye.growth.leave();
         mode.noise(Text.EYE_SHRIEKS, eye.at, 0);
-        stealth.call(eye.sees, Sense.EYES, CALLS, 1);
+        stealth.call(eye.sees, Sense.EYES, config.number(BloodSetting.EYE_CALLS), 1);
         mode.tip(eye.sees.player, "It has seen you for too long. The giant knows where you are.");
     }
 
     private boolean isInSight(Eye eye, Hider hider) {
         Location head = hider.head(), from = eye.at;
-        if (Sight.aside(from.getX(), from.getZ(), from.getYaw(), head.getX(), head.getZ()) > CONE) return false;
+        if (Sight.aside(from.getX(), from.getZ(), from.getYaw(), head.getX(), head.getZ()) > config.number(BloodSetting.EYE_CONE)) return false;
         // From right in front of its block, or that would be in the way
         Location out = from.clone().add(from.getDirection().multiply(OUT));
         return stealth.senses().through(out, head.getX(), head.getY(), head.getZ()) >= SHOWS;

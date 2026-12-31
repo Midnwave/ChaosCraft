@@ -35,34 +35,30 @@ final class NightEars implements Listener {
      * @param tells how sure the giant can be after that, from 0 to 1
      * @param trace what it leaves behind, or null
      */
-    private record Sound(Sense why, double loud, double tells, Kind trace) {}
+    private record Sound(Sense why, BloodSetting loud, BloodSetting tells, Kind trace) {}
 
     /** The game itself knows best what makes a noise: it lets sculk sensors know about all of this. */
     private static final Map<GameEvent, Sound> SOUNDS = Map.ofEntries(
-            Map.entry(GameEvent.SPLASH, new Sound(Sense.STEPS, 1, 0.8, null)),
-            Map.entry(GameEvent.BLOCK_DESTROY, new Sound(Sense.BLOCKS, 1, 1, Kind.BLOCK)),
-            Map.entry(GameEvent.BLOCK_PLACE, new Sound(Sense.BLOCKS, 0.66, 0.8, Kind.BLOCK)),
-            Map.entry(GameEvent.FLUID_PLACE, new Sound(Sense.BLOCKS, 0.66, 0.7, Kind.BLOCK)),
-            Map.entry(GameEvent.BLOCK_OPEN, new Sound(Sense.BLOCKS, 0.6, 0.7, Kind.DOOR)),
-            Map.entry(GameEvent.BLOCK_CLOSE, new Sound(Sense.BLOCKS, 0.6, 0.7, null)),
-            Map.entry(GameEvent.CONTAINER_OPEN, new Sound(Sense.BLOCKS, 0.6, 0.7, Kind.CHEST)),
-            Map.entry(GameEvent.CONTAINER_CLOSE, new Sound(Sense.BLOCKS, 0.6, 0.7, null)),
-            Map.entry(GameEvent.BLOCK_ACTIVATE, new Sound(Sense.BLOCKS, 0.5, 0.6, null)),
-            Map.entry(GameEvent.EAT, new Sound(Sense.BLOCKS, 0.5, 0.6, null)),
-            Map.entry(GameEvent.DRINK, new Sound(Sense.BLOCKS, 0.5, 0.6, null)));
-    /** Whoever sneaks does all that more quietly, but not much. */
-    private static final double SNEAKING = 0.5;
-    /** Whoever falls less far than this only walks downhill, in blocks, while a jump is more. From so far up it can be heard from twice as far. */
-    private static final double DOWNHILL = 1.1, HARD = 6;
-    /** How much landing and talking tell. */
-    private static final double LANDS = 0.8, TALKS = 0.9;
-    /** From how far away it hears what players can lure it with, in blocks. */
-    private static final double THROWN = 32, BELL = 64, MUSIC = 48, BANG = 128;
+            Map.entry(GameEvent.SPLASH, new Sound(Sense.STEPS, BloodSetting.SPLASH_HEARD, BloodSetting.SPLASH_TELLS, null)),
+            Map.entry(GameEvent.BLOCK_DESTROY, new Sound(Sense.BLOCKS, BloodSetting.BREAKING_HEARD, BloodSetting.BREAKING_TELLS, Kind.BLOCK)),
+            Map.entry(GameEvent.BLOCK_PLACE, new Sound(Sense.BLOCKS, BloodSetting.PLACING_HEARD, BloodSetting.PLACING_TELLS, Kind.BLOCK)),
+            Map.entry(GameEvent.FLUID_PLACE, new Sound(Sense.BLOCKS, BloodSetting.POURING_HEARD, BloodSetting.POURING_TELLS, Kind.BLOCK)),
+            Map.entry(GameEvent.BLOCK_OPEN, new Sound(Sense.BLOCKS, BloodSetting.DOORS_HEARD, BloodSetting.DOORS_TELLS, Kind.DOOR)),
+            Map.entry(GameEvent.BLOCK_CLOSE, new Sound(Sense.BLOCKS, BloodSetting.DOORS_HEARD, BloodSetting.DOORS_TELLS, null)),
+            Map.entry(GameEvent.CONTAINER_OPEN, new Sound(Sense.BLOCKS, BloodSetting.CHESTS_HEARD, BloodSetting.CHESTS_TELLS, Kind.CHEST)),
+            Map.entry(GameEvent.CONTAINER_CLOSE, new Sound(Sense.BLOCKS, BloodSetting.CHESTS_HEARD, BloodSetting.CHESTS_TELLS, null)),
+            Map.entry(GameEvent.BLOCK_ACTIVATE, new Sound(Sense.BLOCKS, BloodSetting.BUTTONS_HEARD, BloodSetting.BUTTONS_TELLS, null)),
+            Map.entry(GameEvent.EAT, new Sound(Sense.BLOCKS, BloodSetting.EATING_HEARD, BloodSetting.EATING_TELLS, null)),
+            Map.entry(GameEvent.DRINK, new Sound(Sense.BLOCKS, BloodSetting.EATING_HEARD, BloodSetting.EATING_TELLS, null)));
 
     private final BloodNightMode mode;
 
     NightEars(BloodNightMode mode) {
         this.mode = mode;
+    }
+
+    private double number(BloodSetting setting) {
+        return mode.config().number(setting);
     }
 
     /** What it knows right now, or null when it is not looking for anybody. */
@@ -73,18 +69,25 @@ final class NightEars implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onNoise(GenericGameEvent event) {
         if (stealth() == null || !event.getLocation().getWorld().equals(mode.world())) return;
-        if (event.getEvent() == GameEvent.EXPLODE && event.getEntity() instanceof TNTPrimed tnt && tnt.getSource() instanceof Player by) stealth().lure(by, "explosion", event.getLocation(), BANG);
+        if (event.getEvent() == GameEvent.EXPLODE && event.getEntity() instanceof TNTPrimed tnt && tnt.getSource() instanceof Player by) stealth().lure(by, "explosion", event.getLocation(), number(BloodSetting.LURE_BANG));
         if (!(event.getEntity() instanceof Player player)) return;
         Sound sound = SOUNDS.get(event.getEvent());
         if (event.getEvent() == GameEvent.HIT_GROUND) {
-            double fell = player.getFallDistance();
-            if (!player.isSneaking() && fell >= DOWNHILL) stealth().noise(player, Sense.STEPS, 1 + Math.min(1, (fell - DOWNHILL) / (HARD - DOWNHILL)), LANDS);
+            double fell = player.getFallDistance(), downhill = number(BloodSetting.LANDING_FROM);
+            if (player.isSneaking() || fell < downhill) return;
+            double loud = number(BloodSetting.LANDING_HEARD) * landing(fell - downhill, number(BloodSetting.LANDING_DEEP) - downhill, number(BloodSetting.LANDING_TIMES));
+            stealth().noise(player, Sense.STEPS, loud, number(BloodSetting.LANDING_TELLS));
         } else if (sound != null) {
-            stealth().noise(player, sound.why, sound.loud * (player.isSneaking() ? SNEAKING : 1), sound.tells);
+            stealth().noise(player, sound.why, number(sound.loud) * (player.isSneaking() ? number(BloodSetting.QUIETER) : 1), number(sound.tells));
             if (sound.trace != null) stealth().trace(player, sound.trace, middle(event.getLocation()));
         } else if (event.getEvent() == GameEvent.NOTE_BLOCK_PLAY) {
-            stealth().lure(player, "music", event.getLocation(), MUSIC);
+            stealth().lure(player, "music", event.getLocation(), number(BloodSetting.LURE_MUSIC));
         }
+    }
+
+    /** From how many times as far a landing is heard. @param fell so many blocks more than just walking downhill @param deep and after so many it is as loud as it gets @param times how loud that is */
+    static double landing(double fell, double deep, double times) {
+        return 1 + (times - 1) * Math.min(1, fell / Math.max(0.01, deep));
     }
 
     private static Location middle(Location at) {
@@ -100,7 +103,7 @@ final class NightEars implements Listener {
     }
 
     private void talks(Player player) {
-        if (stealth() != null) stealth().noise(player, Sense.CHAT, 1, TALKS);
+        if (stealth() != null) stealth().noise(player, Sense.CHAT, 1, number(BloodSetting.CHAT_TELLS));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -109,12 +112,12 @@ final class NightEars implements Listener {
         Location at = event.getEntity().getLocation(), from = event.getEntity().getOrigin();
         if (!at.getWorld().equals(mode.world())) return;
         if (event.getEntity() instanceof AbstractArrow) stealth().arrow(player, from == null ? player.getLocation() : from, at);
-        else if (event.getEntity() instanceof ThrowableProjectile) stealth().lure(player, "something thrown", at, THROWN);
+        else if (event.getEntity() instanceof ThrowableProjectile) stealth().lure(player, "something thrown", at, number(BloodSetting.LURE_THROWN));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onRing(BellRingEvent event) {
-        if (event.getEntity() instanceof Player player && stealth() != null) stealth().lure(player, "bell", event.getBlock().getLocation(), BELL);
+        if (event.getEntity() instanceof Player player && stealth() != null) stealth().lure(player, "bell", event.getBlock().getLocation(), number(BloodSetting.LURE_BELL));
     }
 
     /** Somebody puts a disc into a jukebox. */
@@ -125,7 +128,7 @@ final class NightEars implements Listener {
         if (event.useInteractedBlock() == PlayerInteractEvent.Result.DENY || event.getItem() == null || !event.getItem().getType().isRecord()) return;
         // There is one in it already, and that only comes out
         if (block.getBlockData() instanceof Jukebox jukebox && jukebox.hasRecord()) return;
-        stealth().lure(event.getPlayer(), "music", block.getLocation(), MUSIC);
+        stealth().lure(event.getPlayer(), "music", block.getLocation(), number(BloodSetting.LURE_MUSIC));
     }
 
     // ---- Hearts and eyes ----

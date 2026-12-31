@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 /** What the giant hears, sees and smells by itself, a few times a second, and how much each of that tells it. */
 final class Senses {
@@ -21,38 +22,45 @@ final class Senses {
     static final int EVERY = 5;
     private static final double SECONDS = EVERY / 20.0;
 
-    /** Whoever is so close to somebody else makes them this much louder, up to so many players. */
-    private static final double CLOSE = 10, LOUDER = 0.3;
-    private static final int MOST_OTHERS = 5;
-    /** So many players that close together can be heard whatever they do. */
-    private static final int GROUP = 3;
-    private static final double TOGETHER = 8;
-
-    /** How much of its distance it sees in the dark, somebody who sneaks and somebody who is invisible. */
-    private static final double DARK = 1 / 3.0, SNEAKING = 0.6, INVISIBLE = 0.4;
-    /** It has to be so close to see somebody who is hidden, in blocks from its feet. */
-    private static final double HIDDEN = 3.5;
-    /** Only this long after it has lost sight of somebody they can hide from it, in ticks. */
-    private static final int LOOKED_AWAY = 20;
-    /** What it sees well, and only from the corner of its eye, in degrees to each side. Closer than so many blocks it notices everything around it. */
-    private static final double AHEAD = 32, ASIDE = 62, BESIDE = 5;
-    /** For shining and light it does not have to look quite as closely. */
+    /** For shining and light it does not have to look quite as closely, in degrees to each side. */
     private static final double ROUGHLY = 100;
-    /** Seconds until it has seen somebody who is right in front of it and at the end of what it sees, and until it has forgotten that. */
-    private static final double QUICK = 0.4, SLOW = 2.5, FORGETS = 3;
-    /** From here on it is looking at them. */
-    static final double HALF = 0.5;
-    /** It sees whoever it is after from further away. */
-    private static final double KNOWN = 1.5;
-
-    /** How bright it has to be around somebody so that it sees the light, from 0 to 15, and how much of it has to get to the giant. */
-    private static final int LIT = 8;
+    /** How much of the light around somebody has to get to the giant. */
     private static final double GLOWS = 0.3;
-    /** Where some of the light around somebody could get out, in blocks from their head. */
+    /** Where some of that could get out, in blocks from their head. */
     private static final double[][] AROUND = {{0, 0, 0}, {0, 2.5, 0}, {3, 0.5, 0}, {-3, 0.5, 0}, {0, 0.5, 3}, {0, 0.5, -3}};
-    /** Whoever has more of their health than this does not smell of blood. */
-    private static final double UNHURT = 0.8;
     private static final Set<String> SHINY = Set.of("IRON_", "GOLDEN_", "DIAMOND_", "COPPER_", "CHAINMAIL_");
+
+    /** While it only begins to look at somebody it gets this much surer each time. */
+    private static final double GLANCES = 0.1;
+    /** The same noise once more makes it so much surer than it was after the first one, at the end of its distance and right next to it. */
+    private static final double AGAIN_FAR = 0.1, AGAIN_CLOSE = 0.15;
+    /** What is left at the end of the distance: how fast blood and shining armor make it surer, and how sure at most. */
+    static final double BLOOD_FAR = 0.25, BLOOD_FAR_MOST = 0.5, SHINE_FAR = 0.4, SHINE_FAR_MOST = 5 / 9.0;
+
+    /**
+     * How fast and how sure something can make it that goes on and on, like steps.
+     *
+     * @param slower at the end of what it hears that takes so many times as long
+     * @param within only when it is within so much of that distance it can be sure enough to come
+     * @param edge   how sure it can be at the end of it
+     * @param comes  and how sure it has to be to come
+     */
+    record Hearing(double slower, double within, double edge, double comes) {
+        static Hearing of(ToDoubleFunction<BloodSetting> says) {
+            return new Hearing(says.applyAsDouble(BloodSetting.NOTICES_SLOWER), says.applyAsDouble(BloodSetting.NOTICES_WITHIN),
+                    says.applyAsDouble(BloodSetting.NOTICES_EDGE), says.applyAsDouble(BloodSetting.SURE_COMES));
+        }
+
+        /** How much of its speed is left. @param near from 0 at the end of what it hears to 1 right next to it */
+        double speed(double near) {
+            return part(1 / slower, near);
+        }
+
+        /** How sure it can be at most. */
+        double most(double near) {
+            return edge + (Math.max(edge, comes) - edge) * near / Math.max(0.01, 1 - within);
+        }
+    }
 
     private final BloodNightMode mode;
     private final Giant giant;
@@ -61,6 +69,7 @@ final class Senses {
     private double sharp = 1;
     private int age;
     private Location eyes;
+    private Hearing hearing;
 
     Senses(BloodNightMode mode, Giant giant, Attention attention) {
         this.mode = mode;
@@ -69,9 +78,13 @@ final class Senses {
         this.land = mode.land();
     }
 
+    private double number(BloodSetting setting) {
+        return mode.config().number(setting);
+    }
+
     /** From how far away something works right now, or 0 when it is off. */
     double range(Sense sense) {
-        return mode.config().number(sense.setting) * sharp;
+        return number(sense.setting) * sharp;
     }
 
     /** How much further it reaches right now than at the start. */
@@ -90,13 +103,14 @@ final class Senses {
         this.age = age;
         if (!giant.isUp() || giant.isDead()) return;
         eyes = giant.eyes();
+        hearing = Hearing.of(this::number);
+        int many = mode.config().whole(BloodSetting.GROUP_FROM);
         for (Hider hider : hiders) {
             if (hider.safe) continue;
-            int close = close(hider, hiders, CLOSE);
-            listen(hider, Sense.STEPS, range(Sense.STEPS) * hider.loud() * crowd(close), 0.2, 1);
-            listen(hider, Sense.HEART, range(Sense.HEART) * hider.tired, 0.12, 0.9);
-            int group = 1 + close(hider, hiders, TOGETHER);
-            if (group >= GROUP) listen(hider, Sense.GROUPS, range(Sense.GROUPS) * group / GROUP, 0.06, 0.65);
+            listen(hider, Sense.STEPS, range(Sense.STEPS) * hider.loud(mode.config()) * crowd(hider, hiders), 1 / number(hider.rushes() ? BloodSetting.NOTICES_RUNNING : BloodSetting.NOTICES_WALKING), 1);
+            listen(hider, Sense.HEART, range(Sense.HEART) * hider.tired, number(BloodSetting.TIRED_SURER), number(BloodSetting.TIRED_TELLS));
+            int group = 1 + close(hider, hiders, number(BloodSetting.GROUP_BLOCKS));
+            if (group >= many) listen(hider, Sense.GROUPS, range(Sense.GROUPS) * group / many, number(BloodSetting.GROUP_SURER), number(BloodSetting.GROUP_TELLS));
             smell(hider);
             see(hider, hider == prey);
             shine(hider);
@@ -108,13 +122,20 @@ final class Senses {
         return (int) all.stream().filter(other -> other != hider && other.distance(hider.at) <= blocks).count();
     }
 
-    private double crowd(int others) {
-        return range(Sense.GROUPS) > 0 ? 1 + LOUDER * Math.min(others, MOST_OTHERS) : 1;
+    /** How much louder somebody is because they are not alone. */
+    private double crowd(Hider hider, Collection<Hider> all) {
+        if (range(Sense.GROUPS) <= 0) return 1;
+        return 1 + number(BloodSetting.COMPANY_LOUDER) * Math.min(close(hider, all, number(BloodSetting.COMPANY_BLOCKS)), mode.config().whole(BloodSetting.COMPANY_MOST));
     }
 
     /** How close something is, from 0 where it cannot be noticed any more to 1 right next to it. */
     static double near(double distance, double range) {
         return range <= 0 ? 0 : Math.clamp(1 - distance / range, 0, 1);
+    }
+
+    /** What is left of something there: so much at the end of its distance, and all of it right next to it. */
+    static double part(double end, double near) {
+        return end + (1 - end) * near;
     }
 
     /** It notices something of somebody themselves, and not only of what they have left behind. */
@@ -125,10 +146,15 @@ final class Senses {
 
     // ---- Hearing ----
 
-    /** Something that goes on and on. @param more how much surer it gets each time when it is right next to it @param most and how sure at most */
-    private void listen(Hider hider, Sense why, double range, double more, double most) {
-        double near = near(giant.distance(hider.at), range * (hider.under ? mode.config().number(BloodSetting.CAVES_LOUD) : 1));
-        if (near > 0) notice(hider, why, more * (0.2 + 0.8 * near), most * (0.35 + 0.9 * near));
+    /** Something that goes on and on. @param surer how much surer it gets each second when it is right next to it @param most and how sure at most, next to steps */
+    private void listen(Hider hider, Sense why, double range, double surer, double most) {
+        double near = near(giant.distance(hider.at), range * depth(hider));
+        if (near > 0) notice(hider, why, surer * SECONDS * hearing.speed(near), most * hearing.most(near));
+    }
+
+    /** From how many times as far somebody can be heard because of where they are. */
+    private double depth(Hider hider) {
+        return hider.under ? number(BloodSetting.CAVES_LOUD) : 1;
     }
 
     /**
@@ -140,11 +166,16 @@ final class Senses {
      */
     boolean hear(Hider hider, Collection<Hider> all, Sense why, double blocks, double tells) {
         if (hider.safe || !giant.isUp() || giant.isDead()) return false;
-        double range = blocks * sharp * crowd(close(hider, all, CLOSE)) * (hider.under ? mode.config().number(BloodSetting.CAVES_LOUD) : 1);
-        double near = near(giant.distance(hider.at), range);
+        double near = near(giant.distance(hider.at), blocks * sharp * crowd(hider, all) * depth(hider));
         if (near <= 0) return false;
-        notice(hider, why, tells * (0.35 + 0.65 * near), tells * (0.45 + 0.7 * near));
+        double once = part(number(BloodSetting.NOISES_FAR), near);
+        notice(hider, why, tells * once, tells * again(once, near));
         return true;
+    }
+
+    /** How sure the same noise can make it in the end. @param once and how sure the first one does */
+    static double again(double once, double near) {
+        return once + AGAIN_FAR + (AGAIN_CLOSE - AGAIN_FAR) * near;
     }
 
     // ---- Smelling ----
@@ -153,9 +184,9 @@ final class Senses {
         double range = range(Sense.BLOOD);
         if (range <= 0) return;
         double health = health(hider.player);
-        if (health > UNHURT) return;
+        if (health > number(BloodSetting.BLOOD_BELOW)) return;
         double near = near(giant.distance(hider.at), range * (1 - health));
-        if (near > 0) notice(hider, Sense.BLOOD, 0.02 + 0.06 * near, 0.45 + 0.45 * near);
+        if (near > 0) notice(hider, Sense.BLOOD, number(BloodSetting.BLOOD_SURER) * SECONDS * part(BLOOD_FAR, near), number(BloodSetting.BLOOD_MOST) * part(BLOOD_FAR_MOST, near));
     }
 
     /** How much of their health somebody has left, from 0 to 1. */
@@ -167,38 +198,43 @@ final class Senses {
     // ---- Seeing ----
 
     private void see(Hider hider, boolean prey) {
-        double before = hider.seen, share = range(Sense.SIGHT) <= 0 ? 0 : sees(hider, prey);
+        double before = hider.seen, share = range(Sense.SIGHT) <= 0 ? 0 : sees(hider, prey), looks = number(BloodSetting.SIGHT_CLICKS);
         if (share <= 0) {
-            hider.seen = Math.max(0, hider.seen - SECONDS / FORGETS);
+            hider.seen = Math.max(0, hider.seen - SECONDS / number(BloodSetting.SIGHT_FORGETS));
             return;
         }
         hider.seenAt = age;
         hider.seen = Math.min(1, hider.seen + share * SECONDS);
         if (hider.seen >= 1) notice(hider, Sense.SIGHT, 1, 1);
-        else if (hider.seen >= HALF) notice(hider, Sense.SIGHT, 0.1, HALF);
+        else if (hider.seen >= looks) notice(hider, Sense.SIGHT, GLANCES, looks);
         // It lets them know that they have been a little careless
-        if (before < HALF && hider.seen >= HALF && !prey) giant.clicks(hider.player.getEyeLocation());
+        if (looks < 1 && before < looks && hider.seen >= looks && !prey) giant.clicks(hider.player.getEyeLocation());
     }
 
     /** How well it sees somebody right now: how much of what it needs to see in all it sees in a second, or 0 for nothing. */
     private double sees(Hider hider, boolean prey) {
         Location head = hider.player.getEyeLocation();
-        double far = eyes.distance(head), range = range(Sense.SIGHT) * (prey ? KNOWN : 1);
-        boolean beside = giant.distance(hider.at) <= BESIDE;
+        double far = eyes.distance(head), range = range(Sense.SIGHT) * (prey ? number(BloodSetting.SIGHT_AFTER) : 1);
+        boolean beside = giant.distance(hider.at) <= number(BloodSetting.SIGHT_BESIDE);
         // Whoever goes into a bush right in front of it is not hidden
-        if (hider.hidden && age - hider.seenAt > LOOKED_AWAY) {
-            if (giant.distance(hider.at) > HIDDEN) return 0;
+        if (hider.hidden && age - hider.seenAt > mode.config().ticks(BloodSetting.SIGHT_WATCHED)) {
+            if (giant.distance(hider.at) > number(BloodSetting.SIGHT_HIDDEN)) return 0;
         } else {
-            range *= DARK + (1 - DARK) * brightness(head) / 15;
-            if (hider.sneaks) range *= SNEAKING;
-            if (hider.player.isInvisible()) range *= INVISIBLE;
+            range *= part(1 / number(BloodSetting.SIGHT_DARK), brightness(head) / 15.0);
+            if (hider.sneaks) range *= number(BloodSetting.SIGHT_SNEAKING);
+            if (hider.player.isInvisible()) range *= number(BloodSetting.SIGHT_INVISIBLE);
             if (far > range && !beside) return 0;
         }
         double aside = Sight.aside(eyes.getX(), eyes.getZ(), eyes.getYaw(), head.getX(), head.getZ());
-        double clear = aside <= AHEAD ? 1 : aside <= ASIDE || beside ? 0.5 : 0;
+        double clear = aside <= number(BloodSetting.SIGHT_AHEAD) ? 1 : aside <= number(BloodSetting.SIGHT_ASIDE) || beside ? 1 / number(BloodSetting.SIGHT_CORNER) : 0;
         if (clear > 0) clear *= shows(hider, head);
         if (clear < Sight.NOTHING) return 0;
-        return clear / (QUICK + (SLOW - QUICK) * Math.min(1, far / range));
+        return clear / looks(number(BloodSetting.SIGHT_CLOSE_SECONDS), number(BloodSetting.SIGHT_FAR_SECONDS), range <= 0 ? 1 : far / range);
+    }
+
+    /** For how many seconds it has to see somebody. @param close right in front of it @param end and at the end of what it sees @param way how much of the way to that they are away */
+    static double looks(double close, double end, double way) {
+        return close + (end - close) * Math.min(1, way);
     }
 
     /** How much can be seen of somebody, from 0 to 1: their head, their middle or their feet, whatever shows the most. */
@@ -237,7 +273,7 @@ final class Senses {
         Location head = hider.player.getEyeLocation();
         double near = near(eyes.distance(head), range);
         if (near <= 0 || !faces(head) || shows(hider, head) < GLOWS) return;
-        notice(hider, Sense.SHINE, 0.04 + 0.06 * near, 0.5 + 0.4 * near);
+        notice(hider, Sense.SHINE, number(BloodSetting.SHINE_SURER) * SECONDS * part(SHINE_FAR, near), number(BloodSetting.SHINE_MOST) * part(SHINE_FAR_MOST, near));
     }
 
     /** How many pieces of what somebody wears shine. */
@@ -260,11 +296,11 @@ final class Senses {
         if (range <= 0) return;
         Location head = hider.player.getEyeLocation();
         if (eyes.distance(head) > range || !faces(head)) return;
-        if (land.level.getBrightness(LightLayer.BLOCK, new BlockPos(head.getBlockX(), head.getBlockY(), head.getBlockZ())) < LIT) return;
+        if (land.level.getBrightness(LightLayer.BLOCK, new BlockPos(head.getBlockX(), head.getBlockY(), head.getBlockZ())) < mode.config().whole(BloodSetting.LIGHT_FROM)) return;
         for (double[] off : AROUND) {
             if (through(head.getX() + off[0], head.getY() + off[1], head.getZ() + off[2]) < GLOWS) continue;
             // The light is there, but whoever it belongs to may be anywhere around it
-            attention.notice(hider.id, Sense.LIGHTS, hider.at.getX(), hider.at.getY(), hider.at.getZ(), 0.025, 0.5);
+            attention.notice(hider.id, Sense.LIGHTS, hider.at.getX(), hider.at.getY(), hider.at.getZ(), number(BloodSetting.LIGHT_SURER) * SECONDS, number(BloodSetting.LIGHT_MOST));
             return;
         }
     }
