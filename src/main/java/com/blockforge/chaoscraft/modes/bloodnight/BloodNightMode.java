@@ -65,6 +65,8 @@ public final class BloodNightMode extends AbstractMode {
     private static final int MIDNIGHT = 18_000;
     /** How long the static is at its strongest when the chase begins. */
     private static final int OUTBREAK = 60;
+    /** With less than this left of a part of the night its song does not begin again, in ticks: it would be cut off right away. */
+    private static final int ENCORE = 100;
     /** The static begins to get stronger when it is so close, and is as strong as it gets here, in blocks. */
     private static final double STATIC_FROM = 64, STATIC_CLOSE = 8;
     /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
@@ -411,9 +413,11 @@ public final class BloodNightMode extends AbstractMode {
         for (Noise noise : Noise.of(config.text(sound))) noise.play(players(), from, off);
     }
 
-    /** A song that is over before its part of the night begins again. */
+    /** A song that is over long before its part of the night begins again. */
     private void playOn() {
-        if (song != null && songLeft > 0 && --songLeft == 0) sing(song);
+        if (songLength() == 0) return;
+        if (songLeft > 0) songLeft--;
+        if (songLeft == 0 && times.start(Phase.values()[phase.ordinal() + 1]) - elapsed() > ENCORE) sing(song);
     }
 
     // ---- The screen ----

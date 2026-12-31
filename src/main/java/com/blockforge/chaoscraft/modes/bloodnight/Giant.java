@@ -715,14 +715,16 @@ final class Giant implements Ground {
     void scream(Text text, boolean everywhere) {
         String sound = mode.config().text(text);
         if (sound.isBlank()) return;
-        double far = mode.config().number(BloodSetting.SCREAM_RANGE);
+        double far = mode.config().number(text == Text.BIG_SCREAM ? BloodSetting.BIG_SCREAM_RANGE : BloodSetting.SCREAM_RANGE);
+        // The game makes no sound louder than its file, only two of them together are
+        int loud = mode.config().whole(BloodSetting.SCREAM_LOUD);
         Location mouth = head(MOUTH);
         for (Player player : mode.players()) {
             Location ears = player.getEyeLocation(), from = mouth;
             double off = ears.distance(mouth);
             if (everywhere && off > far * EVERYWHERE) from = ears.clone().add(mouth.toVector().subtract(ears.toVector()).multiply(far * EVERYWHERE / off));
             else if (off > far) continue;
-            player.playSound(from, sound, SoundCategory.MASTER, (float) far / Noise.REACH, 1);
+            for (int i = 0; i < loud; i++) player.playSound(from, sound, SoundCategory.MASTER, (float) far / Noise.REACH, 1);
         }
     }
 

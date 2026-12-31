@@ -45,7 +45,7 @@ class HudFilesTest {
     void everyPictureIsThereAndCountedRight() {
         YamlConfiguration images = read("images");
         Map<String, Integer> counts = Map.of("title", 2, "fill", 100, "screen", NightScreen.SCREENS, "veil", NightScreen.SCREENS,
-                "edges", NightScreen.SCREENS, "giant_far", NightScreen.GIANTS, "giant_near", NightScreen.GIANTS, "giant_face", NightScreen.GIANTS, "black", 1);
+                "edges", NightScreen.SCREENS, "giant", NightScreen.GIANTS, "black", 1);
         for (String name : images.getKeys(false)) {
             ConfigurationSection image = images.getConfigurationSection(name);
             List<String> files = new ArrayList<>(image.getStringList("files"));
@@ -75,6 +75,21 @@ class HudFilesTest {
         Set<String> placed = new HashSet<>();
         for (String at : places.getKeys(false)) placed.add(places.getString(at + ".name"));
         assertEquals(layouts.getKeys(false), placed);
+    }
+
+    /** As big as the bars of the other modes, and its parts stay together on every screen: they have the same size and begin at the same place. */
+    @Test
+    void theHealthBarLooksLikeThoseOfTheOtherModes() {
+        ConfigurationSection parts = read("layouts").getConfigurationSection("blood_bar_layout.images");
+        assertEquals(3, parts.getKeys(false).size());
+        ConfigurationSection words = read("layouts").getConfigurationSection("blood_bar_words_layout.texts.1");
+        for (ConfigurationSection part : List.of(parts.getConfigurationSection("1"), parts.getConfigurationSection("2"), parts.getConfigurationSection("3"), words)) {
+            assertEquals(0, part.getInt("x"));
+            assertEquals(0, part.getInt("y"));
+            assertEquals(3.2, part.getDouble("render-scale.x"));
+            assertEquals(2.5, part.getDouble("render-scale.y"));
+            assertTrue(part.getBoolean("render-scale.static-scale"));
+        }
     }
 
     /** Where a word fits is worked out by the plugin, so it has to know where the places are. */

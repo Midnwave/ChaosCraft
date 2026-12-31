@@ -152,13 +152,11 @@ final class NightScenes {
 
     /** What they have on their screens: one of them as it usually is, the other one does not want anything to flash. */
     static final class Screens extends Night {
-        private static final List<String> SIZES = List.of("giant_far", "giant_near", "giant_face");
         private static final int WATCHED = 100;
         private StandIn viewer, calm;
-        private int readable, late;
-        /** How it came closer while it teleported, and everything the calm one had to look at. */
-        private final List<String> sizes = new ArrayList<>();
-        private final Set<String> pictures = new HashSet<>();
+        private int readable, late, gone;
+        /** What its health bar said, and everything the calm one had to look at. */
+        private final Set<String> bar = new HashSet<>(), pictures = new HashSet<>();
 
         Screens() {
             super("Static, words, clock, lights and the pictures of a teleport");
@@ -206,7 +204,8 @@ final class NightScenes {
             skip(script, Phase.CHASE).pause(2)
                     .expect("its health bar does not come with the chase", () -> on(viewer, "bar").equals("true") && on(calm, "bar").equals("true"))
                     .expect("the static is not at its strongest when the chase begins", () -> has(viewer, "static_3"))
-                    .pause(20)
+                    .during(20, () -> bar.add(on(viewer, "bar_word")))
+                    .expect("the words on its health bar do not change all the time", () -> bar.size() >= 20 / mode.config().whole(BloodSetting.BAR_TICKS) * 3 / 4)
                     .then(() -> mode.plugin().getModeManager().stopActiveMode())
                     .expect("the screen is still there after the end", () -> !has(viewer, "hud") && !has(calm, "hud"));
         }
@@ -218,11 +217,10 @@ final class NightScenes {
                 mode.hud().teleport(viewer.player);
                 mode.hud().teleport(calm.player);
             }).pause(1).during(ticks - 2, () -> {
-                SIZES.stream().filter(size -> has(viewer, size) && !sizes.contains(size)).forEach(sizes::add);
-                if (!has(viewer, "screen") && !has(viewer, "veil")) sizes.add("nothing");
+                if (!has(viewer, "giant") || !has(viewer, "screen") && !has(viewer, "veil")) gone++;
                 look(calm);
             })
-                    .expect("it does not come closer in the pictures of its teleport: " + SIZES, () -> sizes.equals(SIZES))
+                    .expect("its picture does not stay up while it teleports", () -> gone == 0)
                     .expect("its teleport flickers for somebody who does not want that", () -> pictures.size() == 1)
                     .expect("the teleport cannot be heard", () -> heard(viewer, Text.TELEPORT) && heard(calm, Text.TELEPORT))
                     .until(5, "the pictures of its teleport stay", () -> !has(viewer, "screen") && !has(viewer, "veil"))
@@ -231,7 +229,7 @@ final class NightScenes {
 
         private void look(StandIn who) {
             pictures.add(String.join(" ", Stream.of("static_1", "static_2", "static_3", "noise_1", "title", "fill", "screen", "veil", "edges",
-                    "giant_far", "giant_near", "giant_face", "screen_word", "black").map(what -> on(who, what)).toList()));
+                    "giant", "screen_word", "black").map(what -> on(who, what)).toList()));
         }
 
         private boolean isThere(BlockPosition at, BlockData light) {

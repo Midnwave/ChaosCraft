@@ -10,10 +10,10 @@ import java.util.stream.IntStream;
 final class ScreenCheck {
     /** How many pictures there are of each kind. Zero is none of them. */
     private static final Map<String, Integer> PICTURES = Map.of("title", 2, "fill", 100, "screen", NightScreen.SCREENS, "veil", NightScreen.SCREENS,
-            "edges", NightScreen.SCREENS, "giant_far", NightScreen.GIANTS, "giant_near", NightScreen.GIANTS, "giant_face", NightScreen.GIANTS, "black", 1);
+            "edges", NightScreen.SCREENS, "giant", NightScreen.GIANTS, "black", 1);
     /** Only one of each of these can be up at a time. */
     private static final List<List<String>> EITHER = List.of(List.of("static_1", "static_2", "static_3"), List.of("noise_1", "noise_2", "noise_3"),
-            List.of("clock", "time", "time_red"), List.of("screen", "veil"), List.of("giant_far", "giant_near", "giant_face"));
+            List.of("clock", "time", "time_red"), List.of("screen", "veil"));
     private static final Pattern NUMBER = Pattern.compile("\\d{1,3}"), TIME = Pattern.compile("\\d+:\\d\\d"), CLOCK = Pattern.compile("|[^:]+:[^:]{2}"),
             SCRATCHY = Pattern.compile("[A-Z !?'-]*"), SPACE = Pattern.compile("<space:\\d+>"), SIGNS = Pattern.compile("[<>]");
 

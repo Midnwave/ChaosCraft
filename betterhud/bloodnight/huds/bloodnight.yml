@@ -20,11 +20,11 @@ blood_night:
     3:
       name: blood_bar_layout
       x: 50
-      y: 3
+      y: 12
     4:
       name: blood_bar_words_layout
       x: 50
-      y: 3
+      y: 22
     5:
       name: blood_word_1_layout
       x: 30
@@ -106,18 +106,14 @@ blood_night:
       x: 50
       y: 100
     25:
-      name: blood_giant_face_layout
-      x: 50
-      y: 50
-    26:
       name: blood_screen_word_layout
       x: 50
       y: 70
-    27:
+    26:
       name: blood_big_layout
       x: 50
       y: 38
-    28:
+    27:
       name: blood_black_layout
       x: 0
       y: 0

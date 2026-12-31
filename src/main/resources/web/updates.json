@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The health bar of Blood Night looks like all the others, and its screams are louder",
+      "changes": [
+        "The health bar has the same size, the same place and the same text as those of the other modes, and its words change every tick",
+        "The picture of the giant stays on the screen for the whole teleport. Before, it was gone for a moment in between",
+        "How far its screams can be heard is a setting now: 192 blocks for its usual ones and 256 for the big one, up to 1024",
+        "Its screams are louder. A sound file cannot be any louder than they were, so each scream is played twice at the same moment. How often that is can be changed, from 1 to 4",
+        "A song no longer begins again a few seconds before its part of the night is over"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The giant of Blood Night is half as big and always after you",
       "changes": [
         "The giant is half as big now, 6 blocks high instead of 12. It is still the same model. Its size can be changed on the panel, and its reach, the room it needs and its tunnels change with it",

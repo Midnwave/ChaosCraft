@@ -1,9 +1,9 @@
 """Draws Blood Night's screen for BetterHud: red static, flashing words, boss bar, timer and the teleport screen.
 
-    python tools/bloodnight/make_hud.py --bars <folder> --giant <picture> --betterhud <folder> --out <folder> [--look <folder>]
+    python tools/bloodnight/make_hud.py --bars <folder> --betterhud <folder> --out <folder> [--giant <picture>] [--look <folder>]
 
     --bars       has bloodnighthealthbar.png and bnhealth.png
-    --giant      the giant from the front, without a background
+    --giant      the giant from the front, without a background. Without it the pictures of it that are in --out stay
     --betterhud  a copy of the server's BetterHud folder: Armageddon's static and the fonts come from there
     --out        gets every picture that is made from somebody's own files. It does not belong in the repository
     --look       gets the whole screen as pictures, in the sizes players have
@@ -333,7 +333,7 @@ FRAMES = {
     # The edges move only half as fast as the grain
     **{f'edge_{side}': ([f'edge_{side}_{frame // 2 + 1}' for frame in range(SCREENS)], 'edges')
        for side in ('left', 'right', 'top_left', 'top_right', 'bottom_left', 'bottom_right')},
-    **{f'giant_{size}': ([f'giant_{frame}' for frame in range(1, GIANTS + 1)], f'giant_{size}') for size in ('far', 'near', 'face')},
+    'giant': ([f'giant_{frame}' for frame in range(1, GIANTS + 1)], 'giant'),
     'black': (['black'], 'black'),
 }
 SINGLES = ('bar', 'bar_empty')
@@ -349,15 +349,27 @@ PLACES = ((30, 30), (35, 70), (75, 30), (75, 70), (50, 50), (20, 50), (50, 80))
 WORD_SIZE = (0.66, 0.66)
 PLAIN, SCARY = '#FF2A2A', '#E80C10'
 
-BAR_SIZE = 0.75
-# Where the empty space right of the giant on the boss bar has its middle
-BAR_WORDS = 139
+# The boss bar has the size and the place of the other modes' bars. Those keep their size whatever the GUI scale is
+BAR_SIZE = (3.2, 2.5)
+BAR_TOP, BAR_WORDS = 12, 22
+# Where the top left corner of what is in its frame is
+IN_FRAME = {'bar_empty': (0, 33), 'bar_fill': (1, 33)}
 EDGE_SIZE = 2.2
 SIDE, LID = 96, 48
 
 
-def bar_part(name, x, y, layer):
-    return picture(name, x * BAR_SIZE, 32 + y * BAR_SIZE, layer, grow=(BAR_SIZE, BAR_SIZE), when=('bar', 'true'))
+def bar_part(name, layer):
+    return picture(name, layer=layer, grow=BAR_SIZE, still=True, when=('bar', 'true'))
+
+
+def on_bar(image, name, size):
+    """A part of the boss bar at its place in a picture as big as all of it, so that they stay together on every screen.
+    The pixel in the corner is hardly there, so nobody sees it. It keeps BetterHud from cutting off what is empty."""
+    whole = Image.new('RGBA', size)
+    whole.paste(image, IN_FRAME.get(name, (0, 0)))
+    if not whole.getpixel((0, 0))[3]:
+        whole.putpixel((0, 0), (0, 0, 0, 1))
+    return whole
 
 
 # Each: name, where from (left, center or right), pictures, words, and its places in percent of the screen
@@ -370,10 +382,8 @@ LAYOUTS = [
      [words('cc_timer_font', value, colour, 32, -3, 8, 2.5)
       for value, colour in (('clock', '#A80C10'), ('time', 'white'), ('time_red', '#FF2020'))],
      [(50, 3)]),
-    ('bar', 'center', [bar_part('bar_empty', 0, 33, 5), bar_part(FILL, 0, 33, 6), bar_part('bar', 0, 0, 7)],
-     [], [(50, 3)]),
-    ('bar_words', 'center', [], [words('default_font', 'bar_word', '#FF3A3A', (BAR_WORDS - 101) * BAR_SIZE, 32 + 44 * BAR_SIZE, 8)],
-     [(50, 3)]),
+    ('bar', 'center', [bar_part('bar_empty', 5), bar_part(FILL, 6), bar_part('bar', 7)], [], [(50, BAR_TOP)]),
+    ('bar_words', 'center', [], [words('default_font', 'bar_word', '#FF3A3A', layer=8, grow=BAR_SIZE, still=True)], [(50, BAR_WORDS)]),
     *[(f'word_{at}', 'center', [],
        [words('REGULAR-20', f'word_{at}', PLAIN, layer=23, scale=2, grow=WORD_SIZE),
         words('blood_scary', f'scary_{at}', SCARY, layer=23, scale=2, grow=WORD_SIZE)], [place])
@@ -389,9 +399,7 @@ LAYOUTS = [
      [(50, 100)]),
     ('edge_bottom_right', 'left', [picture('edge_bottom_right', y=-LID * EDGE_SIZE, layer=31, grow=(EDGE_SIZE, EDGE_SIZE))], [],
      [(50, 100)]),
-    ('giant', 'center', [picture('giant_far', y=-150, layer=32, grow=(0.63, 0.63)),
-                         picture('giant_near', y=-250, layer=32, grow=(1.05, 1.05))], [], [(50, 100)]),
-    ('giant_face', 'center', [picture('giant_face', y=-190, layer=32, grow=(1.9, 1.9))], [], [(50, 50)]),
+    ('giant', 'center', [picture('giant', y=-250, layer=32, grow=(1.05, 1.05))], [], [(50, 100)]),
     ('screen_word', 'center', [], [words('blood_scary', 'screen_word', '#F01014', layer=34, scale=3.6, grow=(0.6, 0.6))], [(50, 70)]),
     ('big', 'center', [], [words('blood_scary', 'big', '#F01014', layer=36, scale=4.4, grow=(0.6, 0.6))], [(50, 38)]),
     ('black', 'left', [picture('black', layer=35, grow=(256, 256), still=True)], [], [(0, 0)]),
@@ -638,28 +646,26 @@ def look(folder, pictures, hud):
                  'word_5': 'java.net.SocketTimeoutException:<space:10>heart<space:10>did<space:10>not<space:10>answer', 'scary_4': 'COUNT<space:16>AGAIN'},
         'close': {**top, 'fill': 96, 'bar_word': 'YOUR DOOM', 'static_3': 8, 'noise_3': 9, 'scary_1': 'IT<space:16>IS<space:16>UNDER<space:16>YOU',
                   'scary_7': 'IT<space:16>LIKES<space:16>IT<space:16>WHEN<space:16>YOU<space:16>RUN'},
-        'teleport_1': {**top, 'screen': 1, 'edges': 1, 'giant_far': 3, 'screen_word': 'NOWHERE'},
-        'teleport_2': {**top, 'screen': 3, 'edges': 3, 'giant_near': 1, 'screen_word': 'IT<space:26>MISSED<space:26>YOU'},
-        'teleport_3': {**top, 'screen': 4, 'edges': 4, 'giant_near': 2, 'screen_word': 'DO<space:26>NOT<space:26>MOVE'},
-        'teleport_4': {**top, 'screen': 5, 'edges': 5, 'giant_face': 4, 'screen_word': 'NO'},
-        'teleport_5': {**top, 'screen': 6, 'edges': 6, 'giant_face': 6, 'screen_word': 'YOUR<space:26>TURN'},
-        'veil': {**top, 'veil': 2, 'edges': 2, 'giant_near': 5, 'screen_word': 'NO<space:26>DOORS'},
+        'teleport_1': {**top, 'screen': 3, 'edges': 3, 'giant': 1, 'screen_word': 'IT<space:26>MISSED<space:26>YOU'},
+        'teleport_2': {**top, 'screen': 4, 'edges': 4, 'giant': 2, 'screen_word': 'DO<space:26>NOT<space:26>MOVE'},
+        'veil': {**top, 'veil': 2, 'edges': 2, 'giant': 5, 'screen_word': 'NO<space:26>DOORS'},
         'found': {**top, 'static_3': 1, 'noise_3': 4, 'big': 'FOUND<space:30>YOU'},
         'black': {'black': 1},
     }
     for name, values in scenes.items():
         Screen((1920, 1080), 4, pictures, fonts, behind).show(values).convert('RGB').save(folder / f'{name}.png')
     for size, gui in (((854, 480), 2), ((1920, 1080), 2), ((1920, 1080), 3), ((2560, 1440), 6), ((3840, 2160), 8), ((1280, 720), 3)):
-        for name in ('close', 'teleport_2', 'teleport_4'):
+        for name in ('close', 'teleport_1'):
             view = Screen(size, gui, pictures, fonts, behind).show(scenes[name]).convert('RGB')
             view.save(folder / f'{name}_{size[0]}x{size[1]}_gui{gui}.png')
 
 
 def main():
     options = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    for name in ('bars', 'giant', 'betterhud', 'out'):
+    for name in ('bars', 'betterhud', 'out'):
         options.add_argument(f'--{name}', type=Path, required=True)
-    options.add_argument('--look', type=Path)
+    for name in ('giant', 'look'):
+        options.add_argument(f'--{name}', type=Path)
     options = options.parse_args()
 
     # Made from somebody's own files
@@ -669,10 +675,16 @@ def main():
         noise = red_noise(Image.open(options.betterhud / 'assets' / f'armframe{name}.png'))
         theirs |= {f'static_{frame}': static, f'static_right_{frame}': second_half(static),
                    f'noise_{frame}': noise, f'noise_right_{frame}': second_half(noise)}
-    theirs |= {f'giant_{at}': giant for at, giant in enumerate(giants(Image.open(options.giant)), 1)}
-    theirs |= {'bar': Image.open(options.bars / 'bloodnighthealthbar.png').convert('RGBA'),
-               FILL: Image.open(options.bars / 'bnhealth.png').convert('RGBA'),
-               'bar_empty': Image.open(options.betterhud / 'assets' / 'lmhealthempty.png').convert('RGBA')}
+    if options.giant:
+        theirs |= {f'giant_{at}': giant for at, giant in enumerate(giants(Image.open(options.giant)), 1)}
+    else:
+        for at in range(1, GIANTS + 1):
+            with Image.open(options.out / 'assets' / FILE / f'giant_{at}.png') as before:
+                theirs[f'giant_{at}'] = before.convert('RGBA')
+    parts = {'bar': options.bars / 'bloodnighthealthbar.png', FILL: options.bars / 'bnhealth.png',
+             'bar_empty': options.betterhud / 'assets' / 'lmhealthempty.png'}
+    parts = {name: Image.open(file).convert('RGBA') for name, file in parts.items()}
+    theirs |= {name: on_bar(image, name, parts['bar'].size) for name, image in parts.items()}
 
     # Drawn here
     ours = {'title_1': title(False), 'title_2': title(True), 'black': Image.new('RGBA', (16, 16), (0, 0, 0, 255))}

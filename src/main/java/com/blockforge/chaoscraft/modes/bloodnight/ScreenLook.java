@@ -18,7 +18,7 @@ record ScreenLook(int grainTicks, int wordTicks, int titleTicks, int barTicks, i
                   boolean solid, boolean barWhileItSearches, List<HudWord> words, List<HudWord> barWords, List<HudWord> teleportWords) {
     /** For the pictures while it teleports when their sound is not there. */
     private static final int WITHOUT_SOUND = 50;
-    /** It comes closer twice in that time, so there has to be some of it. */
+    /** Nobody would know what that was if it was shorter. */
     private static final int LEAST = 12;
 
     static ScreenLook of(BloodConfig config) {

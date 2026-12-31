@@ -34,11 +34,8 @@ final class NightScreen {
     /** Words come so much less often while it is far away, and stay so long for whoever does not want them to flash. */
     private static final int RARELY = 8, CALM_BEATS = 16, CALM_TICKS = 40;
     private static final String GIBBERISH = "$&?ABCDEFGHJKLPRSTUZ0123456789";
-    private static final String[] SIZES = {"giant_far", "giant_near", "giant_face"};
-    /** Which pictures of it there are at each size: first a shadow with eyes, then the whole of it, torn and doubled. */
-    private static final int[][] POSES = {{3, 3, 3, 3, 2, 5}, {1, 1, 1, 2, 4, 5, 6}, {1, 1, 4, 6, 2, 5}};
-    /** For so many ticks it is gone before it is there again, closer. */
-    private static final int GONE = 2;
+    /** Which picture of it stays up while it teleports. Now and then it is torn, doubled or only a shadow with eyes for a tick, one time out of so many. */
+    private static final int WHOLE = 1, TORN = 7;
     private static final int AFTERSHOCK = 15;
 
     /** A place on the screen, in percent from the left and from the top. */
@@ -72,7 +69,7 @@ final class NightScreen {
     private int placedLeft, nextWords;
     /** The pictures while it teleports: how long they are up in all, and since when. */
     private int teleport, teleported;
-    private int backdrop, edges, pose;
+    private int backdrop, edges;
     private boolean arrives;
     private String big = "";
     private int bigLeft, blackLeft;
@@ -93,7 +90,7 @@ final class NightScreen {
     private static Map<String, String> nothing() {
         Map<String, String> all = new HashMap<>();
         for (String name : List.of("hud", "bar")) all.put(name, "false");
-        for (String name : List.of("title", "fill", "screen", "veil", "edges", "giant_far", "giant_near", "giant_face", "black")) all.put(name, "0");
+        for (String name : List.of("title", "fill", "screen", "veil", "edges", "giant", "black")) all.put(name, "0");
         for (String name : List.of("clock", "time", "time_red", "bar_word", "screen_word", "big")) all.put(name, "");
         for (int strength = 1; strength <= STRENGTHS; strength++) {
             all.put("static_" + strength, "0");
@@ -240,8 +237,7 @@ final class NightScreen {
         barAge++;
         if (calm) fill = 100;
         // It fills up when it comes, and jumps about from then on
-        else if (barAge <= SECOND) fill = barAge * 100 / SECOND;
-        else if (every(2)) fill = 1 + random.nextInt(100);
+        else fill = barAge <= SECOND ? barAge * 100 / SECOND : 1 + random.nextInt(100);
         if (barAge == 1 || every(calm ? CALM_TICKS : look.barTicks())) barWord = barWords.draw(HudWord.NONE);
         up.put("bar", "true");
         up.put("fill", String.valueOf(fill));
@@ -301,24 +297,20 @@ final class NightScreen {
 
     // ---- While it teleports to them ----
 
-    /** It comes closer twice, and in the end only its face is there. */
+    /** It stays on their screen until it is there. Only what is behind it and the words change. */
     private void teleport(Map<String, String> up, boolean calm, String name) {
-        int size = teleported * SIZES.length / teleport;
-        int since = teleported - (size * teleport + SIZES.length - 1) / SIZES.length;
+        int pose = WHOLE;
         if (calm) {
-            backdrop = edges = pose = 1;
-            size = 1;
+            backdrop = edges = 1;
         } else {
-            if (teleported % 2 == 0) {
-                backdrop = other(backdrop, SCREENS);
-                pose = POSES[size][random.nextInt(POSES[size].length)];
-            }
+            if (teleported % 2 == 0) backdrop = other(backdrop, SCREENS);
             if (teleported % 3 == 0) edges = other(edges, SCREENS);
+            if (random.nextInt(TORN) == 0) pose = other(WHOLE, GIANTS);
         }
         if (teleported == 0 || !calm && teleported % 3 == 0) screenWord = screenWord(name);
         up.put(look.solid() ? "screen" : "veil", String.valueOf(backdrop));
         up.put("edges", String.valueOf(edges));
-        if (calm || size == 0 || since >= GONE) up.put(SIZES[size], String.valueOf(pose));
+        up.put("giant", String.valueOf(pose));
         up.put("screen_word", screenWord.shown(name, SCREEN_GAP));
         if (++teleported < teleport) return;
         teleport = 0;

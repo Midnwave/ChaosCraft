@@ -359,7 +359,7 @@ blood_edge_bottom_right:
       value: "(number)papi:chaoscraft_blood_edges"
       max: 6
 
-blood_giant_far:
+blood_giant:
   type: sequence
   files:
     - bloodnight/giant_1.png
@@ -371,37 +371,7 @@ blood_giant_far:
   setting:
     listener:
       class: placeholder
-      value: "(number)papi:chaoscraft_blood_giant_far"
-      max: 6
-
-blood_giant_near:
-  type: sequence
-  files:
-    - bloodnight/giant_1.png
-    - bloodnight/giant_2.png
-    - bloodnight/giant_3.png
-    - bloodnight/giant_4.png
-    - bloodnight/giant_5.png
-    - bloodnight/giant_6.png
-  setting:
-    listener:
-      class: placeholder
-      value: "(number)papi:chaoscraft_blood_giant_near"
-      max: 6
-
-blood_giant_face:
-  type: sequence
-  files:
-    - bloodnight/giant_1.png
-    - bloodnight/giant_2.png
-    - bloodnight/giant_3.png
-    - bloodnight/giant_4.png
-    - bloodnight/giant_5.png
-    - bloodnight/giant_6.png
-  setting:
-    listener:
-      class: placeholder
-      value: "(number)papi:chaoscraft_blood_giant_face"
+      value: "(number)papi:chaoscraft_blood_giant"
       max: 6
 
 blood_black:

@@ -100,25 +100,24 @@ class NightScreenTest {
     }
 
     @Test
-    void itComesCloserWhileItTeleportsAndIsThereInTheEnd() {
+    void itStaysOnTheScreenWhileItTeleports() {
         NightScreen screen = screen();
         assertEquals(TELEPORT, screen.teleport());
-        List<String> sizes = new ArrayList<>();
-        Set<String> words = new HashSet<>();
-        int gone = 0;
+        Set<String> words = new HashSet<>(), behind = new HashSet<>();
+        int whole = 0;
         for (int age = 0; age < TELEPORT; age++) {
             assertTrue(screen.isTeleporting());
             Map<String, String> up = screen.tick(at(Phase.CHASE, 2_000 - age), 2, false, "Somebody2");
             assertTrue(has(up, "screen") && has(up, "edges"), "tick " + age);
             assertEquals(0, ScreenCheck.words(up::get), "nothing else is in the way");
-            List<String> size = List.of("giant_far", "giant_near", "giant_face").stream().filter(it -> has(up, it)).toList();
-            if (size.isEmpty()) gone++;
-            else if (!sizes.contains(size.getFirst())) sizes.add(size.getFirst());
+            assertTrue(has(up, "giant"), "it is gone for a moment");
+            if (up.get("giant").equals("1")) whole++;
+            behind.add(up.get("screen"));
             words.add(up.get("screen_word"));
             assertEquals(age == TELEPORT - 1, screen.arrives());
         }
-        assertEquals(List.of("giant_far", "giant_near", "giant_face"), sizes);
-        assertEquals(4, gone, "it is gone for a moment before it is closer");
+        assertTrue(whole > TELEPORT / 2 && whole < TELEPORT, "it is only torn now and then");
+        assertEquals(NightScreen.SCREENS, behind.size());
         assertTrue(words.size() > 10, "the word changes fast");
         assertFalse(words.stream().anyMatch(word -> word.contains("2") && !word.contains("<")), "a name with digits is not there in scratchy letters");
         Map<String, String> after = screen.tick(at(Phase.CHASE, 1_900), 1, false, "Somebody2");
@@ -131,7 +130,7 @@ class NightScreenTest {
     void nothingFlickersForWhoeverDoesNotWantIt() {
         NightScreen screen = new NightScreen(look(5, true), new Random(3));
         List<String> pictures = List.of("static_1", "static_2", "static_3", "noise_1", "noise_2", "noise_3", "title", "fill", "screen", "veil", "edges",
-                "giant_far", "giant_near", "giant_face", "screen_word", "black", "bar");
+                "giant", "screen_word", "black", "bar");
         Set<List<String>> seen = new HashSet<>();
         for (int age = 0; age < 800; age++) {
             if (age == 300) screen.teleport();
@@ -215,6 +214,19 @@ class NightScreenTest {
             before = fill;
         }
         assertEquals(100, before);
+        Set<String> fills = new HashSet<>();
+        for (int age = 20; age < 40; age++) fills.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, false, "Somebody").get("fill"));
+        assertTrue(fills.size() > 14, "it jumps about in every tick");
+    }
+
+    /** As in Armageddon. */
+    @Test
+    void theWordsOnTheHealthBarChangeInEveryTick() {
+        assertEquals(1, BloodSetting.BAR_TICKS.field().fallback());
+        NightScreen screen = new NightScreen(new ScreenLook(2, 10, 3, 1, 5, FLASH, TELEPORT, true, true, words("screen"), words("bar"), words("teleport")), new Random(7));
+        Set<String> seen = new HashSet<>();
+        for (int age = 0; age < 20; age++) seen.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, false, "Somebody").get("bar_word"));
+        assertTrue(seen.size() >= 15, "only " + seen.size() + " words in 20 ticks");
     }
 
     @Test

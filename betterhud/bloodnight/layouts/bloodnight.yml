@@ -171,10 +171,11 @@ blood_bar_layout:
       name: blood_bar_empty
       layer: 5
       x: 0
-      y: 57
+      y: 0
       render-scale:
-        x: 0.75
-        y: 0.75
+        x: 3.2
+        y: 2.5
+        static-scale: true
       conditions:
         1:
           first: "papi:chaoscraft_blood_bar"
@@ -184,10 +185,11 @@ blood_bar_layout:
       name: blood_bar_fill
       layer: 6
       x: 0
-      y: 57
+      y: 0
       render-scale:
-        x: 0.75
-        y: 0.75
+        x: 3.2
+        y: 2.5
+        static-scale: true
       conditions:
         1:
           first: "papi:chaoscraft_blood_bar"
@@ -197,10 +199,11 @@ blood_bar_layout:
       name: blood_bar
       layer: 7
       x: 0
-      y: 32
+      y: 0
       render-scale:
-        x: 0.75
-        y: 0.75
+        x: 3.2
+        y: 2.5
+        static-scale: true
       conditions:
         1:
           first: "papi:chaoscraft_blood_bar"
@@ -214,8 +217,12 @@ blood_bar_words_layout:
       pattern: "<#FF3A3A>[papi:chaoscraft_blood_bar_word]"
       align: center
       layer: 8
-      x: 28
-      y: 65
+      x: 0
+      y: 0
+      render-scale:
+        x: 3.2
+        y: 2.5
+        static-scale: true
 
 blood_word_1_layout:
   texts:
@@ -490,32 +497,13 @@ blood_edge_bottom_right_layout:
 blood_giant_layout:
   images:
     1:
-      name: blood_giant_far
-      layer: 32
-      x: 0
-      y: -150
-      render-scale:
-        x: 0.63
-        y: 0.63
-    2:
-      name: blood_giant_near
+      name: blood_giant
       layer: 32
       x: 0
       y: -250
       render-scale:
         x: 1.05
         y: 1.05
-
-blood_giant_face_layout:
-  images:
-    1:
-      name: blood_giant_face
-      layer: 32
-      x: 0
-      y: -190
-      render-scale:
-        x: 1.9
-        y: 1.9
 
 blood_screen_word_layout:
   texts:
