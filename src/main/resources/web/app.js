@@ -1139,6 +1139,7 @@
       const has = text => words.every(word => text.includes(word));
       open ||= groups.filter(group => group.node.classList.contains('open'));
       list.classList.remove('stagger');
+      list.classList.toggle('finding', words.length > 0);
       let found = 0;
       for (const group of groups) {
         const before = found;

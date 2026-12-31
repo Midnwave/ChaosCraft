@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The search on the Blood Night tab shows everything at once",
+      "changes": [
+        "While you search, the groups that have something for you are open right away, instead of opening one by one"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The giant of Blood Night goes right on when it misses",
       "changes": [
         "After a swing that has missed it is right behind you again. Before, it stood there until its claws were down",
