@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The static of Blood Night can be heard",
+      "changes": [
+        "New sound in the resource pack: white noise, like from a screen without a picture. It was made for Blood Night",
+        "It crackles each time the static flashes during the warning at the start",
+        "After that it can be heard when the giant is closer than 32 blocks, and the closer it is the louder it gets",
+        "Whoever watches another player hears what that player hears",
+        "How loud it is, from how far away it can be heard and how close it is loudest can be changed on the Blood Night tab, and so can the two sounds themselves. New there is also from where on the static on the screen gets stronger"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "A real chase in Blood Night",
       "changes": [
         "The giant stays right behind whoever it is after and turns when they turn. It no longer runs far past them before it notices that it has missed, and nobody can shake it off by stepping aside",

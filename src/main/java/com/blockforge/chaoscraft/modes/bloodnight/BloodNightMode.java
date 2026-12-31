@@ -67,8 +67,7 @@ public final class BloodNightMode extends AbstractMode {
     private static final int OUTBREAK = 60;
     /** With less than this left of a part of the night its song does not begin again, in ticks: it would be cut off right away. */
     private static final int ENCORE = 100;
-    /** The static begins to get stronger when it is so close, and is as strong as it gets here, in blocks. */
-    private static final double STATIC_FROM = 64, STATIC_CLOSE = 8;
+
     /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
     private static final double ARRIVES_FROM = 40, ARRIVES_TO = 70;
 
@@ -82,6 +81,7 @@ public final class BloodNightMode extends AbstractMode {
     private final SkyClock sky;
     private final List<Listener> listeners = List.of(new NightListener(this), new NightEars(this));
     private final BloodHud hud;
+    private final WhiteNoise whiteNoise;
     private final Omens omens = new Omens(this);
     private final Lights lights = new Lights();
     private final Darkness darkness = new Darkness(this);
@@ -135,6 +135,7 @@ public final class BloodNightMode extends AbstractMode {
         this.slayers = new Slayers(new File(modeConfig.getModeFolder(), Slayers.FILE), new File(plugin.getDataFolder().getParentFile(), SPECIAL_MODES), plugin.getLogger());
         this.sky = new SkyClock(TITLE, modeConfig.getModeFolder(), plugin.getLogger());
         this.hud = new BloodHud(plugin, config);
+        this.whiteNoise = new WhiteNoise(config);
         // Once the worlds are there: what a crash in the middle of a night left behind
         Bukkit.getScheduler().runTask(plugin, sky::recover);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -271,6 +272,7 @@ public final class BloodNightMode extends AbstractMode {
             }
             case SILENCE -> {
                 sing(null);
+                whiteNoise.hush(players());
                 stealth.hush();
             }
             case CHASE -> {
@@ -428,10 +430,14 @@ public final class BloodNightMode extends AbstractMode {
         List<Player> here = players();
         Moment now = now();
         for (Player player : here) hud.tick(player, now, strength(player));
-        for (Player player : here) {
-            if (player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() instanceof Player other) hud.share(player, other);
-        }
+        for (Player player : here) if (watched(player) != player) hud.share(player, watched(player));
+        whiteNoise.tick(here, BloodNightMode::watched, this::noise);
         hud.keep(here.stream().map(Player::getUniqueId).collect(Collectors.toSet())::contains);
+    }
+
+    /** Whose screen they see: that of whoever they watch, or else their own. */
+    private static Player watched(Player player) {
+        return player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() instanceof Player other ? other : player;
     }
 
     /** The other one would show the right time right over it. */
@@ -453,9 +459,15 @@ public final class BloodNightMode extends AbstractMode {
         int usual = strength(phase);
         if (phase == Phase.CHASE) usual = Math.min(NightScreen.STRENGTHS, usual + mind.grip().level(player.getUniqueId()));
         if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return usual;
-        double near = Math.clamp((STATIC_FROM - giant.distance(player.getLocation())) / (STATIC_FROM - STATIC_CLOSE), 0, 1);
+        double near = WhiteNoise.near(giant.distance(player.getLocation()), config.number(BloodSetting.STATIC_FROM), config.number(BloodSetting.STATIC_NEAR));
         int far = config.whole(BloodSetting.STATIC_FAR), close = config.whole(BloodSetting.STATIC_CLOSE);
         return Math.max(usual, (int) Math.round(far + (close - far) * near));
+    }
+
+    /** How loud the white noise is for somebody because of where the giant is, 0 to 1. */
+    private double noise(Player player) {
+        if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return 0;
+        return WhiteNoise.loud(giant.distance(player.getLocation()), config.number(BloodSetting.NOISE_FROM), config.number(BloodSetting.NOISE_CLOSE));
     }
 
     /** A line above the hotbar about what to do, for those who want to be told. */
@@ -479,6 +491,7 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
         cleanupStep("sky", sky::end);
         cleanupStep("screens", hud::clear);
+        cleanupStep("noise", () -> whiteNoise.hush(players()));
         cleanupStep("lights", lights::goOn);
         cleanupStep("night vision", darkness::clear);
         if (strikes != null) cleanupStep("attacks", strikes::clear);
@@ -720,6 +733,10 @@ public final class BloodNightMode extends AbstractMode {
 
     BloodHud hud() {
         return hud;
+    }
+
+    WhiteNoise whiteNoise() {
+        return whiteNoise;
     }
 
     Lights lights() {

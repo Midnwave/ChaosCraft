@@ -182,6 +182,33 @@ def bnstatic():
     return warm(1.5 * warm(mixed, 2) * loud + 0.6 * fall, 1.6), 0.9
 
 
+# The noise of a screen without a picture is played again after so long. By then the last one fades out as fast as the next one fades in
+AGAIN, FADE = 1.0, 0.25
+
+
+def untuned(seed):
+    """Every pitch as loud as all the others, the whole time, with a little crackle in it. It fades out in the end."""
+    t = seconds(AGAIN + FADE)
+    snow = filtered(hiss(t, seed), between(120, 15000, 2))
+    rng = np.random.default_rng(seed + 1)
+    crackle = np.zeros(len(t))
+    for at, loud in zip(rng.uniform(0, t[-1] - 0.01, 34), rng.uniform(0.4, 1, 34)):
+        c = seconds(0.006)
+        put(crackle, at, loud * hiss(c, int(at * 1e6)) * np.exp(-c / 0.0011))
+    return t, warm(snow / snow.std() + 1.6 * crackle, 2.4) * np.cos(np.pi / 2 * np.clip((t - AGAIN) / FADE, 0, 1))
+
+
+def bnnoise():
+    """It fades in as well, so that one after the other is one even noise."""
+    t, noise = untuned(101)
+    return noise * np.sin(np.pi / 2 * np.clip(t / FADE, 0, 1)), 0.42
+
+
+def bnnoiseflash():
+    """The same, but there all at once."""
+    return untuned(103)[1], 0.42
+
+
 def bnbreath():
     """In through a wet throat, a moment of nothing, and slowly out again. No room around it: it is right there."""
     t = seconds(3.3)
@@ -228,7 +255,7 @@ def bnlaughbackwards():
     return backwards * line(seconds(long + 1)[:len(backwards)], (0, 0), (0.5, 1), (long - 0.05, 1), (long, 0)), 0.88
 
 
-SOUNDS = {make.__name__: make for make in (bnheart, bnheartstops, bnshriek, bnthread, bnstatic, bnbreath, bnlaughbackwards)}
+SOUNDS = {make.__name__: make for make in (bnheart, bnheartstops, bnshriek, bnthread, bnstatic, bnnoise, bnnoiseflash, bnbreath, bnlaughbackwards)}
 
 
 # ---- The files ----

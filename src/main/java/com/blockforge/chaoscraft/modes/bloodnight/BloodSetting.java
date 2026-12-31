@@ -35,6 +35,12 @@ public enum BloodSetting implements ModeSetting {
 
     STATIC_FAR(Group.SCREEN, "screen.static-far-away", "Static while it is far away (0-3)", "0 = none, 3 = as much as in Armageddon.", WHOLE, 0, 3, 1),
     STATIC_CLOSE(Group.SCREEN, "screen.static-close", "Static when it is close (0-3)", "", WHOLE, 0, 3, 3),
+    STATIC_FROM(Group.SCREEN, "screen.static-from-blocks", "The static gets stronger when it is closer than (blocks)", "", WHOLE, 1, 512, 64),
+    STATIC_NEAR(Group.SCREEN, "screen.static-strongest-blocks", "And is as strong as it gets from here on (blocks)", "", WHOLE, 0, 512, 8),
+    NOISE(Group.SCREEN, "screen.noise.loudness", "How loud the white noise of the static is (0-1)",
+            "Players hear it when the static flashes during the warning, and when it is close. 0 = not at all, 1 = as loud as the file is.", NUMBER, 0, 1, 0.7),
+    NOISE_FROM(Group.SCREEN, "screen.noise.from-blocks", "It can be heard when it is closer than (blocks)", "The closer it is, the louder the noise.", WHOLE, 1, 512, 32),
+    NOISE_CLOSE(Group.SCREEN, "screen.noise.loudest-blocks", "And is as loud as it gets from here on (blocks)", "", WHOLE, 0, 512, 5),
     STATIC_TICKS(Group.SCREEN, "screen.static-ticks", "The static changes after", "", TICKS, 1, 20, 2),
     WORD_TICKS(Group.SCREEN, "screen.word-ticks", "The words change after", "During the chase. While it is far away there are far fewer.", TICKS, 3, 200, 10),
     TITLE_TICKS(Group.SCREEN, "screen.title-ticks", "The title of the timer flickers after", "", TICKS, 1, 100, 3),

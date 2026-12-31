@@ -185,6 +185,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     private static List<Scene> all() {
         List<Scene> all = new ArrayList<>(NightScenes.all());
         all.addAll(SenseScenes.all());
+        all.addAll(NoiseScenes.all());
         all.addAll(AttackScenes.all());
         all.addAll(ChaseScenes.all());
         all.addAll(FullNights.all());

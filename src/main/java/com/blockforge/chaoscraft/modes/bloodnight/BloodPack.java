@@ -19,9 +19,9 @@ public final class BloodPack {
     static final String STEALTH_SONG = "bloodnightstealth", CHASE_SONG = "bloodnightchase", WARNING = "bloodnightwarning";
     static final String BIG_SCREAM = "bnscream", NATURAL_SCREAM = "bloodnightnaturalscream", TELEPORT = "bloodnightteleport", LAUGH = "bloodnightlaugh";
     /** These are ours and come with the plugin, see tools/bloodnight/make_sounds.py. */
-    static final String HEART = "bnheart", HEART_STOPS = "bnheartstops", SHRIEK = "bnshriek", THREAD = "bnthread", STATIC = "bnstatic",
+    static final String HEART = "bnheart", HEART_STOPS = "bnheartstops", SHRIEK = "bnshriek", THREAD = "bnthread", STATIC = "bnstatic", NOISE = "bnnoise", NOISE_FLASH = "bnnoiseflash",
             BREATH = "bnbreath", LAUGH_BACKWARDS = "bnlaughbackwards";
-    static final List<String> OURS = List.of(HEART, HEART_STOPS, SHRIEK, THREAD, STATIC, BREATH, LAUGH_BACKWARDS);
+    static final List<String> OURS = List.of(HEART, HEART_STOPS, SHRIEK, THREAD, STATIC, NOISE, NOISE_FLASH, BREATH, LAUGH_BACKWARDS);
     /** The first song can also begin at these parts of it, in percent: it goes on there for somebody after it has stopped for a breath. */
     static final List<Integer> GOES_ON = List.of(38, 72);
 

@@ -46,7 +46,9 @@ final class Omens {
             next.put(player.getUniqueId(), pause(share));
             // The very first time it is only about when the next one comes
             if (left < 0) continue;
-            mode.hud().burst(player, 1 + (int) (share * 2.99), SHORT + random.nextInt(1 + (int) (share * (LONG - SHORT))));
+            int strength = 1 + (int) (share * 2.99), ticks = SHORT + random.nextInt(1 + (int) (share * (LONG - SHORT)));
+            mode.hud().burst(player, strength, ticks);
+            mode.whiteNoise().crack(player, strength, ticks);
             if (mode.config().on(BloodSetting.LIGHTS) && !mode.plugin().getFlashing().isOff(player)) mode.lights().goOut(player, DARK);
         }
         if (screamed || share < SCREAMS_AT) return;

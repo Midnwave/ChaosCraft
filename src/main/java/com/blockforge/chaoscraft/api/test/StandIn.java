@@ -47,6 +47,8 @@ public final class StandIn implements InvocationHandler {
     public final List<String> told = new ArrayList<>();
     /** The names of the sounds it was played. */
     public final List<String> heard = new ArrayList<>();
+    /** The names of the sounds that were stopped for it. */
+    public final List<String> stopped = new ArrayList<>();
     /** The blocks it was told are there, by their position, whatever the world has in their place. */
     public final Map<Object, BlockData> sees = new HashMap<>();
     /** What it does right now, and how far it has fallen. */
@@ -143,6 +145,10 @@ public final class StandIn implements InvocationHandler {
                     heard.add(sound);
                     if (ears != null) ears.accept(sound, from);
                 }
+                yield null;
+            }
+            case "stopSound" -> {
+                for (Object arg : args) if (arg instanceof String sound) stopped.add(sound);
                 yield null;
             }
             case "sendMultiBlockChange" -> {
