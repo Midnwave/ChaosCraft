@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The rage of Celestial Ivory can be heard",
+      "changes": [
+        "The rage of Celestial Ivory was silent, because the name of its sound had a mistake in it. The plugin also corrects that in the file on the server, and changes nothing else there",
+        "The sounds of its swing and its hit work too when nobody has set any others"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The numbers of Blood Night's warning, chase and attacks can be changed",
       "changes": [
         "On the Blood Night tab: how the warning goes, where the giant turns up at first, how it picks whom it is after and for how long, how it runs through a crowd, when somebody has got away from it, and where it comes out when it teleports",

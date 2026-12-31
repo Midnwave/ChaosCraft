@@ -89,7 +89,7 @@ rage:
   duration-seconds: 30
   speed-multiplier: 0.8
   on-activate-script:
-    - 'execute console command "execute in %world% run playsound minecraft:chaoscraft:ivory.stellarrage player @a %x% %y% %z% 1.0 1.0"'
+    - 'execute console command "execute in %world% run playsound minecraft:chaoscraft.ivorystellarrage player @a %x% %y% %z% 1.0 1.0"'
     - 'execute console command "effect give %player% speed 30 2 true"'
   on-deactivate-script:
     - 'execute console command "effect clear %player% speed"'

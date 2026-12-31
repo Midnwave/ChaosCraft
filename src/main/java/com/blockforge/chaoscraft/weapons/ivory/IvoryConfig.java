@@ -12,6 +12,11 @@ import java.util.Map;
 
 public class IvoryConfig {
 
+    /** What its sounds are called in the resource pack. */
+    private static final String SWING = "minecraft:chaoscraft.ivoryswing", HIT = "minecraft:chaoscraft.ivoryattack", RAGE = "minecraft:chaoscraft.ivorystellarrage";
+    /** The first files had this in them for the last one. A name cannot look like that, so the whole line failed and nothing was heard. */
+    private static final String NO_NAME = "minecraft:chaoscraft:ivory.stellarrage";
+
     private boolean enabled;
     private String tagOff, tagCharging, tagActive, tagRage;
     private Material baseMaterial;
@@ -48,6 +53,11 @@ public class IvoryConfig {
 
     public IvoryConfig(YamlConfiguration yaml) {
         load(yaml);
+    }
+
+    /** The same file with the right name in it. Everything else stays as it is. */
+    static String repaired(String file) {
+        return file.replace(NO_NAME, RAGE);
     }
 
     public void load(YamlConfiguration yaml) {
@@ -110,15 +120,15 @@ public class IvoryConfig {
             knockbackVerticalActive = kb != null ? kb.getDouble("vertical", 0.5) : 0.5;
             var sounds = active.getConfigurationSection("sounds");
             if (sounds != null) {
-                soundSwing = sounds.getString("swing", "chaoscraft:ivory.swing");
+                soundSwing = sounds.getString("swing", SWING);
                 soundSwingVolume = (float) sounds.getDouble("swing-volume", 1.0);
                 soundSwingPitch = (float) sounds.getDouble("swing-pitch", 1.0);
-                soundHit = sounds.getString("hit", "chaoscraft:ivory.hit");
+                soundHit = sounds.getString("hit", HIT);
                 soundHitVolume = (float) sounds.getDouble("hit-volume", 1.5);
                 soundHitPitch = (float) sounds.getDouble("hit-pitch", 1.0);
             } else {
-                soundSwing = "chaoscraft:ivory.swing"; soundSwingVolume = 1.0f; soundSwingPitch = 1.0f;
-                soundHit = "chaoscraft:ivory.hit"; soundHitVolume = 1.5f; soundHitPitch = 1.0f;
+                soundSwing = SWING; soundSwingVolume = 1.0f; soundSwingPitch = 1.0f;
+                soundHit = HIT; soundHitVolume = 1.5f; soundHitPitch = 1.0f;
             }
             var fx = active.getConfigurationSection("hit-effects");
             if (fx != null) {
@@ -137,8 +147,8 @@ public class IvoryConfig {
             nameActive = color("&fCelestial Ivory &b\u2726");
             attackCooldownActive = 3.0; baseDamageActive = 15.0;
             knockbackHorizontalActive = 1.5; knockbackVerticalActive = 0.5;
-            soundSwing = "chaoscraft:ivory.swing"; soundSwingVolume = 1.0f; soundSwingPitch = 1.0f;
-            soundHit = "chaoscraft:ivory.hit"; soundHitVolume = 1.5f; soundHitPitch = 1.0f;
+            soundSwing = SWING; soundSwingVolume = 1.0f; soundSwingPitch = 1.0f;
+            soundHit = HIT; soundHitVolume = 1.5f; soundHitPitch = 1.0f;
             screenShakeEnabled = lightningEnabled = invisibleLightningBolt = true;
             whiteFlashEnabled = hitParticlesEnabled = true; whiteFlashDuration = 10;
             onHitScript = new ArrayList<>();

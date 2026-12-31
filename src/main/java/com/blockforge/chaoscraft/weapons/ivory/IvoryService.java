@@ -5,6 +5,9 @@ import com.blockforge.chaoscraft.services.itemtags.ItemTagsAPI;
 import com.blockforge.chaoscraft.weapons.ivory.abilities.AbilityManager;
 import com.github.retrooper.packetevents.PacketEvents;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -84,7 +87,23 @@ public class IvoryService implements Listener {
         }
     }
 
+    /** The file on the server is never replaced by a newer one, so what was wrong in the first ones has to be put right there. */
+    private void repairFile() {
+        Path file = plugin.getDataFolder().toPath().resolve("weapons/celestial_ivory.yml");
+        if (!Files.isRegularFile(file)) return;
+        try {
+            String was = Files.readString(file), now = IvoryConfig.repaired(was);
+            if (now.equals(was)) return;
+            Files.writeString(file, now);
+            plugin.reloadAllYaml();
+            plugin.getLogger().info("The sound of Celestial Ivory's rage had a wrong name in celestial_ivory.yml, so it was never heard. It has the right one now.");
+        } catch (IOException e) {
+            plugin.getLogger().warning("celestial_ivory.yml could not be put right: " + e.getMessage());
+        }
+    }
+
     public void loadConfig() {
+        repairFile();
         var yaml = plugin.yaml("weapons/celestial_ivory.yml");
         if (yaml == null) {
             plugin.saveResource("weapons/celestial_ivory.yml", false);
