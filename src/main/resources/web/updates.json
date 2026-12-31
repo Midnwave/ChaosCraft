@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "/cc debug bloodnight shows everything about the night",
+      "changes": [
+        "What the giant is doing right now, whom it is after, for how long and why, how often it has missed them, and what it will do next because of that",
+        "How much it hurries, how fast and how strong it is, how many blood hearts were left, and when it can teleport again",
+        "For each player: their grip, how often they were hit, their health, how long they have been alone, and when it can teleport to them again",
+        "It is also in the /cc debug menu",
+        "/cc modes bloodnight reload also reads the settings of its attacks again"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night is really dark",
       "changes": [
         "The moon only gives light level 1 during Blood Night. Torches, lava and lamps are as bright as ever",

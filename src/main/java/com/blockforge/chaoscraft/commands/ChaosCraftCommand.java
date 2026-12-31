@@ -88,7 +88,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private static final List<String> TIMER_SUBS = List.of("set", "add", "remove", "pause", "resume");
     private static final List<String> DEVS_SUBS = List.of("gui");
     private static final List<String> EXEMPT_SUBS = List.of("add", "remove", "list");
-    private static final List<String> DEBUG_SUBS = List.of("on", "off", "attacks");
+    private static final List<String> DEBUG_SUBS = List.of("on", "off", "attacks", "bloodnight");
     private static final List<String> UPDATE_SUBS = List.of("check", "download");
     private static final List<String> MODE_ACTIONS = List.of("start", "stop");
     private static final List<String> ON_OFF = List.of("on", "off");
@@ -283,7 +283,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         // Dev
         helpSection(sender, "Developer", NamedTextColor.RED);
         helpLine(sender, "/cc devs gui", "chaoscraft.devs", "Open the developer GUI (commands, permissions, placeholders)");
-        helpLine(sender, "/cc debug [on|off|attacks]", "chaoscraft.devs", "Label every attack in game, or list the running ones");
+        helpLine(sender, "/cc debug [on|off|attacks|bloodnight]", "chaoscraft.devs", "Label every attack in game, list the running ones, or tell everything about the Blood Night that runs");
 
         // Services
         helpSection(sender, "Services", NamedTextColor.GREEN);
@@ -630,6 +630,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 }
                 running.forEach(line -> sender.sendMessage(Component.text(line, NamedTextColor.YELLOW)));
             }
+            case "bloodnight" -> bloodNightHandler.debug(sender);
             default -> sender.sendMessage(Component.text("Unknown debug target: " + args[1], NamedTextColor.RED));
         }
         return true;

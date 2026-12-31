@@ -38,19 +38,22 @@ public final class BloodCommand {
             case "show" -> show(sender, mode, args);
             case "reload" -> {
                 plugin.reloadModeSettings(mode);
-                say(sender, "bloodnight.yml reloaded.", NamedTextColor.GREEN);
+                mode.getAttackRegistry().reloadConfigs();
+                say(sender, "The settings of Blood Night and of its attacks are loaded again.", NamedTextColor.GREEN);
             }
             case "selftest" -> selfTest(sender, mode, args);
             default -> {
                 say(sender, "/cc modes bloodnight start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight status: how the night is going", NamedTextColor.GOLD);
+                say(sender, "/cc debug bloodnight: everything about the night that runs, what the giant thinks and the grip it has on each player", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight skip <" + String.join("|", names()) + ">: jump to that part", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight attack <attack> [player]: the giant does that right now, from where it is", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight show " + GIANT + " [animation]: look at the giant", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight show <" + String.join("|", ScreenPreview.PARTS) + ">: look at a part of the screen", NamedTextColor.GOLD);
-                say(sender, "/cc modes bloodnight reload: read bloodnight.yml again", NamedTextColor.GOLD);
+                say(sender, "/cc modes bloodnight reload: read its settings files again", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight selftest [" + NightTest.QUICK + "|" + String.join("|", NightTest.PARTS)
-                        + "]: play nights with fake players on an empty server and look for problems", NamedTextColor.GOLD);
+                        + "]: play nights with fake players on an empty server and look for problems. " + FullNights.ODDS
+                        + " says how many of those who know what to do get through with your settings", NamedTextColor.GOLD);
             }
         }
     }
@@ -83,6 +86,15 @@ public final class BloodCommand {
         }
         say(sender, playing.isEmpty() ? "Nobody is left." : playing.size() + " still in it: "
                 + playing.stream().map(Player::getName).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
+    }
+
+    /** {@code /cc debug bloodnight}: everything there is to know about the night that runs. */
+    public void debug(CommandSender sender) {
+        if (!(plugin.getModeManager().getMode(BloodNightMode.NAME) instanceof BloodNightMode mode) || !mode.isActive() || mode.world() == null) {
+            say(sender, "Blood Night is not running.", NamedTextColor.GRAY);
+            return;
+        }
+        BloodReport.of(mode).forEach(line -> say(sender, line.text(), line.color()));
     }
 
     private void skip(CommandSender sender, BloodNightMode mode, String[] args) {

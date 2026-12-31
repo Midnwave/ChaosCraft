@@ -54,7 +54,7 @@ public class DevGUI implements Listener {
         slot = addCommand(inv, slot, "/cc exempt <action> [player]", "chaoscraft.admin", "Manage attack-exempt players: add, remove, list");
         slot = addCommand(inv, slot, "/cc update <check|download>", "chaoscraft.admin", "Check for or download plugin updates from GitHub");
         slot = addCommand(inv, slot, "/cc devs gui", "chaoscraft.devs", "Open this developer GUI");
-        slot = addCommand(inv, slot, "/cc debug <target>", "chaoscraft.devs", "Debug info: attacks");
+        slot = addCommand(inv, slot, "/cc debug <target>", "chaoscraft.devs", "Debug info: attacks, bloodnight");
 
         // Mode-specific commands
         slot = addCommand(inv, slot, "/cc modes chain status", "chaoscraft.chain.admin", "Show Chain mode state and attack info");
