@@ -672,6 +672,14 @@ final class Stalker {
         return lets > 0;
     }
 
+    /** What it spends its time with, for a report. */
+    String doing() {
+        if (mode.strikes().isBusy()) return "striking";
+        if (!giant.isUp()) return "under the ground";
+        if (prey == null) return to != null && there == 0 ? "on its way: " + errand.says : errand.says;
+        return lets > 0 ? "letting them run" : roaring > 0 ? "screaming at somebody" : "after somebody";
+    }
+
     /** In a few words, for staff. */
     String says() {
         String why = clue == null ? "" : ", because it " + clue.why.says;

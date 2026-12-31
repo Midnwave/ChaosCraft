@@ -60,8 +60,9 @@ final class FullNights {
     }
 
     /**
-     * The same night again and again, for players who never heal, and with the settings as they are. At first only the first song,
-     * which is all there is for a quick look, and then whole nights.
+     * The same night again and again, for players who hardly ever heal, and with the settings as they are. At first only the first
+     * song, which is all there is for a quick look, and then whole nights. In those whoever gets to the chase has all of their
+     * health again.
      */
     static List<Scene> odds() {
         List<Scene> all = new ArrayList<>();
@@ -100,10 +101,14 @@ final class FullNights {
         private final int nights;
         private final boolean song;
         private final Who who;
-        private int played, players, through, hits, early, strikes, slips;
-        /** How long those lasted who did not get through, in ticks. */
-        private double lasted;
-        private final Map<String, Integer> by = new TreeMap<>();
+        private int played, players, through, soon, hits, early, strikes;
+        /** How long those lasted who did not get through, and for how long all of them were chased, in ticks. */
+        private double lasted, chased;
+        /** What has hit them, and what they were doing when that was in the chase. */
+        private final Map<String, Integer> by = new TreeMap<>(), how = new TreeMap<>();
+        /** What it did during the first song and for how many ticks, and how many those were. */
+        private final Map<String, Integer> spent = new TreeMap<>();
+        private int sung;
         /** How often it came for somebody and how often it went to have a look during the first song, because of what. */
         private final Map<String, Integer> found = new TreeMap<>(), looked = new TreeMap<>();
 
@@ -114,16 +119,20 @@ final class FullNights {
             this.who = who;
         }
 
-        void finds(Map<String, Integer> found, Map<String, Integer> looked) {
+        void finds(Map<String, Integer> found, Map<String, Integer> looked, Map<String, Integer> spent) {
+            spent.forEach((what, ticks) -> this.spent.merge(what, ticks, Integer::sum));
+            sung += spent.values().stream().mapToInt(ticks -> ticks).sum();
             found.forEach((why, many) -> this.found.merge(why, many, Integer::sum));
             looked.forEach((why, many) -> this.looked.merge(why, many, Integer::sum));
         }
 
-        /** A night is over for somebody. @param out when they were out, or less than 0 @param begins when the chase began */
-        void add(double out, List<Hit> hits, long begins) {
+        /** A night is over for somebody. @param out when they were out, or less than 0 @param begins when the chase began @param length and when it was over */
+        void add(double out, List<Hit> hits, long begins, long length) {
             players++;
             if (out < 0) through++;
             else lasted += out;
+            if (out >= 0 && out < begins) soon++;
+            chased += Math.max(0, (out < 0 ? length : out) - begins);
             this.hits += hits.size();
             for (Hit hit : hits) {
                 if (hit.at() < begins) early++;
@@ -131,9 +140,9 @@ final class FullNights {
             }
         }
 
-        /** A hit was their own mistake. */
-        void slips() {
-            slips++;
+        /** It has hit somebody in the chase. @param doing what they were doing */
+        void gets(Hit hit, String doing) {
+            how.merge(hit.attack() + " when they " + doing, 1, Integer::sum);
         }
 
         /** One more night is over. @param strikes how often it did something to them in the chase @return whether that was the last one */
@@ -145,9 +154,12 @@ final class FullNights {
         List<String> says(long length) {
             String others = players == through ? "" : " The others were out after " + NightTimes.clock((long) (lasted / (players - through))) + " on average.";
             List<String> says = new ArrayList<>();
-            says.add(String.format(Locale.ROOT, "%d of %d %s and never heal got through all %s of %s.%s Each of them was hit %.1f times%s.", through, players, who.says, NightTimes.clock(length), song ? "the first song" : "it", others,
-                    hits / (double) players, song ? "" : String.format(Locale.ROOT, ", %.1f of those before the chase", early / (double) players)));
-            if (!song) says.add(String.format(Locale.ROOT, "In the chase it struck %d times. What hit them: %s. In %d of those cases they had just made a mistake.", strikes, Scene.often(by, many -> " x" + many), slips));
+            says.add(String.format(Locale.ROOT, "%d of %d %s and %s got through all %s of %s.%s Each of them was hit %.1f times%s.", through, players, who.says, song ? "never heal" : "only heal before the chase", NightTimes.clock(length), song ? "the first song" : "it", others,
+                    hits / (double) players, song ? "" : String.format(Locale.ROOT, ", %.1f of those before the chase, and %d were out before it", early / (double) players, soon)));
+            if (!song) {
+                says.add(String.format(Locale.ROOT, "In the chase it struck %d times, and hit each of them %.2f times a minute. What hit them: %s", strikes, (hits - early) / Math.max(1, chased / Scene.SECOND / 60), how.isEmpty() ? "-" : Scene.often(how, many -> " x" + many)));
+            }
+            says.add("How it spent the first song: " + Scene.often(spent, ticks -> " " + Math.round(100.0 * ticks / Math.max(1, sung)) + "%"));
             says.add(String.format(Locale.ROOT, "During the first song it came for each of them %.1f times, because it %s", total(found), found.isEmpty() ? "-" : Scene.often(found, many -> " x" + many)));
             says.add(String.format(Locale.ROOT, "And it went to have a look %.1f times, because it %s", total(looked), looked.isEmpty() ? "-" : Scene.often(looked, many -> " x" + many)));
             return says;
@@ -198,7 +210,7 @@ final class FullNights {
         /** Whom it came for last during the first song, and what it has last had a look at. How often it did that because of what. */
         private Hider after;
         private Attention.Clue clue;
-        private final Map<String, Integer> found = new TreeMap<>(), looked = new TreeMap<>();
+        private final Map<String, Integer> found = new TreeMap<>(), looked = new TreeMap<>(), spent = new TreeMap<>();
         /** What it did in the chase, how often it struck then, and how often it had hit somebody before. */
         private final Doings doings = new Doings();
         private int strikes, early;
@@ -301,7 +313,7 @@ final class FullNights {
                 for (Kind kind : all) {
                     if (!kind.who.player.getUniqueId().equals(hit.who())) continue;
                     kind.suffers(hit);
-                    if (odds != null && phase == Phase.CHASE && kind.slips()) odds.slips();
+                    if (odds != null && phase == Phase.CHASE) odds.gets(hit, kind.doing());
                 }
             }
             if (phase == Phase.STEALTH) listen();
@@ -316,6 +328,7 @@ final class FullNights {
                 chased = (int) all.stream().filter(Kind::isIn).count();
                 hearts = mode.mind().teleports().hearts();
                 early = counted;
+                if (odds != null) all.stream().filter(Kind::isIn).forEach(kind -> canTake(kind.who));
             }
             // Staff may have turned off some of what has to be there otherwise
             if (odds != null) return;
@@ -374,6 +387,7 @@ final class FullNights {
             if (stalker.prey() == null && stalker.clue() != null && stalker.clue() != clue) looked.merge(stalker.clue().why.says, 1, Integer::sum);
             after = stalker.prey();
             clue = stalker.clue();
+            spent.merge(stalker.doing(), 1, Integer::sum);
             if (odds != null) return;
             for (Kind kind : all) {
                 if (after == null || after.player != kind.who.player) kind.with = 0;
@@ -411,8 +425,8 @@ final class FullNights {
         private void ends() {
             if (mode.isActive()) mode.plugin().getModeManager().endActiveMode();
             if (odds != null) {
-                all.forEach(kind -> odds.add(kind.out, kind.hits, begins));
-                odds.finds(found, looked);
+                all.forEach(kind -> odds.add(kind.out, kind.hits, begins, length));
+                odds.finds(found, looked, spent);
                 if (all.size() > MOST) test.note(all.stream().map(Kind::brief).collect(Collectors.joining(", ")));
                 else all.forEach(kind -> test.note(kind.name + ": " + kind.says()));
                 if (chased > 0) test.note("How it spent its time in the chase: " + doings.says());
@@ -461,9 +475,9 @@ final class FullNights {
             private static final double UP = 1.2, DOWN = 4;
             /** Where they try to get past something, in degrees to one side. */
             private static final int[] PAST = {0, 40, 80, 120}, STRAIGHT = {0};
-            /** When they have got on by less than this in so many ticks they climb over whatever is in the way, for so many ticks, in blocks. */
+            /** When it takes them so many times as long as usual to get on by this, in blocks, they climb over whatever is in the way, for so many ticks. */
             private static final double LITTLE = 1.5;
-            private static final int PATIENCE = 40, CLIMBS = 20;
+            private static final int PATIENCE = 2, CLIMBS = 20;
             private static final double THERE = 1;
             /** It is close enough to get out of its way, in blocks. */
             private static final double WARY = 25;
@@ -543,9 +557,9 @@ final class FullNights {
                 return out < 0 ? "got through" : "out after " + NightTimes.clock((long) out);
             }
 
-            /** Are they just making a mistake? */
-            boolean slips() {
-                return false;
+            /** What they are doing right now in the chase, in a few words. */
+            String doing() {
+                return "ran";
             }
 
             // ---- What they do ----
@@ -634,7 +648,7 @@ final class FullNights {
                 who.sneaking = speed <= SNEAKS;
                 who.sprinting = !arrived && speed >= SPRINTS;
                 if (arrived) return true;
-                if (++steps >= PATIENCE) {
+                if (++steps >= PATIENCE * LITTLE / Math.max(1, speed) * SECOND) {
                     boolean stuck = mark != null && flat(mark, at) < LITTLE;
                     climbs = stuck ? CLIMBS : 0;
                     if (stuck) side = -side;
@@ -807,6 +821,9 @@ final class FullNights {
             private int stared = -HITS;
             private final Runaway runaway = new Runaway(there -> flat(there, home) <= EDGE || flat(there, home) < flat(who.at(), home), this::reacts);
             private final Matador matador = new Matador(this::reacts);
+            /** They do not get on well when they are slower than this share of how fast they run. How fast they have been lately, in blocks a second. */
+            private static final double SLOWLY = 0.7, NEW = 0.2;
+            private double pace;
             /** For how many ticks it has had a piece of the ground in its hand for them, and after how many they leave the place it has aimed at. */
             private int thrown, leaves;
 
@@ -824,8 +841,9 @@ final class FullNights {
             }
 
             @Override
-            boolean slips() {
-                return thrown > 0 ? leaves == Integer.MAX_VALUE : mode.mind().isRampant() ? matador.slips() : runaway.slips();
+            String doing() {
+                if (thrown > 0 ? leaves == Integer.MAX_VALUE : mode.mind().isRampant() ? matador.slips() : runaway.slips()) return "had just made a mistake";
+                return pace < SLOWLY * SPRINTS ? "did not get on because of the land" : "did what they should";
             }
 
             @Override
@@ -989,6 +1007,12 @@ final class FullNights {
             /** They run from it, and have an answer to whatever it does. Only when it runs through a crowd they let it pass. */
             @Override
             void flees() {
+                Location before = who.at();
+                runs();
+                pace += (flat(before, who.at()) * SECOND - pace) * NEW;
+            }
+
+            private void runs() {
                 GiantAttack does = mode.strikes().doing();
                 boolean runs = does != null && does.isOnTheRun();
                 Vector way = runaway.way(who.at());

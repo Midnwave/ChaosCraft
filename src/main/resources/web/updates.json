@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The self-test of Blood Night says why players were hit",
+      "changes": [
+        "How the giant spends its time during the first song, how often it hits somebody a minute in the chase, and what each of its attacks caught them doing: a mistake, stuck because of the land, or everything right",
+        "In whole nights whoever gets to the chase has all of their health again, as real players heal before it",
+        "The fake players get past trees and steps as quickly as real ones"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The first song of Blood Night gives nobody any rest",
       "changes": [
         "On all fours the giant runs 12 blocks a second now, twice as fast as you sprint, and it steers at you for as long as it sees or hears you. Before, it ran to where you had been",
