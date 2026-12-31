@@ -29,15 +29,10 @@ final class Teleports {
     /** Somewhere it could come out. @param solid how much of what is around it there is rock, 0 when it stands in the open */
     private record Place(Location at, Stance stance, double solid) {}
 
-    /** It does not turn up closer to them than this, and no further above or below them than this, in blocks. */
-    private static final double LEAST = 8;
-    private static final int UP = 6;
-    /** So many ticks before the pictures are over it is there and draws its breath, so that they are over when it screams. So many seconds after that it runs. */
+    /** So many ticks before the pictures are over it is there and draws its breath, so that they are over when it screams. */
     private static final int THERE = 20;
-    private static final double SCREAMS = 1;
     /** So many places it looks at in one tick. For so many ticks it only takes one that nobody sees, then one that they do not see themselves, and in the end any one that is near. */
     private static final int TRIES = 40, UNSEEN = 20, GIVES_UP = 40;
-    private static final double OTHERWISE_FROM = 16, OTHERWISE_TO = 40;
     /** What may be in its way where it comes out in the open, in blocks of stone, and how much has to be rock where it breaks out of the rock. */
     private static final int BUSHES = 15;
     private static final double ROCK = 0.6;
@@ -129,7 +124,7 @@ final class Teleports {
     void tick() {
         age++;
         // It does not stand there and scream until they are far away again
-        if (screams >= 0 && giant.moment(screams) > giant.when(Pose.ROAR, "scream") + SCREAMS) giant.breakOff();
+        if (screams >= 0 && giant.moment(screams) > giant.when(Pose.ROAR, "scream") + mode.config().number(BloodSetting.TELEPORT_SCREAMS)) giant.breakOff();
         if (screams >= 0 && giant.moment(screams) < 0) screams = -1;
         if (to == null || --left > THERE) return;
         if (mode.isPlaying(to)) {
@@ -150,7 +145,8 @@ final class Teleports {
 
     /** Is there on the ground somewhere around a place, where nobody sees it if that is possible. */
     void turnUp(Location near) {
-        Location at = footholds.findUnseen(giant.room(), near, OTHERWISE_FROM, OTHERWISE_TO, everyone());
+        double least = mode.config().number(BloodSetting.TELEPORT_ELSE_FROM), most = Math.max(least, mode.config().number(BloodSetting.TELEPORT_ELSE_TO));
+        Location at = footholds.findUnseen(giant.room(), near, least, most, everyone());
         if (at == null) at = giant.out();
         screams = giant.turnUp(at.setDirection(near.toVector().subtract(at.toVector()).setY(0)), Text.BIG_SCREAM);
     }
@@ -165,7 +161,7 @@ final class Teleports {
     /** The best place it can find around somebody, or null. Only for whoever is under the ground themselves that can be in the rock. @param heads who must not see it */
     private Place find(Player who, List<Location> heads) {
         Location middle = who.getLocation();
-        double most = mode.config().number(BloodSetting.TELEPORT_MOST), least = Math.min(LEAST, most - 1);
+        double most = mode.config().number(BloodSetting.TELEPORT_MOST), least = Math.min(mode.config().number(BloodSetting.TELEPORT_LEAST), most - 1);
         Stance digs = !mode.mind().isBelow(who) ? null : giant.can(Stance.TUNNEL) ? Stance.TUNNEL : giant.can(Stance.FLAT) ? Stance.FLAT : null;
         Place best = null;
         for (int i = 0; i < TRIES; i++) {
@@ -185,7 +181,7 @@ final class Teleports {
 
     /** On a floor that is about as high as they are, when there is room for it. */
     private Place open(int x, int y, int z) {
-        for (int i = 0; i <= 2 * UP; i++) {
+        for (int i = 0; i <= 2 * mode.config().whole(BloodSetting.TELEPORT_UP); i++) {
             int floor = y + (i % 2 == 0 ? -i / 2 : (i + 1) / 2);
             if (!isFirm(x, floor - 1, z) || isFirm(x, floor, z)) continue;
             Room room = giant.room();

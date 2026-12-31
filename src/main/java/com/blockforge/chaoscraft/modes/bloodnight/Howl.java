@@ -20,14 +20,7 @@ import java.util.Set;
 
 /** A scream that no window and no lamp stays whole in. The shards fly around, and all the lights go out for a moment. */
 final class Howl extends GiantAttack {
-    private static final String REACH = "reaches-blocks";
-    /** It only does that for somebody who is so close to some glass, in blocks. */
-    private static final int WINDOW = 4;
-    /** So much breaks at the most. */
-    private static final int MOST = 300;
-    /** So far shards fly, in blocks, and for so many ticks it is dark. */
-    private static final double SHARDS = 3;
-    private static final int DARK = 120;
+    private static final String REACH = "reaches-blocks", WINDOW = "near-glass-blocks", SHARDS = "shards-fly-blocks", MOST = "breaks-at-most-blocks", DARK = "dark-for-seconds";
     private static final Set<Block> LAMPS = Set.of(Blocks.GLOWSTONE, Blocks.SEA_LANTERN, Blocks.REDSTONE_LAMP);
 
     private final Deque<BlockPos> glass = new ArrayDeque<>();
@@ -37,6 +30,10 @@ final class Howl extends GiantAttack {
     Howl(BloodNightMode mode) {
         super(mode, "howl", "Its scream breaks every window. Stay away from glass.", 600, 2, 35);
         config.defineOption(REACH, 24, 4, 64, "Breaks glass within (blocks)");
+        config.defineOption(MOST, 300, 1, 5000, "But no more of it than (blocks)");
+        config.defineOption(SHARDS, 3, 0, 16, "Hits whoever is so close to that (blocks)");
+        config.defineOption(DARK, 6, 0, 60, "All lights are out for (seconds)");
+        config.defineOption(WINDOW, 4, 1, 16, "Does it when there is glass so close to them (blocks)");
     }
 
     @Override
@@ -65,7 +62,8 @@ final class Howl extends GiantAttack {
         if (aim.stance() != Stance.UPRIGHT || !aim.grounded() || aim.reaches() || aim.off() * giant().size() > get(REACH) || !mode.config().on(BloodSetting.BREAKS)) return false;
         Location at = who.getLocation();
         boolean[] any = new boolean[1];
-        Nearby.look(mode.land().level, at.getBlockX(), at.getBlockY() + 1, at.getBlockZ(), WINDOW, WINDOW, Howl::isGlass, (x, y, z, state) -> {
+        int window = (int) get(WINDOW);
+        Nearby.look(mode.land().level, at.getBlockX(), at.getBlockY() + 1, at.getBlockZ(), window, window, Howl::isGlass, (x, y, z, state) -> {
             any[0] = true;
             return false;
         });
@@ -99,12 +97,13 @@ final class Howl extends GiantAttack {
         int reach = (int) get(REACH);
         Nearby.look(mode.land().level, middle.getBlockX(), middle.getBlockY(), middle.getBlockZ(), reach, reach, Howl::isGlass, (x, y, z, state) -> {
             glass.add(new BlockPos(x, y, z));
-            return glass.size() < MOST;
+            return glass.size() < get(MOST);
         });
         for (Player who : all()) {
             Location at = who.getLocation().add(0, 1, 0);
-            if (glass.stream().anyMatch(one -> at.distance(new Location(at.getWorld(), one.getX() + 0.5, one.getY() + 0.5, one.getZ() + 0.5)) <= SHARDS)) hit(who, 1, "was cut to pieces by the scream of ???", null);
+            if (glass.stream().anyMatch(one -> at.distance(new Location(at.getWorld(), one.getX() + 0.5, one.getY() + 0.5, one.getZ() + 0.5)) <= get(SHARDS))) hit(who, 1, "was cut to pieces by the scream of ???", null);
         }
-        for (Player who : mode.players()) if (giant().distance(who.getLocation()) <= reach) mode.lights().goOut(who, DARK);
+        int dark = (int) Math.round(get(DARK) * 20);
+        if (dark > 0) for (Player who : mode.players()) if (giant().distance(who.getLocation()) <= reach) mode.lights().goOut(who, dark);
     }
 }

@@ -26,15 +26,13 @@ import java.util.List;
  */
 final class BuriedHand extends GiantAttack {
     static final String ID = "buried_hand", TAG = "chaoscraft_hand";
-    private static final String REACH = "reaches-blocks", WARNS = "scratches-for-seconds";
-    /** They hear it each time after so many ticks. */
-    private static final int SCRATCHES = 4;
-    /** It gets whoever is so far below the place where it comes out or above it, in blocks. So far under their feet it looks for the ground. */
-    private static final double LOW = -2, HIGH = 4.5;
+    private static final String REACH = "reaches-blocks", HIGH = "reaches-up-blocks", LOW = "reaches-down-blocks", WARNS = "scratches-for-seconds", SCRATCHES = "scratches-every-seconds",
+            TEARS = "hole-blocks", THROWS = "throws-players";
+    /** So far under their feet it looks for the ground, in blocks. */
     private static final int UNDER = 4;
-    /** What it tears out of the ground, in blocks and in blocks of stone, and how fast it throws them up, in blocks a tick. */
-    private static final double TEARS = 1.4, THROWS = 0.6;
-    private static final int GROUND = 25 * Toughness.STONE;
+    private static final Hole GROUND = new Hole(1.4, 25);
+    /** How fast it throws them up, in blocks a tick. */
+    private static final double UP = 0.6;
     /** Ticks until it is out of the ground, until its fingers have closed, until it goes back, and until it is gone. */
     private static final int OUT = 3, CLOSED = OUT + 5, BACK = CLOSED + 8, GONE = BACK + 6;
 
@@ -70,7 +68,12 @@ final class BuriedHand extends GiantAttack {
     BuriedHand(BloodNightMode mode) {
         super(mode, ID, "Its hands come out of the ground wherever somebody stays for too long. Go somewhere else, far from there.", 1600, 1, 0);
         config.defineOption(REACH, 2.5, 0.5, 12, "Hits everybody within (blocks)");
+        config.defineOption(HIGH, 4.5, 0, 20, "When they are no higher above the ground than (blocks)");
+        config.defineOption(LOW, 2, 0, 20, "And no further below it than (blocks)");
         config.defineOption(WARNS, 1, 0, 10, "Can be heard before that for (seconds)");
+        config.defineOption(SCRATCHES, 0.2, 0.05, 5, "Scratches every (seconds)");
+        config.defineOption(TEARS, 1.4, 0, 6, "How big the hole is that it leaves (blocks around the middle, when the giant has size 1)");
+        config.defineOption(THROWS, 1, 0, 5, "How high it throws players (1 = as usual, 0 = not at all)");
     }
 
     @Override
@@ -116,7 +119,8 @@ final class BuriedHand extends GiantAttack {
     protected void onTick(int age) {
         int now = age - Math.max(2, (int) Math.round(get(WARNS) * 20));
         if (now < 0) {
-            if (age % SCRATCHES == 1) scratch();
+            int every = Math.max(1, (int) Math.round(get(SCRATCHES) * 20));
+            if (age % every == 1 % every) scratch();
             // It has to be there before it can grow
             if (now == -2) build();
         } else if (now == 0) {
@@ -138,14 +142,14 @@ final class BuriedHand extends GiantAttack {
     }
 
     private void grab() {
-        double size = giant().size(), reach = get(REACH) + WIDE;
+        double reach = get(REACH) + WIDE;
         for (Player who : all()) {
             Location there = who.getLocation();
             double up = there.getY() - at.getY();
-            if (Math.hypot(there.getX() - at.getX(), there.getZ() - at.getZ()) > reach || up < LOW || up > HIGH) continue;
-            hit(who, 1, "was dragged into the ground by ???", new Vector(0, THROWS, 0));
+            if (Math.hypot(there.getX() - at.getX(), there.getZ() - at.getZ()) > reach || up < -get(LOW) || up > get(HIGH)) continue;
+            hit(who, 1, "was dragged into the ground by ???", get(THROWS) > 0 ? new Vector(0, UP * get(THROWS), 0) : null);
         }
-        giant().rip(at.getX(), at.getY() - 0.5, at.getZ(), TEARS * size, GROUND);
+        GROUND.tear(giant(), at.getX(), at.getY() - 0.5, at.getZ(), get(TEARS), giant().size());
         mode.noise(Text.RIPS, at, 0);
         mode.noise(Text.SWIPE, at, 0);
         if (!mode.isFast()) at.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(0, 0.5, 0), 3, 0.8, 0.3, 0.8, 0);

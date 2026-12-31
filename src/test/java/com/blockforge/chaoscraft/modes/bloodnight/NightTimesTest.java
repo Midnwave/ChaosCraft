@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NightTimesTest {
     private static final NightTimes NIGHT = new NightTimes(300, 3000, 40, 5000);
+    private static final double LEAST = BloodSetting.CHASE_LEAST.field().fallback();
 
     @Test
     void thePartsComeOneAfterTheOther() {
@@ -29,11 +30,11 @@ class NightTimesTest {
 
     @Test
     void anotherTimeOnTheTimerChangesTheChase() {
-        NightTimes longer = NIGHT.lasting(10_000);
+        NightTimes longer = NIGHT.lasting(10_000, LEAST);
         assertEquals(3000, longer.stealth());
         assertEquals(10_000, longer.length());
         for (int length : new int[]{200, 1000, 3000, 4000}) {
-            NightTimes shorter = NIGHT.lasting(length);
+            NightTimes shorter = NIGHT.lasting(length, LEAST);
             assertEquals(length, shorter.length());
             assertTrue(shorter.stealth() > 0 && shorter.chase() >= length * 0.29, "there is always a chase: " + shorter);
         }

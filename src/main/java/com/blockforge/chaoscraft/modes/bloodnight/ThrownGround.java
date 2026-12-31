@@ -3,7 +3,6 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
-import com.blockforge.chaoscraft.api.path.Toughness;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Torn;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Cue;
@@ -28,30 +27,26 @@ import java.util.Set;
 
 /** It rips a piece out of the ground and throws it at whoever it cannot get to. What that hits breaks, also a platform in the air. */
 final class ThrownGround extends GiantAttack {
-    private static final String SPEED = "speed";
-    /** How far away somebody has to be, and how high above it when it could still get closer to them, in blocks at its usual size. */
-    private static final double FROM = 8, HIGH = 15;
-    /** It gets as high as the world is. When it could still get closer they have to be so far away, so that they see it coming, and no further along the ground than this, in blocks however big it is. */
-    private static final double TO = 400, SEEN_FROM = 12, BELOW = 40;
+    /** How far away somebody has to be. When it could still get closer to them they also have to be so high up, not too close to see it coming, and no further along the ground than that. */
+    private static final String FROM = "from-blocks", TO = "to-blocks", HIGH = "high-up-from-blocks", SEEN_FROM = "high-up-but-no-closer-than-blocks", BELOW = "high-up-within-blocks";
+    /** How it flies. */
+    private static final String SPEED = "speed", LONGEST = "there-after-seconds", FALLS = "flies-in-an-arc", LEADS = "aims-ahead";
+    /** What it does where it lands. Behind something it is not as bad. */
+    private static final String CLOSE = "bursts-near-blocks", REACH = "reaches-blocks", BEHIND = "behind-something", THROWS = "throws-players";
+    private static final String RIPS = "rips-out-blocks", BREAKS = "breaks-blocks";
+    private static final Hole GROUND = new Hole(1.6, 30), WALL = new Hole(2.6, 60);
     /** So high up its arm begins, in blocks. */
     private static final double SHOULDER = 7;
-    /** How much faster it falls each tick, in blocks a tick. */
-    private static final double FALLS = 12 / 400.0;
-    /** It aims at where somebody is going, but not all the way. */
-    private static final double LEADS = 0.7;
-    /** It gets to somebody in so many ticks at the most, however far away they are. It is gone after so many, and looks for something it hits each time after so many blocks. */
-    private static final int LONGEST = 50, FLIES = 100;
+    /** It looks for something it hits each time after so many blocks. */
     private static final double STEP = 0.5;
-    /** It bursts so close to somebody, and hits everyone so far around it, in blocks. Behind something it is only half as bad. */
-    private static final double CLOSE = 1.6, AROUND = 3, BEHIND = 0.5;
-    /** Where it rips the ground open, how much of it, and what it breaks where it lands, in blocks and in blocks of stone. */
-    private static final double RIPS = 1.6, BREAKS = 2.6;
-    private static final int GROUND = 30 * Toughness.STONE, WALL = 60 * Toughness.STONE;
+    /** Without anybody to throw it at it aims so far ahead, in blocks at its usual size. */
+    private static final double AHEAD = 40;
     /** Out of so many blocks it is made, and it can be seen in the dark. */
     private static final int PIECES = 6;
     private static final Display.Brightness SEEN = new Display.Brightness(8, 8);
     /** When its hand holds it, by the names those moments have in its animation. */
     private static final Set<String> HELD = Set.of("rip", "carry", "throw");
+    /** Where it throws somebody, in blocks a tick. */
     private static final double AWAY = 0.8, UP = 0.45;
 
     private record Piece(BlockDisplay display, Vector off) {}
@@ -68,6 +63,20 @@ final class ThrownGround extends GiantAttack {
     ThrownGround(BloodNightMode mode) {
         super(mode, "thrown_ground", "It throws the ground at you. When you hear it rip that out it has aimed, so go another way right then.", 1500, 2, 4);
         config.defineOption(SPEED, 28, 5, 80, "How fast it flies (blocks a second)");
+        config.defineOption(LONGEST, 2.5, 0.25, 10, "However far away they are, it is there after (seconds)");
+        config.defineOption(FALLS, 12, 0, 60, "How high its arc is (12 = as usual, 0 = it flies straight)");
+        config.defineOption(LEADS, 0.7, 0, 1, "Aims ahead of whoever runs (0 = not at all, 1 = at where they will be)");
+        config.defineOption(CLOSE, 1.6, 0, 10, "Bursts when it is so close to somebody (blocks)");
+        config.defineOption(REACH, 3, 0.5, 20, "Hits everybody within (blocks)");
+        config.defineOption(BEHIND, 0.5, 0, 1, "What is left of its damage behind something (0-1)");
+        config.defineOption(THROWS, 1, 0, 5, "How far it throws players (1 = as usual, 0 = not at all)");
+        config.defineOption(RIPS, 1.6, 0, 6, "How big the hole is that it rips out (blocks around the middle)");
+        config.defineOption(BREAKS, 2.6, 0, 8, "How big the hole is where it lands (blocks around the middle)");
+        config.defineOption(FROM, 8, 0, 60, "Does it when they are no closer than (blocks, when it has size 1)");
+        config.defineOption(TO, 400, 10, 1000, "And no further away than (blocks)");
+        config.defineOption(HIGH, 15, 0, 200, "Also when it could still get to them, but they are so high up (blocks, when it has size 1)");
+        config.defineOption(SEEN_FROM, 12, 0, 200, "Then they are no closer than (blocks)");
+        config.defineOption(BELOW, 40, 0, 400, "And no further away along the ground than (blocks)");
     }
 
     @Override
@@ -83,7 +92,8 @@ final class ThrownGround extends GiantAttack {
     @Override
     boolean fits(Aim aim, Player who) {
         double size = giant().size();
-        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= FROM && aim.off() * size <= TO && (aim.stuck() || aim.up() > HIGH && aim.off() * size >= SEEN_FROM && aim.far() * size <= BELOW) && hasRoom(who);
+        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= get(FROM) && aim.off() * size <= get(TO)
+                && (aim.stuck() || aim.up() > get(HIGH) && aim.off() * size >= get(SEEN_FROM) && aim.far() * size <= get(BELOW)) && hasRoom(who);
     }
 
     /** Can it stretch out its arm towards somebody? What it is locked into it does not throw anything out of. */
@@ -137,7 +147,7 @@ final class ThrownGround extends GiantAttack {
     /** From now on it does not matter any more where they go. @param left so many seconds until it lets go of it */
     private void aims(Player prey, double left) {
         // Without anybody to throw it at it goes straight on
-        aim = prey == null ? giant().place(0, 0, BELOW) : mode.strikes().soon(prey, (left * 20 + ticks(prey.getLocation())) * LEADS).add(0, prey.getHeight() / 2, 0);
+        aim = prey == null ? giant().place(0, 0, AHEAD) : mode.strikes().soon(prey, (left * 20 + ticks(prey.getLocation())) * get(LEADS)).add(0, prey.getHeight() / 2, 0);
     }
 
     /** Where it has aimed at, or null before that. */
@@ -147,7 +157,17 @@ final class ThrownGround extends GiantAttack {
 
     /** For how long it flies somewhere. */
     private double ticks(Location to) {
-        return Math.clamp(at.distance(to) / speed(), 1, LONGEST);
+        return Math.clamp(at.distance(to) / speed(), 1, longest());
+    }
+
+    /** It is there after so many ticks at the most. */
+    private double longest() {
+        return get(LONGEST) * 20;
+    }
+
+    /** How much faster it falls each tick, in blocks a tick. */
+    private double falls() {
+        return get(FALLS) / 400;
     }
 
     private double speed() {
@@ -169,7 +189,7 @@ final class ThrownGround extends GiantAttack {
     // ---- What it is made of ----
 
     private void rip() {
-        List<Torn> torn = giant().rip(at.getX(), at.getY() - 0.5, at.getZ(), RIPS, GROUND);
+        List<Torn> torn = GROUND.tear(giant(), at.getX(), at.getY() - 0.5, at.getZ(), get(RIPS), 1);
         if (mode.isFast()) return;
         for (int i = 0; i < PIECES; i++) {
             BlockData what = torn.isEmpty() ? Material.COARSE_DIRT.createBlockData() : torn.get(i % torn.size()).was().asBlockData();
@@ -204,11 +224,12 @@ final class ThrownGround extends GiantAttack {
     private void letGo() {
         double ticks = ticks(aim);
         way = aim.toVector().subtract(at.toVector()).multiply(1 / ticks);
-        way.setY(way.getY() + FALLS * (ticks - 1) / 2);
+        way.setY(way.getY() + falls() * (ticks - 1) / 2);
     }
 
     private void fly() {
-        if (++flies > FLIES) {
+        // What it was meant to hit is not there any more, and nothing else either
+        if (++flies > 2 * longest()) {
             finish();
             return;
         }
@@ -220,7 +241,7 @@ final class ThrownGround extends GiantAttack {
             finish();
             return;
         }
-        way.setY(way.getY() - FALLS);
+        way.setY(way.getY() - falls());
         show();
         if (!mode.isFast() && !pieces.isEmpty()) at.getWorld().spawnParticle(Particle.BLOCK, at, 4, 0.5, 0.5, 0.5, 0, pieces.getFirst().display.getBlock());
     }
@@ -230,18 +251,19 @@ final class ThrownGround extends GiantAttack {
     }
 
     private boolean hasHit() {
-        return giant().isWall(at.getBlockX(), at.getBlockY(), at.getBlockZ()) || all().stream().anyMatch(who -> middle(who).distance(at) <= CLOSE);
+        return giant().isWall(at.getBlockX(), at.getBlockY(), at.getBlockZ()) || all().stream().anyMatch(who -> middle(who).distance(at) <= get(CLOSE));
     }
 
     private void burst() {
         for (Player who : all()) {
             Location middle = middle(who);
-            if (middle.distance(at) > AROUND) continue;
+            // Whoever it has burst next to is always hit
+            if (middle.distance(at) > Math.max(get(REACH), get(CLOSE))) continue;
             Vector away = middle.toVector().subtract(at.toVector()).setY(0);
             away = away.lengthSquared() < 0.01 ? new Vector() : away.normalize().multiply(AWAY);
-            hit(who, giant().wall(at, middle) == null ? 1 : BEHIND, "was crushed by the ground that ??? threw", away.setY(UP));
+            hit(who, giant().wall(at, middle) == null ? 1 : get(BEHIND), "was crushed by the ground that ??? threw", get(THROWS) > 0 ? away.setY(UP).multiply(get(THROWS)) : null);
         }
-        giant().rip(at.getX(), at.getY(), at.getZ(), BREAKS, WALL);
+        WALL.tear(giant(), at.getX(), at.getY(), at.getZ(), get(BREAKS), 1);
         mode.noise(Text.SLAM, at, 0.1);
         if (!mode.isFast()) at.getWorld().spawnParticle(Particle.EXPLOSION, at, 3, 0.8, 0.8, 0.8, 0);
     }

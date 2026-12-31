@@ -22,8 +22,6 @@ import java.util.logging.Logger;
 final class Slayers {
     static final String FILE = "slayers.yml";
     private static final String PLAYERS = "players";
-    /** Whoever has hit it so many ticks before it died has helped. */
-    static final int HELPED = 240;
 
     /** What is known about somebody. @param name what they were called when they killed it, and when and in which night that was */
     private record Deeds(int kills, int helped, String name, long at, String night) {
@@ -77,13 +75,13 @@ final class Slayers {
         this.name = name;
     }
 
-    /** It is dead, and whoever has hit it last has done that. */
-    void killed(int age, long now, String night) {
+    /** It is dead, and whoever has hit it last has done that. @param within whoever else has hit it so many ticks before has helped */
+    void killed(int age, int within, long now, String night) {
         if (last == null) return;
         hits.forEach((who, at) -> {
             Deeds before = all.getOrDefault(who, Deeds.NONE);
             if (who.equals(last)) all.put(who, new Deeds(before.kills + 1, before.helped, name, now, night));
-            else if (age - at <= HELPED) all.put(who, new Deeds(before.kills, before.helped + 1, before.name, before.at, before.night));
+            else if (age - at <= within) all.put(who, new Deeds(before.kills, before.helped + 1, before.name, before.at, before.night));
         });
         save();
     }

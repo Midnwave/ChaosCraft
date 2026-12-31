@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The numbers of Blood Night's warning, chase and attacks can be changed",
+      "changes": [
+        "On the Blood Night tab: how the warning goes, where the giant turns up at first, how it picks whom it is after and for how long, how it runs through a crowd, when somebody has got away from it, and where it comes out when it teleports",
+        "On the Attacks tab, for each of its attacks: how far it reaches, for how long it warns, how big the hole is that it leaves, how far it throws players and when it is used",
+        "Everything begins with the numbers it had until now"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The static of Blood Night can be heard",
       "changes": [
         "New sound in the resource pack: white noise, like from a screen without a picture. It was made for Blood Night",

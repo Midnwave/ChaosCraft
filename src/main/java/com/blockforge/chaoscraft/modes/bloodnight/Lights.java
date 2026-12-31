@@ -23,26 +23,33 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 /**
  * Lets the lights around somebody go out for a moment. Only they see it and nothing in the world changes: they are told that
  * something dark is in the place of each light, and a little later what is really there.
  */
 final class Lights {
-    /** So far away lights go out, to the sides and up and down, and so many at a time. */
-    private static final int REACH = 14, UP = 7, MOST = 100;
+    /** No more than so many go out at a time. */
+    private static final int MOST = 100;
     private static final Set<Block> LAMPS = Set.of(Blocks.GLOWSTONE, Blocks.SEA_LANTERN, Blocks.SHROOMLIGHT,
             Blocks.OCHRE_FROGLIGHT, Blocks.VERDANT_FROGLIGHT, Blocks.PEARLESCENT_FROGLIGHT);
 
     /** Those that are out for one player. */
     private record Out(Player player, World world, Set<BlockPosition> lights, int until) {}
 
+    /** So far away lights go out to the sides, and half as far up and down, in blocks. */
+    private final IntSupplier reach;
     private final Map<UUID, Out> out = new HashMap<>();
     private int age;
 
+    Lights(IntSupplier reach) {
+        this.reach = reach;
+    }
+
     void goOut(Player player, int ticks) {
         if (out.containsKey(player.getUniqueId())) return;
-        Map<BlockPosition, BlockData> dark = around(player.getLocation());
+        Map<BlockPosition, BlockData> dark = around(player.getLocation(), reach.getAsInt());
         if (dark.isEmpty()) return;
         player.sendMultiBlockChange(dark);
         out.put(player.getUniqueId(), new Out(player, player.getWorld(), dark.keySet(), age + ticks));
@@ -71,9 +78,9 @@ final class Lights {
     }
 
     /** What is seen instead of each light near a place while they are out. */
-    private static Map<BlockPosition, BlockData> around(Location middle) {
+    private static Map<BlockPosition, BlockData> around(Location middle, int reach) {
         Map<BlockPosition, BlockData> dark = new HashMap<>();
-        Nearby.look(((CraftWorld) middle.getWorld()).getHandle(), middle.getBlockX(), middle.getBlockY(), middle.getBlockZ(), REACH, UP, state -> dark(state) != null, (x, y, z, light) -> {
+        Nearby.look(((CraftWorld) middle.getWorld()).getHandle(), middle.getBlockX(), middle.getBlockY(), middle.getBlockZ(), reach, (reach + 1) / 2, state -> dark(state) != null, (x, y, z, light) -> {
             dark.put(Position.block(x, y, z), dark(light).asBlockData());
             return dark.size() < MOST;
         });

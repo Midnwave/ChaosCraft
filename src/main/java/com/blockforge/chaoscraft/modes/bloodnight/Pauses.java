@@ -6,8 +6,6 @@ import java.util.UUID;
 
 /** When it may teleport again. It never does that all the time: not to anybody, and even less to the same player. */
 final class Pauses {
-    /** However much makes them shorter, so much of them is always left. */
-    private static final double LEAST = 0.5;
 
     /**
      * What the settings say, in ticks.
@@ -18,9 +16,14 @@ final class Pauses {
     record Rules(int any, int... same) {
         /** @param hearts how many blood hearts still beat when the chase began */
         static Rules of(BloodConfig config, int hearts) {
-            double left = Math.max(LEAST, 1 - config.number(BloodSetting.HEART_TELEPORTS) * hearts);
+            double left = left(config.number(BloodSetting.TELEPORT_SHORTEST), config.number(BloodSetting.HEART_TELEPORTS), hearts);
             return new Rules(ticks(config, BloodSetting.TELEPORT_PAUSE, left), ticks(config, BloodSetting.TELEPORT_SAME, left), ticks(config, BloodSetting.TELEPORT_GRIP_1, left),
                     ticks(config, BloodSetting.TELEPORT_GRIP_2, left), ticks(config, BloodSetting.TELEPORT_GRIP_3, left));
+        }
+
+        /** How much of the pauses is left. @param least so much of them always is @param each how much shorter each heart makes them */
+        static double left(double least, double each, int hearts) {
+            return Math.max(least, 1 - each * hearts);
         }
 
         private static int ticks(BloodConfig config, BloodSetting setting, double left) {

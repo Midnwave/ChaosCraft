@@ -13,33 +13,40 @@ import java.util.UUID;
  * just stand there and watch.
  */
 final class Targets {
-    /** It stays with somebody for so many ticks at least, and as long as there are enough others for their turn no longer than this has to be. The way to them does not count, or nobody could be reached who is deep down or far up. */
-    static final int LEAST = 100, SHORTEST = 160;
+    /** What the settings say at first: it stays with somebody for so many ticks at least, and as long as there are enough others for their turn no longer than this has to be. */
+    static final int LEAST = usual(BloodSetting.TURN_LEAST), SHORTEST = usual(BloodSetting.TURN_SHORTEST);
     /** It has got to somebody when it is so close to them, in blocks. */
     static final double THERE = 10;
     /** Whoever is so close to it is not left alone, in blocks. But while it is after somebody else, so much of that time counts as if they were: the safest place would be right behind it otherwise. */
     static final double WITH = 30;
     private static final double BEHIND = 0.5;
-    /** Somebody else has to be so much closer to make it leave before that. */
-    private static final double CLOSER = 0.5;
-    /** How much closer somebody looks to it for each time they got away from it, and when they have been alone for as long as they may. */
-    private static final double GRIP = 0.15, ALONE = 0.5;
 
     /**
      * What the settings say, in ticks.
      *
-     * @param longest it is after the same player for no longer than that
-     * @param alone   and leaves nobody alone for longer than that
-     * @param rests   it does not come back to somebody for so long
+     * @param longest  it is after the same player for no longer than that
+     * @param alone    and leaves nobody alone for longer than that
+     * @param rests    it does not come back to somebody for so long
+     * @param least    it stays with somebody for so long at least
+     * @param shortest and as long as there are enough others for their turn no longer than this has to be. The way to them does not count, or nobody could be reached who is deep down or far up
+     * @param closer   somebody else has to be so much closer to make it leave before that
+     * @param grip     how much closer somebody looks to it for each time they got away from it
+     * @param lonely   and when they have been alone for as long as they may
      */
-    record Rules(int longest, int alone, int rests) {
+    record Rules(int longest, int alone, int rests, int least, int shortest, double closer, double grip, double lonely) {
+        /** The rest of it is as it is at first. */
+        Rules(int longest, int alone, int rests) {
+            this(longest, alone, rests, LEAST, SHORTEST, BloodSetting.TURN_CLOSER.field().fallback(), BloodSetting.GRIP_CLOSER.field().fallback(), BloodSetting.TURN_LONELY.field().fallback());
+        }
+
         static Rules of(BloodConfig config) {
-            return new Rules(config.ticks(BloodSetting.TURN_MOST), config.ticks(BloodSetting.TURN_ALONE), config.ticks(BloodSetting.TURN_RESTS));
+            return new Rules(config.ticks(BloodSetting.TURN_MOST), config.ticks(BloodSetting.TURN_ALONE), config.ticks(BloodSetting.TURN_RESTS), config.ticks(BloodSetting.TURN_LEAST),
+                    config.ticks(BloodSetting.TURN_SHORTEST), config.number(BloodSetting.TURN_CLOSER), config.number(BloodSetting.GRIP_CLOSER), config.number(BloodSetting.TURN_LONELY));
         }
 
         /** How long it stays with somebody when there are so many of them, so that it can get around to everybody. */
         int turn(int players) {
-            return players < 2 ? Integer.MAX_VALUE : Math.max(LEAST, Math.min(longest, Math.max(SHORTEST, alone / (players - 1))));
+            return players < 2 ? Integer.MAX_VALUE : Math.max(least, Math.min(longest, Math.max(shortest, alone / (players - 1))));
         }
     }
 
@@ -66,6 +73,10 @@ final class Targets {
     private final Map<UUID, Double> alone = new HashMap<>();
     /** Until when it does not come back to somebody it has left. */
     private final Map<UUID, Integer> rests = new HashMap<>();
+
+    private static int usual(BloodSetting setting) {
+        return (int) Math.round(setting.field().fallback() * 20);
+    }
 
     /**
      * Makes up its mind.
@@ -146,11 +157,11 @@ final class Targets {
         double far = far(all);
         int with = there < 0 ? 0 : age - there;
         if (age - since >= rules.longest || with >= rules.turn(all.size())) return false;
-        if (age - since < LEAST) return true;
-        if (left && with >= LEAST) return false;
+        if (age - since < rules.least) return true;
+        if (left && with >= rules.least) return false;
         // It has set out for somebody who was alone, so it gets there first
         if (lonely && there < 0) return true;
-        return next.stream().noneMatch(one -> one.distance < far * CLOSER);
+        return next.stream().noneMatch(one -> one.distance < far * rules.closer);
     }
 
     /** How far away the one it is after is. */
@@ -161,7 +172,7 @@ final class Targets {
     /** How far away somebody looks to it. When several have been alone for too long the closest one is next, but nobody has to wait forever because of that. */
     private double looks(Rules rules, Choice one) {
         double waited = (alone.get(one.id) + one.ahead) / rules.alone;
-        return one.distance * (1 - GRIP * one.grip) * (waited < 1 ? 1 - ALONE * waited : (1 - ALONE) / (waited * waited * waited));
+        return one.distance * (1 - rules.grip * one.grip) * (waited < 1 ? 1 - rules.lonely * waited : (1 - rules.lonely) / (waited * waited * waited));
     }
 
     private void take(Choice one, Rules rules, int age, boolean lonely) {

@@ -15,13 +15,14 @@ import java.util.UUID;
  * and once something screams far away.
  */
 final class Omens {
-    /** Ticks between two cracks, at the start and at the end, and how long one lasts. */
-    private static final int SELDOM = 70, OFTEN = 12, SHORT = 3, LONG = 12;
+    /** Ticks between two cracks, at the start and at the end. */
+    private static final int SELDOM = 70, OFTEN = 12;
     /** How long the lights stay out. */
     private static final int DARK = 3;
-    /** How far the warning is when it screams, how many blocks away that seems to be, and how it sounds from there. */
-    private static final double SCREAMS_AT = 0.7, AWAY = 60;
-    private static final float LOUD = 6, LOW = 0.7f;
+    /** How far the warning is when it screams. */
+    private static final double SCREAMS_AT = 0.7;
+    /** Nothing is further away than this, next to how far it can be heard at all. */
+    private static final double CLOSE = 0.02;
 
     private final BloodNightMode mode;
     private final Random random = new Random();
@@ -46,7 +47,7 @@ final class Omens {
             next.put(player.getUniqueId(), pause(share));
             // The very first time it is only about when the next one comes
             if (left < 0) continue;
-            int strength = 1 + (int) (share * 2.99), ticks = SHORT + random.nextInt(1 + (int) (share * (LONG - SHORT)));
+            int strength = 1 + (int) (share * 2.99), ticks = lasts(mode.config().whole(BloodSetting.FLASH_LEAST), mode.config().whole(BloodSetting.FLASH_MOST), share, random);
             mode.hud().burst(player, strength, ticks);
             mode.whiteNoise().crack(player, strength, ticks);
             if (mode.config().on(BloodSetting.LIGHTS) && !mode.plugin().getFlashing().isOff(player)) mode.lights().goOut(player, DARK);
@@ -56,11 +57,23 @@ final class Omens {
         // Everyone hears it from the same direction
         double angle = random.nextDouble() * 2 * Math.PI;
         String scream = mode.config().text(Text.FAR_SCREAM);
-        if (scream.isBlank()) return;
+        double away = mode.config().number(BloodSetting.FAR_SCREAM_BLOCKS), loud = mode.config().number(BloodSetting.FAR_SCREAM_LOUD);
+        if (scream.isBlank() || loud <= 0) return;
         for (Player player : mode.players()) {
-            Location from = player.getLocation().add(Math.cos(angle) * AWAY, 0, Math.sin(angle) * AWAY);
-            player.playSound(from, scream, SoundCategory.MASTER, LOUD, LOW);
+            Location from = player.getLocation().add(Math.cos(angle) * away, 0, Math.sin(angle) * away);
+            player.playSound(from, scream, SoundCategory.MASTER, volume(away, loud), (float) mode.config().number(BloodSetting.FAR_SCREAM_PITCH));
         }
+    }
+
+    /** How many ticks one crack lasts: more and more, the closer the end of the warning is. */
+    static int lasts(int least, int most, double share, Random random) {
+        return least + random.nextInt(1 + (int) (share * Math.max(0, most - least)));
+    }
+
+    /** What the game has to be told so that something so many blocks away is as loud as that, from 0 to 1. Up to a volume of 1 a sound reaches 16 blocks, and with more it reaches further. */
+    static float volume(double away, double loud) {
+        double far = away / Noise.REACH / Math.max(CLOSE, 1 - loud);
+        return (float) (far >= 1 ? far : loud / (1 - away / Noise.REACH));
     }
 
     private int pause(double share) {

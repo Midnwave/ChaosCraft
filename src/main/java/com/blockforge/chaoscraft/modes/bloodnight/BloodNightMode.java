@@ -63,13 +63,8 @@ public final class BloodNightMode extends AbstractMode {
     /** If the start commands have not started the timer by now, they are not going to. */
     private static final int TIMER_BY = 60;
     private static final int MIDNIGHT = 18_000;
-    /** How long the static is at its strongest when the chase begins. */
-    private static final int OUTBREAK = 60;
     /** With less than this left of a part of the night its song does not begin again, in ticks: it would be cut off right away. */
     private static final int ENCORE = 100;
-
-    /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
-    private static final double ARRIVES_FROM = 40, ARRIVES_TO = 70;
 
     /** Where the plugin that had a hunter before has kept who killed it. */
     private static final String SPECIAL_MODES = "ChaosCraftSpecialModes/data.yml";
@@ -83,7 +78,7 @@ public final class BloodNightMode extends AbstractMode {
     private final BloodHud hud;
     private final WhiteNoise whiteNoise;
     private final Omens omens = new Omens(this);
-    private final Lights lights = new Lights();
+    private final Lights lights = new Lights(() -> config().whole(BloodSetting.LIGHTS_BLOCKS));
     private final Darkness darkness = new Darkness(this);
     private final Random random = new Random();
 
@@ -279,7 +274,7 @@ public final class BloodNightMode extends AbstractMode {
                 sing(Text.CHASE_SONG);
                 mind.begin(stealth.burst());
                 giant.scream(Text.BIG_SCREAM, true);
-                for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
+                for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, config.whole(BloodSetting.OUTBREAK));
             }
             case OVER -> song = null;
         }
@@ -294,10 +289,11 @@ public final class BloodNightMode extends AbstractMode {
         List<Location> here = playing().stream().map(Player::getLocation).toList();
         Location middle = here.isEmpty() ? world.getSpawnLocation() : here.get(random.nextInt(here.size()));
         Footholds footholds = new Footholds(land, toughness, random);
-        Location at = footholds.find(Gait.HUNT.physique(config::number).room(Stance.UPRIGHT), middle, ARRIVES_FROM, ARRIVES_TO, here);
+        double from = config.number(BloodSetting.ARRIVES_FROM), to = Math.max(from, config.number(BloodSetting.ARRIVES_TO));
+        Location at = footholds.find(Gait.HUNT.physique(config::number).room(Stance.UPRIGHT), middle, from, to, here);
         if (at == null) {
             // None of the land there is loaded yet
-            at = middle.clone().add(ARRIVES_FROM, 0, 0);
+            at = middle.clone().add(from, 0, 0);
             at.setY(world.getHighestBlockYAt(at) + 1);
         }
         at.setDirection(middle.toVector().subtract(at.toVector()));
@@ -324,7 +320,7 @@ public final class BloodNightMode extends AbstractMode {
         dying = ticks;
         strikes.clear();
         setBossKilled(true);
-        if (test == null) slayers.killed(age, System.currentTimeMillis(), LocalDate.now().toString());
+        if (test == null) slayers.killed(age, config.ticks(BloodSetting.HELPED), System.currentTimeMillis(), LocalDate.now().toString());
         if (giant.mob() != null) plugin.getBadgeService().bossBeaten(giant.mob().getUniqueId());
     }
 
@@ -366,7 +362,7 @@ public final class BloodNightMode extends AbstractMode {
         var timer = plugin.getModeTimer();
         if (timer.isRunning()) {
             // The start commands may have a time of their own in them, so the night is as long as that
-            if (!timed && Math.abs(timer.getTotalTicks() - times.length()) > 20) times = times.lasting((int) Math.max(200, timer.getTotalTicks()));
+            if (!timed && Math.abs(timer.getTotalTicks() - times.length()) > 20) times = times.lasting((int) Math.max(200, timer.getTotalTicks()), config.number(BloodSetting.CHASE_LEAST));
             timed = true;
             if (jumpTo >= 0) {
                 long seconds = (timer.getRemainingTicks() - jumpTo) / 20;

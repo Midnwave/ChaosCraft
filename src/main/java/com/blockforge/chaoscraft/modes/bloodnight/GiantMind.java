@@ -55,7 +55,7 @@ final class GiantMind {
     private final Giant giant;
     private final Strikes strikes;
     private final Targets targets = new Targets();
-    private final Rampage rampage = new Rampage();
+    private final Rampage rampage;
     private final Grip grip = new Grip();
     private final Teleports teleports;
     private final Hands hands;
@@ -96,6 +96,7 @@ final class GiantMind {
         this.teleports = new Teleports(mode, giant, footholds, grip, random);
         this.hands = new Hands(mode, random);
         this.pursuit = new Pursuit(mode, giant);
+        this.rampage = new Rampage(() -> Rampage.Rules.of(mode.config()));
     }
 
     void tick() {
@@ -291,7 +292,7 @@ final class GiantMind {
             rampage.ran(at.getUniqueId(), charge.hasMet(at), !charge.gaveUp(), age);
             charge = null;
         }
-        if (from <= 0 || all.size() < Rampage.CROWD || hurry(all.size()) < from || !strikes.canCharge()) {
+        if (from <= 0 || all.size() < mode.config().whole(BloodSetting.CROWD_PLAYERS) || hurry(all.size()) < from || !strikes.canCharge()) {
             rampage.ends();
             single = false;
             return false;
@@ -383,7 +384,7 @@ final class GiantMind {
 
     private List<Choice> choices(List<Player> all) {
         // It never gets those who are deep down or high up when it runs through the others, so they come first in between
-        int ahead = Math.max(0, mode.config().ticks(BloodSetting.TURN_ALONE) - Rampage.NEVER);
+        int ahead = Math.max(0, mode.config().ticks(BloodSetting.TURN_ALONE) - mode.config().ticks(BloodSetting.CROWD_REACHES));
         return all.stream().map(player -> {
             boolean out = !single || isOut(player);
             return new Choice(player.getUniqueId(), giant.distance(player.getLocation()), grip.level(player.getUniqueId()),

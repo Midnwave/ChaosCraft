@@ -15,8 +15,6 @@ import java.util.UUID;
  * {@link BuriedHand} comes out of the ground there. In places that are used up already it does not take as long.
  */
 final class Hands {
-    /** Whoever only runs through a place that is used up does not see anything there: the veins need so many ticks. */
-    private static final int LATE = 20;
 
     private final BloodNightMode mode;
     private final Spots spots = new Spots();
@@ -27,8 +25,9 @@ final class Hands {
         this.veins = new Veins(mode.land(), random);
     }
 
+    /** Whoever only runs through a place that is used up does not see anything there: the veins need a moment. */
     private static Spots.Rules rules(BloodConfig config) {
-        return new Spots.Rules(config.ticks(BloodSetting.HAND_VEINS), config.ticks(BloodSetting.HAND_COMES), config.number(BloodSetting.HAND_AROUND), 0, 1, 0, LATE);
+        return new Spots.Rules(config.ticks(BloodSetting.HAND_VEINS), config.ticks(BloodSetting.HAND_COMES), config.number(BloodSetting.HAND_AROUND), 0, 1, 0, config.ticks(BloodSetting.HAND_LATE));
     }
 
     /** @param age ticks since the chase began */
@@ -36,7 +35,7 @@ final class Hands {
         if (age % Senses.EVERY != 0) return;
         Set<UUID> here = new HashSet<>();
         Spots.Rules rules = rules(mode.config());
-        if (rules.comes() > 0 && mode.mind().hurry() >= 1 && mode.strikes().canGrab()) {
+        if (rules.comes() > 0 && mode.mind().hurry() >= mode.config().number(BloodSetting.HAND_FROM) && mode.strikes().canGrab()) {
             for (Player player : mode.playing()) {
                 here.add(player.getUniqueId());
                 look(rules, player);

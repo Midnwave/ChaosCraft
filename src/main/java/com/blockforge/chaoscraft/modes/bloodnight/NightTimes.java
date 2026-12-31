@@ -6,8 +6,6 @@ package com.blockforge.chaoscraft.modes.bloodnight;
  */
 record NightTimes(int warning, int stealth, int silence, int chase) {
     private static final int SECOND = 20;
-    /** However short the timer is set, this much of it is a chase. */
-    private static final double LEAST_CHASE = 0.3;
 
     static NightTimes of(BloodConfig config) {
         return new NightTimes(config.ticks(BloodSetting.WARNING), config.length(BloodSetting.STEALTH, BloodConfig.Text.STEALTH_SONG),
@@ -24,9 +22,9 @@ record NightTimes(int warning, int stealth, int silence, int chase) {
         return stealth + silence + chase;
     }
 
-    /** The same night when the timer was set to another time: the chase is what changes, as long as there is enough of it. */
-    NightTimes lasting(int length) {
-        int most = (int) (length * (1 - LEAST_CHASE)), before = stealth + silence;
+    /** The same night when the timer was set to another time: the chase is what changes, as long as there is enough of it. @param least how much of it is a chase however short it is, from 0 to 1 */
+    NightTimes lasting(int length, double least) {
+        int most = (int) (length * (1 - least)), before = stealth + silence;
         if (before <= most) return new NightTimes(warning, stealth, silence, length - before);
         int hush = Math.min(silence, most);
         return new NightTimes(warning, most - hush, hush, length - most);
