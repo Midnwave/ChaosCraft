@@ -4,6 +4,7 @@ import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.api.path.Stance;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import net.minecraft.server.level.ServerLevel;
@@ -78,7 +79,7 @@ final class Strikes {
     static List<GiantAttack> all(BloodNightMode mode) {
         List<GiantAttack> all = new ArrayList<>();
         for (Melee.Kind kind : Melee.KINDS) all.add(new Melee(mode, kind));
-        all.addAll(List.of(new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode), new Charge(mode), new BuriedHand(mode)));
+        all.addAll(List.of(new Pounce(mode), new CutOff(mode), new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode), new Charge(mode), new BuriedHand(mode)));
         return all;
     }
 
@@ -107,13 +108,13 @@ final class Strikes {
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
             GiantAttack attack = (GiantAttack) one;
             if (!isReady(attack) || age < looks.getOrDefault(attack.getId(), 0)) continue;
-            if (attack.fits(aim, who)) fitting.add(attack);
+            if ((attack.isOnTheRun() || !aim.flees()) && attack.fits(aim, who)) fitting.add(attack);
             else looks.put(attack.getId(), age + attack.looksAgain());
         }
         if (fitting.isEmpty()) return false;
         GiantAttack next = pick(fitting);
-        // Before it runs it turns to them anyway
-        if (!(next instanceof Charge) && aim.far() > BESIDE && Math.abs(aim.at().aside()) > TURNS) {
+        // While it runs it turns to them anyway
+        if (!next.isOnTheRun() && aim.far() > BESIDE && Math.abs(aim.at().aside()) > TURNS) {
             giant.stand(Pose.IDLE);
             giant.face(who.getEyeLocation());
             return true;
@@ -129,8 +130,7 @@ final class Strikes {
      */
     boolean tearAt(Player who) {
         if (isResting() || isBusy() || giant.isActing()) return false;
-        Aim aim = aim(who);
-        Aim clear = new Aim(aim.at(), aim.stance(), aim.upright(), aim.grounded(), true, true, aim.reaches(), aim.stuck(), aim.size());
+        Aim clear = aim(who).clear();
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
             if (!(one instanceof Melee attack) || !isReady(attack) || !attack.fits(clear, who)) continue;
             begin(attack, who);
@@ -208,7 +208,21 @@ final class Strikes {
     Aim aim(Player who) {
         Location at = who.getLocation();
         boolean upright = giant.hasHeadroom(), reaches = giant.reaches(at);
-        return new Aim(giant.spot(soon(who, LEAD)), giant.stance(), upright, giant.isGrounded(), wall(side(giant.spot(at), upright, giant.size()), who) == null, isWide(who), reaches, giant.isStuck() && !reaches, giant.size());
+        Location wall = wall(side(giant.spot(at), upright, giant.size()), who);
+        return new Aim(giant.spot(soon(who, LEAD)), giant.stance(), upright, giant.isGrounded(), wall == null || giant.rips(wall), giant.rips() || isWide(who), reaches, giant.isStuck() && !reaches, giant.size(),
+                way(who).length(), giant.stance() == Stance.UPRIGHT && mode.mind().pursuit().isStraight() && flees(who) >= mode.config().number(BloodSetting.RUNNERS));
+    }
+
+    /** How somebody has been moving lately, in blocks a second. */
+    Vector way(Player who) {
+        Track track = tracks.get(who.getUniqueId());
+        return track == null ? new Vector() : track.way.clone().setY(0).multiply(20);
+    }
+
+    /** How fast they get away from it, in blocks a second. Less than 0 when they come closer. */
+    double flees(Player who) {
+        Vector off = who.getLocation().toVector().subtract(giant.at().toVector()).setY(0);
+        return off.lengthSquared() < 0.01 ? 0 : off.normalize().dot(way(who));
     }
 
     /** Where somebody is in so many ticks if they go on like that. */
@@ -263,6 +277,11 @@ final class Strikes {
     /** Where it runs to in a straight line right now, whoever is in its way, or null. */
     Location straightTo() {
         return running.stream().filter(Charge.class::isInstance).map(attack -> ((Charge) attack).straightTo()).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** The place it leaps at or is about to, or null. */
+    Location leapsAt() {
+        return running.stream().filter(Pounce.class::isInstance).map(attack -> ((Pounce) attack).leapsAt()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** Where the ground lands that it has ripped out to throw, or null. */

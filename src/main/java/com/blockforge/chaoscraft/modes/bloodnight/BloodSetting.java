@@ -55,6 +55,7 @@ public enum BloodSetting implements ModeSetting {
     SCREAM_RANGE(Group.GIANT, "giant.screams.heard-from-blocks", "Those screams can be heard from (blocks)", "The further away it is, the quieter they are.", WHOLE, 16, 1024, 192),
     BIG_SCREAM_RANGE(Group.GIANT, "giant.screams.big-one-heard-from-blocks", "Its big scream can be heard from (blocks)",
             "When it has found somebody, and when it turns up right behind them. When the chase begins everybody hears it, wherever they are.", WHOLE, 16, 1024, 256),
+    BROKE_IN_AGAIN(Group.GIANT, "giant.screams.broke-in-again-seconds", "Does not scream again for breaking in somewhere for (seconds)", "During the chase it screams when it comes through a wall to somebody.", NUMBER, 0, 600, 15),
     SCREAM_LOUD(Group.GIANT, "giant.screams.loudness", "How loud its screams are (1-4)", "1 = as loud as the files are. With each step more they are played once more at the same time.", WHOLE, 1, 4, 2),
 
     RUNS(Group.MOVES, "giant.speed.runs", "Runs (blocks a second)", "During the chase. A player sprints at 5.6.", NUMBER, 1, 40, 16.6),
@@ -151,13 +152,22 @@ public enum BloodSetting implements ModeSetting {
     LAUGHS(Group.SCARES, "stealth.scares.laughs-in-the-dark", "Laughs in the dark before it searches near somebody", "", true),
     HEARTBEAT(Group.SCARES, "stealth.scares.heartbeat", "Players hear their own heart when it is close", "The closer it is, the faster and louder.", true),
 
+    HEELS(Group.CHASES, "chase.behind.blocks", "Stays so close behind whoever runs away (blocks)", "Counted from its middle. It is just as fast as it has to be for that, and turns whenever they do.", NUMBER, 1, 40, 3.5),
+    CATCHES_UP(Group.CHASES, "chase.behind.catches-up", "How fast it catches up", "For each block that is missing it is so many blocks a second faster than they are, but never faster than it runs.", NUMBER, 0.25, 20, 3),
+    RUNNERS(Group.CHASES, "chase.behind.runs-from-blocks-a-second", "Somebody runs away from it from (blocks a second)",
+            "Then it only does what it can do while it runs, and does not stand still for a swing. Players walk at 4.3 and sprint at 5.6.", NUMBER, 0.5, 20, 3),
+    LETS_RUN(Group.CHASES, "chase.breathers.after-a-hit-seconds", "After a hit it screams and lets them run for (seconds)",
+            "When only one player is left. With two or three it is shorter, and with more it goes right on. 0 = never.", NUMBER, 0, 60, 3.5),
+    IN_VAIN(Group.CHASES, "chase.breathers.after-misses", "Falls back after so many misses in a row",
+            "Or it teleports to them, when it can. So whoever turns aside often enough has a moment to breathe. 0 = never.", WHOLE, 0, 50, 3),
+    FALLS_BACK(Group.CHASES, "chase.breathers.falls-back-seconds", "Stays further behind them then for (seconds)", "It screams, and does nothing to them. When only one player is left. With two or three it is shorter.", NUMBER, 0, 60, 3),
+    FALLS_BEHIND(Group.CHASES, "chase.breathers.falls-back-blocks", "So far behind them (blocks)", "", NUMBER, 2, 80, 10),
+    ENOUGH(Group.CHASES, "chase.breathers.none-from-players", "Nobody gets a moment to breathe with so many players", "Then everybody has a rest while it is after the others.", WHOLE, 2, 200, 4),
+
     TURN_MOST(Group.HUNTS, "chase.same-player-at-most-seconds", "After the same player for at most (seconds)", "With more players it changes sooner, and the last one who is left never gets rid of it. During the first song it goes away for a while after that.", NUMBER, 5, 600, 25),
     TURN_ALONE(Group.HUNTS, "chase.left-alone-at-most-seconds", "Leaves nobody alone for longer than (seconds)", "After that it comes for them first. With many players it takes longer to get around to everybody.", NUMBER, 10, 600, 45),
     TURN_RESTS(Group.HUNTS, "chase.rest-seconds", "Does not come back to somebody for (seconds)", "After it has left them for another player.", NUMBER, 0, 300, 10),
-    LETS_RUN(Group.HUNTS, "chase.breathers.after-a-hit-seconds", "After a hit it screams and lets them run for (seconds)",
-            "When only one player is left. With two or three it is shorter, and with more it goes right on. 0 = never.", NUMBER, 0, 60, 5),
-    IN_VAIN(Group.HUNTS, "chase.breathers.after-misses", "Stops and screams after so many misses in a row",
-            "Or it teleports to them, when it can. So whoever turns aside often enough has a moment to breathe. Only with three players or fewer. 0 = never.", WHOLE, 0, 50, 3),
+
     ALONE_REST(Group.HUNTS, "stealth.playing-alone-rest-seconds", "During the first song it goes away after a hit for (seconds)",
             "When somebody plays alone. With two or three players it is shorter, and with more it stays. Not during the chase. 0 = never.", NUMBER, 0, 120, 45),
     LAST_KNOWN(Group.HUNTS, "chase.last-players-known", "Roughly knows where the last players are", "When only so many are left, also during the first song. 0 = never.", WHOLE, 0, 50, 3),
@@ -186,6 +196,9 @@ public enum BloodSetting implements ModeSetting {
     TELEPORT_GRIP_2(Group.TELEPORTS, "chase.teleports.grip-2-seconds", "Twice (seconds)", "", NUMBER, 1, 600, 16),
     TELEPORT_GRIP_3(Group.TELEPORTS, "chase.teleports.grip-3-seconds", "Three times (seconds)", "", NUMBER, 1, 600, 10),
     TELEPORT_FAR(Group.TELEPORTS, "chase.teleports.far-away-blocks", "Players are far away from here on (blocks)", "", WHOLE, 20, 500, 60),
+    TELEPORT_NO_WAY(Group.TELEPORTS, "chase.teleports.no-closer-seconds", "It cannot get to them when it has not got any closer for (seconds)", "", NUMBER, 1, 120, 8),
+    TELEPORT_LONELY(Group.TELEPORTS, "chase.teleports.left-alone-blocks", "Only teleports to whoever was left alone from (blocks)", "When it is closer than that it just runs there.", WHOLE, 0, 500, 30),
+    TELEPORT_DEEP(Group.TELEPORTS, "chase.teleports.out-of-the-ground-blocks", "Teleports out of the ground when it is deeper than (blocks)", "And they are not. Otherwise it digs its way out.", WHOLE, 0, 200, 8),
     TELEPORT_MOST(Group.TELEPORTS, "chase.teleports.at-most-blocks", "Comes out no further from them than (blocks)", "Always where nobody sees it.", WHOLE, 8, 64, 12),
 
     GRIP_MOST(Group.GRIP, "chase.grip.levels", "Remembers whoever gets away, up to so many times", "Until the night is over. Each time it teleports to them sooner. 0 = never.", WHOLE, 0, 3, 3),
@@ -208,6 +221,7 @@ public enum BloodSetting implements ModeSetting {
         static final String HEARTS = "First song: blood hearts";
         static final String GROWS = "First song: eyes, threads and moonbeams";
         static final String SCARES = "First song: frights";
+        static final String CHASES = "The chase: right behind them";
         static final String HUNTS = "The chase: whom it is after";
         static final String TELEPORTS = "The chase: teleports";
         static final String GRIP = "The chase: whoever gets away";

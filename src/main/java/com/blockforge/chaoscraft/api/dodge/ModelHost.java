@@ -98,6 +98,7 @@ public final class ModelHost {
         Object dummy = dummyType.getConstructor().newInstance();
         dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
         dummyType.getMethod("setRenderRadius", int.class).invoke(dummy, seenFrom);
+        keepsItsBody(dummy);
         // Otherwise it turns up for everyone who comes close
         if (only != null) dummyType.getMethod("setDetectingPlayers", boolean.class).invoke(dummy, false);
         UUID uuid = (UUID) dummyType.getMethod("getUUID").invoke(dummy);
@@ -109,6 +110,23 @@ public final class ModelHost {
                 type("model.ActiveModel").getMethod("getAnimationHandler").invoke(model), uuid, at.clone()));
         if (only != null) dummyType.getMethod("setForceViewing", Player.class, boolean.class).invoke(dummy, only, true);
         return host;
+    }
+
+    /** ModelEngine turns a body to where its head looks as soon as that has been still for a moment. Then it would go sideways. */
+    private static void keepsItsBody(Object dummy) throws ReflectiveOperationException {
+        Class<?> turns = type("nms.entity.wrapper.BodyRotationController");
+        Object body = turns(dummy);
+        turns.getMethod("setRotationDelay", int.class).invoke(body, Integer.MAX_VALUE);
+        turns.getMethod("setMaxBodyAngle", float.class).invoke(body, 180f);
+    }
+
+    private static Object turns(Object dummy) throws ReflectiveOperationException {
+        return type("entity.Dummy").getMethod("getBodyRotationController").invoke(dummy);
+    }
+
+    /** Which way its body is turned for whoever sees it, in degrees. */
+    public float bodyYaw() throws ReflectiveOperationException {
+        return (float) type("nms.entity.wrapper.BodyRotationController").getMethod("getYBodyRot").invoke(turns(dummy));
     }
 
     /** A figure worn by a real entity, so it can be hit. */

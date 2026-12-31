@@ -244,6 +244,7 @@ final class Giant implements Ground {
     void go(Gait gait, int x, int y, int z, int near) {
         wants = true;
         straight = false;
+        walker.pace(Double.MAX_VALUE);
         toX = x;
         toY = y;
         toZ = z;
@@ -269,14 +270,37 @@ final class Giant implements Ground {
         askedAt = -1000;
     }
 
+    /** On the way it goes right now it is no faster than that. @param most blocks a second */
+    void pace(double most) {
+        walker.pace(most);
+    }
+
     /** Where it ends up when it runs towards a place in a straight line: there, or in front of something it would have to go around or tear down. */
     Location straight(Location to) {
-        return end(walker.straight(to.getX(), to.getZ()));
+        return end(walker.straight(to.getX(), to.getY(), to.getZ()));
+    }
+
+    /**
+     * Runs right at somebody when there is a straight way to them, whatever it did before.
+     *
+     * @param off  it has to get so close to the place, in blocks
+     * @param pace no faster than this, in blocks a second
+     * @return false when there is none. Then it does not do anything
+     */
+    boolean steers(Location to, double off, double pace) {
+        Route on = walker.straight(to.getX(), to.getY(), to.getZ());
+        if (!Charge.gets(seen(end(on), size, to), size, off, Aim.TALL)) return false;
+        runs(on);
+        walker.pace(pace);
+        return true;
     }
 
     /** Runs somewhere in a straight line right now, over every step in the ground. @return see {@link #straight(Location)} */
     Location runStraight(Location to) {
-        Route on = walker.straight(to.getX(), to.getZ());
+        return runs(walker.straight(to.getX(), to.getY(), to.getZ()));
+    }
+
+    private Location runs(Route on) {
         Location end = end(on);
         run(end);
         // Whatever it was looking for does not count any more
@@ -293,6 +317,12 @@ final class Giant implements Ground {
         return new Location(land.world, way.last().x() + 0.5, way.last().y(), way.last().z() + 0.5);
     }
 
+
+    /** Leaps at a place through whatever is in between, and is there after so many ticks. It can do something else while it is in the air. */
+    void leap(Location to, int ticks) {
+        leaveWay();
+        walker.leapTo(to.getX(), to.getY(), to.getZ(), ticks);
+    }
 
     /** Stays where it is. @param rests what it looks like then */
     void stand(Pose rests) {
@@ -511,7 +541,7 @@ final class Giant implements Ground {
         if (!moved && walker.isThere() && way.arrives()) return;
         boolean lost = walker.isLost() || walker.isThere() && moved;
         double left = distance(toX + 0.5, toY, toZ + 0.5);
-        if (age - askedAt < (lost ? SOON : walker.stance().isUnderground() ? againBelow : moved && left <= HEELS ? Math.min(SOON, again) : again)) return;
+        if (age - askedAt < (lost ? SOON : moved && left <= HEELS ? Math.min(SOON, again) : walker.stance().isUnderground() ? againBelow : again)) return;
         askedAt = age;
         askedFor = to;
         scout.look(bodies.get(gait), new Trip(walker.blockX(), walker.blockY(), walker.blockZ(), walker.stance(), walker.isTearing(), toX, toY, toZ, near,

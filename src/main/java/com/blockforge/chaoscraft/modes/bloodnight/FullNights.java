@@ -74,7 +74,7 @@ final class FullNights {
     /** How many of them get through. */
     private static final class Odds {
         private final int nights;
-        private int played, players, through, hits, early, runs, slips;
+        private int played, players, through, hits, early, strikes, slips;
         /** How long those lasted who did not get through, in ticks. */
         private double lasted;
         private final Map<String, Integer> by = new TreeMap<>();
@@ -101,16 +101,16 @@ final class FullNights {
             slips++;
         }
 
-        /** One more night is over. @param runs how often it ran at them @return whether that was the last one */
-        boolean isDone(int runs) {
-            this.runs += runs;
+        /** One more night is over. @param strikes how often it did something to them in the chase @return whether that was the last one */
+        boolean isDone(int strikes) {
+            this.strikes += strikes;
             return ++played >= nights;
         }
 
         String says(long length) {
             String others = players == through ? "" : " The others were out after " + NightTimes.clock((long) (lasted / (players - through))) + " on average.";
-            return String.format(Locale.ROOT, "%d of %d who know what to do and never heal got through all %s of it.%s Each of them was hit %.1f times, %.1f of those before the chase. It ran at them %d times. What hit them: %s. In %d of those cases they had just made a mistake.",
-                    through, players, NightTimes.clock(length), others, hits / (double) players, early / (double) players, runs, Scene.often(by, many -> " x" + many), slips);
+            return String.format(Locale.ROOT, "%d of %d who know what to do and never heal got through all %s of it.%s Each of them was hit %.1f times, %.1f of those before the chase. In the chase it struck %d times. What hit them: %s. In %d of those cases they had just made a mistake.",
+                    through, players, NightTimes.clock(length), others, hits / (double) players, early / (double) players, strikes, Scene.often(by, many -> " x" + many), slips);
         }
     }
 
@@ -157,8 +157,7 @@ final class FullNights {
         private final Map<String, Integer> found = new TreeMap<>();
         /** What it did in the chase, how often it struck then, and how often it had hit somebody before. */
         private final Doings doings = new Doings();
-        private int strikes, early, runs;
-        private boolean busy;
+        private int strikes, early;
         private GiantAttack did;
         /** How it went when it ran through all of them, or null when it never did. */
         private String rampaged;
@@ -335,10 +334,8 @@ final class FullNights {
         /** It may not be after the same player for too long, and nobody may be left alone for too long. */
         private void look() {
             Player prey = mode.mind().prey();
-            if (mode.strikes().isBusy() && !busy) strikes++;
-            busy = mode.strikes().isBusy();
             GiantAttack does = mode.strikes().doing();
-            if (does instanceof Charge && does != did) runs++;
+            if (does != null && does != did) strikes++;
             did = does;
             if (mode.mind().isRampant()) rampaged = mode.mind().rampaged();
             doings.tick();
@@ -367,7 +364,7 @@ final class FullNights {
                     odds.add(kind.out, kind.hits, begins);
                 });
                 if (chased > 0) test.note("How it spent its time in the chase: " + doings.says());
-                if (odds.isDone(runs)) test.note(odds.says(length));
+                if (odds.isDone(strikes)) test.note(odds.says(length));
                 return;
             }
             Map<String, List<String>> fates = new LinkedHashMap<>();
@@ -706,7 +703,7 @@ final class FullNights {
 
         /**
          * Knows what to do: helps with the hearts, bursts eyes before they shriek, gets behind something when it has seen them, and in
-         * the chase lets it run past them and sees where its claws will hit. Nearly always that goes well.
+         * the chase turns aside when it leaps at them, and sees where its claws will hit. Nearly always that goes well.
          */
         private class Expert extends Helper {
             /** From so close they can hit an eye, in blocks, and so many ticks after it has noticed them. */
@@ -727,6 +724,7 @@ final class FullNights {
             private Location cover;
             private int looks;
             private int stared = -HITS;
+            private final Runaway runaway = new Runaway(there -> flat(there, home) <= EDGE || flat(there, home) < flat(who.at(), home), this::reacts);
             private final Matador matador = new Matador(this::reacts);
             /** For how many ticks it has had a piece of the ground in its hand for them, and after how many they leave the place it has aimed at. */
             private int thrown, leaves;
@@ -746,7 +744,7 @@ final class FullNights {
 
             @Override
             boolean slips() {
-                return thrown > 0 ? leaves == Integer.MAX_VALUE : matador.slips();
+                return thrown > 0 ? leaves == Integer.MAX_VALUE : mode.mind().isRampant() ? matador.slips() : runaway.slips();
             }
 
             @Override
@@ -805,15 +803,17 @@ final class FullNights {
                 return best;
             }
 
-            /** Whenever it does not run at them they get as far away from it as they can: from close by it does not run, it strikes. */
+            /** They run from it, and have an answer to whatever it does. Only when it runs through a crowd they let it pass. */
             @Override
             void flees() {
-                if (dodges() || leaves()) return;
-                boolean runs = mode.strikes().doing() instanceof Charge charge && charge.getTargetPlayer() == who.player;
+                GiantAttack does = mode.strikes().doing();
+                boolean runs = does != null && does.isOnTheRun();
+                Vector way = runaway.way(who.at());
+                if (!runs && dodges() || leaves()) return;
                 // Not just a few steps back and forth when one of its hands is about to come
                 if (mode.mind().hands().isUnder(who.player)) wanders(SPRINTS, NEXT_FROM, NEXT_TO);
-                else if (runs || mode.mind().isRampant()) letsItPass();
-                else getsAway(SPRINTS);
+                else if (mode.mind().isRampant()) letsItPass();
+                else goes(who.at().add(way.multiply(AHEAD)), SPRINTS);
             }
 
             /** To one side of it all the time, and the other way when it runs at them and no longer turns. */

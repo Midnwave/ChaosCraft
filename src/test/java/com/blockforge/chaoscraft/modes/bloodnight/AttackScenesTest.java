@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,8 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What the self-test does to try out each attack has to be right itself, or it would complain about nothing. */
 class AttackScenesTest {
-    /** These only need their feet. With the others something firm is in the way. */
-    private static final Set<String> STEPS = Set.of("stomp", "bite", "tunnel_bite");
     private static final Map<Pose, Move> MOVES = GiantMoves.read();
 
     @BeforeAll
@@ -43,9 +40,11 @@ class AttackScenesTest {
         StandIn who = new StandIn(duel.stands(knows));
         Move move = MOVES.get(kind.pose());
         double before = 0;
-        for (int tick = 0; tick <= move.length() * 20; tick++) {
+        int draws = (int) Math.round(kind.draws() * 20);
+        for (int tick = 0; tick <= draws + move.length() * 20; tick++) {
             if (tick >= late) duel.acts(who, knows, tick - late);
-            double now = tick / 20.0;
+            if (tick < draws) continue;
+            double now = (tick - draws) / 20.0;
             Spot at = Giant.seen(duel.home, size, who.at());
             for (Blow blow : move.blows()) {
                 if (now >= blow.from() && before <= blow.to() && blow.hits(before, now, at.right(), at.up(), at.ahead(), GiantAttack.WIDE / size, 1.8 / size)) return true;
@@ -81,7 +80,7 @@ class AttackScenesTest {
                 String about = duel.title + ", when its size is " + size;
                 assertTrue(isHit(duel, kind, false, 0, size), about);
                 // Without the wall it would get them, or that would not say anything about walls
-                if (!STEPS.contains(duel.attack)) assertTrue(isHit(duel, kind, true, 0, size), about);
+                if (!duel.steps()) assertTrue(isHit(duel, kind, true, 0, size), about);
                 else for (int late = 0; late <= 1; late++) assertFalse(isHit(duel, kind, true, late, size), about + ", " + late + " late");
             }
         }

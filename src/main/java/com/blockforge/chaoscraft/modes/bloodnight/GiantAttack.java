@@ -79,6 +79,11 @@ abstract class GiantAttack extends AbstractAttack {
         return true;
     }
 
+    /** Does it do that while it runs after somebody? For everything else it stands still, and that is no use when they run away. */
+    boolean isOnTheRun() {
+        return false;
+    }
+
     /** Ticks until it is worth looking again when it does not fit. */
     int looksAgain() {
         return 1;

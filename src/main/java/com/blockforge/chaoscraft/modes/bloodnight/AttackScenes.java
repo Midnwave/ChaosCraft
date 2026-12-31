@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.bukkit.Location;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,8 +22,8 @@ final class AttackScenes {
     private AttackScenes() {}
 
     static List<Scene> all() {
-        return List.of(new ClawSweep(), new Stomp(), new OverheadClaw(), new Bite(), new TunnelClaw(), new TunnelBite(), new Slam(), new Arms(), new Glass(),
-                new Thrown(), new Ceiling(), new ThinTower(), new RunOver(), new Hand());
+        return List.of(new ClawSweep(true), new ClawSweep(false), new Stomp(), new OverheadClaw(true), new OverheadClaw(false), new Bite(), new TunnelClaw(true), new TunnelClaw(false), new TunnelBite(),
+                new Leap(), new Overtaken(), new Slam(), new Arms(), new Glass(), new Thrown(), new Ceiling(), new ThinTower(), new RunOver(), new Hand());
     }
 
     /** Blocks as the giant sees them, from the first to the last one: to its right (less than 0 is to its left), above its feet, and ahead of it. */
@@ -71,7 +72,7 @@ final class AttackScenes {
         @Override
         List<StandIn> cast() {
             onlyChase();
-            on(BloodSetting.GIANT_SIZE, BloodSetting.BREAKS, BloodSetting.MERCY, BloodSetting.TELEPORTS, BloodSetting.FULL_TUNNEL, BloodSetting.FULL_WIDTH,
+            on(BloodSetting.GIANT_SIZE, BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS, BloodSetting.TURNS, BloodSetting.RUNS, BloodSetting.MERCY, BloodSetting.TELEPORTS, BloodSetting.FULL_TUNNEL, BloodSetting.FULL_WIDTH,
                     BloodSetting.FULL_HEIGHT, BloodSetting.FLAT_TUNNEL, BloodSetting.FLAT_WIDTH, BloodSetting.FLAT_HEIGHT);
             return List.of(careless = new StandIn("Careless", home), clever = new StandIn("Clever", home));
         }
@@ -96,14 +97,29 @@ final class AttackScenes {
         /** Where they are when it begins. */
         abstract Location stands(boolean knows);
 
-        /** What they do, every tick. @param now ticks since it began */
+        /** What they do, every tick. @param now ticks since it began, or less than 0 before that */
         void acts(StandIn who, boolean knows, int now) {}
+
+        /** For so many ticks they do that before it begins. */
+        int before() {
+            return 0;
+        }
 
         /** Looks at what has come of it. */
         void after(StandIn who, boolean knows) {}
 
         /** Does it hurt anybody at all? */
         boolean hurts() {
+            return true;
+        }
+
+        /** Do they only need their feet for it? Otherwise something firm is in the way. */
+        boolean steps() {
+            return false;
+        }
+
+        /** Does it ever do that by itself to somebody who is there? */
+        boolean isPicked() {
             return true;
         }
 
@@ -125,10 +141,11 @@ final class AttackScenes {
                 who.heard.clear();
                 who.sees.clear();
                 since = test.hits().size();
-                now = 0;
+                now = -before();
+            }).during(before(), () -> acts(who, knows, now++)).then(() -> {
                 // As it is at first, and not as staff have made it
                 GiantAttack usual = Strikes.all(mode).stream().filter(one -> one.getId().equals(attack)).findFirst().orElseThrow();
-                if (!knows && hurts() && usual.isItself() && !usual.fits(mode.strikes().aim(who.player), who.player)) wrong("it would never do that by itself to somebody who is there");
+                if (!knows && hurts() && isPicked() && usual.isItself() && !usual.fits(mode.strikes().aim(who.player), who.player)) wrong("it would never do that by itself to somebody who is there");
                 runs = mode.strikes().begin(usual, who.player);
             }).until(LONGEST, "it never gets done with it", () -> {
                 acts(who, knows, now++);
@@ -186,17 +203,28 @@ final class AttackScenes {
         }
     }
 
-    /** Walls all around them, which hold for one sweep. */
+    /** Its claws go right through a wall, so they have to run. When it does not rip through everything a wall holds for one sweep. */
     static final class ClawSweep extends Duel {
-        private static final double FAR = 5;
+        /** So far away they stand, and those who run may not be so deep between its claws that nobody could get out of there. */
+        private static final double FAR = 5, DEEP = 2, REACH = 9.5;
+        private static final int RUNS = 6;
+        private final boolean rips;
 
-        ClawSweep() {
-            super("claw_sweep", "Claw sweep: a wall stops it, and then that wall is gone");
+        ClawSweep(boolean rips) {
+            super("claw_sweep", rips ? "Claw sweep: it goes through walls, and whoever runs in time is not hit" : "Claw sweep: a wall stops it when it does not rip through everything, and then that wall is gone");
+            this.rips = rips;
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            if (!rips) off(BloodSetting.RIPS);
+            return cast;
         }
 
         @Override
         void builds(boolean knows) {
-            if (!knows) return;
+            if (knows == rips) return;
             int far = blocks(FAR);
             Box walls = new Box(-1, 1, 0, 2, far - 1, far + 1);
             fill(walls, Blocks.STONE);
@@ -205,8 +233,18 @@ final class AttackScenes {
         }
 
         @Override
+        boolean steps() {
+            return rips;
+        }
+
+        @Override
         Location stands(boolean knows) {
-            return at(0, 0, blocks(FAR));
+            return at(0, 0, rips && knows ? REACH * size - DEEP : blocks(FAR));
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            if (rips && knows && now >= RUNS) who.at(who.at().add(0, 0, STEP));
         }
     }
 
@@ -216,6 +254,11 @@ final class AttackScenes {
 
         Stomp() {
             super("stomp", "Stomp: whoever gets out from under it is not hit");
+        }
+
+        @Override
+        boolean steps() {
+            return true;
         }
 
         @Override
@@ -229,20 +272,30 @@ final class AttackScenes {
         }
     }
 
-    /** They stand on a pillar, with a roof over them or without. */
+    /** They stand up on a wall, with a roof over them or without. The roof only stops it when it does not rip through everything. */
     static final class OverheadClaw extends Duel {
-        /** So far away the pillar is, and so high. */
-        private static final double FAR = 4, HIGH = 5;
+        /** So far away the wall begins, so high it is, and so far it goes on for whoever runs, in blocks. Those may not be so close to it that nobody could get away. */
+        private static final double FAR = 4, HIGH = 5, REACH = 7, DEEP = 1.5;
+        private static final int LONG = 9, RUNS = 5;
+        private final boolean rips;
 
-        OverheadClaw() {
-            super("overhead_claw", "Overhead claw: a roof stops it, and then that roof is gone");
+        OverheadClaw(boolean rips) {
+            super("overhead_claw", rips ? "Overhead claw: it goes through roofs, and whoever gets away from the edge is not hit" : "Overhead claw: a roof stops it when it does not rip through everything, and then that roof is gone");
+            this.rips = rips;
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            if (!rips) off(BloodSetting.RIPS);
+            return cast;
         }
 
         @Override
         void builds(boolean knows) {
-            int far = blocks(FAR), top = high();
-            fill(new Box(0, 0, 0, top - 1, far, far), Blocks.STONE);
-            if (!knows) return;
+            int far = far(knows), top = high();
+            fill(new Box(0, 0, 0, top - 1, far, rips && knows ? far + LONG : far), Blocks.STONE);
+            if (knows == rips) return;
             Box roof = new Box(-1, 1, top + 2, top + 2, far - 1, far + 1);
             fill(roof, Blocks.STONE);
             hasToBreak("the roof over them", roof, Blocks.STONE);
@@ -252,9 +305,23 @@ final class AttackScenes {
             return (int) Math.ceil(HIGH * size);
         }
 
+        private int far(boolean knows) {
+            return rips && knows ? (int) Math.ceil(Math.max(FAR * size, REACH * size - DEEP)) : blocks(FAR);
+        }
+
+        @Override
+        boolean steps() {
+            return rips;
+        }
+
         @Override
         Location stands(boolean knows) {
-            return at(0, high(), blocks(FAR));
+            return at(0, high(), far(knows));
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            if (rips && knows && now >= RUNS && now < RUNS + LONG / STEP) who.at(who.at().add(0, 0, STEP));
         }
     }
 
@@ -264,6 +331,11 @@ final class AttackScenes {
 
         Bite() {
             super("bite", "Bite: whoever steps aside in time is not hit");
+        }
+
+        @Override
+        boolean steps() {
+            return true;
         }
 
         @Override
@@ -277,23 +349,46 @@ final class AttackScenes {
         }
     }
 
-    /** Something firm is between them and its tunnel. */
+    /** Something firm is between them and its tunnel. That only stops its arm when it does not rip through everything, so they have to get out of its reach. */
     static final class TunnelClaw extends Duel {
-        TunnelClaw() {
-            super("tunnel_claw", "Tunnel claw: it does not get around a corner", Stance.TUNNEL);
+        /** Its arm is so long, in blocks at its usual size. */
+        private static final double REACH = 12.8;
+        private static final int RUNS = 4;
+        private final boolean rips;
+
+        TunnelClaw(boolean rips) {
+            super("tunnel_claw", rips ? "Tunnel claw: it goes through what is in its way, but only so far" : "Tunnel claw: it does not get around a corner when it does not rip through everything", Stance.TUNNEL);
+            this.rips = rips;
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            if (!rips) off(BloodSetting.RIPS);
+            return cast;
         }
 
         @Override
         void builds(boolean knows) {
-            if (!knows) return;
+            if (knows == rips) return;
             Box wall = new Box(-3, 3, 0, 3, blocks(5), blocks(6));
             fill(wall, Blocks.STONE);
             hasToBreak("what is in its way", wall, Blocks.STONE);
         }
 
         @Override
+        boolean steps() {
+            return rips;
+        }
+
+        @Override
         Location stands(boolean knows) {
-            return at(0, 0, blocks(9));
+            return at(0, 0, rips && knows ? Math.ceil(REACH * size - 0.5) : blocks(9));
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            if (rips && knows && now >= RUNS) who.at(who.at().add(0, 0, STEP));
         }
     }
 
@@ -304,8 +399,90 @@ final class AttackScenes {
         }
 
         @Override
+        boolean steps() {
+            return true;
+        }
+
+        @Override
         Location stands(boolean knows) {
             return at(0, 0, blocks(knows ? 9 : 4));
+        }
+    }
+
+    /** Somebody who runs from it, with nothing in the way for so many blocks. */
+    private abstract static class Fleeing extends Duel {
+        /** So long the lane they run along is, so far that goes to each side, and so high up nothing is in the way, in blocks. */
+        private static final int LONG = 44, SIDE = 9, HIGH = 14;
+
+        Fleeing(String attack, String title) {
+            super(attack, title);
+        }
+
+        @Override
+        void builds(boolean knows) {
+            fill(new Box(-SIDE, SIDE, -1, -1, 0, LONG), Blocks.STONE);
+            fill(new Box(-SIDE, SIDE, 0, HIGH, 0, LONG), Blocks.AIR);
+        }
+
+        @Override
+        Location stands(boolean knows) {
+            return at(0, 0, 3);
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            // It is right behind them when it begins
+            if (now < 0) mode.mind().pursuit().tick(who.player);
+            who.at(who.at().add((now >= 0 && knows ? way(now) : new Vector(0, 0, 1)).multiply(STEP)));
+        }
+
+        /** Which way somebody runs who knows what to do. */
+        abstract Vector way(int now);
+    }
+
+    /** They turn aside when its jaws snap. */
+    static final class Leap extends Fleeing {
+        private static final int REACTS = 9;
+
+        Leap() {
+            super(Pounce.ID, "Pounce: whoever turns aside when its jaws snap is not where it lands");
+        }
+
+        @Override
+        int before() {
+            return 16;
+        }
+
+        @Override
+        Vector way(int now) {
+            return now < REACTS ? new Vector(0, 0, 1) : new Vector(1, 0, 0);
+        }
+    }
+
+    /** They turn back when it stands in front of them. */
+    static final class Overtaken extends Fleeing {
+        private static final int REACTS = 8;
+        private int seen;
+
+        Overtaken() {
+            super(CutOff.ID, "Cut off: whoever turns back when it stands in front of them is not hit");
+        }
+
+        @Override
+        int before() {
+            return 20;
+        }
+
+        @Override
+        void builds(boolean knows) {
+            super.builds(knows);
+            seen = 0;
+        }
+
+        @Override
+        Vector way(int now) {
+            if (mode.strikes().doing() instanceof CutOff cut && cut.isInFront()) seen++;
+            return new Vector(0, 0, seen > REACTS ? -1 : 1);
         }
     }
 
@@ -470,10 +647,12 @@ final class AttackScenes {
         }
     }
 
-    /** They run to one side until it no longer turns, and then to the other one. */
+    /** One of many it runs through. They run to one side until it no longer turns, and then to the other one. */
     static final class RunOver extends Duel {
         /** So long the lane it runs along is, so far that goes to each side, and so high up nothing is in the way, in blocks. */
-        private static final int LONG = 34, SIDE = 9, HIGH = 14;
+        private static final int LONG = 36, SIDE = 9, HIGH = 14;
+        /** They are so far away when it begins, in blocks. */
+        private static final double FAR = 26;
         /** It takes them so many ticks to see that, and they stay on the lane. */
         private static final int REACTS = 6;
         private static final double MOST = 7;
@@ -490,14 +669,15 @@ final class AttackScenes {
             fill(new Box(-SIDE, SIDE, 0, HIGH, 0, LONG), Blocks.AIR);
         }
 
-        /** As close as somebody can be to it when it begins with that. */
-        private double far() {
-            return Charge.FROM * mode.giant().speed() + 1;
+        /** Only when there are many of them. */
+        @Override
+        boolean isPicked() {
+            return false;
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, far());
+            return at(0, 0, FAR);
         }
 
         @Override

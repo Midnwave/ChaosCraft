@@ -65,7 +65,7 @@ class MeleeTest {
 
     /** Somebody right in front of it, so many of its own blocks away and above it. */
     private static Aim aim(Stance stance, double far, double up, double size) {
-        return new Aim(new Spot(0, up, far), stance, stance == Stance.UPRIGHT || stance == Stance.FOURS, true, true, true, true, false, size);
+        return new Aim(new Spot(0, up, far), stance, stance == Stance.UPRIGHT || stance == Stance.FOURS, true, true, true, true, false, size, 0, false);
     }
 
     /** When it hits somebody who does that, in seconds, or -1 when it does not. */

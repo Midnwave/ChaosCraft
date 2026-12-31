@@ -28,11 +28,13 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -48,9 +50,10 @@ final class ChaseScenes {
     static List<Scene> all() {
         return List.of(new Open(), new House("a box of planks", Material.OAK_PLANKS, 1), new House("a bunker with thick walls", Material.DEEPSLATE_BRICKS, 3),
                 new House("a room made of obsidian", Material.OBSIDIAN, 2), new House("a room made of chests", Material.CHEST, 1), new Digger(false), new Digger(true),
-                new Swimmer(false), new Swimmer(true), new Runner(), new Tower(1, 100, 0), new Tower(1, 40, 6), new Tower(7, 40, 0), new Pole(), new Platform(false), new Platform(true),
-                new Trapper(), new Jailer(), new Bystander(), new Escaper(), new Crowd(), new Stampede(), new Buried(), new Forest(), new Surface(false), new Surface(true),
-                new Breather(), new Dodger(false), new Dodger(true), new Passes(), new Killer());
+                new Swimmer(false), new Swimmer(true), new Ocean(Ocean.How.SWIMS), new Ocean(Ocean.How.DIVES), new Ocean(Ocean.How.RIDES),
+                new Runner(), new Swerver(true), new Swerver(false), new Tower(1, 100, 0), new Tower(1, 40, 6), new Tower(7, 40, 0), new Pole(), new Platform(false), new Platform(true),
+                new Trapper(), new Jailer(), new Bystander(), new Escaper(), new Crowd(), new Stampede(), new Buried(), new Course(Course.What.TREES), new Course(Course.What.WALLS),
+                new Course(Course.What.SHALLOWS), new Surface(false), new Surface(true), new Breather(), new Dodger(false), new Dodger(true), new Chased(), new Killer());
     }
 
     /** What these scenes share: it comes for somebody, and nothing may keep it from getting there. */
@@ -59,6 +62,9 @@ final class ChaseScenes {
         private static final int PATIENCE = 35, FAR = 80;
         /** When it leaps or falls it is faster than when it runs, but only so much, and so many blocks in a tick are always fine. */
         private static final double FASTER = 2.2, FINE = 2;
+        /** Its legs only take it ahead: so far to its side it may get on in one tick, in blocks, and for so many ticks in a row it may be more than that. */
+        private static final double SIDEWAYS = 0.5;
+        private static final int FEW = 3;
         /** So high up nothing is over a meadow, in blocks. */
         private static final int MEADOW = 14;
 
@@ -67,22 +73,27 @@ final class ChaseScenes {
         /** How it has carried itself on the way. */
         private final Set<Stance> stances = EnumSet.noneOf(Stance.class);
         private Location last;
-        private boolean jumped;
+        private boolean jumped, grounded;
+        private int sideways;
         /** How often it has turned up somewhere without going there. */
         private int turnedUp;
         /** For how many ticks it has been after them, when it got to them, and how many had been hit before that. */
         private int hunted, got, since;
 
         Hunt(String name, String title) {
-            super(PART, title, true);
+            this(name, title, true);
+        }
+
+        Hunt(String name, String title, boolean fast) {
+            super(PART, title, fast);
             this.name = name;
         }
 
         @Override
         List<StandIn> cast() {
             onlyChase();
-            // Without that it could only look at a house from the outside
-            on(BloodSetting.BREAKS);
+            // Without the first of these it could only look at a house from the outside
+            on(BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.SWIMS, BloodSetting.TURNS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS);
             // It has to go there, and never stops
             off(BloodSetting.TELEPORTS, BloodSetting.LETS_RUN, BloodSetting.IN_VAIN);
             return List.of(hides = new StandIn(name, home));
@@ -119,6 +130,11 @@ final class ChaseScenes {
                 if (mode.phase() == Phase.CHASE && giant.stance().isUnderground() && !mayDig()) test.problem("it has gone into the ground, and nobody is down there");
                 double far = last == null || giant.turnedUp() != turnedUp ? 0 : at.distance(last);
                 turnedUp = giant.turnedUp();
+                // In the air it goes wherever it has leapt to
+                boolean walks = giant.isGrounded() && grounded && far > 0;
+                grounded = giant.isGrounded();
+                sideways = walks && Math.abs(Giant.seen(last, 1, at).right()) > SIDEWAYS && Math.abs(Giant.seen(at, 1, last).right()) > SIDEWAYS ? sideways + 1 : 0;
+                if (sideways == FEW) test.problem("it goes sideways, when it " + giant.says());
                 if (!jumped && far > Math.max(FINE, FASTER * giant.speed() / SECOND)) {
                     jumped = true;
                     test.problem(String.format(Locale.ROOT, "it got on by %.1f blocks in one tick, to where it %s", far, giant.says()));
@@ -869,17 +885,35 @@ final class ChaseScenes {
         }
     }
 
-    /** Somebody behind a forest that is too dense for it to go around the trees. */
-    static final class Forest extends Hunt {
-        /** The forest goes so far to each side, in blocks, with a tree after so many. It begins so far in front of that, and they stand as far behind it. */
-        private static final int LONG = 20, WIDE = 12, APART = 3, AWAY = 8;
-        private static final int TRUNK = 7, LEAVES_FROM = 4, LEAVES_TO = 9;
-        /** It is there when it is so close to them, in blocks, and may need so many times as long as without any trees, and a moment to set out, in seconds. */
+    /** Somebody behind something that would be in the way of anybody else. */
+    static final class Course extends Hunt {
+        /** What there is, for the report, and whether it can only get there when it tears that out. */
+        enum What {
+            TREES("Trees do not slow it down", Material.OAK_LOG), WALLS("Walls do not slow it down, however hard they are", Material.OBSIDIAN), SHALLOWS("Shallow water does not slow it down", null);
+
+            private final String title;
+            private final Material breaks;
+
+            What(String title, Material breaks) {
+                this.title = title;
+                this.breaks = breaks;
+            }
+        }
+
+        /** It goes on like that so far to each side, in blocks. It begins so far in front of that, and they stand as far behind it. */
+        private static final int LONG = 20, WIDE = 12, AWAY = 8;
+        /** There is a tree after so many blocks. */
+        private static final int APART = 3, TRUNK = 7, LEAVES_FROM = 4, LEAVES_TO = 9;
+        /** And a wall, which is so thick and so high. */
+        private static final int EACH = 8, THICK = 2, HIGH = 9;
+        /** It is there when it is so close to them, in blocks, and may need so many times as long as with nothing in the way, and a moment to set out, in seconds. */
         private static final double THERE = 6, SLOWER = 1.25, SETS_OUT = 0.6;
+        private final What what;
         private int took;
 
-        Forest() {
-            super("Lumberjack", "Trees do not slow it down");
+        Course(What what) {
+            super("Lumberjack", what.title);
+            this.what = what;
         }
 
         @Override
@@ -896,6 +930,22 @@ final class ChaseScenes {
 
         private void grow() {
             meadow(LONG + AWAY + 3, WIDE);
+            switch (what) {
+                case TREES -> trees();
+                case WALLS -> {
+                    for (int dx = -LONG; dx <= LONG; dx += EACH) {
+                        for (int dz = -WIDE; dz <= WIDE; dz++) {
+                            for (int up = 0; up < HIGH; up++) for (int off = 0; off < THICK; off++) test.lay(x + dx + off, y + up, z + dz, Blocks.OBSIDIAN.defaultBlockState());
+                        }
+                    }
+                }
+                case SHALLOWS -> {
+                    for (int dx = -LONG; dx <= LONG; dx++) for (int dz = -WIDE + 1; dz < WIDE; dz++) test.lay(x + dx, y - 1, z + dz, Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
+
+        private void trees() {
             for (int dx = -LONG; dx <= LONG; dx += APART) {
                 for (int dz = -WIDE + (dx + LONG) / APART % 2; dz <= WIDE; dz += APART) {
                     for (int up = 0; up < TRUNK; up++) test.lay(x + dx, y + up, z + dz, Blocks.OAK_LOG.defaultBlockState());
@@ -910,12 +960,12 @@ final class ChaseScenes {
             }
         }
 
-        private int logs() {
-            int logs = 0;
-            for (int dx = -LONG; dx <= LONG; dx++) {
-                for (int dz = -WIDE; dz <= WIDE; dz++) for (int up = 0; up < TRUNK; up++) if (home.getWorld().getType(x + dx, y + up, z + dz) == Material.OAK_LOG) logs++;
+        private int left() {
+            int left = 0;
+            for (int dx = -LONG; dx <= LONG + THICK; dx++) {
+                for (int dz = -WIDE; dz <= WIDE; dz++) for (int up = 0; up < HIGH; up++) if (home.getWorld().getType(x + dx, y + up, z + dz) == what.breaks) left++;
             }
-            return logs;
+            return left;
         }
 
         @Override
@@ -926,12 +976,93 @@ final class ChaseScenes {
             int[] before = new int[1];
             comesOut(chase(script).then(this::grow), () -> place(-LONG - AWAY, 0, 0)).then(() -> {
                 hides.at(place(LONG + AWAY, 0, 0));
-                before[0] = logs();
-            }).until(most, () -> String.format(Locale.ROOT, "it is not there after %.1f seconds, and without any trees it would take %.1f. It %s", most / (double) SECOND, best, mode.giant().says()), () -> {
+                before[0] = left();
+            }).until(most, () -> String.format(Locale.ROOT, "it is not there after %.1f seconds, and with nothing in the way it would take %.1f. It %s", most / (double) SECOND, best, mode.giant().says()), () -> {
                 took++;
                 return mode.giant().distance(hides.at()) <= THERE;
-            }).then(() -> test.note(String.format(Locale.ROOT, "it took %.1f seconds for %d blocks, and tore out %d logs", took / (double) SECOND, far, before[0] - logs())))
-                    .expect("it has gone around the trees", () -> logs() < before[0]);
+            }).then(() -> test.note(String.format(Locale.ROOT, "it took %.1f seconds for %d blocks, and tore out %d of what was in its way", took / (double) SECOND, far, before[0] - left())))
+                    .expect("it has gone around all of it", () -> what.breaks == null || left() < before[0]);
+        }
+    }
+
+    /** Somebody on the ocean, far from any land. */
+    static final class Ocean extends Hunt {
+        enum How {
+            SWIMS("It swims after somebody on the ocean"), DIVES("It dives down to somebody at the bottom of the ocean"), RIDES("It catches up with a boat on the ocean");
+
+            private final String title;
+
+            How(String title) {
+                this.title = title;
+            }
+        }
+
+        /** So far it goes to each side, and so deep it is, in blocks. */
+        private static final int SIDE = 30, DEEP = 14;
+        /** How fast that is, in blocks a second. */
+        private static final double BOAT = 8;
+        /** They go around in a circle that is so big, in blocks, and swim so deep that only their heads are out of the water. */
+        private static final double AROUND = 18, UNDER = 1.2;
+        private static final int FRESH = 40;
+        private final How how;
+        private Boat boat;
+        private double angle;
+        private boolean swam;
+
+        Ocean(How how) {
+            super("Swimmer", how.title);
+            this.how = how;
+        }
+
+        /** It has to get there itself. */
+        @Override
+        boolean allows(String attack) {
+            return !attack.equals("thrown_ground");
+        }
+
+        private void fill() {
+            meadow(SIDE + 6, SIDE + 6);
+            for (int dx = -SIDE - 1; dx <= SIDE + 1; dx++) {
+                for (int dz = -SIDE - 1; dz <= SIDE + 1; dz++) {
+                    boolean shore = Math.max(Math.abs(dx), Math.abs(dz)) > SIDE;
+                    for (int down = 1; down <= DEEP + 1; down++) test.lay(x + dx, y - down, z + dz, (shore || down > DEEP ? Blocks.STONE : Blocks.WATER).defaultBlockState());
+                }
+            }
+        }
+
+        private Location there() {
+            double up = how == How.DIVES ? -DEEP : how == How.SWIMS ? -UNDER : 0;
+            Location there = place(Math.cos(angle) * AROUND, up, Math.sin(angle) * AROUND);
+            there.setDirection(new Vector(-Math.sin(angle), 0, Math.cos(angle)));
+            return there;
+        }
+
+        @Override
+        void act() {
+            swam |= mode.giant().isSwimming();
+            if (how == How.DIVES) return;
+            angle += (how == How.RIDES ? BOAT : SPRINTS) / SECOND / AROUND;
+            hides.at(there());
+            if (hides.vehicle != null) boat.teleport(there());
+        }
+
+        @Override
+        void write(Script script) {
+            chase(script).then(() -> {
+                fill();
+                hides.at(there());
+                if (how != How.RIDES) return;
+                test.brings(boat = home.getWorld().spawn(there(), OakBoat.class));
+                hides.vehicle = boat;
+            });
+            comesOut(script, () -> place(-SIDE - 3, 0, 0));
+            caught(script, "on the ocean").expect("it did not swim", () -> swam);
+            if (how == How.RIDES) script.expect("their boat is still whole", () -> hides.vehicle == null && !boat.isValid()).then(this::tidy);
+        }
+
+        /** The boat has dropped as an item, and nobody else will pick it up. */
+        private void tidy() {
+            home.getWorld().getNearbyEntitiesByType(Item.class, home, SIDE + 10, item -> item.getItemStack().getType() == Material.OAK_BOAT && item.getTicksLived() < FRESH).forEach(Entity::remove);
         }
     }
 
@@ -997,7 +1128,7 @@ final class ChaseScenes {
 
         @Override
         void write(Script script) {
-            int usual = (int) BloodSetting.LETS_RUN.field().fallback() * SECOND;
+            int usual = (int) Math.round(BloodSetting.LETS_RUN.field().fallback() * SECOND);
             caught(chase(script), "whom it lets run after that")
                     .until(LATE, "it goes right on after a hit", () -> mode.mind().lets() > 0)
                     .then(() -> before = test.hits().size())
@@ -1014,35 +1145,39 @@ final class ChaseScenes {
         }
     }
 
-    /** What those have in common who know how to let it run past them. They do that on a meadow. */
-    private abstract static class Runaround extends Hunt {
-        private static final int SIDE = 34;
-        /** So far ahead they look when it lets them run and they get away from it, in blocks. */
-        private static final double AHEAD = 6;
-        /** It takes them so many ticks to see that it no longer turns. */
-        private static final int REACTS = 5;
-        private final Matador matador = new Matador(() -> REACTS);
-        /** How often it has run at them, and how often it has done anything to them. */
-        int passes, attacks;
+    /** What those have in common who run from it all the time. They do that on a meadow. */
+    private abstract static class Fleeing extends Hunt {
+        private static final int SIDE = 38;
+        /** It takes them so many ticks to see what it does. */
+        private static final int REACTS = 6;
+        private final Runaway runs = new Runaway(this::isInside, () -> REACTS);
+        /** What it has done to them, and how often. */
+        final Map<String, Integer> did = new HashMap<>();
+        int attacks;
         private GiantAttack last;
 
-        Runaround(String name, String title) {
-            super(name, title);
+        Fleeing(String name, String title, boolean fast) {
+            super(name, title, fast);
+        }
+
+        /** Which way they go in this tick, one block long. */
+        Vector way(Location at) {
+            return runs.way(at);
         }
 
         @Override
         void act() {
             GiantAttack now = mode.strikes().doing();
-            if (now != null && now != last) attacks++;
-            if (now instanceof Charge && now != last) passes++;
+            if (now != null && now != last) {
+                attacks++;
+                did.merge(now.getId(), 1, Integer::sum);
+            }
             last = now;
-            Vector runs = mode.mind().lets() > 0 ? escape(hides.at(), AHEAD, this::isInside) : null;
-            Location next = hides.at().add((runs == null ? matador.way(hides.at()) : runs).multiply(SPRINTS / SECOND));
+            Location at = hides.at(), next = at.clone().add(way(at).multiply(SPRINTS / SECOND));
             if (isInside(next)) hides.at(next);
-            else matador.turns();
         }
 
-        private boolean isInside(Location at) {
+        final boolean isInside(Location at) {
             return Math.max(Math.abs(at.getX() - home.getX()), Math.abs(at.getZ() - home.getZ())) <= SIDE;
         }
 
@@ -1052,69 +1187,138 @@ final class ChaseScenes {
         }
     }
 
+    /** Somebody who turns around all the time to get rid of it, as sharply as anybody could. It may only run after them. */
+    static final class Swerver extends Fleeing {
+        /** For so long, in seconds. They turn again after so many ticks, by so many degrees. */
+        private static final int LASTS = 60, SLOWLY = 15, LEAST = 6, MOST = 30;
+        private static final double BY_LEAST = 45, BY_MOST = 180;
+        /** Once it is right behind them it never gets any further away than that, in blocks. */
+        private static final double CAUGHT = 4.5, FAR = 9;
+        /** So far its body may be turned away from where it goes for players, in degrees, and for so many ticks more than that. */
+        private static final double TWISTED = 50;
+        private static final int LONG = 6;
+        /** The same way every time. */
+        private final Random random = new Random(5);
+        private Vector way = new Vector(1, 0, 0);
+        private int turns, twisted;
+        private boolean caught;
+        private double furthest, sum, most;
+        private int ticks;
+
+        Swerver(boolean fast) {
+            super("Swerver", fast ? "It does not lose somebody who turns around all the time" : "It always faces the way it goes", fast);
+        }
+
+        @Override
+        boolean allows(String attack) {
+            return false;
+        }
+
+        @Override
+        Vector way(Location at) {
+            if (--turns <= 0) {
+                turns = LEAST + random.nextInt(MOST - LEAST);
+                way.rotateAroundY(Math.toRadians((BY_LEAST + random.nextDouble() * (BY_MOST - BY_LEAST)) * (random.nextBoolean() ? 1 : -1)));
+            }
+            for (int i = 0; i < 8 && !isInside(at.clone().add(way)); i++) way.rotateAroundY(Math.toRadians(45));
+            return way.clone();
+        }
+
+        @Override
+        void act() {
+            super.act();
+            double far = mode.giant().distance(hides.at());
+            caught |= far <= CAUGHT;
+            if (!caught) return;
+            ticks++;
+            sum += far;
+            furthest = Math.max(furthest, far);
+            if (fast) return;
+            double twist = mode.giant().twist();
+            most = Math.max(most, twist);
+            twisted = twist > TWISTED ? twisted + 1 : 0;
+            if (twisted == LONG) test.problem(String.format(Locale.ROOT, "its body is turned %.0f degrees away from where it goes", twist));
+        }
+
+        @Override
+        void write(Script script) {
+            begins(script).during((fast ? LASTS : SLOWLY) * SECOND, this::act).then(() -> {
+                if (!caught) {
+                    test.problem("it never gets close to them: " + thinks());
+                    return;
+                }
+                test.note(String.format(Locale.ROOT, "it was %.1f blocks away from them on average, and never more than %.1f", sum / ticks, furthest));
+                if (furthest > FAR) test.problem(String.format(Locale.ROOT, "it was %.1f blocks away from them once", furthest));
+                if (!fast) test.note(String.format(Locale.ROOT, "its body was never turned more than %.0f degrees away from where it went", most));
+            });
+        }
+    }
+
     /** Somebody it never gets. */
-    static final class Dodger extends Runaround {
-        /** It may take so long until it has had enough, and until it is after them again, in seconds. */
-        private static final int HAS_ENOUGH = 40, AGAIN = 10;
+    static final class Dodger extends Fleeing {
+        /** It may take so long until it has had enough, and until it leaps at them again, in seconds. */
+        private static final int HAS_ENOUGH = 40, AGAIN = 12;
         private final boolean teleports;
         private int before;
 
         Dodger(boolean teleports) {
-            super("Dodger", teleports ? "It teleports to somebody it keeps missing" : "It screams when it keeps missing somebody, and then it goes on");
+            super("Dodger", teleports ? "It teleports to somebody it keeps missing" : "It falls back when it keeps missing somebody, and then it goes on", true);
             this.teleports = teleports;
         }
 
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.IN_VAIN);
+            on(BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE);
             if (teleports) teleportsAtLast();
             return cast;
         }
 
         @Override
         boolean allows(String attack) {
-            return attack.equals(Charge.ID);
+            return attack.equals(Pounce.ID);
         }
 
         @Override
         void write(Script script) {
             int usual = (int) BloodSetting.IN_VAIN.field().fallback();
-            begins(script).until(HAS_ENOUGH * SECOND, () -> "it goes on and on although it has missed them " + passes + " times, " + test.hits().size() + " hits", () -> {
+            begins(script).until(HAS_ENOUGH * SECOND, () -> "it goes on and on although it has missed them " + attacks + " times, " + test.hits().size() + " hits. " + thinks(), () -> {
                 act();
-                return teleports ? hasTeleported(Why.IN_VAIN) : mode.mind().lets() > 0;
+                return teleports ? hasTeleported(Why.IN_VAIN) : mode.mind().falls() > 0;
             }).then(() -> {
-                test.note("it had run at them " + passes + " times then, and hit them " + test.hits().size() + " times");
-                if (passes < usual) test.problem("it has had enough after only " + passes + " misses");
-                before = passes;
+                test.note("it had leapt at them " + attacks + " times then, and hit them " + test.hits().size() + " times");
+                if (attacks < usual) test.problem("it has had enough after only " + attacks + " misses");
+                if (!test.hits().isEmpty()) test.problem("it hits somebody who turns aside in time");
+                before = attacks;
             }).until(AGAIN * SECOND, () -> "it is not after them any more: " + thinks(), () -> {
                 act();
-                // When it is too close to them already it would strike with its claws, but here it may not
-                return passes > before || mode.giant().reaches(hides.at());
+                return attacks > before;
             });
         }
     }
 
-    /** Somebody who is out in the open all the time and only knows how to let it run past them. It may do all it can do. */
-    static final class Passes extends Runaround {
-        /** For so long, in seconds, and at least once in so many of them it has to do something to them. When it lets them run after a hit that does not count. */
-        private static final int LASTS = 90, EACH = 7;
-        /** It may not be further away from them than this for longer than that, in blocks and in ticks. */
-        private static final double FAR = 45;
-        private static final int LONG = 4 * SECOND;
+    /** Somebody who runs from it for a long time and always knows what to do. It may do all it can do. */
+    static final class Chased extends Fleeing {
+        /** For so long, in seconds, and at least once in so many of them it has to do something to them. When it lets them run or falls back that does not count. */
+        private static final int LASTS = 120, EACH = 5;
+        /** Once it is there it is so close to them for this share of the time, and no longer further away than the second one for so many ticks, in blocks. */
+        private static final double CLOSE = 10, NEARLY = 0.9, FAR = 16;
+        private static final int LONG = SECOND;
         private final Doings doings = new Doings();
-        private int away;
+        private int chased, close, away, idle;
+        private boolean there;
+        private double sum;
 
-        Passes() {
-            super("Bullfighter", "It is after somebody in the open all the time, and never goes away for that");
+        Chased() {
+            super("Runner", "It stays right behind somebody who runs, whatever they do", true);
         }
 
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
             teleports();
-            on(BloodSetting.LETS_RUN, BloodSetting.IN_VAIN, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY, BloodSetting.HAND_COMES, BloodSetting.HAND_VEINS, BloodSetting.HAND_AROUND,
-                    BloodSetting.EACH_TAKES);
+            on(BloodSetting.LETS_RUN, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY,
+                    BloodSetting.HAND_COMES, BloodSetting.HAND_VEINS, BloodSetting.HAND_AROUND, BloodSetting.EACH_TAKES);
             return cast;
         }
 
@@ -1123,19 +1327,32 @@ final class ChaseScenes {
             super.act();
             boolean teleports = mode.mind().teleports().isOnItsWay();
             if (mode.giant().isGone() && !teleports) test.problem("it is gone, and does not teleport to anybody");
-            away = !teleports && mode.giant().distance(hides.at()) > FAR ? away + 1 : 0;
-            if (away == LONG) test.problem("it lets them get away: " + thinks());
             doings.tick();
+            if (teleports || mode.mind().lets() > 0 || mode.mind().falls() > 0) {
+                there = false;
+                idle++;
+                return;
+            }
+            double far = mode.giant().distance(hides.at());
+            there |= far <= CLOSE;
+            if (!there) return;
+            chased++;
+            sum += far;
+            if (far <= CLOSE) close++;
+            away = far > FAR ? away + 1 : 0;
+            if (away == LONG) test.problem("it loses them: " + thinks());
         }
 
         @Override
         void write(Script script) {
             begins(script).during(LASTS * SECOND, this::act).then(() -> {
-                int awake = doings.without(Doings.LETS) / SECOND;
-                test.note("it did something to them " + attacks + " times in " + LASTS + " seconds and ran at them " + passes + " times. It hit them " + test.hits().size() + " times: "
+                int awake = LASTS - idle / SECOND;
+                test.note("it did something to them " + attacks + " times in " + LASTS + " seconds: " + often(did, many -> " x" + many) + ". It hit them " + test.hits().size() + " times: "
                         + often(test.hits().stream().collect(Collectors.toMap(Hit::attack, hit -> 1, Integer::sum)), many -> " x" + many) + ". It teleported " + test.teleports().size() + " times");
+                test.note(String.format(Locale.ROOT, "while it was after them it was %.1f blocks away on average, and closer than %.0f for %.0f%% of the time", sum / Math.max(1, chased), CLOSE, 100.0 * close / Math.max(1, chased)));
                 test.note("how it spent its time: " + doings.says());
-                if (attacks * EACH < awake) test.problem("it only did something to them " + attacks + " times in the " + awake + " seconds in which it did not let them run");
+                if (close < NEARLY * chased) test.problem("it is not close enough to them all the time");
+                if (attacks * EACH < awake) test.problem("it only did something to them " + attacks + " times in the " + awake + " seconds in which it was after them");
             });
         }
     }

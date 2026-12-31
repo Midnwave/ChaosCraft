@@ -241,9 +241,8 @@ abstract class Scene {
 
     /** How it spends its time in the chase. */
     final class Doings {
-        static final String LETS = "letting them run";
-        /** From so far away it has almost got to somebody, in blocks. */
-        private static final double CLOSE = 12;
+        /** It is right behind somebody, and from so far away it has almost got to them, in blocks. */
+        private static final double RIGHT = 7, CLOSE = 14;
         /** What it did and for how many ticks. */
         private final Map<String, Integer> time = new HashMap<>();
         private int ticks;
@@ -253,11 +252,6 @@ abstract class Scene {
             time.merge(now(), 1, Integer::sum);
         }
 
-        /** For how many ticks it did not do that. */
-        int without(String what) {
-            return ticks - time.getOrDefault(what, 0);
-        }
-
         String says() {
             return often(time, many -> " " + Math.round(100.0 * many / ticks) + "%");
         }
@@ -265,19 +259,116 @@ abstract class Scene {
         private String now() {
             Player prey = mode.mind().prey();
             if (mode.mind().teleports().isOnItsWay()) return "teleporting";
-            if (mode.mind().lets() > 0) return LETS;
+            if (mode.mind().lets() > 0) return "letting them run";
             if (mode.giant().stance().isUnderground()) return "under the ground";
             if (mode.mind().isRampant()) return "running through everybody";
-            if (mode.strikes().isBusy()) return mode.strikes().doing() instanceof Charge ? "running at somebody" : "striking";
+            GiantAttack does = mode.strikes().doing();
+            if (does != null) return does instanceof Pounce ? "leaping at somebody" : does instanceof CutOff ? "getting in front of somebody" : "striking";
             if (prey == null) return "looking around";
-            if (!mode.giant().reaches(prey.getLocation())) return mode.giant().distance(prey.getLocation()) > CLOSE ? "on its way" : "close to somebody";
-            return mode.strikes().isResting() ? "catching its breath" : "right in front of somebody";
+            if (mode.mind().falls() > 0) return "falling back";
+            double far = mode.giant().distance(prey.getLocation());
+            return far <= RIGHT ? "right behind somebody" : far <= CLOSE ? "close to somebody" : "on its way";
         }
     }
 
     /**
-     * Somebody who knows how to let it run past them: they run to one side of it all the time, and when its jaws snap and it no
-     * longer turns they get away from the line it runs along. That is nearly always back where they came from.
+     * Somebody who knows what to do when it is right behind them. They run, and when its jaws snap they turn aside, as it leaps at
+     * where they would have been. When it has got in front of them they turn back.
+     */
+    final class Runaway {
+        /** So far ahead they look whether they can run there, each time after so many blocks. */
+        private static final int EACH = 4, FAR = 24;
+        /** When it is so close they do not run towards it, in blocks: not even this much of their way, from 0 to 1. */
+        private static final double CLOSE = 10, TOWARDS = 0.3;
+        /** How much it is worth to get away from it, next to a way that is free for long, in blocks. */
+        private static final double AWAY = 14;
+        /** What it does has to be so close to them, in blocks. */
+        private static final double THEIRS = 10;
+        private final Predicate<Location> may;
+        private final IntSupplier reactions;
+        /** Which way they run, one block long, or null before they do. And on which side they turn aside the next time. */
+        private Vector way;
+        private int side = 1;
+        /** What it does that they have an answer to, for how many ticks, and after how many they have it this time. */
+        private GiantAttack does;
+        private int since, reacts;
+
+        /** @param may where they can run @param reactions after how many ticks they do something about it the next time */
+        Runaway(Predicate<Location> may, IntSupplier reactions) {
+            this.may = may;
+            this.reactions = reactions;
+        }
+
+        /** Which way they go in this tick. */
+        Vector way(Location at) {
+            GiantAttack now = sees(at);
+            if (now != does) {
+                does = now;
+                since = 0;
+                reacts = now == null ? 0 : reactions.getAsInt();
+            }
+            if (now != null && since++ == reacts) way = now instanceof Pounce && way != null ? aside(at) : runs(at);
+            else if (way == null || !isGood(at)) way = runs(at);
+            return way.clone();
+        }
+
+        /** What it does to them that they can see, or null. */
+        private GiantAttack sees(Location at) {
+            GiantAttack now = mode.strikes().doing();
+            if (now instanceof Pounce pounce) return pounce.leapsAt() != null && pounce.leapsAt().distance(at) <= THEIRS ? now : null;
+            return now instanceof CutOff cut && cut.isInFront() && mode.giant().distance(at) <= THEIRS ? now : null;
+        }
+
+        /** Do they not see this time what it does? */
+        boolean slips() {
+            return does != null && reacts == Integer.MAX_VALUE;
+        }
+
+        private boolean isGood(Location at) {
+            if (free(at, way) < EACH) return false;
+            Vector off = off(at);
+            return mode.giant().distance(at) > CLOSE || way.dot(off) >= -TOWARDS;
+        }
+
+        /** To one side or the other, whichever is free. */
+        private Vector aside(Location at) {
+            Vector one = new Vector(-way.getZ() * side, 0, way.getX() * side), other = one.clone().multiply(-1);
+            side = -side;
+            return free(at, one) >= Math.min(FAR / 2, free(at, other)) ? one : other;
+        }
+
+        /** Away from it, and where they can go on like that for as long as possible. */
+        private Vector runs(Location at) {
+            Vector off = off(at), best = null;
+            double most = -Double.MAX_VALUE;
+            for (int i = 0; i < 2 * WAYS; i++) {
+                double angle = Math.PI * i / WAYS;
+                Vector one = new Vector(Math.cos(angle), 0, Math.sin(angle));
+                double worth = free(at, one) + AWAY * one.dot(off);
+                if (worth <= most) continue;
+                most = worth;
+                best = one;
+            }
+            return best;
+        }
+
+        /** Away from it, one block long. */
+        private Vector off(Location at) {
+            Vector off = at.toVector().subtract(mode.giant().at().toVector()).setY(0);
+            return off.lengthSquared() < 0.01 ? new Vector() : off.normalize();
+        }
+
+        /** For how many blocks they can run that way. */
+        private double free(Location at, Vector way) {
+            int far = 0;
+            while (far < FAR && may.test(at.clone().add(way.clone().multiply(far + EACH)))) far += EACH;
+            return far;
+        }
+    }
+
+    /**
+     * Somebody in a crowd it runs through. They run to one side of it all the time, and when its jaws snap and it no longer turns
+     * they get away from the line it runs along. That is nearly always back where they came from.
      */
     final class Matador {
         /** Which way they run, one block long, or null before they do. */

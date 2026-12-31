@@ -15,8 +15,10 @@ import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
  * @param reaches  they are close enough to strike them
  * @param stuck    it does not get any closer, and still does not reach them
  * @param size     how big it is next to its usual size
+ * @param pace     how fast they are, in blocks a second
+ * @param flees    they run away from it, and it is right behind them on its feet
  */
-record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean free, boolean wide, boolean reaches, boolean stuck, double size) {
+record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean free, boolean wide, boolean reaches, boolean stuck, double size, double pace, boolean flees) {
     /** How tall players are, in blocks. */
     static final double TALL = 1.8;
 
@@ -33,6 +35,11 @@ record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean fr
     /** How much taller they are for it than for one of its usual size. */
     double taller() {
         return TALL / size - TALL;
+    }
+
+    /** The same with nothing in the way. */
+    Aim clear() {
+        return new Aim(at, stance, upright, grounded, true, true, reaches, stuck, size, pace, flees);
     }
 
     /** How far away they are in all. */

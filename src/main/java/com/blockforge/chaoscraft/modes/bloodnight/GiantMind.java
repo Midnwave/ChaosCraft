@@ -20,10 +20,7 @@ import java.util.UUID;
  * there in whatever way it takes, and strikes. What it does before that is up to its {@link Stalker}.
  */
 final class GiantMind {
-    /** Only when it is this far away it teleports to somebody because they were left alone, in blocks. */
-    private static final double SOME_WAY = 30;
-    /** For so many ticks it does not get any closer to somebody than it was, or it reaches them and there is nothing it can do to them. */
-    static final int NO_WAY = 160;
+
     /** It has to get so much closer that this counts, and whoever is so much further away than it has been to them has gone somewhere else, in blocks. Time in which it tears something down only counts for so much. */
     private static final double GAINS = 1, GONE = 30, TEARING = 0.4;
     /** It has to get on by so many blocks. When it does not for so long after it has begun to break free, it is stuck, in ticks. */
@@ -33,12 +30,8 @@ final class GiantMind {
     private static final int LOOKS_AGAIN = 10, SEES_AGAIN = 5;
     /** When it reaches somebody and there is nothing it can do to them for so many ticks, it goes so close to them, in blocks. And after so many it tears at what is around them. */
     static final int IDLE = 10, CLOSER = 1, TEARS = 30;
-    /** When so many attacks in a row have hit nobody it gets closer for so many ticks before the next one. */
-    private static final int MISSES = 3, CLOSES_IN = 12;
-    /** When it was tearing something down so many ticks before it got to somebody, it has broken in there. It screams for that, but not again for a while. */
-    private static final int BROKE_IN = 20, SCREAMS_AGAIN = 300;
-    /** With so many players nobody gets a moment to breathe any more. */
-    private static final int ENOUGH = 4;
+    /** When it was tearing something down so many ticks before it got to somebody, it has broken in there, and screams for that. */
+    private static final int BROKE_IN = 20;
     /** How much faster than their number the rest gets shorter. */
     private static final double FASTER = 1.5;
     /** It runs as fast as it can when it would need so many times as long as it has left. When its speed changes by less than this nobody would see it. */
@@ -55,8 +48,6 @@ final class GiantMind {
     private static final double EACH_UP = 0.1;
     /** When nothing may hit somebody for so much longer than it takes to get to them it does not run at them yet, in ticks. */
     private static final int EARLY = 6;
-    /** When it is further down in the ground than this and they are not it does not dig its way out if it can teleport, in blocks. */
-    private static final int DEEP = 8;
     /** How long the static is stronger for whoever it comes for, and for whoever has got away, and what the screen says to them stays there, in ticks. */
     private static final int SPOTTED = 16, AWAY = 40, SAYS = 24;
 
@@ -68,6 +59,7 @@ final class GiantMind {
     private final Grip grip = new Grip();
     private final Teleports teleports;
     private final Hands hands;
+    private final Pursuit pursuit;
 
     private boolean roared;
     /** How fast it is next to usual because of the hearts that still beat, and with everything else that makes it faster. */
@@ -83,11 +75,11 @@ final class GiantMind {
     /** The closest it has been to them, in blocks, for how many ticks it has not got any closer than that, and for how many it could not get on. */
     private double closest, waits, held;
     private Location heldAt;
-    /** For how many ticks it could not do anything to somebody it reaches, how many attacks in a row have hit nobody, and for how many ticks it still only gets closer because of that. */
-    private int idle, vain, closesIn;
+    /** For how many ticks it could not do anything to somebody it reaches, how many attacks in a row have hit nobody, and for how many ticks it still only stays behind them because of that. */
+    private int idle, vain, falls;
     private int looksAt;
-    /** When it last tore something down, and screamed because it had broken in. */
-    private int tore = -BROKE_IN, screamed = -SCREAMS_AGAIN;
+    /** When it last tore something down, and from when on it screams again because it has broken in. */
+    private int tore = -BROKE_IN, screams;
     /** It has got somebody, and for how many ticks it still stands there and lets them run. */
     private boolean got;
     private int lets;
@@ -103,6 +95,7 @@ final class GiantMind {
         this.strikes = strikes;
         this.teleports = new Teleports(mode, giant, footholds, grip, random);
         this.hands = new Hands(mode, random);
+        this.pursuit = new Pursuit(mode, giant);
     }
 
     void tick() {
@@ -170,9 +163,13 @@ final class GiantMind {
         if (age % SEES_AGAIN == 0) giant.burrows(isBelow(prey));
         if (giant.isTearing()) tore = age;
         if (hasMissed(all.size())) return;
-        if (closesIn > 0) {
-            closesIn--;
-        } else if (strikes.strike(prey)) {
+        if (falls > 0) {
+            // It stays behind them, and that is all
+            falls--;
+            pursuit.tick(prey, Math.max(mode.config().number(BloodSetting.FALLS_BEHIND), mode.config().number(BloodSetting.HEELS)), giant.near());
+            return;
+        }
+        if (strikes.strike(prey)) {
             idle = 0;
             // It may only have turned to them
             if (strikes.isBusy()) vain++;
@@ -188,9 +185,7 @@ final class GiantMind {
             }
             looksAt = age + LOOKS_AGAIN;
         }
-        Location at = prey.getLocation();
-        giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), idle > IDLE || closesIn > 0 ? CLOSER : giant.near());
-        giant.watch(prey.getEyeLocation());
+        pursuit.tick(prey, mode.config().number(BloodSetting.HEELS), idle > IDLE ? CLOSER : giant.near());
     }
 
     private List<Player> fair() {
@@ -218,17 +213,18 @@ final class GiantMind {
         if (--lets == 0) giant.breakOff();
     }
 
-    /** When it keeps missing somebody and there are only a few of them it does not go on like that. @return whether it does something else now */
+    /** When it keeps missing somebody and there are only a few of them it does not go on like that. @return whether it is somewhere else now */
     private boolean hasMissed(int left) {
         int most = mode.config().whole(BloodSetting.IN_VAIN);
-        boolean few = most > 0 && few(left) > 0 && hurry(left) < 1;
-        if (vain < (few ? most : MISSES)) return false;
+        if (most <= 0 || vain < most || few(left) <= 0 || hurry(left) >= 1) return false;
         vain = 0;
-        closesIn = CLOSES_IN;
-        if (!few) return false;
-        if (teleports.go(prey, Why.IN_VAIN)) calm();
-        else screams((int) (giant.move(Pose.ROAR).length() * 20));
-        return true;
+        if (teleports.go(prey, Why.IN_VAIN)) {
+            calm();
+            return true;
+        }
+        falls = (int) (mode.config().ticks(BloodSetting.FALLS_BACK) * few(left));
+        if (falls > 0) giant.scream(Text.NATURAL_SCREAM, false);
+        return false;
     }
 
     // ---- How much time it has for each of them ----
@@ -270,9 +266,13 @@ final class GiantMind {
         return hurry(left) >= 1 ? 0 : (int) (mode.config().ticks(BloodSetting.ALONE_REST) * few(mode.company()));
     }
 
-    /** @return from 1 for somebody who plays alone to 0 when there are enough of them for everybody to get a rest while it is after the others */
-    static double few(int players) {
-        double none = Math.pow(ENOUGH, -FASTER);
+    private double few(int players) {
+        return few(players, mode.config().whole(BloodSetting.ENOUGH));
+    }
+
+    /** @param enough with so many of them everybody gets a rest while it is after the others @return from 1 for somebody who plays alone to 0 with so many */
+    static double few(int players, int enough) {
+        double none = Math.pow(Math.max(2, enough), -FASTER);
         return Math.max(0, (Math.pow(Math.max(1, players), -FASTER) - none) / (1 - none));
     }
 
@@ -376,7 +376,7 @@ final class GiantMind {
 
     /** Is it deep in the ground itself, with rock over it? Out of an open hole it is sooner when it climbs. */
     boolean isDeep() {
-        return giant.stance().isUnderground() && giant.out().getY() - giant.at().getY() > DEEP;
+        return giant.stance().isUnderground() && giant.out().getY() - giant.at().getY() > mode.config().number(BloodSetting.TELEPORT_DEEP);
     }
 
     // ---- After one of them ----
@@ -413,7 +413,8 @@ final class GiantMind {
     }
 
     private void calm() {
-        idle = vain = closesIn = 0;
+        idle = vain = falls = 0;
+        pursuit.stop();
         getsOn();
         sees = false;
     }
@@ -429,14 +430,15 @@ final class GiantMind {
     private Why why() {
         Location at = prey.getLocation();
         double far = giant.distance(at);
+        int noWay = mode.config().ticks(BloodSetting.TELEPORT_NO_WAY);
         if (giant.reaches(at)) {
-            if (age - tore <= BROKE_IN && age - screamed >= SCREAMS_AGAIN) {
-                screamed = age;
+            if (age - tore <= BROKE_IN && age >= screams) {
+                screams = age + mode.config().ticks(BloodSetting.BROKE_IN_AGAIN);
                 giant.scream(Text.BIG_SCREAM, false);
             }
             getsOn();
             if (!strikes.isResting()) idle++;
-            return idle >= NO_WAY ? Why.NO_WAY : null;
+            return idle >= noWay ? Why.NO_WAY : null;
         }
         idle = 0;
         double counts = giant.isTearing() ? TEARING : 1;
@@ -453,9 +455,9 @@ final class GiantMind {
         } else {
             held += counts;
         }
-        if (far <= SOME_WAY) lonely = false;
+        if (far <= mode.config().number(BloodSetting.TELEPORT_LONELY)) lonely = false;
         if (far > mode.config().number(BloodSetting.TELEPORT_FAR)) return Why.FAR;
-        if (waits >= NO_WAY) return Why.NO_WAY;
+        if (waits >= noWay) return Why.NO_WAY;
         if (held >= 2 * mode.config().ticks(BloodSetting.FREE_AFTER) + STUCK) return Why.STUCK;
         if (isDeep() && isOut(prey)) return Why.BELOW;
         return lonely ? Why.LEFT_ALONE : null;
@@ -526,6 +528,15 @@ final class GiantMind {
         return hands;
     }
 
+    Pursuit pursuit() {
+        return pursuit;
+    }
+
+    /** For how many ticks it still only stays behind them, because it has missed them too often. */
+    int falls() {
+        return falls;
+    }
+
     /** For how many ticks nobody has been after somebody. */
     double alone(UUID who) {
         return targets.alone(who);
@@ -540,15 +551,15 @@ final class GiantMind {
      * @param waits  for how long it has not got any closer to them
      * @param held   for how long it could not get on
      * @param vain   how often in a row it has missed them
-     * @param closer for how long it only gets closer now because of that
+     * @param falls  for how long it still only stays behind them because of that
      * @param kills  how many have died
      * @param hearty how fast it is next to usual because of the hearts that were left
      * @param single it is after a single one of a crowd for a while, and then it runs through all of them again
      */
-    record Thoughts(boolean sees, boolean lonely, int since, double waits, double held, int vain, int closer, int kills, double hearty, boolean single) {}
+    record Thoughts(boolean sees, boolean lonely, int since, double waits, double held, int vain, int falls, int kills, double hearty, boolean single) {}
 
     Thoughts thoughts() {
-        return new Thoughts(sees, targets.wasAlone(), targets.with(age), waits, held, vain, closesIn, kills, hearty, single);
+        return new Thoughts(sees, targets.wasAlone(), targets.with(age), waits, held, vain, falls, kills, hearty, single);
     }
 
     /** How it went when it ran through a crowd, in a few words. */

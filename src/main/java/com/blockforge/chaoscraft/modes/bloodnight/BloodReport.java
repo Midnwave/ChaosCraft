@@ -102,8 +102,8 @@ final class BloodReport {
                 mode.giant().distance(prey.getLocation()), thoughts.sees() ? "sees" : "does not see");
         say(MIND, "Right now it %s.", now(thoughts));
         if (prey != null) {
-            say(MIND, "It has missed them %s in a row, has not got any closer for %s and is stuck for %s. After %d misses it teleports or screams, after %s of the others it teleports.",
-                    times(thoughts.vain()), seconds(thoughts.waits()), seconds(thoughts.held()), config.whole(BloodSetting.IN_VAIN), seconds(GiantMind.NO_WAY));
+            say(MIND, "It has missed them %s in a row, has not got any closer for %s and is stuck for %s. After %d misses it teleports or falls back, after %s of the others it teleports.",
+                    times(thoughts.vain()), seconds(thoughts.waits()), seconds(thoughts.held()), config.whole(BloodSetting.IN_VAIN), seconds(config.ticks(BloodSetting.TELEPORT_NO_WAY)));
         }
         say(MIND, "How much it hurries: %.1f. From 1 on nobody gets a moment to breathe, and from %.1f on it runs right through everybody.%s", mind.hurry(), config.number(BloodSetting.CROWD_FROM),
                 mind.isRampant() || thoughts.single() ? " So far " + mind.rampaged() + "." : "");
@@ -124,8 +124,9 @@ final class BloodReport {
         GiantAttack attack = mode.strikes().doing();
         if (attack != null) return "is in the middle of an attack: " + attack.getId();
         if (mode.strikes().isResting()) return "catches its breath";
-        if (thoughts.closer() > 0) return "gets closer before it tries again";
-        return mind.prey() == null ? "waits" : "goes to them";
+        if (thoughts.falls() > 0) return "only stays behind them for another " + seconds(thoughts.falls());
+        if (mind.prey() == null) return "waits";
+        return mind.pursuit().isStraight() ? "runs right at them" : "goes to them the quickest way there is";
     }
 
     // ---- Everybody else ----

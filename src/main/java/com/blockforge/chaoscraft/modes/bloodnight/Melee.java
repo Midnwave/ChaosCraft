@@ -32,7 +32,8 @@ final class Melee extends GiantAttack {
     }
 
     /** From its side, at the height they are at themselves as far as it gets, and the same close to the ground. */
-    private static final From SIDE = (at, size) -> Strikes.side(at, true, size), LOW = (at, size) -> Strikes.side(at, false, size);
+    static final From SIDE = (at, size) -> Strikes.side(at, true, size);
+    private static final From LOW = (at, size) -> Strikes.side(at, false, size);
     /** From above them, over any roof that is right over their heads, however small it is. Its foot is right over them, and its claws come down in front of it. */
     static final From ABOVE = (at, size) -> new Spot(at.right() * 0.35, at.up() + 3.2 / size, at.ahead() * 0.35),
             OVER = (at, size) -> new Spot(at.right() * 0.7, at.up() + 4.5 / size, at.ahead() * 0.7);

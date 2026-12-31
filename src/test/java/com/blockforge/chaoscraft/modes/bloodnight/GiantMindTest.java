@@ -11,13 +11,15 @@ class GiantMindTest {
 
     @Test
     void whoeverPlaysAloneGetsTheLongestRest() {
-        assertEquals(1, GiantMind.few(1), 1e-9);
-        for (int players = 2; players <= 4; players++) {
-            assertTrue(GiantMind.few(players) < GiantMind.few(players - 1), players + " players get as much time as one less");
+        for (int enough : new int[] {(int) BloodSetting.ENOUGH.field().fallback(), (int) BloodSetting.ENOUGH.field().min(), 12, (int) BloodSetting.ENOUGH.field().max()}) {
+            assertEquals(1, GiantMind.few(1, enough), 1e-9);
+            for (int players = 2; players <= enough; players++) {
+                assertTrue(GiantMind.few(players, enough) < GiantMind.few(players - 1, enough), players + " players get as much time as one less");
+            }
+            for (int players = enough; players <= 300; players++) assertEquals(0, GiantMind.few(players, enough), 1e-9, players + " players");
+            // It may ask before anybody is there
+            assertEquals(1, GiantMind.few(0, enough), 1e-9);
         }
-        for (int players = 4; players <= 100; players++) assertEquals(0, GiantMind.few(players), 1e-9, players + " players");
-        // It may ask before anybody is there
-        assertEquals(1, GiantMind.few(0), 1e-9);
     }
 
     private static double hurry(int players, double seconds) {
