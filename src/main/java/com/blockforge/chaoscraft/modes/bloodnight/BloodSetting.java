@@ -428,7 +428,7 @@ public enum BloodSetting implements ModeSetting {
     TURN_RESTS(Group.HUNTS, "chase.rest-seconds", "Does not come back to somebody for (seconds)", "After it has left them for another player.", NUMBER, 0, 300, 10),
 
     ALONE_REST(Group.HUNTS, "stealth.playing-alone-rest-seconds", "During the first song it goes away after a hit for (seconds)",
-            "When somebody plays alone. With two or three players it is shorter, and with more it stays. Not during the chase. 0 = never.", NUMBER, 0, 120, 45),
+            "When somebody plays alone. With two or three players it is shorter, and with more it stays. Not during the chase. 0 = never.", NUMBER, 0, 120, 20),
     LAST_KNOWN(Group.HUNTS, "chase.last-players-known", "Roughly knows where the last players are", "When only so many are left, also during the first song. 0 = never.", WHOLE, 0, 50, 3),
     KILL_POWER(Group.HUNTS, "chase.each-kill-makes-it-stronger", "Each kill makes it stronger by", "It tears things down faster. What its hits do always stays the same.", SHARE, 0, 1, 0.05),
     EACH_TAKES(Group.HUNTS, "chase.many-players.seconds-for-each", "Hurries when it has less time for each player than (seconds)",
