@@ -38,6 +38,9 @@ final class Melee extends GiantAttack {
     static final From ABOVE = (at, size) -> new Spot(at.right() * 0.35, at.up() + 3.2 / size, at.ahead() * 0.35),
             OVER = (at, size) -> new Spot(at.right() * 0.7, at.up() + 4.5 / size, at.ahead() * 0.7);
 
+    /** Whoever runs gets on for so many more seconds until its arm is there, as it stands still for that. */
+    private static final double GETS_ON = 0.25;
+
     static final List<Kind> KINDS = List.of(
             new Kind("claw_sweep", Pose.SWIPE, 0.5, 0.25, 1600, 3, 0, "Run when it draws itself up. Its claws go through walls.", "was torn apart by ???",
                     new Push(0.6, 0.9, 0.45), aim -> aim.upright() && aim.free() && aim.wide() && aim.far() >= 2.4 && aim.far() <= 8.6 && isBetween(aim, -2.6, 4.2), SIDE),
@@ -48,7 +51,7 @@ final class Melee extends GiantAttack {
             new Kind("bite", Pose.LUNGE, 0, 0.5, 2200, 1, 8, "It draws itself up and goes still. Step aside right then.", "was bitten in half by ???",
                     new Push(1.1, 0, 0.35), aim -> aim.upright() && aim.grounded() && aim.free() && aim.far() >= 4.4 && aim.far() <= 8.2 && isBetween(aim, -1.5, 3.5), SIDE),
             new Kind("tunnel_claw", Pose.SNATCH, 0, 0.35, 1500, 3, 0, "Its arm shoots along the tunnel. Get around a corner.", "was dragged into the dark by ???",
-                    new Push(-0.9, 0, 0.25), aim -> (aim.stance() == Stance.FOURS || aim.stance() == Stance.TUNNEL) && aim.free() && aim.far() <= 12.4 && isBetween(aim, -3, 3.8), LOW),
+                    new Push(-0.9, 0, 0.25), aim -> (aim.stance() == Stance.FOURS || aim.stance() == Stance.TUNNEL) && aim.free() && aim.far() + GETS_ON * aim.pace() / aim.size() <= 12.4 && isBetween(aim, -3, 3.8), LOW),
             new Kind("tunnel_bite", Pose.SNAP, 0, 0.24, 1700, 3, 0, "Flat in a tunnel it can only snap right in front of it. Keep your distance.", "was swallowed by ???",
                     new Push(0.8, 0, 0.2), aim -> aim.stance() == Stance.FLAT && aim.free() && aim.far() <= 6.4 && isBetween(aim, -2.5, 3.5), LOW));
 

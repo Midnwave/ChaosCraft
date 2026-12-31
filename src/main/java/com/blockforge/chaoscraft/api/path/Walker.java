@@ -150,14 +150,15 @@ public final class Walker {
     /**
      * The way towards a place in a straight line, up and down every step in the ground. It ends there, or in front of whatever it
      * would have to tear down or go around. When it {@link Physique#rips} it goes through a wall as well, but not through a hill.
-     * A {@link RouteFinder} does not care whether a way is straight.
+     * There is one on its feet and on all fours, and none under the ground. A {@link RouteFinder} does not care whether a way is
+     * straight.
      */
     public Route straight(double toX, double toY, double toZ) {
         List<Step> steps = new ArrayList<>(List.of(new Step(blockX(), blockY(), blockZ(), stance, false)));
         double dx = toX - x, dz = toZ - z, whole = Math.hypot(dx, dz);
         int by = blockY(), gap = 0, thick = 0, open = 1, wish = floor(toY + 0.01);
         Step before = steps.getFirst();
-        for (double far = 1; far <= whole && stance == Stance.UPRIGHT; far++) {
+        for (double far = 1; far <= whole && !stance.isUnderground(); far++) {
             int bx = floor(x + dx / whole * far), bz = floor(z + dz / whole * far), there = isWall(by, dx / whole, dz / whole, far) ? by : level(bx, by, bz, wish);
             if (there == NOWHERE) {
                 // It is so fast that it is over a small hole before it falls

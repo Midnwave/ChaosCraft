@@ -38,6 +38,7 @@ enum Sense {
     MINING(BloodSetting.HEARS_MINING, "heard somebody dig"),
     DROPPED(BloodSetting.FINDS_DROPPED, "found something thrown away"),
     WHISPERS(BloodSetting.HEARS_WHISPERS, "heard somebody whisper"),
+    HUNCH(BloodSetting.HUNCH_AFTER, "had a feeling where somebody is"),
 
     /** Somebody has been in one place for too long. */
     PLACE(null, "knows a place that is used up"),

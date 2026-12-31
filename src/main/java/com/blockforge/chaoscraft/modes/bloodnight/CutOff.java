@@ -124,7 +124,7 @@ final class CutOff extends GiantAttack {
             return;
         }
         Location to = at.clone().add(heads(off, way, side, get(ASIDE), ahead));
-        boolean open = giant().steers(to, MISSES, Double.MAX_VALUE);
+        boolean open = giant().steers(Gait.HUNT, to, MISSES, Double.MAX_VALUE);
         giant().watch(prey.getEyeLocation());
         lost = open ? 0 : lost + 1;
         if (!open) mode.mind().pursuit().tick(prey);

@@ -7,6 +7,7 @@ import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -72,6 +73,8 @@ final class Stalker {
     private int since, met;
     /** For how many ticks it could not do anything to them although it reaches them. */
     private int idle;
+    /** When it last was after somebody, or had a feeling where one is. */
+    private int foundAt;
     /** What it is busy with, or null, how much had been noticed about that when it last looked, and for how many ticks there has been nothing new. */
     private Clue clue;
     private int news, quiet;
@@ -140,6 +143,7 @@ final class Stalker {
         if (age % Math.max(1, ticks(BloodSetting.LAST_EVERY)) == 0) knowsTheLast();
         if (age % DECIDES == 0 || prey == null && to == null) decide();
         if (!giant.isUp()) return;
+        if (prey != null) foundAt = age;
         if (prey != null) hunt();
         else if (to == null) next();
         else goOn();
@@ -205,6 +209,7 @@ final class Stalker {
     private void next() {
         clue = null;
         about = null;
+        if (hunch()) return;
         if (age >= knockAt && knock(below(number(BloodSetting.KNOCK_WITHIN)))) return;
         if (search() || guard() || bed()) return;
         List<Hider> all = List.copyOf(stealth.hiders());
@@ -212,6 +217,19 @@ final class Stalker {
         Location place = footholds.find(giant.room(), middle, number(BloodSetting.STROLL_FROM), most(BloodSetting.STROLL_FROM, BloodSetting.STROLL_TO), List.of());
         int stands = ticks(BloodSetting.STANDS_LEAST);
         go(Errand.STROLL, Gait.WANDER, place == null ? giant.at() : place, stands + random.nextInt(Math.max(1, ticks(BloodSetting.STANDS_MOST) - stands)));
+    }
+
+    /** When it has found nobody for a while it gets a feeling where one of them is: whoever it has not known anything about for the longest. @return whether it goes there now */
+    private boolean hunch() {
+        int after = ticks(BloodSetting.HUNCH_AFTER);
+        if (after <= 0 || age - foundAt < after) return false;
+        Hider who = stealth.hiders().stream().filter(this::isFair).min(Comparator.comparingInt(hider -> Math.max(hider.noticedAt, hider.feltAt))).orElse(null);
+        if (who == null) return false;
+        foundAt = who.feltAt = age;
+        double tells = number(BloodSetting.HUNCH_TELLS);
+        look(attention.notice(who.id, Sense.HUNCH, who.at.getX(), who.at.getY(), who.at.getZ(), tells, tells));
+        mode.tip(who.player, "It has a feeling where you are, and comes to look. Go somewhere else, and be quiet.");
+        return true;
     }
 
     /** The higher one of two settings that belong together, never less than the lower one. */
@@ -225,7 +243,7 @@ final class Stalker {
         this.to = to;
         this.stays = stays;
         going = there = knocked = tapsIn = reachesIn = 0;
-        hurries = errand != Errand.STROLL;
+        hurries = true;
         giant.watch(null);
         if (giant.distance(to) > number(BloodSetting.TRAVEL_FROM)) travel(to, ticks(BloodSetting.TRAVEL_SECONDS));
     }
@@ -499,7 +517,14 @@ final class Stalker {
             lose();
             return;
         }
-        giant.go(Gait.PROWL, place.getBlockX(), place.getBlockY(), place.getBlockZ(), idle > GiantMind.IDLE ? GiantMind.CLOSER : giant.near());
+        int near = idle > GiantMind.IDLE ? GiantMind.CLOSER : giant.near();
+        if (age - prey.noticedAt <= GLIMPSE) {
+            mode.mind().pursuit().prowl(player, near);
+        } else {
+            // It only knows where they were
+            mode.mind().pursuit().stop();
+            giant.go(Gait.PROWL, place.getBlockX(), place.getBlockY(), place.getBlockZ(), near);
+        }
         giant.watch(age - prey.seenAt <= GLIMPSE ? player.getEyeLocation() : place.add(0, 1, 0));
     }
 

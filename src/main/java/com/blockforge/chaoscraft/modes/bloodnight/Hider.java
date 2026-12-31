@@ -45,6 +45,8 @@ final class Hider {
     /** How much it has seen of them, from 0 to 1: then it knows who they are. When it last saw and when it last noticed anything of them at all. */
     double seen;
     int seenAt = -1000, noticedAt = -1000;
+    /** When it last had a feeling where they are. */
+    int feltAt = -1000;
     /** How often it has found them in a bush and in a cave. */
     int bushes, caves;
 

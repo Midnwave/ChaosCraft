@@ -68,13 +68,17 @@ class GiantMovesTest {
         assertEquals(GiantMoves.readAll().keySet(), lengths.keySet());
     }
 
-    /** Its feet must not slide, so what it does has to be made for about the speed it usually has. */
+    /** Its feet must not slide, so its legs have to keep up with how fast it usually is, as big as it usually is. */
     @Test
-    void theyAreMadeForItsSpeed() {
+    void itsLegsKeepUp() {
         Map<Pose, Move> moves = GiantMoves.read();
         Map<Pose, BloodSetting> speeds = Map.of(Pose.WALK, BloodSetting.WALKS, Pose.RUN, BloodSetting.RUNS, Pose.HUNT, BloodSetting.PROWLS, Pose.FLAT, BloodSetting.CRAWLS,
                 Pose.CLIMB, BloodSetting.CLIMBS);
-        speeds.forEach((pose, setting) -> assertEquals(1, setting.field().fallback() / moves.get(pose).speed(), 0.05, pose + " is made for another speed"));
+        double size = BloodSetting.GIANT_SIZE.field().fallback();
+        speeds.forEach((pose, setting) -> {
+            double tempo = setting.field().fallback() / size / moves.get(pose).speed(), fastest = Giant.fastest(moves.get(pose));
+            assertTrue(tempo >= 0.95 && tempo <= fastest + 0.01, pose + " would have to be " + tempo + " times as fast as it was made, and it can only be " + fastest);
+        });
         assertEquals(0, moves.get(Pose.IDLE).speed());
     }
 

@@ -50,6 +50,9 @@ abstract class Scene {
     /** How far to its side somebody can be and still be right in front of it, in degrees, and how much of them it has to see there. */
     private static final int[] SIDES = {0, 10, -10, 20, -20, 30, -30};
     private static final double CLEAR = 0.6;
+    /** So much higher or lower the next step may be: nobody runs up or down a cliff. Further from home than this the land may not be loaded, in blocks. They turn by so much then, in degrees. */
+    private static final double UP = 1.2, DOWN = 4, EDGE = 90;
+    private static final int TURNS = 40;
     /** Falling, in blocks a tick: how much faster each tick, and the most. */
     private static final double PULL = 0.08, FASTEST_FALL = 3.9;
 
@@ -442,7 +445,33 @@ abstract class Scene {
         return best;
     }
 
+    /**
+     * One tick of somebody who only runs away from it, in a straight line for as long as they can.
+     *
+     * @param way which way they have been running, or null when they begin with that right now
+     * @return which way they run by now
+     */
+    final Vector flees(StandIn who, Vector way) {
+        Location at = who.at();
+        Vector on = way == null ? at.toVector().subtract(mode.giant().at().toVector()).setY(0).normalize().multiply(SPRINTS / SECOND) : way;
+        for (int turned = 0; turned < 360; turned += TURNS) {
+            Location next = ground(at.clone().add(on));
+            double up = next.getY() - at.getY(), far = far(next);
+            if (up <= UP && up >= -DOWN && (far <= EDGE || far < far(at))) {
+                who.at(next);
+                break;
+            }
+            on.rotateAroundY(Math.toRadians(TURNS));
+        }
+        return on;
+    }
+
     // ---- Places ----
+
+    /** How far from home that is, in blocks. */
+    private double far(Location at) {
+        return Math.hypot(at.getX() - home.getX(), at.getZ() - home.getZ());
+    }
 
     final Location place(double dx, double dy, double dz) {
         return home.clone().add(dx, dy, dz);

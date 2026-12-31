@@ -2,6 +2,17 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The first song of Blood Night gives nobody any rest",
+      "changes": [
+        "On all fours the giant runs 12 blocks a second now, twice as fast as you sprint, and it steers at you for as long as it sees or hears you. Before, it ran to where you had been",
+        "When it has found nobody for 20 seconds it gets a feeling where somebody is, and has a look there",
+        "It hurries on all fours wherever it goes, stands around for a shorter time, searches more often and only loses you after 8 seconds instead of 6",
+        "After a hit it lets you run for 4 seconds instead of 5. Whoever plays alone has 10 seconds until it is back, instead of 20",
+        "All of that can be changed on the Blood Night tab"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The search on the Blood Night tab shows everything at once",
       "changes": [
         "While you search, the groups that have something for you are open right away, instead of opening one by one"

@@ -67,7 +67,9 @@ final class Giant implements Ground {
     /** Faster than this it runs, and slower than this it stands, in blocks a second. */
     private static final double RUNS = 5, STANDS = 0.4;
     /** How much slower or faster than it was made an animation can be. */
-    private static final double SLOWEST = 0.25, FASTEST = 2, TEARS = 0.6;
+    private static final double SLOWEST = 0.25, FASTEST = 2.7, TEARS = 0.6;
+    /** However fast it is, a step takes at least so long, in seconds. Anything shorter would only be a blur. */
+    private static final double STEP = 0.2;
     /** Ticks it looks the same at least. */
     private static final int SAME = 4;
     /** It does not get on when it has been in the same place for so many ticks, give or take so many blocks. */
@@ -283,26 +285,28 @@ final class Giant implements Ground {
     /**
      * Runs right at somebody when there is a straight way to them, whatever it did before.
      *
+     * @param gait in what way it runs. On its feet or on all fours it has to be already
      * @param off  it has to get so close to the place, in blocks
      * @param pace no faster than this, in blocks a second
-     * @return false when there is none. Then it does not do anything
+     * @return false when there is none. Then it goes on as before
      */
-    boolean steers(Location to, double off, double pace) {
+    boolean steers(Gait gait, Location to, double off, double pace) {
+        if (gait != this.gait) go(gait, to.getBlockX(), to.getBlockY(), to.getBlockZ());
         Route on = walker.straight(to.getX(), to.getY(), to.getZ());
         if (!Charge.gets(seen(end(on), size, to), size, off, Aim.TALL)) return false;
-        runs(on);
+        runs(gait, on);
         walker.pace(pace);
         return true;
     }
 
     /** Runs somewhere in a straight line right now, over every step in the ground. @return see {@link #straight(Location)} */
     Location runStraight(Location to) {
-        return runs(walker.straight(to.getX(), to.getY(), to.getZ()));
+        return runs(Gait.HUNT, walker.straight(to.getX(), to.getY(), to.getZ()));
     }
 
-    private Location runs(Route on) {
+    private Location runs(Gait gait, Route on) {
         Location end = end(on);
-        run(end);
+        go(gait, end.getBlockX(), end.getBlockY(), end.getBlockZ(), 1);
         // Whatever it was looking for does not count any more
         scout.forget();
         straight = true;
@@ -316,7 +320,6 @@ final class Giant implements Ground {
     private Location end(Route way) {
         return new Location(land.world, way.last().x() + 0.5, way.last().y(), way.last().z() + 0.5);
     }
-
 
     /** Leaps at a place through whatever is in between, and is there after so many ticks. It can do something else while it is in the air. */
     void leap(Location to, int ticks) {
@@ -665,7 +668,12 @@ final class Giant implements Ground {
         Pose now = pose();
         if (now != pose && (same <= 0 || now == Pose.LEAP)) begin(now);
         Move move = moves.get(pose);
-        tempo = move.speed() == 0 ? 1 : Math.clamp(pace / size / move.speed(), walker.isTearing() ? TEARS : SLOWEST, FASTEST);
+        tempo = move.speed() == 0 ? 1 : Math.clamp(pace / size / move.speed(), walker.isTearing() ? TEARS : SLOWEST, fastest(move));
+    }
+
+    /** So many times as fast as it was made one of its moves can be. If it goes any faster than that its feet slide. */
+    static double fastest(Move move) {
+        return Math.min(FASTEST, move.length() / STEP);
     }
 
     private Pose pose() {

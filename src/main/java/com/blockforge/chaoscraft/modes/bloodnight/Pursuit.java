@@ -42,7 +42,7 @@ final class Pursuit {
         } else if (age >= looksAt) {
             looksAt = age + (far > FAR ? SELDOM : STEERS);
             // From further away it runs to where they are about to be, so it cuts every corner
-            straight = giant.steers(mode.strikes().soon(who, Math.clamp((far - behind) / giant.speed() * 20, 0, GUESSES)), MISSES, pace);
+            straight = giant.steers(Gait.HUNT, mode.strikes().soon(who, Math.clamp((far - behind) / giant.speed() * 20, 0, GUESSES)), MISSES, pace);
         }
         if (straight) giant.pace(pace);
         else giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), near);
@@ -52,6 +52,25 @@ final class Pursuit {
     /** The same as close to them as staff want it to be. */
     void tick(Player who) {
         tick(who, mode.config().number(BloodSetting.HEELS), giant.near());
+    }
+
+    /**
+     * One tick after somebody it has found while it looks for players. It is on all fours then, and as fast as it is like that:
+     * once it is there it has them.
+     *
+     * @param near so close it wants to be when it has to look for a way, see {@link Giant#go}
+     */
+    void prowl(Player who, int near) {
+        age++;
+        Location at = who.getLocation();
+        if (giant.stance() != Stance.FOURS || !giant.isGrounded()) {
+            straight = false;
+        } else if (age >= looksAt) {
+            looksAt = age + STEERS;
+            double soon = giant.distance(at) / Math.max(1, mode.config().number(BloodSetting.PROWLS)) * 20;
+            straight = giant.steers(Gait.PROWL, mode.strikes().soon(who, Math.min(soon, GUESSES)), MISSES, Double.MAX_VALUE);
+        }
+        if (!straight) giant.go(Gait.PROWL, at.getBlockX(), at.getBlockY(), at.getBlockZ(), near);
     }
 
     /**

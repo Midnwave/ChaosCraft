@@ -43,7 +43,7 @@ class RouteFinderTest {
 
         Physique physique() {
             return new Physique(8, 5, 300 * Toughness.STONE, 15 * Toughness.STONE, 0.5, 0.3)
-                    .with(Stance.UPRIGHT, feet, 16.6).with(Stance.FOURS, hands, 9).with(Stance.TUNNEL, tunnel, 9).with(Stance.FLAT, flat, 4).with(Stance.SHAFT, shaft, 10);
+                    .with(Stance.UPRIGHT, feet, 16.6).with(Stance.FOURS, hands, 12).with(Stance.TUNNEL, tunnel, 9).with(Stance.FLAT, flat, 4).with(Stance.SHAFT, shaft, 10);
         }
 
         /** How close to somebody it wants to be. */

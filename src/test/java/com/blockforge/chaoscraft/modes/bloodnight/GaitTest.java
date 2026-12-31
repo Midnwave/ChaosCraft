@@ -38,7 +38,7 @@ class GaitTest {
         assertEquals(new Room(5, 4, 0, 3), made.room(Stance.FLAT));
         assertEquals(new Room(5, 11, 0, 0), made.room(Stance.SHAFT));
         assertEquals(16.6, body.speed(Stance.UPRIGHT));
-        assertEquals(9, body.speed(Stance.FOURS));
+        assertEquals(12, body.speed(Stance.FOURS));
         assertEquals(9, body.speed(Stance.TUNNEL));
         assertEquals(4, body.speed(Stance.FLAT));
         assertEquals(10, body.speed(Stance.SHAFT));

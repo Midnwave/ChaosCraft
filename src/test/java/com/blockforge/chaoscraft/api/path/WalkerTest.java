@@ -249,8 +249,12 @@ class WalkerTest {
      * @return how many ticks that took
      */
     private static int runsStraight(TestLand land, Body giant, double toX, double toZ, double ends) {
+        return runsStraight(land, giant, Stance.UPRIGHT, toX, toZ, ends);
+    }
+
+    private static int runsStraight(TestLand land, Body giant, Stance stance, double toX, double toZ, double ends) {
         Walker walker = new Walker(land, giant.physique(), MOST);
-        walker.place(0.5, FLOOR, 0.5, 0, Stance.UPRIGHT);
+        walker.place(0.5, FLOOR, 0.5, 0, stance);
         Route way = walker.straight(toX, toZ);
         assertEquals(ends, Math.hypot(way.last().x(), way.last().z()), 2, "it ends somewhere else");
         walker.follow(way);
@@ -263,6 +267,7 @@ class WalkerTest {
             assertTrue(off < 1 && !walker.isLost(), () -> "it is " + off + " blocks beside the line at " + walker.x() + " " + walker.y() + " " + walker.z());
         }
         assertTrue(walker.isThere(), "it does not get there");
+        assertEquals(stance, walker.stance());
         return ticks;
     }
 
@@ -288,6 +293,9 @@ class WalkerTest {
             assertTrue(ticks < 75, () -> "it takes " + ticks + " ticks for that");
             // Its feet may only take something off the edges
             assertTrue(rough.torn.size() < 40, () -> "it digs itself in: " + rough.torn.size() + " blocks were torn out");
+            // On all fours as well, and only slower
+            assertEquals(69, runsStraight(new TestLand(), giant, Stance.FOURS, x, z, 40), 5);
+            assertTrue(runsStraight(rough, giant, Stance.FOURS, x, z, 40) < 100);
         }
         TestLand wood = new TestLand(TestLand.SOFT_TREES).forest(8, -40, 60, 40);
         assertEquals(runsStraight(new TestLand(), giant, 50.5, 10.5, 51), runsStraight(wood, giant, 50.5, 10.5, 51), 2);

@@ -348,9 +348,6 @@ final class ChaseScenes {
     /** Somebody who runs away from it as fast as players can, again and again. */
     static final class Runner extends Hunt {
         private static final int OFTEN = 3;
-        /** So much higher or lower the next step may be: nobody runs up or down a cliff. Further from home than this the land may not be loaded, in blocks. They turn by so much then, in degrees. */
-        private static final double UP = 1.2, DOWN = 4, EDGE = 90;
-        private static final int TURNS = 40;
         private Vector way;
 
         Runner() {
@@ -365,21 +362,7 @@ final class ChaseScenes {
 
         @Override
         void act() {
-            Location at = hides.at();
-            if (way == null) way = at.toVector().subtract(mode.giant().at().toVector()).setY(0).normalize().multiply(SPRINTS / SECOND);
-            for (int turned = 0; turned < 360; turned += TURNS) {
-                Location next = ground(at.clone().add(way));
-                double up = next.getY() - at.getY(), far = far(next);
-                if (up <= UP && up >= -DOWN && (far <= EDGE || far < far(at))) {
-                    hides.at(next);
-                    return;
-                }
-                way.rotateAroundY(Math.toRadians(TURNS));
-            }
-        }
-
-        private double far(Location at) {
-            return Math.hypot(at.getX() - home.getX(), at.getZ() - home.getZ());
+            way = flees(hides, way);
         }
     }
 

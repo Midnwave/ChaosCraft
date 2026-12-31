@@ -33,6 +33,7 @@ import org.bukkit.event.world.GenericGameEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,7 @@ final class SenseScenes {
 
     static List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(new Stroll(), new Unnoticed(), new Sneaker(), new Bush(), new Camper(), new Hole(), new Seen(), new Eyed(),
-                new Helper(), new Lazy(), new Guarded(), new Learned(), new Lured(), new Decoys(), new Frightened(), new Ambushed(), new Struck(), new Spared(), new Clung(), new LastOnes()));
+                new Helper(), new Lazy(), new Guarded(), new Learned(), new Lured(), new Decoys(), new Frightened(), new Ambushed(), new Struck(), new Fled(), new Spared(), new Clung(), new LastOnes()));
         all.add(new Way(Sense.STEPS, "running", way -> way.runs(14)));
         all.add(new Way(Sense.BLOCKS, "breaking blocks", way -> {
             way.stays(0, 12);
@@ -178,6 +179,7 @@ final class SenseScenes {
             way.stays(0, 10);
             if (way.every(2)) way.types("/help msg");
         })).shows(way -> way.heard(way.hides, Text.JAWS)));
+        all.add(new Way(Sense.HUNCH, "standing still and quiet for a while", way -> {}, 60));
         return all;
     }
 
@@ -915,7 +917,7 @@ final class SenseScenes {
     /** Somebody who hears it breathe, and this time it is really there. */
     static final class Ambushed extends Search {
         /** So far away from them it is at first: no closer than it has to be for that, and not so far that it would go there through the ground anyway, in blocks. */
-        private static final double AWAY = 50;
+        private static final double AWAY = 60;
         /** It has already begun to walk around when it gets to know where they are, in ticks. */
         private static final int WALKS_FOR = 10;
         /** So close behind them it has to be, in blocks, and so far to the side of where they look, in degrees. */
@@ -977,6 +979,35 @@ final class SenseScenes {
                         test.note(String.format(Locale.ROOT, "it hit them with %s after %.1f seconds, and again %.1f seconds later", hit.attack(), hit.at() / SECOND, waits));
                         if (waits < BloodSetting.HEAD_START.field().fallback()) test.problem("it does not let them run for long enough");
                     });
+        }
+    }
+
+    /** Somebody who runs away from it in the open as soon as it has seen them. */
+    static final class Fled extends Search {
+        private static final int WITHIN = 20;
+        private Vector way;
+        private int now;
+
+        Fled() {
+            super("Nobody gets away from it in the open by running, not even during the first song");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(Sense.SIGHT.setting, Sense.STEPS.setting, BloodSetting.STRIKES_EARLY);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            shown(script).until(WITHIN * SECOND, () -> "it does not catch up with them, " + says() + ". " + mode.strikes().aim(hides.player), () -> {
+                way = flees(hides, way);
+                now++;
+                return !test.hits().isEmpty();
+            }).then(() -> {
+                if (!test.hits().isEmpty()) test.note(String.format(Locale.ROOT, "it hit them with %s after they had been running for %.1f seconds", test.hits().getFirst().attack(), now / (double) SECOND));
+            });
         }
     }
 
