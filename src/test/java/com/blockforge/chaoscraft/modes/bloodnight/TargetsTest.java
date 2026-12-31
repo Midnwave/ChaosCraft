@@ -52,19 +52,28 @@ class TargetsTest {
         for (int age = 0; age < 6000; age++) assertEquals(ONE, targets.pick(RULES, List.of(new Choice(ONE, 90, 0)), age));
     }
 
-    /** But it is not on their heels all the time either. It has to get to them first, or nobody would have to do more than dig a deep hole. */
+    /** It runs right past somebody, and is far away from them again whenever it makes up its mind. That is their turn all the same. */
     @Test
-    void itHasEnoughOfTheLastOneAfterAWhile() {
-        int age = 0;
-        for (; age < 3 * RULES.longest(); age++) targets.pick(RULES, List.of(new Choice(ONE, 90, 0)), age);
-        assertFalse(targets.isOver(RULES, age), "it has never got to them");
-        int there = age;
-        while (!targets.isOver(RULES, age) && age < there + 10_000) targets.pick(RULES, List.of(new Choice(ONE, 5, 0)), ++age);
-        assertEquals(RULES.longest(), age - there, 1);
-        // After a rest that begins anew
-        targets.rests(RULES, age);
-        assertEquals(ONE, targets.pick(RULES, List.of(new Choice(ONE, 40, 0)), ++age));
-        assertFalse(targets.isOver(RULES, age));
+    void whoeverItRunsPastHasHadTheirTurn() {
+        List<Choice> all = List.of(new Choice(ONE, 30, 0), new Choice(TWO, 40, 0), new Choice(THREE, 40, 0), new Choice(id(3), 40, 0));
+        assertEquals(ONE, targets.pick(RULES, all, 1));
+        targets.arrives(20);
+        int turn = RULES.turn(all.size());
+        targets.arrives(20 + turn / 2);
+        assertEquals(ONE, targets.pick(RULES, all, 19 + turn));
+        assertNotEquals(ONE, targets.pick(RULES, all, 20 + turn));
+    }
+
+    /** What the debug command tells about it. */
+    @Test
+    void itCountsForHowLong() {
+        List<Choice> both = List.of(new Choice(ONE, 10, 0), new Choice(TWO, 90, 0));
+        for (int age = 0; age <= 60; age++) targets.pick(RULES, both, age);
+        assertEquals(60, targets.with(60));
+        assertEquals(0, targets.alone(ONE));
+        assertEquals(60, targets.alone(TWO));
+        targets.rests(RULES, 60);
+        assertEquals(0, targets.with(70));
     }
 
     @Test

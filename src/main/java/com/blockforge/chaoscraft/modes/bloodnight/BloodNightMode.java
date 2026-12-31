@@ -443,7 +443,7 @@ public final class BloodNightMode extends AbstractMode {
     }
 
     /** How strong the static is for somebody, 0 to 3: the closer it is, the stronger. It never quite goes away for whoever has got away from it. */
-    private int strength(Player player) {
+    int strength(Player player) {
         int usual = strength(phase);
         if (phase == Phase.CHASE) usual = Math.min(NightScreen.STRENGTHS, usual + mind.grip().level(player.getUniqueId()));
         if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return usual;

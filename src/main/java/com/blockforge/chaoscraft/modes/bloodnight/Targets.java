@@ -120,6 +120,11 @@ final class Targets {
         if (!here.contains(now)) now = null;
     }
 
+    /** It has got to whoever it is after, also when it is past them already the next time it makes up its mind. */
+    void arrives(int age) {
+        if (now != null && there < 0) there = age;
+    }
+
     /** It has got somebody, whether it was after them or not. */
     void got(UUID who) {
         alone.replace(who, 0.0);
@@ -169,10 +174,6 @@ final class Targets {
         rests.remove(now);
     }
 
-    /** Has it been with somebody for as long as it may, also when there is nobody else it could go to? The way to them does not count, or it would never get to whoever hides deep down. */
-    boolean isOver(Rules rules, int age) {
-        return now != null && there >= 0 && age - there >= rules.longest;
-    }
 
     /** It leaves everybody alone for a while, and makes up its mind anew after that. @param back when it comes back */
     void rests(Rules rules, int back) {
@@ -184,5 +185,15 @@ final class Targets {
     /** Did it come for whoever it is after because they had been left alone for too long? */
     boolean wasAlone() {
         return lonely;
+    }
+
+    /** For how many ticks nobody has been after somebody. */
+    double alone(UUID who) {
+        return alone.getOrDefault(who, 0.0);
+    }
+
+    /** For how many ticks it has been after the same one. */
+    int with(int age) {
+        return now == null ? 0 : age - since;
     }
 }

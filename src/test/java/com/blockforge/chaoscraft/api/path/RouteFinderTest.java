@@ -26,20 +26,40 @@ class RouteFinderTest {
         GameBlocks.load();
     }
 
-    /** About the size of the giant of Blood Night, chasing somebody. */
+    /** The giant of Blood Night, chasing somebody: in the size it was made in, and in the size it has in the game. */
+    enum Body {
+        MADE(new Room(5, 11, 3, 15), new Room(5, 6, 2, 3), new Room(10, 6, 0, 3), new Room(5, 4, 0, 3), new Room(5, 11, 0, 0)),
+        HALF(new Room(3, 6, 2, 7), new Room(3, 3, 1, 1), new Room(5, 3, 0, 1), new Room(3, 2, 0, 1), new Room(3, 6, 0, 0));
+
+        private final Room feet, hands, tunnel, flat, shaft;
+
+        Body(Room feet, Room hands, Room tunnel, Room flat, Room shaft) {
+            this.feet = feet;
+            this.hands = hands;
+            this.tunnel = tunnel;
+            this.flat = flat;
+            this.shaft = shaft;
+        }
+
+        Physique physique() {
+            return new Physique(8, 5, 300 * Toughness.STONE, 15 * Toughness.STONE, 0.5, 0.3)
+                    .with(Stance.UPRIGHT, feet, 16.6).with(Stance.FOURS, hands, 9).with(Stance.TUNNEL, tunnel, 9).with(Stance.FLAT, flat, 4).with(Stance.SHAFT, shaft, 10);
+        }
+
+        /** How close to somebody it wants to be. */
+        int near() {
+            return this == MADE ? 3 : 2;
+        }
+    }
+
     static Physique giant() {
-        return new Physique(8, 5, 300 * Toughness.STONE, 15 * Toughness.STONE, 0.5, 0.3)
-                .with(Stance.UPRIGHT, new Room(5, 11, 3, 15), 16.6)
-                .with(Stance.FOURS, new Room(5, 6, 2, 3), 9)
-                .with(Stance.TUNNEL, new Room(10, 6, 0, 3), 9)
-                .with(Stance.FLAT, new Room(5, 4, 0, 3), 4)
-                .with(Stance.SHAFT, new Room(5, 11, 0, 0), 10);
+        return Body.MADE.physique();
     }
 
     /** From the ground at 0 0 to somebody. */
     private static Route find(TestLand land, Physique body, int x, int y, int z) {
         Survey survey = land.survey(0, FLOOR, 0, x, y, z, 24);
-        return RouteFinder.find(survey, body, new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, x, y, z, 0, true, SHAFT_FROM, SHAFT_TO));
+        return RouteFinder.find(survey, body, new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, x, y, z, 0, true, true, SHAFT_FROM, SHAFT_TO));
     }
 
     private static List<Stance> stances(Route route) {
@@ -82,13 +102,13 @@ class RouteFinderTest {
     @Test
     void isThereAsSoonAsItCanStrike() {
         TestLand land = new TestLand().fill(38, FLOOR, -2, 42, FLOOR + 59, 2, Blocks.STONE_BRICKS);
-        Trip up = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 40, FLOOR + 60, 0, 3, true, SHAFT_FROM, SHAFT_TO);
+        Trip up = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 40, FLOOR + 60, 0, 3, true, true, SHAFT_FROM, SHAFT_TO);
         Route tower = RouteFinder.find(land.survey(0, FLOOR, 0, 40, FLOOR + 60, 0, 24), giant(), up);
         assertTrue(tower.arrives() && tower.last().x() <= 36, () -> "it digs into the tower: " + told(tower));
 
         // A wall in between has to go first
         TestLand box = new TestLand().box(40, FLOOR, 0, 1, 3, 1, Blocks.STONE_BRICKS);
-        Trip there = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 40, FLOOR, 0, 3, true, SHAFT_FROM, SHAFT_TO);
+        Trip there = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 40, FLOOR, 0, 3, true, true, SHAFT_FROM, SHAFT_TO);
         Route wall = RouteFinder.find(box.survey(0, FLOOR, 0, 40, FLOOR, 0, 24), giant(), there);
         Route open = RouteFinder.find(new TestLand().survey(0, FLOOR, 0, 40, FLOOR, 0, 24), giant(), there);
         assertTrue(wall.arrives() && wall.last().x() >= 36, () -> told(wall));
@@ -126,7 +146,7 @@ class RouteFinderTest {
 
     /** Close enough to strike, as the giant wants to be, with as much around it as it looks at in the game. */
     private static Route near(TestLand land, int x, int y, int z, int toX, int toY, int toZ) {
-        Trip trip = new Trip(x, y, z, Stance.UPRIGHT, false, toX, toY, toZ, 3, true, SHAFT_FROM, SHAFT_TO);
+        Trip trip = new Trip(x, y, z, Stance.UPRIGHT, false, toX, toY, toZ, 3, true, true, SHAFT_FROM, SHAFT_TO);
         return RouteFinder.find(new Survey(Scout.area(trip, -64, 319), land, TestLand.TOUGHNESS, null), giant(), trip);
     }
 
@@ -208,6 +228,39 @@ class RouteFinderTest {
         assertEquals(Stance.FLAT, route.last().stance());
     }
 
+    /** In the chase it does not go under the ground for somebody who is not there either. */
+    @Test
+    void staysAboveTheGroundWhenItHasTo() {
+        int y = FLOOR - 32;
+        TestLand land = new TestLand().box(40, y, 0, 1, 2, 0, Blocks.AIR);
+        Route over = above(land, 0, FLOOR, Stance.UPRIGHT, 40, y);
+        assertFalse(over.arrives(), () -> told(over));
+        assertEquals(List.of(Stance.UPRIGHT), stances(over), () -> told(over));
+        assertTrue(Math.abs(over.last().x() - 40) <= 6 && over.last().y() == FLOOR, () -> told(over));
+        // But when it is down there it gets out again
+        for (Stance stance : List.of(Stance.TUNNEL, Stance.FLAT, Stance.SHAFT)) {
+            Route out = above(new TestLand(), 0, y, stance, 40, FLOOR);
+            assertTrue(out.arrives() && out.last().stance() == Stance.UPRIGHT, () -> stance + ": " + told(out));
+        }
+    }
+
+    private static Route above(TestLand land, int x, int y, Stance stance, int toX, int toY) {
+        return RouteFinder.find(land.survey(x, y, 0, toX, toY, 0, 24), giant(), new Trip(x, y, 0, stance, false, toX, toY, 0, 0, true, false, SHAFT_FROM, SHAFT_TO));
+    }
+
+    /** Nobody loses it in between trees: it goes right through them as if they were not there. */
+    @Test
+    void runsRightThroughAForest() {
+        Route route = find(new TestLand(TestLand.SOFT_TREES).forest(8, -40, 100, 40), giant(), 60, FLOOR, 0);
+        assertTrue(route.arrives(), () -> told(route));
+        assertEquals(List.of(Stance.UPRIGHT), stances(route));
+        assertEquals(find(new TestLand(), giant(), 60, FLOOR, 0).seconds(), route.seconds(), 0.001);
+        assertTrue(route.steps().size() <= 4 && route.steps().stream().allMatch(step -> step.y() == FLOOR && Math.abs(step.z()) <= 2), () -> "it goes around the trees: " + told(route));
+        // It does not climb on what it goes right through
+        Route top = find(new TestLand(TestLand.SOFT_TREES).fill(38, FLOOR, -2, 42, FLOOR + 59, 2, Blocks.OAK_LOG), giant(), 40, FLOOR + 60, 0);
+        assertTrue(top.last().y() == FLOOR && Math.abs(top.last().x() - 40) <= 6, () -> told(top));
+    }
+
     @Test
     void usesACaveThatIsThere() {
         int y = FLOOR - 24;
@@ -247,7 +300,7 @@ class RouteFinderTest {
     @Test
     void goesTowardsWhatIsTooFarAwayToSee() {
         Survey survey = new TestLand().survey(0, FLOOR, 0, 60, FLOOR, 0, 20);
-        Route route = RouteFinder.find(survey, giant(), new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 500, FLOOR, 40, 0, true, SHAFT_FROM, SHAFT_TO));
+        Route route = RouteFinder.find(survey, giant(), new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 500, FLOOR, 40, 0, true, true, SHAFT_FROM, SHAFT_TO));
         assertFalse(route.arrives());
         assertTrue(route.last().x() > 55, () -> told(route));
     }
@@ -256,7 +309,7 @@ class RouteFinderTest {
     void breaksNothingWhenItMayNot() {
         TestLand land = new TestLand().fill(30, FLOOR, -24, 30, FLOOR + 20, 24, Blocks.COBBLESTONE);
         Survey survey = land.survey(0, FLOOR, 0, 60, FLOOR, 0, 44);
-        Route route = RouteFinder.find(survey, giant(), new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 60, FLOOR, 0, 0, false, SHAFT_FROM, SHAFT_TO));
+        Route route = RouteFinder.find(survey, giant(), new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 60, FLOOR, 0, 0, false, true, SHAFT_FROM, SHAFT_TO));
         assertTrue(route.arrives(), () -> told(route));
         assertTrue(route.steps().stream().filter(step -> step.x() == 30).allMatch(step -> Math.abs(step.z()) > 24), () -> told(route));
     }
@@ -267,7 +320,7 @@ class RouteFinderTest {
         int y = FLOOR - 50;
         TestLand land = new TestLand().box(50, y, 30, 1, 2, 0, Blocks.AIR);
         Survey survey = land.survey(0, FLOOR, 0, 50, y, 30, 24);
-        Trip trip = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 50, y, 30, 0, true, SHAFT_FROM, SHAFT_TO);
+        Trip trip = new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 50, y, 30, 0, true, true, SHAFT_FROM, SHAFT_TO);
         for (int i = 0; i < 5; i++) RouteFinder.find(survey, giant(), trip);
         long from = System.nanoTime();
         Route route = RouteFinder.find(survey, giant(), trip);

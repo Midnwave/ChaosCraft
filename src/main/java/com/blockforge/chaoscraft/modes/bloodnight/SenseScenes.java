@@ -83,7 +83,7 @@ final class SenseScenes {
             way.one.at(way.near(2, 9));
             way.two.at(way.near(-2, 9));
         }));
-        all.add(new Way(Sense.THREADS, "walking up and down a corridor", Way::corridor, 60, BloodSetting.THREADS_NEAR));
+        all.add(new Way(Sense.THREADS, "walking up and down a corridor", Way::corridor, 150, BloodSetting.THREADS_NEAR));
         all.add(new Way(Sense.MOONBEAMS, "standing still under the open sky", way -> {}, 60, BloodSetting.MOONBEAM_EVERY));
         all.add(new Way(Sense.BEDS, "standing next to a bed", way -> {
             if (way.now == 0) way.puts(1, 0, 0, Material.RED_BED.createBlockData("[part=head]"));
@@ -291,17 +291,23 @@ final class SenseScenes {
 
         @Override
         void write(Script script) {
-            awake(script).then(() -> {
-                Location at = seen(14);
-                int bx = at.getBlockX(), by = at.getBlockY(), bz = at.getBlockZ();
-                test.build(hides, bx, by, bz, Material.TALL_GRASS.createBlockData("[half=lower]"));
-                test.build(hides, bx, by + 1, bz, Material.TALL_GRASS.createBlockData("[half=upper]"));
-                hides.at(new Location(at.getWorld(), bx + 0.5, by, bz + 0.5));
-            }).during(15 * SECOND, () -> {
+            awake(script).then(this::hides).during(15 * SECOND, () -> {
                 close |= mode.giant().distance(hides.at()) < CLOSE;
                 if (clue(hides) != null && !close) test.problem("it sees somebody who sneaks in high grass");
-            }).then(() -> hides.sneaking = false)
-                    .until(90 * SECOND, () -> "it does not see them when they stand up, " + says(), () -> isNoticed(Sense.SIGHT));
+            }).then(() -> {
+                // It may have gone somewhere else by now
+                hides();
+                hides.sneaking = false;
+            }).until(90 * SECOND, () -> "it does not see them when they stand up, " + says(), () -> isNoticed(Sense.SIGHT));
+        }
+
+        /** In high grass right in front of it. */
+        private void hides() {
+            Location at = seen(14);
+            int bx = at.getBlockX(), by = at.getBlockY(), bz = at.getBlockZ();
+            test.build(hides, bx, by, bz, Material.TALL_GRASS.createBlockData("[half=lower]"));
+            test.build(hides, bx, by + 1, bz, Material.TALL_GRASS.createBlockData("[half=upper]"));
+            hides.at(new Location(at.getWorld(), bx + 0.5, by, bz + 0.5));
         }
     }
 
@@ -578,6 +584,8 @@ final class SenseScenes {
     static final class Decoys extends Search {
         /** It does not know exactly where that was, and looks at it from some way off, in blocks. */
         private static final double LOOKS_FROM = 12;
+        /** They throw it so far away from it, and no further than this with everything it is higher or lower there, in blocks. */
+        private static final double THROWS = 20, MOST = 24;
         private Location where;
         private double first;
 
@@ -597,18 +605,24 @@ final class SenseScenes {
             return clue == null ? 0 : clue.sure;
         }
 
-        /** It hears that when it is not on its way through the ground right then. */
+        /** It hears that when it is not on its way through the ground right then, and not on top of a cliff. */
         private Script throwOne(Script script) {
-            return script.until(10 * SECOND, "it does not come out of the ground again", () -> mode.giant().isUp()).then(() -> {
-                where = level(20);
-                lands(Snowball.class, where);
-            });
+            return script.until(40 * SECOND, () -> "there is no place near it where something could land, " + says(), () -> mode.giant().isUp() && mode.giant().distance(where = level(THROWS)) <= MOST)
+                    .then(() -> lands(Snowball.class, where));
+        }
+
+        /** What it thinks of right after that, for the report. */
+        private String knows() {
+            Clue clue = mode.stealth().attention().best(where.getX(), where.getY(), where.getZ(), 0, null);
+            return String.format(Locale.ROOT, ", %.0f blocks away from it, %s. It thinks of %s", mode.giant().distance(where), says(), clue == null ? "nothing" : clue.why + " " + clue.sure);
         }
 
         @Override
         void write(Script script) {
-            throwOne(awake(script)).then(() -> first = lured())
-                    .expect("it does not hear a snowball", () -> first > 0)
+            throwOne(awake(script)).then(() -> {
+                first = lured();
+                if (first <= 0) test.problem("it does not hear a snowball" + knows());
+            })
                     .until(30 * SECOND, () -> "it does not go to look, " + says(), () -> mode.giant().distance(where) < LOOKS_FROM)
                     .until(30 * SECOND, "it does not leave again", () -> lured() == 0);
             throwOne(script).expect("the second one does not work half as well", () -> Math.abs(lured() / first - 0.5) < 0.1)
@@ -747,14 +761,14 @@ final class SenseScenes {
             List<StandIn> cast = super.cast();
             on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY, BloodSetting.HEAD_START);
             // It stays with them, as it would with somebody who is not alone
-            off(BloodSetting.BREAKS_OFF, BloodSetting.ALONE_REST);
+            off(BloodSetting.ALONE_REST);
             return cast;
         }
 
         @Override
         void write(Script script) {
-            shown(script).until(60 * SECOND, () -> "it does not strike at them, " + says(), () -> !test.hits().isEmpty())
-                    .until(30 * SECOND, () -> "it does not strike again at somebody who does not run, " + says(), () -> test.hits().size() > 1)
+            shown(script).until(60 * SECOND, () -> "it does not strike at them, " + says() + ". " + mode.strikes().aim(hides.player), () -> !test.hits().isEmpty())
+                    .until(30 * SECOND, () -> "it does not strike again at somebody who does not run, " + says() + ". " + mode.strikes().aim(hides.player), () -> test.hits().size() > 1)
                     .then(() -> {
                         if (test.hits().size() < 2) return;
                         NightTest.Hit hit = test.hits().getFirst();
@@ -816,7 +830,7 @@ final class SenseScenes {
             List<StandIn> cast = super.cast();
             on(Sense.SIGHT.setting, BloodSetting.TURN_MOST);
             // It only goes away for as long as it takes to get somewhere else
-            off(BloodSetting.BREAKS_OFF, BloodSetting.ALONE_REST);
+            off(BloodSetting.ALONE_REST);
             return cast;
         }
 

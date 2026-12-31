@@ -21,6 +21,7 @@ import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
@@ -55,20 +56,23 @@ final class Giant implements Ground {
     private static final String TAG = "chaoscraft_giant";
     /** Chunks to each side of it that are kept loaded. */
     private static final int HELD = 2;
-    /** With so many blocks between them and nothing else it is close enough to somebody. */
+    /** With so many blocks between them and nothing else it is close enough to somebody, at its usual size. */
     static final int NEAR = 3;
     /** It digs down so far from somebody, in blocks. */
     private static final int SHAFT_FROM = 6, SHAFT_TO = 14;
-    /** Ticks until it looks for a way again when it has none. */
-    private static final int SOON = 5;
+    /** Ticks until it looks for a way again when it has none, and when it is so close on the heels of somebody, in blocks. */
+    private static final int SOON = 5, HEELS = 12;
     /** For so many ticks nothing is too hard for it when it breaks out of something, unless it is this close to where it wants to be: walls are worth something. */
     private static final int BREAKS_OUT = 30, CLOSE = 14;
     /** Faster than this it runs, and slower than this it stands, in blocks a second. */
     private static final double RUNS = 5, STANDS = 0.4;
     /** How much slower or faster than it was made an animation can be. */
-    private static final double SLOWEST = 0.25, FASTEST = 1.8, TEARS = 0.6;
+    private static final double SLOWEST = 0.25, FASTEST = 2, TEARS = 0.6;
     /** Ticks it looks the same at least. */
     private static final int SAME = 4;
+    /** It does not get on when it has been in the same place for so many ticks, give or take so many blocks. */
+    private static final int STAYS = 15;
+    private static final double PLACE = 2;
     /** It turns all of itself to look at something that is further to its side than this, in degrees. */
     private static final float ASIDE = Neck.SIDE / 3;
     /** How high its eyes are when it stands, and how far ahead of it its mouth is, in blocks. */
@@ -76,8 +80,12 @@ final class Giant implements Ground {
     private static final double MOUTH = 2;
     /** Blocks that fly apart, and that can be heard to break, in one tick. */
     private static final int DUST = 4, CRACKS = 1;
-    /** Its big scream sounds as if it were no further away than this share of how far it can be heard. */
-    private static final double EVERYWHERE = 0.6;
+    /** When everybody has to hear it, a scream sounds as if it were no further away than this share of how far it can be heard. */
+    private static final double EVERYWHERE = 0.2;
+    /** What is left of it for a moment when it is gone all at once, and what glows in that for so many ticks. */
+    private static final Particle.DustOptions SMOKE = new Particle.DustOptions(Color.fromRGB(0x5A0004), 4);
+    private static final Color SPARKS = Color.fromRGB(0xB00808);
+    private static final int PUFFS = 160, GLOWS = 14;
     /** How far it sinks into the ground, in blocks, and how many ticks that takes when it is in a hurry and when the night is over. */
     private static final double DEEP = 14;
     static final int DIVING = 16;
@@ -114,8 +122,12 @@ final class Giant implements Ground {
 
     /** Where it wants to be, if anywhere, and how it goes there. */
     private boolean wants;
-    private int toX, toY, toZ, near = NEAR;
+    private int toX, toY, toZ, near;
     private Gait gait = Gait.WANDER;
+    /** It may go under the ground for that. */
+    private boolean burrows = true;
+    /** It runs straight on and does not look for another way. */
+    private boolean straight;
     /** The way it goes and where that leads, and when it last looked for one and to where. */
     private Route way = Route.NONE;
     private long wayTo = Long.MIN_VALUE, askedFor;
@@ -131,6 +143,9 @@ final class Giant implements Ground {
     private Text voice;
     /** How fast it has been lately, in blocks a second. */
     private double pace;
+    /** Where it has been for a while, and for how many ticks. */
+    private Location place;
+    private int stays;
     private Neck neck;
     private Location watches;
     private int screamsIn;
@@ -193,6 +208,12 @@ final class Giant implements Ground {
         grow();
     }
 
+    /** Is so big from now on. That can be seen when it comes out somewhere the next time. */
+    void size(double size) {
+        this.size = size;
+        grow();
+    }
+
     /** How fast and how strong it is from now on. */
     private void grow() {
         BloodConfig config = mode.config();
@@ -211,12 +232,13 @@ final class Giant implements Ground {
 
     /** Goes to somebody or something, and keeps going there until it is told something else. */
     void go(Gait gait, int x, int y, int z) {
-        go(gait, x, y, z, NEAR);
+        go(gait, x, y, z, near());
     }
 
     /** @param near it is there with so many blocks between them */
     void go(Gait gait, int x, int y, int z, int near) {
         wants = true;
+        straight = false;
         toX = x;
         toY = y;
         toZ = z;
@@ -228,11 +250,44 @@ final class Giant implements Ground {
         askedAt = -1000;
     }
 
+    /** Whether it may dig itself a tunnel to get somewhere from now on. When it is in one already it still gets out of it. */
+    void burrows(boolean may) {
+        if (may == burrows) return;
+        burrows = may;
+        wayTo = Long.MIN_VALUE;
+        askedAt = -1000;
+    }
+
     /** Runs somewhere right now. It does not wait until it is time to look for a way again. */
     void run(Location to) {
         go(Gait.HUNT, to.getBlockX(), to.getBlockY(), to.getBlockZ(), 1);
         askedAt = -1000;
     }
+
+    /** Where it ends up when it runs towards a place in a straight line: there, or in front of something it would have to go around or tear down. */
+    Location straight(Location to) {
+        return end(walker.straight(to.getX(), to.getZ()));
+    }
+
+    /** Runs somewhere in a straight line right now, over every step in the ground. @return see {@link #straight(Location)} */
+    Location runStraight(Location to) {
+        Route on = walker.straight(to.getX(), to.getZ());
+        Location end = end(on);
+        run(end);
+        // Whatever it was looking for does not count any more
+        scout.forget();
+        straight = true;
+        way = on;
+        wayTo = goal();
+        askedAt = age;
+        walker.follow(on);
+        return end;
+    }
+
+    private Location end(Route way) {
+        return new Location(land.world, way.last().x() + 0.5, way.last().y(), way.last().z() + 0.5);
+    }
+
 
     /** Stays where it is. @param rests what it looks like then */
     void stand(Pose rests) {
@@ -249,6 +304,13 @@ final class Giant implements Ground {
     void face(Location what) {
         watches = what;
         walker.turnTo(what.getX(), what.getZ());
+    }
+
+    /** Stands still all at once, goes down on its hands and turns to something. */
+    void drawUp(Location what) {
+        stand(Pose.CROUCH);
+        pace = 0;
+        face(what);
     }
 
     /**
@@ -302,6 +364,34 @@ final class Giant implements Ground {
     /** Comes out of the ground somewhere. @param voice what it screams then, or null for nothing */
     void rise(Location at, Text voice) {
         if (!dead) come(at, Stance.UPRIGHT, Pose.EMERGE, voice);
+    }
+
+    /** Is gone all at once, until it {@link #turnUp turns up} somewhere else. */
+    void vanishAtOnce() {
+        if (dead || gone) return;
+        leaveWay();
+        puff();
+        acts = false;
+        diving = 0;
+        sunk = 0;
+        gone = true;
+        vanish();
+    }
+
+    /** Is somewhere all at once, and screams there. @return see {@link #act} */
+    int turnUp(Location at, Text voice) {
+        int act = come(at, Stance.UPRIGHT, Pose.ROAR, voice);
+        puff();
+        return act;
+    }
+
+    /** Everybody who is close sees that. */
+    private void puff() {
+        if (mode.isFast()) return;
+        Location middle = place(0, EYES / 2, 0);
+        land.world.spawnParticle(Particle.DUST, middle, PUFFS, 1.4 * size, 2.6 * size, 1.4 * size, 0, SMOKE);
+        land.world.spawnParticle(Particle.LARGE_SMOKE, middle, PUFFS / 2, 1.2 * size, 2.4 * size, 1.2 * size, 0.02);
+        land.world.spawnParticle(Particle.TRAIL, middle, PUFFS / 2, 1.6 * size, 2.8 * size, 1.6 * size, 0, new Particle.Trail(middle, SPARKS, GLOWS));
     }
 
     /** Falls down to a place from the hole it has dug above it. @return see {@link #act} */
@@ -368,6 +458,12 @@ final class Giant implements Ground {
             walker.tick();
         }
         pace += (walker.strode() * 20 - pace) * 0.35;
+        if (place == null || distance(place) > PLACE) {
+            place = at();
+            stays = 0;
+        } else {
+            stays++;
+        }
         if (!acts && !dead) look();
         moveOn();
         turnHead();
@@ -396,18 +492,19 @@ final class Giant implements Ground {
             wayTo = askedFor;
             walker.follow(found);
         }
-        if (!wants || walker.isLeaping() || scout.isBusy()) return;
+        if (!wants || walker.isLeaping() || scout.isBusy() || straight && !walker.isLost()) return;
         long to = goal();
         boolean moved = to != wayTo;
         if (!moved && walker.isThere() && way.arrives()) return;
         boolean lost = walker.isLost() || walker.isThere() && moved;
-        if (age - askedAt < (lost ? SOON : walker.stance().isUnderground() ? againBelow : again)) return;
+        double left = distance(toX + 0.5, toY, toZ + 0.5);
+        if (age - askedAt < (lost ? SOON : walker.stance().isUnderground() ? againBelow : moved && left <= HEELS ? Math.min(SOON, again) : again)) return;
         askedAt = age;
         askedFor = to;
         scout.look(bodies.get(gait), new Trip(walker.blockX(), walker.blockY(), walker.blockZ(), walker.stance(), walker.isTearing(), toX, toY, toZ, near,
-                mode.config().on(BloodSetting.BREAKS), Gait.scaled(SHAFT_FROM, size), Gait.scaled(SHAFT_TO, size)), mode.isFast());
+                mode.config().on(BloodSetting.BREAKS), burrows, Gait.scaled(SHAFT_FROM, size), Gait.scaled(SHAFT_TO, size)), mode.isFast());
         // What holds it does not get any time for that
-        if (walker.held() >= free && distance(toX + 0.5, toY, toZ + 0.5) > CLOSE * size) walker.burst(BREAKS_OUT);
+        if (walker.held() >= free && left > CLOSE * size) walker.burst(BREAKS_OUT);
     }
 
     private long goal() {
@@ -448,7 +545,7 @@ final class Giant implements Ground {
                 for (int cz = floor(z - radius); cz <= floor(z + radius); cz++) {
                     double off = Math.sqrt((cx + 0.5 - x) * (cx + 0.5 - x) + (cy + 0.5 - y) * (cy + 0.5 - y) + (cz + 0.5 - z) * (cz + 0.5 - z));
                     BlockState was = off > radius + 0.5 ? null : land.state(cx, cy, cz);
-                    if (was != null && Toughness.work(toughness.of(was)) > 0) all.add(new Torn(cx, cy, cz, was, off));
+                    if (was != null && isThere(toughness.of(was))) all.add(new Torn(cx, cy, cz, was, off));
                 }
             }
         }
@@ -460,6 +557,11 @@ final class Giant implements Ground {
             if (tear(one.x, one.y, one.z)) torn.add(one);
         }
         return torn;
+    }
+
+    /** Is a block something it can tear out, however soft that is? */
+    static boolean isThere(long cell) {
+        return Toughness.work(cell) > 0 || Toughness.soft(cell);
     }
 
     /** A block it has torn out, and how far that was from the middle of it all. */
@@ -813,7 +915,7 @@ final class Giant implements Ground {
             case THROW -> "throws a piece of the ground";
             case DROP -> "drops in through the ceiling";
         };
-        return (gone ? "is somewhere under the ground, it went in" : says) + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
+        return (gone ? "is nowhere right now, it was last" : says) + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
     }
 
     /** Is it in the middle of something it does only once? */
@@ -855,9 +957,19 @@ final class Giant implements Ground {
         return wants && walker.isThere() && wayTo == goal();
     }
 
+    /** Has it been as close as it gets for a while, and not only until it has found its way to where somebody is by now? */
+    boolean isStuck() {
+        return isThere() && stays >= STAYS;
+    }
+
     /** Is it close enough to strike somebody there right now, with nothing in between? */
     boolean reaches(Location who) {
-        return walker.gets(who.getBlockX(), who.getBlockY(), who.getBlockZ(), NEAR);
+        return walker.gets(who.getBlockX(), who.getBlockY(), who.getBlockZ(), near());
+    }
+
+    /** With so many blocks between them and nothing else it is close enough to somebody. */
+    int near() {
+        return Math.max(1, Gait.scaled(NEAR, size));
     }
 
     /** How long something it does once is, in seconds, until something in it can be heard. */

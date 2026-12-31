@@ -124,6 +124,12 @@ final class Spots {
         return Math.clamp((stay.here.worn - rules.veins) / Math.max(1, rules.comes - rules.veins), 0.01, 1);
     }
 
+    /** For how long somebody has been where they are, in ticks. That goes faster when they have been under a roof for long. */
+    double worn(UUID who) {
+        Stay stay = stays.get(who);
+        return stay == null ? 0 : stay.here.worn;
+    }
+
     /** Whoever has been in one place for longer than all the others, or null when nobody has been anywhere for long. @param least in ticks */
     UUID longest(Collection<UUID> of, int least) {
         UUID longest = null;

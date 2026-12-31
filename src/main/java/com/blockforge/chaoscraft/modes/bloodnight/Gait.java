@@ -64,8 +64,9 @@ enum Gait {
         return scaled(new Room((int) of.applyAsDouble(width), high, 0, Math.min(high, LOW)), size);
     }
 
+    /** The whole blocks of that. It never says that it reaches somebody who is a little too high up. */
     private static Room scaled(Room room, double size) {
-        return new Room(Math.max(3, scaled(room.width(), size)), Math.max(2, scaled(room.height(), size)), scaled(room.clear(), size), scaled(room.reach(), size));
+        return new Room(Math.max(3, scaled(room.width(), size)), Math.max(2, scaled(room.height(), size)), scaled(room.clear(), size), (int) (room.reach() * size + 0.001));
     }
 
     static int scaled(int blocks, double size) {

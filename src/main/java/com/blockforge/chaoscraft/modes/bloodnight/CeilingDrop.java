@@ -30,6 +30,8 @@ final class CeilingDrop extends GiantAttack {
 
     CeilingDrop(BloodNightMode mode) {
         super(mode, "ceiling_drop", "It scratches at the ceiling right above you. Get away from there.", 2000, 2, 30);
+        // It goes into the ground for that, and players would rather have it after them all the time
+        config.setEnabled(false);
     }
 
     @Override
@@ -49,7 +51,7 @@ final class CeilingDrop extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        return !aim.reaches() && aim.off() <= FAR && mode.config().on(BloodSetting.BREAKS) && mode.mind().teleports().isReady(who) && ceiling(who.getLocation()) != NONE;
+        return !aim.reaches() && aim.off() * giant().size() <= FAR && mode.config().on(BloodSetting.BREAKS) && mode.mind().teleports().isReady(who) && ceiling(who.getLocation()) != NONE;
     }
 
     /** The lowest firm block over somebody's head, or {@link #NONE}. */

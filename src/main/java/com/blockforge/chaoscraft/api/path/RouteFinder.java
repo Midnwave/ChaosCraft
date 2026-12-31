@@ -48,10 +48,11 @@ public final class RouteFinder {
      * @param toX       the block of whoever it wants to get at
      * @param near      it is there with this many blocks between them, when there is no wall
      * @param digs      it may break its way. Otherwise it only shoves aside what does not slow it down
+     * @param burrows   it may go under the ground for that. Otherwise it only gets out of a tunnel, but not into one
      * @param shaftFrom it digs down no closer to them than this, counted from its middle
      * @param shaftTo   and no further off than this
      */
-    public record Trip(int x, int y, int z, Stance stance, boolean tears, int toX, int toY, int toZ, int near, boolean digs, int shaftFrom, int shaftTo) {}
+    public record Trip(int x, int y, int z, Stance stance, boolean tears, int toX, int toY, int toZ, int near, boolean digs, boolean burrows, int shaftFrom, int shaftTo) {}
 
     private RouteFinder() {}
 
@@ -242,7 +243,7 @@ public final class RouteFinder {
                     reach(at, nx, y + dy, nz, Stance.UPRIGHT, i * Math.hypot(dx, dz) / body.speed(Stance.UPRIGHT), false);
                     return;
                 }
-                if (whole(body.room(Stance.UPRIGHT), nx, y, nz) != 0) return;
+                if (!Toughness.open(whole(body.room(Stance.UPRIGHT), nx, y, nz))) return;
             }
         }
 
@@ -272,6 +273,7 @@ public final class RouteFinder {
         private void change(int at, Stance stance, int x, int y, int z, boolean tight) {
             for (Stance to : Stance.ALL) {
                 if (to == stance || !body.can(to)) continue;
+                if (!trip.burrows && to.isUnderground() && (to == Stance.SHAFT || !stance.isUnderground())) continue;
                 if (to == Stance.SHAFT) {
                     int off = Math.max(Math.abs(x - toX), Math.abs(z - toZ));
                     if (beyond || !trip.digs || y <= trip.toY + 2 || off < trip.shaftFrom || off > trip.shaftTo) continue;
@@ -334,7 +336,7 @@ public final class RouteFinder {
 
         /** Can it be there without breaking anything, and with a floor under it? */
         private boolean isOpen(Stance stance, int x, int y, int z) {
-            return whole(body.room(stance), x, y, z) == 0 && stands(stance, x, y, z);
+            return Toughness.open(whole(body.room(stance), x, y, z)) && stands(stance, x, y, z);
         }
 
         private long whole(Room room, int x, int y, int z) {

@@ -32,22 +32,23 @@ class AttackScenesTest {
     }
 
     private static List<Duel> duels() {
-        return AttackScenes.all().stream().map(Duel.class::cast).toList();
+        return NightTest.scenes("attacks", false).stream().map(Duel.class::cast).toList();
     }
 
     /** Are they where its claws, its feet or its jaws are at any moment? @param late for how many ticks they do nothing at first */
-    private static boolean isHit(Duel duel, Kind kind, boolean knows, int late) {
+    private static boolean isHit(Duel duel, Kind kind, boolean knows, int late, double size) {
         duel.home = new Location(null, 0.5, 64, 0.5);
         duel.y = 64;
+        duel.size = size;
         StandIn who = new StandIn(duel.stands(knows));
         Move move = MOVES.get(kind.pose());
         double before = 0;
         for (int tick = 0; tick <= move.length() * 20; tick++) {
             if (tick >= late) duel.acts(who, knows, tick - late);
             double now = tick / 20.0;
-            Spot at = Giant.seen(duel.home, 1, who.at());
+            Spot at = Giant.seen(duel.home, size, who.at());
             for (Blow blow : move.blows()) {
-                if (now >= blow.from() && before <= blow.to() && blow.hits(before, now, at.right(), at.up(), at.ahead(), GiantAttack.WIDE, 1.8)) return true;
+                if (now >= blow.from() && before <= blow.to() && blow.hits(before, now, at.right(), at.up(), at.ahead(), GiantAttack.WIDE / size, 1.8 / size)) return true;
             }
             before = now;
         }
@@ -57,11 +58,13 @@ class AttackScenesTest {
     /** What went wrong is kept by the title, and each part can be run alone. */
     @Test
     void everySceneHasATitleOfItsOwnAndAPart() {
-        List<Scene> all = NightTest.all();
-        assertEquals(all.size(), all.stream().map(scene -> scene.title).distinct().count());
-        assertEquals(Set.copyOf(NightTest.PARTS), all.stream().map(scene -> scene.part).collect(Collectors.toSet()));
-        assertTrue(all.stream().anyMatch(Scene::isLong), "the whole nights are left out of a quick look");
-        assertFalse(all.stream().allMatch(Scene::isLong));
+        List<Scene> all = NightTest.scenes(null, false), quick = NightTest.scenes(null, true), odds = NightTest.scenes(FullNights.ODDS, false);
+        for (List<Scene> each : List.of(all, odds)) assertEquals(each.size(), each.stream().map(scene -> scene.title).distinct().count());
+        for (String part : NightTest.PARTS) assertFalse(NightTest.scenes(part, false).isEmpty(), part);
+        assertTrue(all.stream().allMatch(scene -> NightTest.PARTS.contains(scene.part)));
+        assertTrue(all.stream().noneMatch(scene -> scene.part.equals(FullNights.ODDS)), "the odds are no test, they only say how hard a night is");
+        assertTrue(quick.size() < all.size() && quick.stream().noneMatch(Scene::isLong), "the whole nights are left out of a quick look");
+        assertTrue(odds.stream().allMatch(Scene::isLong));
     }
 
     @Test
@@ -74,10 +77,13 @@ class AttackScenesTest {
         for (Duel duel : duels()) {
             Kind kind = Melee.KINDS.stream().filter(one -> one.id().equals(duel.attack)).findFirst().orElse(null);
             if (kind == null) continue;
-            assertTrue(isHit(duel, kind, false, 0), duel.title);
-            // Without the wall it would get them, or that would not say anything about walls
-            if (!STEPS.contains(duel.attack)) assertTrue(isHit(duel, kind, true, 0), duel.title);
-            else for (int late = 0; late <= 1; late++) assertFalse(isHit(duel, kind, true, late), duel.title + ", " + late + " late");
+            for (double size : new double[] {BloodSetting.GIANT_SIZE.field().fallback(), Duel.MADE}) {
+                String about = duel.title + ", when its size is " + size;
+                assertTrue(isHit(duel, kind, false, 0, size), about);
+                // Without the wall it would get them, or that would not say anything about walls
+                if (!STEPS.contains(duel.attack)) assertTrue(isHit(duel, kind, true, 0, size), about);
+                else for (int late = 0; late <= 1; late++) assertFalse(isHit(duel, kind, true, late, size), about + ", " + late + " late");
+            }
         }
     }
 }

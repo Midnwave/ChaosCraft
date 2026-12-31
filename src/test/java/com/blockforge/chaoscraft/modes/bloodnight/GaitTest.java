@@ -23,15 +23,20 @@ class GaitTest {
         return setting -> changed.getOrDefault(setting, setting.field().fallback());
     }
 
-    /** The tests that send it through houses and caves are made with these numbers. */
+    /** The tests that send it through houses and caves are made with these numbers, for its usual size and for the one it was made in. */
     @Test
     void isTheOneThatWasTried() {
-        Physique body = Gait.HUNT.physique(with());
-        assertEquals(new Room(5, 11, 3, 15), body.room(Stance.UPRIGHT));
-        assertEquals(new Room(5, 6, 2, 3), body.room(Stance.FOURS));
-        assertEquals(new Room(10, 6, 0, 3), body.room(Stance.TUNNEL));
-        assertEquals(new Room(5, 4, 0, 3), body.room(Stance.FLAT));
-        assertEquals(new Room(5, 11, 0, 0), body.room(Stance.SHAFT));
+        Physique body = Gait.HUNT.physique(with()), made = Gait.HUNT.physique(with(BloodSetting.GIANT_SIZE, 1));
+        assertEquals(new Room(3, 6, 2, 7), body.room(Stance.UPRIGHT));
+        assertEquals(new Room(3, 3, 1, 1), body.room(Stance.FOURS));
+        assertEquals(new Room(5, 3, 0, 1), body.room(Stance.TUNNEL));
+        assertEquals(new Room(3, 2, 0, 1), body.room(Stance.FLAT));
+        assertEquals(new Room(3, 6, 0, 0), body.room(Stance.SHAFT));
+        assertEquals(new Room(5, 11, 3, 15), made.room(Stance.UPRIGHT));
+        assertEquals(new Room(5, 6, 2, 3), made.room(Stance.FOURS));
+        assertEquals(new Room(10, 6, 0, 3), made.room(Stance.TUNNEL));
+        assertEquals(new Room(5, 4, 0, 3), made.room(Stance.FLAT));
+        assertEquals(new Room(5, 11, 0, 0), made.room(Stance.SHAFT));
         assertEquals(16.6, body.speed(Stance.UPRIGHT));
         assertEquals(9, body.speed(Stance.FOURS));
         assertEquals(9, body.speed(Stance.TUNNEL));

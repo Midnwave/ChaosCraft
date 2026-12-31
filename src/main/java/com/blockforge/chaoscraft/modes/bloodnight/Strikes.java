@@ -63,6 +63,8 @@ final class Strikes {
     private final Map<String, Integer> ready = new HashMap<>(), looks = new HashMap<>();
     /** Until when nothing hits them. */
     private final Map<UUID, Integer> spared = new HashMap<>();
+    /** How often each of them was hit so far. */
+    private final Map<UUID, Integer> hits = new HashMap<>();
     private final Map<UUID, Track> tracks = new HashMap<>();
     private int age, rests;
 
@@ -83,10 +85,10 @@ final class Strikes {
     void tick() {
         age++;
         for (Player player : mode.playing()) tracks.computeIfAbsent(player.getUniqueId(), id -> new Track()).follow(player.getLocation());
-        boolean busy = isBusy();
+        boolean tires = running.stream().anyMatch(attack -> attack.holds() && attack.tires());
         for (GiantAttack attack : List.copyOf(running)) attack.tick();
         running.removeIf(attack -> !attack.isActive());
-        if (busy && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE) / Math.max(1, mode.mind().hurry()));
+        if (tires && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE) / Math.max(1, mode.mind().hurry()));
     }
 
     /** Is it in the middle of an attack? What it has thrown flies on by itself. */
@@ -109,12 +111,14 @@ final class Strikes {
             else looks.put(attack.getId(), age + attack.looksAgain());
         }
         if (fitting.isEmpty()) return false;
-        if (aim.far() > BESIDE && Math.abs(aim.at().aside()) > TURNS) {
+        GiantAttack next = pick(fitting);
+        // Before it runs it turns to them anyway
+        if (!(next instanceof Charge) && aim.far() > BESIDE && Math.abs(aim.at().aside()) > TURNS) {
             giant.stand(Pose.IDLE);
             giant.face(who.getEyeLocation());
             return true;
         }
-        begin(pick(fitting), who);
+        begin(next, who);
         return true;
     }
 
@@ -126,7 +130,7 @@ final class Strikes {
     boolean tearAt(Player who) {
         if (isResting() || isBusy() || giant.isActing()) return false;
         Aim aim = aim(who);
-        Aim clear = new Aim(aim.at(), aim.stance(), aim.upright(), aim.grounded(), true, true, aim.reaches(), aim.stuck());
+        Aim clear = new Aim(aim.at(), aim.stance(), aim.upright(), aim.grounded(), true, true, aim.reaches(), aim.stuck(), aim.size());
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
             if (!(one instanceof Melee attack) || !isReady(attack) || !attack.fits(clear, who)) continue;
             begin(attack, who);
@@ -138,6 +142,11 @@ final class Strikes {
     /** Does it still catch its breath after an attack? */
     boolean isResting() {
         return age < rests;
+    }
+
+    /** What it is in the middle of, or null. */
+    GiantAttack doing() {
+        return running.stream().filter(GiantAttack::holds).findFirst().orElse(null);
     }
 
     private boolean isReady(GiantAttack attack) {
@@ -199,7 +208,7 @@ final class Strikes {
     Aim aim(Player who) {
         Location at = who.getLocation();
         boolean upright = giant.hasHeadroom(), reaches = giant.reaches(at);
-        return new Aim(giant.spot(soon(who, LEAD)), giant.stance(), upright, giant.isGrounded(), wall(side(giant.spot(at), upright), who) == null, isWide(who), reaches, giant.isThere() && !reaches);
+        return new Aim(giant.spot(soon(who, LEAD)), giant.stance(), upright, giant.isGrounded(), wall(side(giant.spot(at), upright, giant.size()), who) == null, isWide(who), reaches, giant.isStuck() && !reaches, giant.size());
     }
 
     /** Where somebody is in so many ticks if they go on like that. */
@@ -209,10 +218,16 @@ final class Strikes {
         return track == null ? at : at.add(track.way.getX() * ticks, 0, track.way.getZ() * ticks);
     }
 
-    /** The side of it that is towards somebody, as close as it gets to the height they are at. @param upright it is on its feet, or gets up for that */
-    static Spot side(Spot at, boolean upright) {
-        double part = Math.min(1, SIDES / Math.max(0.01, at.far()));
-        return new Spot(at.right() * part, Math.clamp(at.up() + 1, 1, upright ? HIGH : LOW), at.ahead() * part);
+    /**
+     * The side of it that is towards somebody, as close as it gets to the height they are at. However small it is, that is a whole
+     * block above its feet at least, or every little step in the ground would be a wall.
+     *
+     * @param upright it is on its feet, or gets up for that
+     * @param size    how big it is next to its usual size
+     */
+    static Spot side(Spot at, boolean upright, double size) {
+        double part = Math.min(1, SIDES / Math.max(0.01, at.far())), low = Math.max(1, 1 / size);
+        return new Spot(at.right() * part, Math.clamp(at.up() + low, low, Math.max(low, upright ? HIGH : LOW)), at.ahead() * part);
     }
 
     /** The middle of the first firm block between something of it and somebody, or null when nothing is in the way. */
@@ -223,7 +238,7 @@ final class Strikes {
     /** Is there room to swing at somebody? In a narrow hole its claws only hit what is around that. */
     boolean isWide(Player who) {
         Spot at = giant.spot(who.getLocation());
-        double far = Math.max(0.01, at.far()), right = at.right() / far, ahead = at.ahead() / far, up = side(at, true).up();
+        double far = Math.max(0.01, at.far()), right = at.right() / far, ahead = at.ahead() / far, up = side(at, true, giant.size()).up();
         return wall(new Spot(right * ALONG + ahead * SWING, up, ahead * ALONG - right * SWING), who) == null
                 || wall(new Spot(right * ALONG - ahead * SWING, up, ahead * ALONG + right * SWING), who) == null;
     }
@@ -240,14 +255,25 @@ final class Strikes {
         return Math.max(0, spared.getOrDefault(who.getUniqueId(), 0) - age);
     }
 
+    /** How often somebody was hit in this night. */
+    int hits(Player who) {
+        return hits.getOrDefault(who.getUniqueId(), 0);
+    }
+
     /** Where it runs to in a straight line right now, whoever is in its way, or null. */
     Location straightTo() {
         return running.stream().filter(Charge.class::isInstance).map(attack -> ((Charge) attack).straightTo()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
+    /** Where the ground lands that it has ripped out to throw, or null. */
+    Location landsAt() {
+        return running.stream().filter(ThrownGround.class::isInstance).map(attack -> ((ThrownGround) attack).landsAt()).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
     /** Something has hit somebody. @param size half hearts, before armor and everything else that softens a hit */
     void landed(Player who, GiantAttack attack, double size) {
         spared.put(who.getUniqueId(), age + mode.config().ticks(BloodSetting.MERCY));
+        hits.merge(who.getUniqueId(), 1, Integer::sum);
         if (mode.test() != null) mode.test().reached(who, attack.getId(), size);
         if (mode.phase() == Phase.STEALTH) mode.stealth().stalker().caught(who);
         else mode.mind().caught(who, attack.isItself());

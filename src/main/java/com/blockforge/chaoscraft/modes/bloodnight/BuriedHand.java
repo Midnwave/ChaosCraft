@@ -105,7 +105,7 @@ final class BuriedHand extends GiantAttack {
     protected void onSpawn(Location center) {
         at = center.clone();
         for (int down = 0; down < UNDER; down++) {
-            if (Toughness.firm(giant().cell(at.getBlockX(), at.getBlockY() - down - 1, at.getBlockZ())) == 0) continue;
+            if (!Toughness.solid(giant().cell(at.getBlockX(), at.getBlockY() - down - 1, at.getBlockZ()))) continue;
             at.setY(at.getBlockY() - down);
             return;
         }
@@ -138,11 +138,11 @@ final class BuriedHand extends GiantAttack {
     }
 
     private void grab() {
-        double size = giant().size(), reach = (get(REACH) + WIDE) * size;
+        double size = giant().size(), reach = get(REACH) + WIDE;
         for (Player who : all()) {
             Location there = who.getLocation();
             double up = there.getY() - at.getY();
-            if (Math.hypot(there.getX() - at.getX(), there.getZ() - at.getZ()) > reach || up < LOW * size || up > HIGH * size) continue;
+            if (Math.hypot(there.getX() - at.getX(), there.getZ() - at.getZ()) > reach || up < LOW || up > HIGH) continue;
             hit(who, 1, "was dragged into the ground by ???", new Vector(0, THROWS, 0));
         }
         giant().rip(at.getX(), at.getY() - 0.5, at.getZ(), TEARS * size, GROUND);

@@ -32,10 +32,11 @@ final class AttackScenes {
     private record Broken(String name, Box box, Block of, int were) {}
 
     /**
-     * One attack, first at somebody who does nothing about it and then at somebody who knows what to do. It stands at home on a wide
-     * floor with nothing else around it and looks south.
+     * One attack, first at somebody who does nothing about it and then at somebody who knows what to do, and all of that once more
+     * when it is as big as its model was made. It stands at home on a wide floor with nothing else around it and looks south.
      */
     abstract static class Duel extends Scene {
+        static final double MADE = 1;
         /** How far the floor goes to each side, and so high over it everything is taken away, in blocks. */
         private static final int SIDE = 16, HIGH = 26;
         /** Ticks until it stands there, and how long an attack can be. */
@@ -45,6 +46,8 @@ final class AttackScenes {
 
         final String attack;
         private final Stance stance;
+        /** How big it is right now. */
+        double size;
         StandIn careless, clever;
         private final List<Broken> breaks = new ArrayList<>();
         private GiantAttack runs;
@@ -76,8 +79,13 @@ final class AttackScenes {
         @Override
         void write(Script script) {
             chase(script);
-            round(script, careless, false);
-            round(script, clever, true);
+            for (double size : new double[] {BloodSetting.GIANT_SIZE.field().fallback(), MADE}) plays(script, size);
+        }
+
+        /** Both of them, with a giant of that size. */
+        void plays(Script script, double size) {
+            round(script, careless, false, size);
+            round(script, clever, true, size);
         }
 
         // ---- What each of them is about ----
@@ -101,13 +109,15 @@ final class AttackScenes {
 
         // ---- One round ----
 
-        final void round(Script script, StandIn who, boolean knows) {
+        final void round(Script script, StandIn who, boolean knows, double size) {
             script.then(() -> {
+                this.size = size;
                 careless.at(away());
                 clever.at(away());
                 breaks.clear();
                 fill(new Box(-SIDE, SIDE, -1, -1, -SIDE, SIDE), Blocks.STONE);
                 fill(new Box(-SIDE, SIDE, 0, HIGH, -SIDE, SIDE), Blocks.AIR);
+                mode.giant().size(size);
                 mode.giant().breakOut(home, stance, Text.BIG_SCREAM);
             }).pause(SETTLES).then(() -> {
                 builds(knows);
@@ -118,22 +128,31 @@ final class AttackScenes {
                 now = 0;
                 // As it is at first, and not as staff have made it
                 GiantAttack usual = Strikes.all(mode).stream().filter(one -> one.getId().equals(attack)).findFirst().orElseThrow();
-                if (!knows && hurts() && usual.isItself() && !usual.fits(mode.strikes().aim(who.player), who.player)) test.problem("it would never do that by itself to somebody who is there");
+                if (!knows && hurts() && usual.isItself() && !usual.fits(mode.strikes().aim(who.player), who.player)) wrong("it would never do that by itself to somebody who is there");
                 runs = mode.strikes().begin(usual, who.player);
             }).until(LONGEST, "it never gets done with it", () -> {
                 acts(who, knows, now++);
                 return !runs.isActive();
             }).then(() -> {
                 boolean hit = wasHit(who, since);
-                if (hit && !hurts()) test.problem("it hits somebody, and it should not do that by itself");
-                else if (hit && knows) test.problem("it hits somebody who does the right thing");
-                else if (!hit && !knows && hurts()) test.problem("it does not hit somebody who does nothing about it");
-                for (Broken one : breaks) if (count(one.box, one.of) == one.were) test.problem("it does not break " + one.name);
+                if (hit && !hurts()) wrong("it hits somebody, and it should not do that by itself");
+                else if (hit && knows) wrong("it hits somebody who does the right thing");
+                else if (!hit && !knows && hurts()) wrong("it does not hit somebody who does nothing about it");
+                for (Broken one : breaks) if (count(one.box, one.of) == one.were) wrong("it does not break " + one.name);
                 after(who, knows);
             });
         }
 
+        final void wrong(String what) {
+            test.problem(what + ", when its size is " + size);
+        }
+
         // ---- Places and blocks ----
+
+        /** So many blocks at its usual size, as whole blocks for the size it has. */
+        final int blocks(double usual) {
+            return (int) Math.round(usual * size);
+        }
 
         /** @param right less than 0 is to its left */
         final Location at(double right, double up, double ahead) {
@@ -169,7 +188,7 @@ final class AttackScenes {
 
     /** Walls all around them, which hold for one sweep. */
     static final class ClawSweep extends Duel {
-        private static final Box WALLS = new Box(-1, 1, 0, 2, 4, 6);
+        private static final double FAR = 5;
 
         ClawSweep() {
             super("claw_sweep", "Claw sweep: a wall stops it, and then that wall is gone");
@@ -178,14 +197,16 @@ final class AttackScenes {
         @Override
         void builds(boolean knows) {
             if (!knows) return;
-            fill(WALLS, Blocks.STONE);
-            fill(new Box(0, 0, 0, 2, 5, 5), Blocks.AIR);
-            hasToBreak("the wall in front of them", WALLS, Blocks.STONE);
+            int far = blocks(FAR);
+            Box walls = new Box(-1, 1, 0, 2, far - 1, far + 1);
+            fill(walls, Blocks.STONE);
+            fill(new Box(0, 0, 0, 2, far, far), Blocks.AIR);
+            hasToBreak("the wall in front of them", walls, Blocks.STONE);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, 5);
+            return at(0, 0, blocks(FAR));
         }
     }
 
@@ -199,7 +220,7 @@ final class AttackScenes {
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, knows ? 2 : 1);
+            return at(0, 0, (knows ? 2 : 1) * size);
         }
 
         @Override
@@ -210,7 +231,8 @@ final class AttackScenes {
 
     /** They stand on a pillar, with a roof over them or without. */
     static final class OverheadClaw extends Duel {
-        private static final Box ROOF = new Box(-1, 1, 7, 7, 3, 5);
+        /** So far away the pillar is, and so high. */
+        private static final double FAR = 4, HIGH = 5;
 
         OverheadClaw() {
             super("overhead_claw", "Overhead claw: a roof stops it, and then that roof is gone");
@@ -218,15 +240,21 @@ final class AttackScenes {
 
         @Override
         void builds(boolean knows) {
-            fill(new Box(0, 0, 0, 4, 4, 4), Blocks.STONE);
+            int far = blocks(FAR), top = high();
+            fill(new Box(0, 0, 0, top - 1, far, far), Blocks.STONE);
             if (!knows) return;
-            fill(ROOF, Blocks.STONE);
-            hasToBreak("the roof over them", ROOF, Blocks.STONE);
+            Box roof = new Box(-1, 1, top + 2, top + 2, far - 1, far + 1);
+            fill(roof, Blocks.STONE);
+            hasToBreak("the roof over them", roof, Blocks.STONE);
+        }
+
+        private int high() {
+            return (int) Math.ceil(HIGH * size);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 5, 4);
+            return at(0, high(), blocks(FAR));
         }
     }
 
@@ -240,7 +268,7 @@ final class AttackScenes {
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, 6);
+            return at(0, 0, 6 * size);
         }
 
         @Override
@@ -251,8 +279,6 @@ final class AttackScenes {
 
     /** Something firm is between them and its tunnel. */
     static final class TunnelClaw extends Duel {
-        private static final Box WALL = new Box(-3, 3, 0, 3, 5, 6);
-
         TunnelClaw() {
             super("tunnel_claw", "Tunnel claw: it does not get around a corner", Stance.TUNNEL);
         }
@@ -260,13 +286,14 @@ final class AttackScenes {
         @Override
         void builds(boolean knows) {
             if (!knows) return;
-            fill(WALL, Blocks.STONE);
-            hasToBreak("what is in its way", WALL, Blocks.STONE);
+            Box wall = new Box(-3, 3, 0, 3, blocks(5), blocks(6));
+            fill(wall, Blocks.STONE);
+            hasToBreak("what is in its way", wall, Blocks.STONE);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, 9);
+            return at(0, 0, blocks(9));
         }
     }
 
@@ -278,13 +305,14 @@ final class AttackScenes {
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, knows ? 8 : 4);
+            return at(0, 0, blocks(knows ? 9 : 4));
         }
     }
 
     /** They are in a hole in the ground, with three blocks over them or with five. */
     static final class Slam extends Duel {
         private static final int THIN = 3, THICK = 5;
+        private static final double FAR = 5;
 
         Slam() {
             super("ground_slam", "Ground slam: it goes through a thin roof, but not through a thick one");
@@ -296,22 +324,24 @@ final class AttackScenes {
 
         @Override
         void builds(boolean knows) {
-            int roof = roof(knows);
-            fill(new Box(-2, 2, -roof - 3, -1, 3, 7), Blocks.STONE);
-            fill(new Box(0, 0, -roof - 2, -roof - 1, 5, 5), Blocks.AIR);
-            if (!knows) hasToBreak("the roof over them", new Box(0, 0, -roof, -1, 5, 5), Blocks.STONE);
+            int roof = roof(knows), far = blocks(FAR);
+            fill(new Box(-2, 2, -roof - 3, -1, far - 2, far + 2), Blocks.STONE);
+            fill(new Box(0, 0, -roof - 2, -roof - 1, far, far), Blocks.AIR);
+            if (!knows) hasToBreak("the roof over them", new Box(0, 0, -roof, -1, far, far), Blocks.STONE);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, -roof(knows) - 2, 5);
+            return at(0, -roof(knows) - 2, blocks(FAR));
         }
     }
 
     /** They are in a narrow tunnel, close to the opening or at the end of it. */
     static final class Arms extends Duel {
-        /** Any closer than this there is no room for a wall between it and somebody, in blocks. */
-        private static final int CLOSE = 6;
+        /** Any closer than this there is no room for a wall between it and somebody, in blocks at its usual size, and in blocks however small it is. */
+        private static final int CLOSE = 6, CLOSEST = 4;
+        /** How far away the opening is, and the other end of the tunnel, in blocks. */
+        private static final int OPENS = 4, ENDS = 15;
 
         Arms() {
             super("reaching_arm", "Reaching arm: it does not get to the end of a long hole");
@@ -319,25 +349,25 @@ final class AttackScenes {
 
         @Override
         void builds(boolean knows) {
-            fill(new Box(-2, 2, 0, 3, 4, 16), Blocks.STONE);
-            fill(new Box(0, 0, 0, 1, 4, 15), Blocks.AIR);
+            fill(new Box(-2, 2, 0, 3, blocks(OPENS), ENDS + 1), Blocks.STONE);
+            fill(new Box(0, 0, 0, 1, blocks(OPENS), ENDS), Blocks.AIR);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, knows ? 14 : 8);
+            return at(0, 0, blocks(knows ? 14 : 8));
         }
 
         /** Walls all around somebody stop it as well, however far away they are and however thin that is. */
         @Override
         void after(StandIn who, boolean knows) {
             if (knows) return;
-            for (int far = CLOSE; far <= Arm.REACH; far++) {
-                fill(new Box(-2, 2, 0, 3, 3, 16), Blocks.AIR);
+            for (int far = Math.max(CLOSEST, blocks(CLOSE)); far <= Arm.REACH * size; far++) {
+                fill(new Box(-2, 2, 0, 3, blocks(OPENS) - 1, ENDS + 1), Blocks.AIR);
                 fill(new Box(-2, 2, 0, 3, far - 2, far + 2), Blocks.STONE);
                 fill(new Box(-1, 1, 0, 2, far - 1, far + 1), Blocks.AIR);
                 for (double off = -1; off <= 1; off += 0.5) {
-                    if (Arm.gets(mode.giant(), mode.giant().at(), at(0, 0, far + off))) test.problem("it goes right through a thin wall that is " + (far - 2) + " blocks away");
+                    if (Arm.gets(mode.giant(), mode.giant().at(), at(0, 0, far + off))) wrong("it goes right through a thin wall that is " + (far - 2) + " blocks away");
                 }
             }
         }
@@ -366,9 +396,9 @@ final class AttackScenes {
 
         @Override
         void after(StandIn who, boolean knows) {
-            if (count(window(knows), Blocks.GLASS) > 0) test.problem("there is still glass left");
+            if (count(window(knows), Blocks.GLASS) > 0) wrong("there is still glass left");
             BlockData torch = who.sees.get(Position.block(x + 2, y, z + 10));
-            if (torch == null || torch.getLightEmission() > 0) test.problem("the lights do not go out");
+            if (torch == null || torch.getLightEmission() > 0) wrong("the lights do not go out");
         }
     }
 
@@ -411,6 +441,14 @@ final class AttackScenes {
         }
 
         @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            // It counts as a teleport, and here it does that again and again
+            off(BloodSetting.TELEPORT_PAUSE, BloodSetting.TELEPORT_SAME, BloodSetting.TELEPORT_GRIP_1, BloodSetting.TELEPORT_GRIP_2, BloodSetting.TELEPORT_GRIP_3);
+            return cast;
+        }
+
+        @Override
         void builds(boolean knows) {
             fill(ROOF, Blocks.STONE);
             hasToBreak("the ceiling", ROOF, Blocks.STONE);
@@ -428,24 +466,26 @@ final class AttackScenes {
 
         @Override
         void after(StandIn who, boolean knows) {
-            if (!heard(who, Text.SCRATCHES)) test.problem("they cannot hear it scratch at the ceiling");
+            if (!heard(who, Text.SCRATCHES)) wrong("they cannot hear it scratch at the ceiling");
         }
     }
 
-    /** They turn aside when it no longer does. */
+    /** They run to one side until it no longer turns, and then to the other one. */
     static final class RunOver extends Duel {
         /** So long the lane it runs along is, so far that goes to each side, and so high up nothing is in the way, in blocks. */
         private static final int LONG = 34, SIDE = 9, HIGH = 14;
-        /** They begin with it after so many ticks, and stay on the lane. */
-        private static final int STEPS = 10;
+        /** It takes them so many ticks to see that, and they stay on the lane. */
+        private static final int REACTS = 6;
         private static final double MOST = 7;
+        private Matador matador;
 
         RunOver() {
-            super(Charge.ID, "Charge: whoever turns aside when it is close is not run over");
+            super(Charge.ID, "Charge: whoever turns around when its jaws snap is not run over");
         }
 
         @Override
         void builds(boolean knows) {
+            matador = new Matador(() -> REACTS);
             fill(new Box(-SIDE, SIDE, -1, -1, 0, LONG), Blocks.STONE);
             fill(new Box(-SIDE, SIDE, 0, HIGH, 0, LONG), Blocks.AIR);
         }
@@ -462,7 +502,9 @@ final class AttackScenes {
 
         @Override
         void acts(StandIn who, boolean knows, int now) {
-            if (knows && now >= STEPS) who.at(at(-Math.min(MOST, (now - STEPS) * STEP), 0, far()));
+            if (!knows) return;
+            Location next = who.at().add(matador.way(who.at()).multiply(STEP));
+            if (Math.abs(next.getX() - home.getX()) <= MOST && next.getZ() > home.getZ()) who.at(next);
         }
     }
 
@@ -493,13 +535,13 @@ final class AttackScenes {
 
         @Override
         void after(StandIn who, boolean knows) {
-            if (!heard(who, Text.SCRATCHES)) test.problem("they cannot hear it scratch under the ground");
+            if (!heard(who, Text.SCRATCHES)) wrong("they cannot hear it scratch under the ground");
         }
     }
 
     /** They stand on a tower that is one block wide. */
     static final class ThinTower extends Duel {
-        private static final Box TOWER = new Box(0, 0, 0, 23, 5, 5);
+        private static final int HIGH = 24;
 
         ThinTower() {
             super("falling_tower", "Falling tower: nothing is left of it");
@@ -510,14 +552,18 @@ final class AttackScenes {
             return false;
         }
 
+        private Box tower() {
+            return new Box(0, 0, 0, HIGH - 1, blocks(5), blocks(5));
+        }
+
         @Override
         void builds(boolean knows) {
-            fill(TOWER, Blocks.COBBLESTONE);
+            fill(tower(), Blocks.COBBLESTONE);
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 24, 5);
+            return at(0, HIGH, blocks(5));
         }
 
         @Override
@@ -527,15 +573,14 @@ final class AttackScenes {
 
         @Override
         void after(StandIn who, boolean knows) {
-            int left = count(TOWER, Blocks.COBBLESTONE);
-            if (left > 0) test.problem(left + " blocks of it are still there");
+            int left = count(tower(), Blocks.COBBLESTONE);
+            if (left > 0) wrong(left + " blocks of it are still there");
         }
 
         /** There is nothing anybody could do about it. */
         @Override
-        void write(Script script) {
-            chase(script);
-            round(script, careless, false);
+        void plays(Script script, double size) {
+            round(script, careless, false, size);
             script.during(3 * SECOND, () -> falls(careless)).expect("whoever stood on it is still up there", () -> careless.at().getY() < y + 1);
         }
     }

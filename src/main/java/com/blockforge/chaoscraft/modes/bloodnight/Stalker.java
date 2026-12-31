@@ -51,14 +51,14 @@ final class Stalker {
     /** So close to a place it does not have to go on, and from further away than this it hurries on all fours at first, in blocks. */
     private static final double CLOSE = 3.5, HURRIES_FROM = 26;
 
-    /** Whoever it searches around has been in the same place for so many ticks at least, and it looks so far from them. */
+    /** Whoever it searches around has been in the same place for so many ticks at least, and it looks so far from them, in blocks at its usual size. */
     private static final int STILL = 160, SOON = 100;
     private static final double SEARCHES_FROM = 5, SEARCHES_TO = 12;
     /** Ticks until it looks at the next bed, how far it goes for that, and how close to it it has to be. */
     private static final int BED_AGAIN = 900;
     private static final double BED_WITHIN = 80, BED_CLOSE = 16;
 
-    /** It turns to a hole for so many ticks before it reaches in, when somebody is no further away than this. */
+    /** It turns to a hole for so many ticks before it reaches in, when somebody is no further away than this, in blocks at its usual size. */
     private static final int FACES = 20;
     private static final double REACHES = 11, REACHES_UP = 5;
 
@@ -103,6 +103,8 @@ final class Stalker {
     /** Whom it comes for, or null, since when, and when it got to them, or -1. */
     private Hider prey;
     private int since, met;
+    /** For how many ticks it could not do anything to them although it reaches them. */
+    private int idle;
     /** What it is busy with, or null, how much had been noticed about that when it last looked, and for how many ticks there has been nothing new. */
     private Clue clue;
     private int news, quiet;
@@ -305,7 +307,7 @@ final class Stalker {
         stealth.scares().laugh(who.at, giant.eyes());
         if (who.under && knock(who)) return true;
         about = who;
-        Location place = footholds.find(giant.room(), who.at, SEARCHES_FROM, SEARCHES_TO, List.of());
+        Location place = footholds.find(giant.room(), who.at, SEARCHES_FROM * giant.size(), SEARCHES_TO * giant.size(), List.of());
         go(Errand.SEARCH, Gait.WANDER, place == null ? surface(who.at.getX(), who.at.getY(), who.at.getZ()) : place, SEARCHES);
         return true;
     }
@@ -326,7 +328,7 @@ final class Stalker {
 
     private boolean canReach(Location who) {
         Location at = giant.at();
-        return Math.hypot(at.getX() - who.getX(), at.getZ() - who.getZ()) <= REACHES && Math.abs(at.getY() - who.getY()) <= REACHES_UP;
+        return Math.hypot(at.getX() - who.getX(), at.getZ() - who.getZ()) <= REACHES * giant.size() && Math.abs(at.getY() - who.getY()) <= REACHES_UP * giant.size();
     }
 
     /** Its hand is in there. Whoever is close to it and has no wall in between is found. */
@@ -402,7 +404,7 @@ final class Stalker {
         met = -1;
         clue = sure;
         to = null;
-        roaring = lets = rests = 0;
+        roaring = lets = rests = idle = 0;
         isNew();
         if (sure.why == Sense.SIGHT) {
             roar();
@@ -463,7 +465,7 @@ final class Stalker {
             return;
         }
         // Only when it really knows where they are right now
-        if (mode.config().on(BloodSetting.STRIKES_EARLY) && age - prey.noticedAt <= GLIMPSE && mode.strikes().strike(player)) return;
+        if (mode.config().on(BloodSetting.STRIKES_EARLY) && age - prey.noticedAt <= GLIMPSE && strikes(player)) return;
         if (clue.news != news) isNew();
         else quiet++;
         // What it only knows from somebody else it has to look at first
@@ -472,8 +474,19 @@ final class Stalker {
             lose();
             return;
         }
-        giant.go(Gait.PROWL, place.getBlockX(), place.getBlockY(), place.getBlockZ());
+        giant.go(Gait.PROWL, place.getBlockX(), place.getBlockY(), place.getBlockZ(), idle > GiantMind.IDLE ? GiantMind.CLOSER : giant.near());
         giant.watch(age - prey.seenAt <= GLIMPSE ? player.getEyeLocation() : place.add(0, 1, 0));
+    }
+
+    /** Strikes at them. When it is right in front of them and cannot because of what is around them, it tears at that after a moment. @return whether it is busy with that now */
+    private boolean strikes(Player player) {
+        if (mode.strikes().strike(player)) {
+            idle = 0;
+            return true;
+        }
+        if (mode.strikes().isResting()) return false;
+        idle = giant.reaches(player.getLocation()) ? idle + 1 : 0;
+        return idle >= GiantMind.TEARS && mode.strikes().tearAt(player);
     }
 
     /** It has seen them, and lets them know. */

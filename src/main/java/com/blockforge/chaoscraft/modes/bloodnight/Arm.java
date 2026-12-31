@@ -8,6 +8,8 @@ final class Arm {
     private static final double FROM = 1.5, TO = 9.5, HIGH = 1.8;
     /** So far around its hand it feels somebody. */
     private static final double HAND = 3;
+    /** From here to there above their feet there is something of them it can get hold of, in blocks. */
+    private static final double LEGS = 0.4, HEAD = 1.6;
     /** The furthest it gets at anybody. */
     static final double REACH = TO + HAND;
 
@@ -21,12 +23,15 @@ final class Arm {
      */
     static boolean gets(Giant giant, Location stands, Location who) {
         double size = giant.size();
-        Location shoulder = Giant.on(stands, size, 0, HIGH, FROM), middle = who.clone().add(0, 1, 0), hand = shoulder;
+        Location shoulder = Giant.on(stands, size, 0, HIGH, FROM), hand = shoulder;
+        // The closest part of them, or it would not get at anybody who is further down when it is small
+        Location part = who.clone();
+        part.setY(Math.clamp(shoulder.getY(), who.getY() + LEGS, who.getY() + HEAD));
         for (double ahead = FROM; ahead <= TO; ahead++) {
             Location there = Giant.on(stands, size, 0, HIGH, ahead);
             // Nor does its hand stop in the middle of a wall and feel what is behind that
-            if (there.distance(middle) < hand.distance(middle) && !giant.isWall(there.getBlockX(), there.getBlockY(), there.getBlockZ())) hand = there;
+            if (there.distance(part) < hand.distance(part) && !giant.isWall(there.getBlockX(), there.getBlockY(), there.getBlockZ())) hand = there;
         }
-        return hand.distance(middle) <= HAND * size && giant.wall(shoulder, hand) == null && giant.wall(hand, middle) == null;
+        return hand.distance(part) <= HAND * size && giant.wall(shoulder, hand) == null && giant.wall(hand, part) == null;
     }
 }

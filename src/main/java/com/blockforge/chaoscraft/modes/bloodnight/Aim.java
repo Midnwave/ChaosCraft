@@ -14,15 +14,25 @@ import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
  * @param wide     and there is room for a swing as well: they are not in some narrow hole
  * @param reaches  they are close enough to strike them
  * @param stuck    it does not get any closer, and still does not reach them
+ * @param size     how big it is next to its usual size
  */
-record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean free, boolean wide, boolean reaches, boolean stuck) {
+record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean free, boolean wide, boolean reaches, boolean stuck, double size) {
+    /** How tall players are, in blocks. */
+    static final double TALL = 1.8;
+
     /** How far away they are along the ground. */
     double far() {
         return at.far();
     }
 
+    /** How far above it their feet are. */
     double up() {
         return at.up();
+    }
+
+    /** How much taller they are for it than for one of its usual size. */
+    double taller() {
+        return TALL / size - TALL;
     }
 
     /** How far away they are in all. */

@@ -17,7 +17,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 
 /**
  * Something the giant does to whoever it is after, and to everyone else who is in the way of that. Each of them has an answer
@@ -88,6 +87,11 @@ abstract class GiantAttack extends AbstractAttack {
     /** Does the giant still do something for it? What it has thrown flies on without it. */
     abstract boolean holds();
 
+    /** Does it have to catch its breath after that? */
+    boolean tires() {
+        return true;
+    }
+
     protected final void finish() {
         config.setDurationTicks(0);
     }
@@ -152,14 +156,14 @@ abstract class GiantAttack extends AbstractAttack {
      * @param before the moment it was asked about last, in seconds
      * @param swings it needs room to its sides
      */
-    protected final void lands(Pose pose, double before, double now, boolean swings, UnaryOperator<Spot> from, String death, Push push) {
+    protected final void lands(Pose pose, double before, double now, boolean swings, Melee.From from, String death, Push push) {
         Giant giant = giant();
         for (Blow blow : giant.move(pose).blows()) {
             if (now < blow.from() || before > blow.to()) continue;
             for (Player who : all()) {
                 Spot at = giant.spot(who.getLocation());
                 if (!blow.hits(before, now, at.right(), at.up(), at.ahead(), WIDE / giant.size(), who.getHeight() / giant.size())) continue;
-                Location wall = mode.strikes().wall(from.apply(at), who);
+                Location wall = mode.strikes().wall(from.to(at, giant.size()), who);
                 if (wall == null && swings && !mode.strikes().isWide(who)) meet(who);
                 else lands(who, wall, death, push);
             }

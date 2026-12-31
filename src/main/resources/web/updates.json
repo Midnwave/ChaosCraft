@@ -2,6 +2,27 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The giant of Blood Night is half as big and always after you",
+      "changes": [
+        "The giant is half as big now, 6 blocks high instead of 12. It is still the same model. Its size can be changed on the panel, and its reach, the room it needs and its tunnels change with it",
+        "In the chase it is after somebody all the time: it draws itself up, runs right at them, runs on past them, turns around and comes back. It no longer goes away after a hit. Whoever is alone gets 5 seconds to run while it stands there and screams, with two or three players that is shorter, and with more there is no rest",
+        "When its jaws snap it no longer turns, so go another way right then. From that moment it takes 1.2 seconds until it is there, however close it is, and 1 second with four or more players",
+        "Whoever is alone has more time between two of its runs than a group, because nobody else keeps it busy: it draws itself up longer and runs on further before it turns around. All of that can be changed on the Attacks tab, for somebody alone and for four or more players",
+        "During the first song it goes away for 45 seconds after a hit when somebody plays alone, instead of 35",
+        "It really runs in a straight line, also over hills. Before, it followed its way in zigzags and hit players who had turned aside in time",
+        "It draws itself up before it swings its claws, too. Whoever runs right then is out of its reach",
+        "When it rips a piece out of the ground it has already aimed, so whoever goes to the side then is not hit. It no longer throws at players who are right in front of it",
+        "It only goes under the ground when the player it is after is there. Whoever is in a house, on a tower or behind a wall does not count as that",
+        "There is only one kind of teleport: its picture stays on the screen until it is there. It no longer drops in through the ceiling, but that can be turned on again on the Attacks tab",
+        "When it has missed somebody three times in a row it teleports to them or stops for a moment to scream",
+        "Trees do not stop it any more. It rips right through them without getting slower, also through cactus, bamboo and big mushrooms. That can be turned off",
+        "At half its size every little step in the ground stopped its claws. They work at any size now",
+        "It also tears down what is left of a thin tower when it has already run through the foot of it. Before, it just stood there",
+        "New: /cc modes bloodnight selftest odds plays 35 nights with fake players who know what to do, with the settings as they are, and says how many of them get through. It takes two to three minutes on an empty server and helps after changing something"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night after its first tests on the server: no safe places, and no crowd is too big for it",
       "changes": [
         "Its claws, its arm and the ground it throws go through chests, barrels and other blocks with something in them. Those never break, so a room made of chests was a perfectly safe place before",

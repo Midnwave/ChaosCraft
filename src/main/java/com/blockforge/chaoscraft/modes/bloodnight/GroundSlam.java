@@ -12,8 +12,8 @@ final class GroundSlam extends GiantAttack {
     private static final String ROOF = "breaks-roofs-blocks";
     /** For so many seconds it still turns to them. */
     private static final double AIMS = 1.2;
-    /** How far away from it somebody can be, and how far below its feet and above them, in blocks. */
-    private static final double FROM = 2.4, TO = 8.6, DEEP = 9.5, HIGH = 3;
+    /** How far away from it somebody can be, and how far above its feet, in blocks at its usual size. And how far below them, in blocks however big it is. */
+    private static final double FROM = 2.4, TO = 8.6, HIGH = 3, DEEP = 9.5;
     /** Its fists come from so high above its feet: what is over somebody's head up to there is their roof. It breaks so far around them. */
     private static final int FISTS = 10, AROUND = 2;
     /** How big the hole is that they leave in the ground, in blocks around the middle and in blocks of stone. */
@@ -37,7 +37,7 @@ final class GroundSlam extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        if (!aim.upright() || !aim.grounded() || aim.far() < FROM || aim.far() > TO || aim.up() < -DEEP || aim.up() > HIGH || !mode.config().on(BloodSetting.BREAKS)) return false;
+        if (!aim.upright() || !aim.grounded() || aim.far() < FROM || aim.far() > TO || aim.up() * giant().size() < -DEEP || aim.up() > HIGH || !mode.config().on(BloodSetting.BREAKS)) return false;
         int roof = roof(who);
         return roof > 0 && roof <= get(ROOF);
     }
@@ -90,7 +90,7 @@ final class GroundSlam extends GiantAttack {
     /** Would its fists hit them if nothing was in between? */
     private boolean isUnder(Blow blow, double now, Player who) {
         Spot at = giant().spot(who.getLocation());
-        return at.up() >= -DEEP && blow.hits(before, now, at.right(), Math.max(at.up(), blow.low()), at.ahead(), WIDE / giant().size(), who.getHeight() / giant().size());
+        return at.up() * giant().size() >= -DEEP && blow.hits(before, now, at.right(), Math.max(at.up(), blow.low()), at.ahead(), WIDE / giant().size(), who.getHeight() / giant().size());
     }
 
     /** Takes away what is over somebody's head. */

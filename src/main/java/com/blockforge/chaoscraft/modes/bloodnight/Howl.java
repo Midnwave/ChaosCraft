@@ -62,7 +62,7 @@ final class Howl extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        if (aim.stance() != Stance.UPRIGHT || !aim.grounded() || aim.reaches() || aim.off() > get(REACH) || !mode.config().on(BloodSetting.BREAKS)) return false;
+        if (aim.stance() != Stance.UPRIGHT || !aim.grounded() || aim.reaches() || aim.off() * giant().size() > get(REACH) || !mode.config().on(BloodSetting.BREAKS)) return false;
         Location at = who.getLocation();
         boolean[] any = new boolean[1];
         Nearby.look(mode.land().level, at.getBlockX(), at.getBlockY() + 1, at.getBlockZ(), WINDOW, WINDOW, Howl::isGlass, (x, y, z, state) -> {

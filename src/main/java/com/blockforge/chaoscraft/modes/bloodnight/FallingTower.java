@@ -19,9 +19,8 @@ import java.util.TreeMap;
 
 /** Tears the foot out from under a tower it cannot climb. All of it comes down after that, and whoever stands on it as well. */
 final class FallingTower extends GiantAttack {
-    /** Somebody has to be so high above it, and the foot so close to it and no higher than this, in blocks. */
+    /** Somebody has to be so high above it, and the foot so close to it and no higher than that, in blocks at its usual size. When it has run right through the foot the rest begins above its head. */
     private static final double HIGH = 15, CLOSE = 9;
-    private static final int FOOT = 10;
     /** What is further than this to the side of whoever stands on it is no part of it, and with more blocks than this it is no tower. */
     private static final int SIDES = 9, MOST = 6000;
     /** So many layers of it fall in one tick. */
@@ -66,7 +65,7 @@ final class FallingTower extends GiantAttack {
             for (int side = 0; side < 9 && top == NONE; side++) {
                 // The block under them first, then those around it
                 int dx = (side + 1) % 3 - 1, dz = (side / 3 + 1) % 3 - 1;
-                if (!isFirm(x + dx, at.getBlockY() - down, z + dz)) continue;
+                if (!isSolid(x + dx, at.getBlockY() - down, z + dz)) continue;
                 top = at.getBlockY() - down;
                 x += dx;
                 z += dz;
@@ -84,20 +83,21 @@ final class FallingTower extends GiantAttack {
             layers.computeIfAbsent(oy, y -> new ArrayList<>()).add(one);
             for (Direction side : Direction.values()) {
                 int sx = ox + side.getStepX(), sy = oy + side.getStepY(), sz = oz + side.getStepZ();
-                if (sy < floor || Math.abs(sx - x) > SIDES || Math.abs(sz - z) > SIDES || !isFirm(sx, sy, sz) || !seen.add(Place.pack(sx, sy, sz))) continue;
+                if (sy < floor || Math.abs(sx - x) > SIDES || Math.abs(sz - z) > SIDES || !isSolid(sx, sy, sz) || !seen.add(Place.pack(sx, sy, sz))) continue;
                 next.enqueue(Place.pack(sx, sy, sz));
             }
             if (seen.size() > MOST) return new ArrayDeque<>();
         }
         Deque<List<Long>> tower = new ArrayDeque<>(layers.values());
-        boolean close = layers.keySet().iterator().next() <= floor + FOOT
+        boolean close = layers.keySet().iterator().next() <= floor + HIGH * giant().size()
                 && tower.getFirst().stream().anyMatch(one -> Math.hypot(Place.x(one) + 0.5 - stands.getX(), Place.z(one) + 0.5 - stands.getZ()) <= CLOSE * giant().size());
-        boolean breaks = close && layers.values().stream().flatMap(List::stream).anyMatch(one -> giant().isWall(Place.x(one), Place.y(one), Place.z(one)));
+        boolean breaks = close && layers.values().stream().flatMap(List::stream).anyMatch(one -> Giant.isThere(giant().cell(Place.x(one), Place.y(one), Place.z(one))));
         return breaks ? tower : new ArrayDeque<>();
     }
 
-    private boolean isFirm(int x, int y, int z) {
-        return Toughness.firm(giant().cell(x, y, z)) > 0;
+    /** Trees hold somebody as well, however easy it is to tear them down. */
+    private boolean isSolid(int x, int y, int z) {
+        return Toughness.solid(giant().cell(x, y, z));
     }
 
     @Override

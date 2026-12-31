@@ -15,7 +15,7 @@ class ScoutTest {
     private static final int MOST = 1_050_000;
 
     private static Area area(int x, int y, int z, int toX, int toY, int toZ) {
-        return Scout.area(new Trip(x, y, z, Stance.UPRIGHT, false, toX, toY, toZ, 3, true, 6, 14), LOWEST, HIGHEST);
+        return Scout.area(new Trip(x, y, z, Stance.UPRIGHT, false, toX, toY, toZ, 3, true, true, 6, 14), LOWEST, HIGHEST);
     }
 
     @Test

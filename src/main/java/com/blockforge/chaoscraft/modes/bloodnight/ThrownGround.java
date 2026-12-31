@@ -28,10 +28,10 @@ import java.util.Set;
 /** It rips a piece out of the ground and throws it at whoever it cannot get to. What that hits breaks, also a platform in the air. */
 final class ThrownGround extends GiantAttack {
     private static final String SPEED = "speed";
-    /** For so many seconds it still turns to them. */
-    private static final double AIMS = 1.15;
-    /** How far away somebody has to be, and how high above it when it could still get closer to them, in blocks. It gets as high as the world is. */
-    private static final double FROM = 8, TO = 400, HIGH = 15, BELOW = 40;
+    /** How far away somebody has to be, and how high above it when it could still get closer to them, in blocks at its usual size. */
+    private static final double FROM = 8, HIGH = 15;
+    /** It gets as high as the world is. When it could still get closer they have to be so far away, so that they see it coming, and no further along the ground than this, in blocks however big it is. */
+    private static final double TO = 400, SEEN_FROM = 12, BELOW = 40;
     /** So high up its arm begins, in blocks. */
     private static final double SHOULDER = 7;
     /** How much faster it falls each tick, in blocks a tick. */
@@ -60,9 +60,11 @@ final class ThrownGround extends GiantAttack {
     /** Where it is, or null before it has been ripped out, and how it flies, or null before it is thrown. */
     private Location at;
     private Vector way;
+    /** Where it has aimed at, or null before that. */
+    private Location aim;
 
     ThrownGround(BloodNightMode mode) {
-        super(mode, "thrown_ground", "It throws the ground at you. Leave the place where you stand.", 1500, 2, 4);
+        super(mode, "thrown_ground", "It throws the ground at you. When you hear it rip that out it has aimed, so go another way right then.", 1500, 2, 4);
         config.defineOption(SPEED, 28, 5, 80, "How fast it flies (blocks a second)");
     }
 
@@ -78,7 +80,8 @@ final class ThrownGround extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= FROM && aim.off() <= TO && (aim.stuck() || aim.up() > HIGH && aim.far() <= BELOW) && hasRoom(who);
+        double size = giant().size();
+        return aim.upright() && aim.grounded() && !aim.reaches() && aim.off() >= FROM && aim.off() * size <= TO && (aim.stuck() || aim.up() > HIGH && aim.off() * size >= SEEN_FROM && aim.far() * size <= BELOW) && hasRoom(who);
     }
 
     /** Can it stretch out its arm towards somebody? What it is locked into it does not throw anything out of. */
@@ -113,13 +116,40 @@ final class ThrownGround extends GiantAttack {
             finish();
             return;
         }
-        if (now < AIMS && prey != null) giant().face(prey.getEyeLocation());
-        if (now < giant().when(Pose.THROW, "rip")) return;
+        if (now < giant().when(Pose.THROW, "rip")) {
+            if (prey != null) giant().face(prey.getEyeLocation());
+            return;
+        }
         boolean fresh = at == null;
         at = hand(now);
-        if (fresh) rip();
+        double throwsAt = giant().when(Pose.THROW, "throw");
+        if (fresh) {
+            aims(prey, throwsAt - now);
+            rip();
+        }
+        giant().face(aim);
         show();
-        if (now >= giant().when(Pose.THROW, "throw")) letGo(prey);
+        if (now >= throwsAt) letGo();
+    }
+
+    /** From now on it does not matter any more where they go. @param left so many seconds until it lets go of it */
+    private void aims(Player prey, double left) {
+        // Without anybody to throw it at it goes straight on
+        aim = prey == null ? giant().place(0, 0, BELOW) : mode.strikes().soon(prey, (left * 20 + ticks(prey.getLocation())) * LEADS).add(0, prey.getHeight() / 2, 0);
+    }
+
+    /** Where it has aimed at, or null before that. */
+    Location landsAt() {
+        return isActive() && aim != null ? aim.clone() : null;
+    }
+
+    /** For how long it flies somewhere. */
+    private double ticks(Location to) {
+        return Math.clamp(at.distance(to) / speed(), 1, LONGEST);
+    }
+
+    private double speed() {
+        return get(SPEED) * Difficulty.of(BloodNightMode.NAME).get(Knob.SPEED) / 20;
     }
 
     /** Where its hand is right now. */
@@ -168,13 +198,9 @@ final class ThrownGround extends GiantAttack {
 
     // ---- On its way ----
 
-    private void letGo(Player prey) {
-        double speed = get(SPEED) * Difficulty.of(BloodNightMode.NAME).get(Knob.SPEED) / 20;
-        // Without anybody to throw it at it goes straight on
-        Location to = prey == null ? giant().place(0, 0, BELOW) : prey.getLocation();
-        double ticks = Math.clamp(at.distance(to) / speed, 1, LONGEST);
-        if (prey != null) to = mode.strikes().soon(prey, ticks * LEADS).add(0, prey.getHeight() / 2, 0);
-        way = to.toVector().subtract(at.toVector()).multiply(1 / ticks);
+    private void letGo() {
+        double ticks = ticks(aim);
+        way = aim.toVector().subtract(at.toVector()).multiply(1 / ticks);
         way.setY(way.getY() + FALLS * (ticks - 1) / 2);
     }
 

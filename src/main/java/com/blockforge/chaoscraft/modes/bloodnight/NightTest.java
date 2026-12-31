@@ -62,6 +62,8 @@ import java.util.function.Consumer;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Plays nights with nobody there. Each {@link Scene} gets a real one, begun and ended like any other, with
@@ -70,19 +72,21 @@ import java.util.logging.LogRecord;
  */
 final class NightTest extends BukkitRunnable implements Listener {
     /** The parts that can be run alone. */
-    static final List<String> PARTS = List.of("night", "senses", "attacks", "chase", "whole");
+    static final List<String> PARTS = List.of("night", "senses", "attacks", "chase", "whole", FullNights.ODDS);
     static final String QUICK = "--quick";
     /** Whose listeners hear about what the stand-ins do. */
     private static final Set<String> HEAR = Set.of(NightTest.class.getPackageName(), AbstractMode.class.getPackageName(), HitBody.class.getPackageName());
-    /** Time it may take of one server tick, and how many ticks of the night go into one at most. */
+    /** Time it may take of one server tick. */
     private static final long PLAY_NANOS = 35_000_000, LOOK_NANOS = 25_000_000;
-    private static final int MOST_AT_ONCE = 20;
     /** Server ticks to wait for the land: to be loaded at all, and then for what is around it. */
     private static final int LOAD_BY = 1200, SETTLE = 60;
     /** This many chunks to each side of the middle are kept loaded. */
     private static final int REACH = 10;
     private static final double APART = 9;
     private static final int LISTED = 12, MOST_PROBLEMS = 60;
+    /** Staff ask how the night is going every this many ticks, and what must never be in the answer. */
+    private static final int ASKS = 100;
+    private static final Pattern NOTHING = Pattern.compile("\\bnull\\b|NaN|Infinity|%[.,\\d]*[dfs]\\b");
 
     private enum Stage { LOAD, NEXT, PLAY, HEAL, LOOK }
 
@@ -110,7 +114,7 @@ final class NightTest extends BukkitRunnable implements Listener {
 
     private Stage stage = Stage.LOAD;
     private boolean over, starting;
-    private int waiting, waited, settled;
+    private int waiting, waited, settled, asked;
     private LandCopy before;
     private Set<UUID> known;
     private Location home;
@@ -124,7 +128,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     /** What the giant has done to them in the scene that is played. */
     private final List<Hit> hits = new ArrayList<>();
     private final List<Teleport> teleports = new ArrayList<>();
-    /** To whom it is on its way, or null, and how often it could not come out close to somebody. */
+    /** To whom it is on its way, or null, and how often it could not turn up close to somebody. */
     private Player awaited;
     private int strays;
     /** Boats and the like that a scene has brought along. */
@@ -166,8 +170,19 @@ final class NightTest extends BukkitRunnable implements Listener {
         this.chunkZ = world.getSpawnLocation().getBlockZ() >> 4;
     }
 
+    /**
+     * What is played for that.
+     *
+     * @param part  the only part to play, or null for all of them. The odds are not among those, as they only say how hard a night is
+     * @param quick leaves out what takes long
+     */
+    static List<Scene> scenes(String part, boolean quick) {
+        List<Scene> all = FullNights.ODDS.equals(part) ? FullNights.odds() : all();
+        return all.stream().filter(scene -> (part == null || scene.part.equals(part)) && !(quick && scene.isLong())).toList();
+    }
+
     /** In the order they are played. */
-    static List<Scene> all() {
+    private static List<Scene> all() {
         List<Scene> all = new ArrayList<>(NightScenes.all());
         all.addAll(SenseScenes.all());
         all.addAll(AttackScenes.all());
@@ -191,7 +206,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         }
         World world = mode.findWorld();
         if (world == null) return "The world of Blood Night is not loaded.";
-        List<Scene> scenes = all().stream().filter(scene -> (part == null || scene.part.equals(part)) && !(quick && scene.isLong())).toList();
+        List<Scene> scenes = scenes(part, quick);
         if (scenes.isEmpty()) return "There is nothing to test in that part.";
         NightTest test = new NightTest(plugin, mode, world, scenes, report);
         mode.test(test);
@@ -420,7 +435,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         return mode.config().ticks(setting) * Math.max(0.5, 1 - mode.config().number(BloodSetting.HEART_TELEPORTS) * mode.mind().teleports().hearts()) - 1;
     }
 
-    /** Where it comes out has to be close to them, and nothing they could have seen. */
+    /** Where it turns up has to be close to them, and nothing they could have seen. */
     private void lookAtTeleport() {
         if (awaited == null || mode.mind() == null || mode.mind().teleports().isOnItsWay()) return;
         Player to = awaited;
@@ -429,9 +444,9 @@ final class NightTest extends BukkitRunnable implements Listener {
         double far = mode.giant().distance(to.getLocation());
         if (far > mode.config().number(BloodSetting.TELEPORT_MOST) + 0.5) {
             strays++;
-            note(String.format(Locale.ROOT, "there was no place for it close to %s, so it came out %.0f blocks away", to.getName(), far));
+            note(String.format(Locale.ROOT, "there was no place for it close to %s, so it turned up %.0f blocks away", to.getName(), far));
         } else if (Sight.sees(mode.land(), to.getEyeLocation(), mode.giant().at())) {
-            problem("it came out of the ground where " + to.getName() + " could see it");
+            problem("it turned up where " + to.getName() + " could see it");
         }
     }
 
@@ -444,7 +459,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         return teleports;
     }
 
-    /** How often it had to come out further away from somebody than it should. */
+    /** How often it had to turn up further away from somebody than it should. */
     int strays() {
         return strays;
     }
@@ -459,8 +474,9 @@ final class NightTest extends BukkitRunnable implements Listener {
                 return;
             }
             lookAtScreens();
+            lookAtReport();
             // The mode manager plays the next tick by itself, so that the stand-ins are never a step behind
-            if (!scene.fast || !mode.isActive() || mode.isPreparing() || i >= MOST_AT_ONCE || System.nanoTime() > until) return;
+            if (!scene.fast || !mode.isActive() || mode.isPreparing() || i >= scene.atOnce() || System.nanoTime() > until) return;
             long from = System.nanoTime();
             mode.onTick();
             time(System.nanoTime() - from);
@@ -473,6 +489,14 @@ final class NightTest extends BukkitRunnable implements Listener {
             String wrong = ScreenCheck.wrong(what -> mode.hud().value(player.getUniqueId(), what));
             if (wrong != null) problem("on the screen of " + player.getName() + ", " + wrong);
         }
+    }
+
+    /** Staff can ask at any time how the night is going. */
+    private void lookAtReport() {
+        if (++asked % ASKS != 0 || !mode.isActive()) return;
+        String report = BloodReport.of(mode).stream().map(BloodReport.Line::text).collect(Collectors.joining("\n"));
+        if (NOTHING.matcher(report).find()) problem("the report about the night has a hole in it: " + report);
+        for (Player player : mode.playing()) if (!report.contains(player.getName())) problem("the report about the night says nothing about " + player.getName());
     }
 
     private void time(long nanos) {

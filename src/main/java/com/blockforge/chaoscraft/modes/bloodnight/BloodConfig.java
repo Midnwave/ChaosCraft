@@ -185,7 +185,7 @@ public final class BloodConfig {
         if (!yaml.contains(HARDNESS)) {
             yaml.set(HARDNESS, HARD);
             yaml.setComments(HARDNESS, List.of("How hard blocks are for the giant. Those that are not in this list are as hard as in the game:",
-                    "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it walks right through, below 0 it never gets through."));
+                    "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it rips right through like through a tree, below 0 it never gets through."));
             added = true;
         }
         for (Shout shout : Shout.values()) {
@@ -280,7 +280,9 @@ public final class BloodConfig {
 
     /** How hard each block is for the giant. */
     Toughness toughness() {
-        return new Toughness(hardness(file.get().getStringList(HARDNESS), line -> plugin.getLogger().warning("[Blood Night] There is no such block in " + HARDNESS + ": " + line)));
+        Map<Block, Double> own = hardness(file.get().getStringList(HARDNESS), line -> plugin.getLogger().warning("[Blood Night] There is no such block in " + HARDNESS + ": " + line));
+        // When it may not break anything a tree is in its way like everything else
+        return new Toughness(own, on(BloodSetting.TREES) && on(BloodSetting.BREAKS));
     }
 
     /**

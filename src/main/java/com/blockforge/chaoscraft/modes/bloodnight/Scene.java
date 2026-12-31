@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -20,10 +21,17 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.GenericGameEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.util.Vector;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** One thing the self-test looks at. It has a night of its own, with fake players who each do something else. */
 abstract class Scene {
@@ -97,6 +105,11 @@ abstract class Scene {
     /** Is it too long for a quick look? */
     boolean isLong() {
         return false;
+    }
+
+    /** How many ticks of the night go into one of the server at most, when it is {@link #fast}. */
+    int atOnce() {
+        return SECOND;
     }
 
     // ---- What many of them need ----
@@ -216,6 +229,128 @@ abstract class Scene {
         }
     }
 
+    /** The one that came up most often first. */
+    static String often(Map<String, Integer> all, Function<Integer, String> many) {
+        return all.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).map(one -> one.getKey() + many.apply(one.getValue())).collect(Collectors.joining(", "));
+    }
+
+    /** What it thinks and what it is about, for the report. */
+    final String thinks() {
+        return mode.isActive() ? BloodReport.brief(mode) : "the night is over";
+    }
+
+    /** How it spends its time in the chase. */
+    final class Doings {
+        static final String LETS = "letting them run";
+        /** From so far away it has almost got to somebody, in blocks. */
+        private static final double CLOSE = 12;
+        /** What it did and for how many ticks. */
+        private final Map<String, Integer> time = new HashMap<>();
+        private int ticks;
+
+        void tick() {
+            ticks++;
+            time.merge(now(), 1, Integer::sum);
+        }
+
+        /** For how many ticks it did not do that. */
+        int without(String what) {
+            return ticks - time.getOrDefault(what, 0);
+        }
+
+        String says() {
+            return often(time, many -> " " + Math.round(100.0 * many / ticks) + "%");
+        }
+
+        private String now() {
+            Player prey = mode.mind().prey();
+            if (mode.mind().teleports().isOnItsWay()) return "teleporting";
+            if (mode.mind().lets() > 0) return LETS;
+            if (mode.giant().stance().isUnderground()) return "under the ground";
+            if (mode.mind().isRampant()) return "running through everybody";
+            if (mode.strikes().isBusy()) return mode.strikes().doing() instanceof Charge ? "running at somebody" : "striking";
+            if (prey == null) return "looking around";
+            if (!mode.giant().reaches(prey.getLocation())) return mode.giant().distance(prey.getLocation()) > CLOSE ? "on its way" : "close to somebody";
+            return mode.strikes().isResting() ? "catching its breath" : "right in front of somebody";
+        }
+    }
+
+    /**
+     * Somebody who knows how to let it run past them: they run to one side of it all the time, and when its jaws snap and it no
+     * longer turns they get away from the line it runs along. That is nearly always back where they came from.
+     */
+    final class Matador {
+        /** Which way they run, one block long, or null before they do. */
+        private Vector way;
+        /** For how many ticks it has not turned any more, and after how many they turn around this time. */
+        private int straight, reacts;
+        private final IntSupplier reactions;
+
+        /** @param reactions after how many ticks they turn around the next time */
+        Matador(IntSupplier reactions) {
+            this.reactions = reactions;
+        }
+
+        /** Which way they go in this tick. */
+        Vector way(Location at) {
+            Location to = mode.strikes().straightTo();
+            if (way != null && to != null) {
+                if (straight++ == 0) reacts = reactions.getAsInt();
+                if (straight == Math.max(1, reacts)) way = off(at, to);
+                return way.clone();
+            }
+            straight = 0;
+            Vector off = at.toVector().subtract(mode.giant().at().toVector()).setY(0);
+            off = off.lengthSquared() < 0.01 ? new Vector(0, 0, 1) : off.normalize();
+            Vector aside = new Vector(-off.getZ(), 0, off.getX());
+            if (way != null && aside.dot(way) < 0) aside.multiply(-1);
+            way = aside;
+            return way.clone();
+        }
+
+        /** Away from the line it runs along, on the side of it where they are. */
+        private Vector off(Location at, Location to) {
+            Vector from = mode.giant().at().toVector(), line = to.toVector().subtract(from).setY(0);
+            if (line.lengthSquared() < 0.01) return way.multiply(-1);
+            Vector aside = new Vector(-line.getZ(), 0, line.getX()).normalize();
+            double side = aside.dot(at.toVector().subtract(from));
+            // Right on it they turn back, as it is where they would have been
+            if (Math.abs(side) < 0.1 ? aside.dot(way) > 0 : side < 0) aside.multiply(-1);
+            return aside;
+        }
+
+        /** Do they not see this time that it no longer turns? */
+        boolean slips() {
+            return straight > 0 && reacts == Integer.MAX_VALUE;
+        }
+
+        /** It is no use to go on this way: something is there. */
+        void turns() {
+            if (way != null) way.multiply(-1);
+        }
+    }
+
+    /**
+     * Which way somebody gets away from it the furthest, one block long, or null when there is nowhere to go.
+     *
+     * @param ahead so many blocks ahead they look
+     * @param may   where they may go
+     */
+    final Vector escape(Location at, double ahead, Predicate<Location> may) {
+        Vector best = null;
+        double most = -1;
+        for (int i = 0; i < 2 * WAYS; i++) {
+            double angle = Math.PI * i / WAYS;
+            Vector way = new Vector(Math.cos(angle), 0, Math.sin(angle));
+            Location there = at.clone().add(way.clone().multiply(ahead));
+            double far = mode.giant().distance(there);
+            if (far <= most || !may.test(there)) continue;
+            most = far;
+            best = way;
+        }
+        return best;
+    }
+
     // ---- Places ----
 
     final Location place(double dx, double dy, double dz) {
@@ -277,7 +412,7 @@ abstract class Scene {
         double down = Math.min(FASTEST_FALL, PULL + Math.sqrt(2 * PULL * who.fell));
         while (down > 0) {
             int under = (int) Math.ceil(at.getY()) - 1;
-            if (under < at.getWorld().getMinHeight() || Toughness.firm(mode.giant().cell(at.getBlockX(), under, at.getBlockZ())) > 0) {
+            if (under < at.getWorld().getMinHeight() || Toughness.solid(mode.giant().cell(at.getBlockX(), under, at.getBlockZ()))) {
                 who.fell = 0;
                 break;
             }

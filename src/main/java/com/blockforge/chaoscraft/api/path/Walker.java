@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -39,6 +40,10 @@ public final class Walker {
     private static final double KEEPS = 0.3;
     /** It has to get this far to have got anywhere. */
     private static final double ANYWHERE = 1.5;
+    /** So many blocks up or down from one block to the next do not stop it when it runs straight on. */
+    private static final int STRIDE = 3;
+    /** There is no floor, or something is in its way. */
+    private static final int NOWHERE = Integer.MIN_VALUE;
 
     private final Ground ground;
     /** The most blocks it takes away in one tick. */
@@ -77,7 +82,9 @@ public final class Walker {
     private int aheadY;
     /** What never breaks and it is on its way through. */
     private final LongOpenHashSet past = new LongOpenHashSet();
-    private final LongArrayList inTheWay = new LongArrayList();
+    /** What the last place it has looked at has in its way, and what it goes right through there. And whether anything there can never be torn out. */
+    private final LongArrayList inTheWay = new LongArrayList(), soft = new LongArrayList();
+    private boolean barred;
 
     public Walker(Ground ground, Physique body, int most) {
         this.ground = ground;
@@ -122,6 +129,54 @@ public final class Walker {
             least = off;
             next = i;
         }
+    }
+
+    /**
+     * The way towards a place in a straight line, up and down every step in the ground. It ends there, or in front of whatever it
+     * would have to tear down or go around. A {@link RouteFinder} does not care whether a way is straight.
+     */
+    public Route straight(double toX, double toZ) {
+        List<Step> steps = new ArrayList<>(List.of(new Step(blockX(), blockY(), blockZ(), stance, false)));
+        double dx = toX - x, dz = toZ - z, whole = Math.hypot(dx, dz);
+        int by = blockY(), gap = 0;
+        for (double far = 1; far <= whole && stance == Stance.UPRIGHT; far++) {
+            int bx = floor(x + dx / whole * far), bz = floor(z + dz / whole * far), there = level(bx, by, bz);
+            if (there == NOWHERE) {
+                // It is so fast that it is over a small hole before it falls
+                if (++gap > MOMENTUM - 1 || shoves(bx, by, bz) > body.shove) break;
+                continue;
+            }
+            by = there;
+            gap = 0;
+            Step to = new Step(bx, by, bz, stance, false);
+            int last = steps.size() - 1;
+            // As long as it is level that is one long step, and not a little one from the middle of each block to the next
+            if (last > 0 && steps.get(last).y() == by && steps.get(last - 1).y() == by) steps.set(last, to);
+            else steps.add(to);
+        }
+        return new Route(steps, true, Math.hypot(steps.getLast().x() - x, steps.getLast().z() - z) / body.speed(stance), steps.size());
+    }
+
+    /** How high it stands in the next place when it runs on: where the least is in its way, and as few blocks up or down as possible. */
+    private int level(int bx, int by, int bz) {
+        int best = NOWHERE;
+        double least = body.shove;
+        for (int i = 0; i <= 2 * STRIDE; i++) {
+            int there = by + ((i & 1) == 1 ? (i + 1) / 2 : -i / 2);
+            if (!stands(bx, there, bz)) continue;
+            double work = shoves(bx, there, bz);
+            if (work == 0) return there;
+            if (work > least || work == least && best != NOWHERE) continue;
+            least = work;
+            best = there;
+        }
+        return best;
+    }
+
+    /** How much it would have to shove aside there. */
+    private double shoves(int bx, int by, int bz) {
+        int work = work(body.room(stance), bx, by, bz);
+        return barred ? Double.MAX_VALUE : work;
     }
 
     /** How far it is from the straight line between two steps. */
@@ -326,7 +381,7 @@ public final class Walker {
         if (y <= to) falling = 0;
     }
 
-    /** Over a gap in one go. */
+    /** Over a gap in one go. When it is much further down than far it takes its time, so that it is never suddenly there. */
     private void leap(Step to) {
         if (!leaping) {
             offX = x;
@@ -334,7 +389,8 @@ public final class Walker {
             offZ = z;
         }
         double whole = Math.max(0.01, Math.hypot(to.x() + 0.5 - offX, to.z() + 0.5 - offZ));
-        double dx = to.x() + 0.5 - x, dz = to.z() + 0.5 - z, left = Math.hypot(dx, dz), step = Math.min(body.speed(stance) / 20, left);
+        double dx = to.x() + 0.5 - x, dz = to.z() + 0.5 - z, left = Math.hypot(dx, dz), steep = Math.abs(to.y() - offY) / whole;
+        double step = Math.min(body.speed(stance) / 20 / Math.max(1, steep), left);
         leaping = left - step > 0.01;
         falling = 0;
         face(to.x() + 0.5, to.z() + 0.5);
@@ -415,8 +471,12 @@ public final class Walker {
     }
 
     private boolean stands(int by) {
+        return stands(blockX(), by, blockZ());
+    }
+
+    private boolean stands(int bx, int by, int bz) {
         Room room = body.room(stance);
-        int feet = room.footing(), bx = blockX(), bz = blockZ(), firm = 0;
+        int feet = room.footing(), firm = 0;
         for (int cx = bx - feet; cx <= bx + feet; cx++) {
             for (int cz = bz - feet; cz <= bz + feet; cz++) firm += Toughness.firm(ground.cell(cx, by - 1, cz));
         }
@@ -475,6 +535,7 @@ public final class Walker {
     /** Tears out what is in its way in some place, as much as it can in one tick. @return the work that is left */
     private int clear(Room room, int bx, int by, int bz) {
         int work = work(room, bx, by, bz);
+        for (LongIterator all = soft.iterator(); all.hasNext() && torn < most; ) tear(all.nextLong());
         if (work == 0) return 0;
         boolean shoves = work <= body.shove || bursting > 0;
         if (!shoves && sinceTorn >= LET_GO) {
@@ -496,11 +557,15 @@ public final class Walker {
                 if (power < each) break;
                 power -= each;
             }
-            if (!ground.tear(Place.x(at), Place.y(at), Place.z(at))) past.add(at);
-            torn++;
+            tear(at);
             work -= each;
         }
         return Math.max(0, work);
+    }
+
+    private void tear(long at) {
+        if (!ground.tear(Place.x(at), Place.y(at), Place.z(at))) past.add(at);
+        torn++;
     }
 
     private double off(long at, double midY) {
@@ -508,9 +573,11 @@ public final class Walker {
         return dx * dx + dy * dy * 0.5 + dz * dz;
     }
 
-    /** How much work is in its way there, and in {@link #inTheWay} the blocks that make it. */
+    /** How much work is in its way there, and in {@link #inTheWay} the blocks that make it. What is {@link #soft} does not make any. */
     private int work(Room room, int bx, int by, int bz) {
         inTheWay.clear();
+        soft.clear();
+        barred = false;
         int work = work(room.low(bx), by + room.clear(), room.low(bz), room.high(bx), by + room.height() - 1, room.high(bz));
         int leg = Room.leg();
         return room.clear() == 0 ? work : work + work(bx - leg, by, bz - leg, bx + leg, by + room.clear() - 1, bz + leg);
@@ -521,11 +588,13 @@ public final class Walker {
         for (int cx = x0; cx <= x1; cx++) {
             for (int cz = z0; cz <= z1; cz++) {
                 for (int cy = y0; cy <= y1; cy++) {
-                    int each = Toughness.work(ground.cell(cx, cy, cz));
-                    if (each == 0) continue;
+                    long cell = ground.cell(cx, cy, cz);
+                    barred |= Toughness.blocked(cell);
+                    int each = Toughness.work(cell);
+                    if (each == 0 && !Toughness.soft(cell)) continue;
                     long at = Place.pack(cx, cy, cz);
                     if (past.contains(at)) continue;
-                    inTheWay.add(at);
+                    (each == 0 ? soft : inTheWay).add(at);
                     work += each;
                 }
             }

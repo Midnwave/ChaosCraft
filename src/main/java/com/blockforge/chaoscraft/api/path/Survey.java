@@ -27,8 +27,8 @@ public final class Survey {
         }
     }
 
-    /** What a box is that sticks out of the part that was looked at. Whatever is taken off it, nobody can get in. */
-    private static final long OUTSIDE = 1L << 60;
+    /** What a box is that sticks out of the part that was looked at. */
+    private static final long OUTSIDE = Toughness.OUTSIDE;
 
     public final Area area;
     /** Everything between the lowest corner and each block. */
