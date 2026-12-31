@@ -104,7 +104,7 @@ final class Melee extends GiantAttack {
             return;
         }
         double now = giant().moment(act);
-        if (now < 0) {
+        if (isDone(now, giant().move(kind.pose).hits())) {
             finish();
             return;
         }

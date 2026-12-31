@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The giant of Blood Night goes right on when it misses",
+      "changes": [
+        "After a swing that has missed it is right behind you again. Before, it stood there until its claws were down",
+        "Its arm that reaches around walls only came in the self-test, and never in a real night. Now it does"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Whoever plays Blood Night alone gets a shorter rest",
       "changes": [
         "During the first song the giant goes away for 20 seconds after it has hit somebody who plays alone, instead of 45. That was about a third of the song, so nobody could really lose it"

@@ -79,6 +79,11 @@ final class GiantMoves {
             return cues.stream().filter(one -> one.name.equals(cue)).mapToDouble(Cue::at).min().orElse(0);
         }
 
+        /** The last moment in which it hits somebody, in seconds. When it never does that is its end. */
+        double hits() {
+            return blows.stream().mapToDouble(Blow::to).max().orElse(length);
+        }
+
         /** What can be heard between two moments. Goes on at the start when it loops. */
         List<Cue> between(double from, double to) {
             return cues.stream().filter(cue -> cue.at >= from && cue.at < to || loops && cue.at + length >= from && cue.at + length < to).toList();

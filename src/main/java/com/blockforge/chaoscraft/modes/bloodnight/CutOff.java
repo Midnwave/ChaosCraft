@@ -133,7 +133,7 @@ final class CutOff extends GiantAttack {
 
     private void strikes(Player prey) {
         double now = giant().moment(act);
-        if (now < 0) {
+        if (isDone(now, giant().move(Pose.SWIPE).hits())) {
             finish();
             return;
         }

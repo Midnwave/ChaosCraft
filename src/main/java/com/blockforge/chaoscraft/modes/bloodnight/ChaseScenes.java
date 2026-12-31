@@ -62,8 +62,8 @@ final class ChaseScenes {
         private static final int PATIENCE = 35, FAR = 80;
         /** When it leaps or falls it is faster than when it runs, but only so much, and so many blocks in a tick are always fine. */
         private static final double FASTER = 2.2, FINE = 2;
-        /** Its legs only take it ahead: so far to its side it may get on in one tick, in blocks, and for so many ticks in a row it may be more than that. */
-        private static final double SIDEWAYS = 0.5;
+        /** Its legs only take it ahead: this share of the way it gets on in one tick may be to its side, and for so many ticks in a row it may be more than that. */
+        private static final double SIDEWAYS = 0.6;
         private static final int FEW = 3;
         /** So high up nothing is over a meadow, in blocks. */
         private static final int MEADOW = 14;
@@ -133,7 +133,8 @@ final class ChaseScenes {
                 // In the air it goes wherever it has leapt to
                 boolean walks = giant.isGrounded() && grounded && far > 0;
                 grounded = giant.isGrounded();
-                sideways = walks && Math.abs(Giant.seen(last, 1, at).right()) > SIDEWAYS && Math.abs(Giant.seen(at, 1, last).right()) > SIDEWAYS ? sideways + 1 : 0;
+                double most = SIDEWAYS * giant.speed() / SECOND;
+                sideways = walks && Math.abs(Giant.seen(last, 1, at).right()) > most && Math.abs(Giant.seen(at, 1, last).right()) > most ? sideways + 1 : 0;
                 if (sideways == FEW) test.problem("it goes sideways, when it " + giant.says());
                 if (!jumped && far > Math.max(FINE, FASTER * giant.speed() / SECOND)) {
                     jumped = true;
@@ -1328,7 +1329,8 @@ final class ChaseScenes {
             boolean teleports = mode.mind().teleports().isOnItsWay();
             if (mode.giant().isGone() && !teleports) test.problem("it is gone, and does not teleport to anybody");
             doings.tick();
-            if (teleports || mode.mind().lets() > 0 || mode.mind().falls() > 0) {
+            // Where it turns up it stands there and screams first
+            if (teleports || mode.mind().lets() > 0 || mode.mind().falls() > 0 || mode.giant().doing() == Pose.ROAR) {
                 there = false;
                 idle++;
                 return;

@@ -34,12 +34,15 @@ abstract class GiantAttack extends AbstractAttack {
     /** What one blow tears out of a wall that is in its way, and how far around it. */
     private static final int WALL = 40 * Toughness.STONE;
     private static final double AROUND = 2.2;
+    /** When it has hit nobody it goes on so many seconds after the last moment in which it could have. */
+    private static final double GOES_ON = 0.15;
 
     protected final BloodNightMode mode;
     /** What to do about it. */
     protected final String answer;
     /** Those it has hit already, or a wall in front of them. */
     private final Set<UUID> met = new HashSet<>();
+    private boolean hasHit;
 
     /**
      * @param mode   null when it is only looked at
@@ -140,6 +143,7 @@ abstract class GiantAttack extends AbstractAttack {
     /** One hit. However many players there are, it always does the same. @param push where that throws them, in blocks a tick, or null for nowhere */
     protected final void hit(Player who, double share, String death, Vector push) {
         meet(who);
+        hasHit = true;
         boolean percent = config.isPercentDamage();
         double size = DamageForAll.of(BloodNightMode.NAME, percent, get(percent ? PERCENT : AMOUNT)).pick() * share
                 * (percent ? Difficulty.damage(BloodNightMode.NAME) : Difficulty.flatDamage(BloodNightMode.NAME));
@@ -193,6 +197,19 @@ abstract class GiantAttack extends AbstractAttack {
         meet(who);
         giant().rip(wall.getX(), wall.getY(), wall.getZ(), AROUND, WALL);
         return false;
+    }
+
+    /**
+     * Is what it does over? When that has hit nobody it does not stay there until its claws are down again, but goes on at once.
+     *
+     * @param now   how far it is, in seconds, or less than 0 when it is all the way through
+     * @param until the last moment in which it could have hit somebody
+     */
+    protected final boolean isDone(double now, double until) {
+        if (now < 0) return true;
+        if (hasHit || now <= until + GOES_ON) return false;
+        giant().breakOff();
+        return true;
     }
 
     @Override

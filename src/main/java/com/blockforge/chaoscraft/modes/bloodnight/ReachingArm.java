@@ -29,7 +29,8 @@ final class ReachingArm extends GiantAttack {
 
     @Override
     boolean fits(Aim aim, Player who) {
-        if (!aim.upright() || !aim.grounded() || aim.wide() || aim.far() < get(FROM) || aim.off() > Arm.REACH) return false;
+        // It can rip its way to them just as well, but this comes as a surprise
+        if (!aim.upright() || !aim.grounded() || aim.far() < get(FROM) || aim.off() > Arm.REACH || mode.strikes().isWide(who)) return false;
         // As if it had turned to them already
         Location stands = giant().at(), at = who.getLocation();
         return Arm.gets(giant(), stands.setDirection(at.toVector().subtract(stands.toVector()).setY(0)), at);
@@ -48,7 +49,7 @@ final class ReachingArm extends GiantAttack {
     @Override
     protected void onTick(int age) {
         double now = giant().moment(act);
-        if (now < 0) {
+        if (isDone(now, LETS_GO)) {
             finish();
             return;
         }

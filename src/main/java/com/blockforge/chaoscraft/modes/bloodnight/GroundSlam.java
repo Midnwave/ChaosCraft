@@ -68,7 +68,7 @@ final class GroundSlam extends GiantAttack {
     @Override
     protected void onTick(int age) {
         double now = giant().moment(act);
-        if (now < 0) {
+        if (isDone(now, giant().move(Pose.SLAM).hits())) {
             finish();
             return;
         }

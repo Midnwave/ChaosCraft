@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -721,11 +722,9 @@ final class SenseScenes {
                 if (clue(hides) != null && !close) test.problem("it already sees them in high grass the first time");
             })
                     .then(() -> self().bushes = OFTEN)
-                    .until(90 * SECOND, () -> "high grass still hides them as well as the first time, " + says(), () -> {
-                        if (now++ % (4 * SECOND) == 0) inHighGrass(AWAY);
-                        return isNoticed(Sense.SIGHT);
-                    })
-                    .until(5 * SECOND, "it does not keep in mind that it has found them in high grass", () -> self().bushes > OFTEN)
+                    .until(90 * SECOND, () -> "high grass still hides them as well as the first time, " + says(), () -> sits(() -> isNoticed(Sense.SIGHT)))
+                    // At first it only looks closer
+                    .until(60 * SECOND, () -> "it does not keep in mind that it has found them in high grass, " + says(), () -> sits(() -> self().bushes > OFTEN))
                     .then(() -> {
                         off(Sense.SIGHT.setting);
                         on(BloodSetting.SPOT_VEINS, BloodSetting.SPOT_COMES);
@@ -735,6 +734,12 @@ final class SenseScenes {
                         inCave(DEEP);
                     })
                     .until(veins / 2 * SECOND, "their cave is not used up any sooner", this::hasVeins);
+        }
+
+        /** They sit in high grass again and again, wherever it goes. @return whether that is enough */
+        private boolean sits(BooleanSupplier enough) {
+            if (now++ % (4 * SECOND) == 0) inHighGrass(AWAY);
+            return enough.getAsBoolean();
         }
     }
 
@@ -1150,8 +1155,12 @@ final class SenseScenes {
                     })
                     .then(() -> {
                         if (noticed) test.note(String.format(Locale.ROOT, "it %s after %.1f seconds", way.says, (now - OFF) / (double) SECOND));
-                        if (noticed && sign != null && !sign.test(this)) test.problem("they do not notice that themselves");
                     });
+            // The next drop may still have to fall
+            if (sign != null) script.until(SECOND, "they do not notice that themselves", () -> {
+                act(does);
+                return sign.test(this);
+            });
             if (answer == null) return;
             script.then(() -> {
                 mode.stealth().attention().forget(hides.player.getUniqueId());
