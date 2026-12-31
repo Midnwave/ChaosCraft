@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "A search field on the Blood Night tab",
+      "changes": [
+        "Type a word like sneak, static or teleport at the top of the Blood Night tab, and only the settings that have to do with it are left"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Everything about the first song of Blood Night is a setting",
       "changes": [
         "How long somebody can walk or run without sneaking before the giant comes for them, and how long it has to see somebody for that, in seconds",

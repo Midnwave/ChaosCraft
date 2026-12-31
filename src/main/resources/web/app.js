@@ -1003,8 +1003,8 @@
     return Number(tidy(Math.round(value / step) * step));
   }
 
-  /** `more` has what else belongs to a group, by its name: `rows` inside of it and `panels` after it. */
-  async function boss(more = {}, opened = 3) {
+  /** `more` has what else belongs to a group, by its name: `rows` inside of it and `panels` after it. `finds` puts a search field on top. */
+  async function boss(more = {}, opened = 3, finds = false) {
     const id = at.mode;
     let data = await api('boss?mode=' + id);
     const notes = [];
@@ -1113,9 +1113,59 @@
     const now = data.now
       ? `It is up right now with ${Math.ceil(data.now.health).toLocaleString('en-US')} of ${Math.round(data.now.max).toLocaleString('en-US')} health. `
       : '';
+    const list = h('div', { class: 'stagger' }, panels);
     return h('div', null,
+      finds ? searchFor(list) : null,
       h('div', { class: 'panel empty', style: 'margin-bottom:14px;padding:14px 18px;text-align:left', text: now + data.note }),
-      h('div', { class: 'stagger' }, panels));
+      list);
+  }
+
+  /** A field that only leaves those settings in a list of groups that have what is typed in their name, their help or the name of their group. */
+  function searchFor(list) {
+    const groups = [...list.children].map(node => {
+      const name = node.querySelector('h3').textContent.toLowerCase();
+      return { node, name, rows: [...node.querySelectorAll('.setting')].map(row => ({ row, text: `${name} ${row.firstChild.textContent.toLowerCase()}` })) };
+    });
+    const all = groups.reduce((sum, group) => sum + group.rows.length, 0);
+    const count = h('span', { class: 'count', text: `${all} settings` });
+    const nothing = h('div', { class: 'panel empty', hidden: true, text: 'Nothing matches that.' });
+    const search = h('input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings' });
+    list.append(nothing);
+    // Those that were open before are open again after it
+    let open = null;
+
+    function find() {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const has = text => words.every(word => text.includes(word));
+      open ||= groups.filter(group => group.node.classList.contains('open'));
+      list.classList.remove('stagger');
+      let found = 0;
+      for (const group of groups) {
+        const before = found;
+        for (const { row, text } of group.rows) {
+          row.hidden = !has(text);
+          if (!row.hidden) found++;
+        }
+        // A heading inside of a group goes with what stands under it
+        for (const heading of group.node.querySelectorAll('h4')) {
+          let next = heading.nextElementSibling;
+          while (next?.hidden) next = next.nextElementSibling;
+          heading.hidden = !next || next.matches('h4');
+        }
+        group.node.hidden = found === before && !has(group.name);
+        group.node.classList.toggle('open', words.length ? found > before : open.includes(group));
+      }
+      count.textContent = words.length ? `${found} of ${all} settings` : `${all} settings`;
+      nothing.hidden = groups.some(group => !group.node.hidden);
+      if (!words.length) open = null;
+    }
+
+    let wait;
+    search.addEventListener('input', () => {
+      clearTimeout(wait);
+      wait = setTimeout(find, 150);
+    });
+    return h('div', { class: 'toolbar' }, search, count);
   }
 
   /** A panel that opens and closes with a click on its name. */
@@ -1409,7 +1459,7 @@
         h('p', { class: 'about', text: 'Each is the name of a sound of the game, like minecraft:block.bell.use, or of a file in plugins/ChaosCraft/sounds: bnscream.ogg there is minecraft:chaoscraft.bnscream. Sounds that come from somewhere can have two numbers behind the name: from how many blocks away they are heard, and how high they are (0.5 to 2, 1 = as it was made). Put commas between several of them. Empty = none.' }),
         [...sounds].map(([kind, rows]) => [h('h4', { class: 'kind', text: kind }), rows])])] },
       'What it breaks': { panels: [hardness] }
-    }, 1);
+    }, 1, true);
   }
 
   // ---------- Mobs ----------
