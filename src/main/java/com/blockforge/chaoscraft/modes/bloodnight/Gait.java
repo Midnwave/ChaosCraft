@@ -17,7 +17,9 @@ enum Gait {
     HUNT;
 
     /** The room it takes at its usual size, in blocks: on its feet, on all fours, and in a shaft it digs. */
-    private static final Room FEET = new Room(5, 11, 3, 15), HANDS = new Room(5, 6, 2, 7), SHAFT = new Room(5, 11, 0, 0);
+    private static final Room FEET = new Room(5, 11, 3, 15), HANDS = new Room(5, 6, 2, 3), SHAFT = new Room(5, 11, 0, 0);
+    /** So high above the floor of a tunnel its claws and its jaws still get at somebody. */
+    private static final int LOW = 3;
     /** How much of its strength it uses when it is in no hurry. */
     private static final double GENTLY = 1.0 / 30, SPARINGLY = 0.3;
     /** Next to its usual speed: through something it tears down while it runs, and close to the ground when it is in no hurry. */
@@ -59,7 +61,7 @@ enum Gait {
 
     private static Room tunnel(ToDoubleFunction<BloodSetting> of, BloodSetting width, BloodSetting height, double size) {
         int high = (int) of.applyAsDouble(height);
-        return scaled(new Room((int) of.applyAsDouble(width), high, 0, high), size);
+        return scaled(new Room((int) of.applyAsDouble(width), high, 0, Math.min(high, LOW)), size);
     }
 
     private static Room scaled(Room room, double size) {

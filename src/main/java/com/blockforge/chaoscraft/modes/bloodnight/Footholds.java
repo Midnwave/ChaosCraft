@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.bukkit.Location;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
 
@@ -56,6 +57,12 @@ final class Footholds {
             best = at;
         }
         return best;
+    }
+
+    /** Where nobody would see it come out of the ground, if there is such a place. @param heads where everybody's eyes are, and which way they look */
+    Location findUnseen(Room room, Location middle, double least, double most, List<Location> heads) {
+        Location at = find(room, middle, least, most, heads, there -> heads.stream().noneMatch(head -> Sight.sees(land, head, there)));
+        return at == null ? find(room, middle, least, most, heads) : at;
     }
 
     /** How bad a place it is, 0 when nothing is wrong with it. */

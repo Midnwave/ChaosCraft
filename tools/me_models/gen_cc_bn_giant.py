@@ -869,6 +869,18 @@ def _hunt():
         cue(a, at, name, x, 0, 4.0)
 
 
+# How it is when it is down on all fours, and where its hands and feet are then. What it does like that begins and ends there.
+LOW = merge({"hips@p": moved(0, -33, 14), "hips": (48, 0, 0), "neck": (-38, 0, 0)}, spine(58), shrug(8), quills(2), jaws(0), eyes(size=0.75))
+
+
+def on_fours(a):
+    """One hand further ahead than the other, and one foot further back: it is ready to go."""
+    ahead = -R.point("arm_r", a, 0, R.bones["arm_r"].pivot)[2]
+    paws = {"r": (50.0, 12.0, -ahead - 22.0), "l": (44.0, 12.0, -ahead + 6.0)}
+    feet = {"r": lambda t: ((29.0, LEG["r"].home[1], 38.0), 26.0, 0.0), "l": lambda t: ((-31.0, LEG["l"].home[1], 14.0), 16.0, 0.0)}
+    return paws, feet
+
+
 # ------------------------------------------------------------------ crouch: down on all fours and not moving, but for its breath, its head and one claw
 @animation("crouch")
 def _crouch():
@@ -880,9 +892,7 @@ def _crouch():
     def drift(t, lag=0.0):
         return math.sin(TAU * (t / 4.0 - lag))
 
-    low = merge({"hips@p": moved(0, -33, 14), "hips": (48, 0, 0), "neck": (-38, 0, 0)}, spine(58), shrug(8), quills(2),
-                jaws(0), eyes(size=0.75))
-    flow(a, [(0, low), (a.length, low)])
+    flow(a, [(0, LOW), (a.length, LOW)])
     bake(a, "hips", lambda t: moved(3.0 * drift(t), -33 + 1.2 * breath(t, 0.1), 14), "position", tol=0.05)
     bake(a, "hips", lambda t: (48, 2.0 * drift(t, 0.1), 3.0 + 1.5 * drift(t)))
     bake(a, "belly", lambda t: (26.1 - 2.0 * breath(t), 2.0 * drift(t, 0.05), 0))
@@ -890,10 +900,8 @@ def _crouch():
     bake(a, "jaw", lambda t: (5 - 5 * breath(t, 0.12), 0, 0))
     for i, name in enumerate(FIN_NAMES):
         bake(a, name, lambda t, i=i: (12 * (1 - 0.1 * i) + 4 * breath(t, 0.07 * (i + 1)), 0, 4 * (1 if i % 2 else -1)))
-    ahead = -R.point("arm_r", a, 0, R.bones["arm_r"].pivot)[2]
-    # one hand further ahead than the other, and one foot further back: it is ready to go
-    paws = {"r": lambda t: (50.0, 12.0, -ahead - 22.0), "l": lambda t: (-44.0, 12.0, -ahead + 6.0)}
-    feet = {"r": lambda t: ((29.0, LEG["r"].home[1], 38.0), 26.0, 0.0), "l": lambda t: ((-31.0, LEG["l"].home[1], 14.0), 16.0, 0.0)}
+    spots, feet = on_fours(a)
+    paws = {side: path(a, side, (0, spots[side]), (a.length, spots[side])) for s, side in SIDES}
     tap = Curve([(0, 0), (2.3, 0), (2.42, 1), (2.48, 0), (2.7, 0), (2.82, 1), (2.88, 0), (4, 0)])
     for s, side in SIDES:
         for i in (1, 2, 3):
@@ -915,6 +923,8 @@ def _crouch():
 # ------------------------------------------------------------------ flat: through a hole that is far too small for it, elbows and knees sticking up beside its back
 SLITHER = 32.0     # how far a hand or foot travels on the floor: four blocks a second
 LAID = 64.0        # how far behind the middle of its tunnel its hips are, so that its face is where the tunnel is
+LYING = merge({"hips@p": moved(0, -57, 6 - LAID), "hips": (87, 0, 0), "neck": (-44, 0, 0)}, spine(8), shrug(34), quills(-40),
+              jaws(16, 6), fins(-34), eyes(size=0.8))
 
 
 @animation("flat")
@@ -924,9 +934,7 @@ def _flat():
     def gait(t, lag=0.0):
         return TAU * (t / a.length - lag)
 
-    laid = merge({"hips@p": moved(0, -57, 6 - LAID), "hips": (87, 0, 0), "neck": (-44, 0, 0)}, spine(8), shrug(34), quills(-40),
-                 jaws(16, 6), fins(-34), eyes(size=0.8))
-    flow(a, [(0, laid), (a.length, laid)])
+    flow(a, [(0, LYING), (a.length, LYING)])
     # its whole body winds from side to side, the hips first and the shoulders after them
     bake(a, "hips", lambda t: moved(3.0 * math.sin(gait(t)), -57 + 1.4 * math.cos(2 * gait(t)), 6 - LAID), "position", dt=0.05, tol=0.06)
     bake(a, "hips", lambda t: (87, 7 * math.sin(gait(t)), 5 * math.sin(gait(t, 0.1))), dt=0.05)
@@ -1327,9 +1335,8 @@ def _roar():
 
 # ------------------------------------------------------------------ swipe: the right claws rake across the ground in front, and it is fast
 # Its arm is back in a fifth of a second and through in three ticks: the whole thing is over in 1.1 s. Every
-# other mode gives a hit a full second of warning, and the timing sheet is checked for that, so this one's
-# hit is not in the sheet yet: whether Blood Night keeps that rule is still to be decided. It would be a
-# sector from 0.3 to 0.45 s, 2.5 to 9.5 blocks out, sweeping from 85 degrees on its right to 65 on its left.
+# other mode gives a hit a full second of warning. Here it is where you are that keeps you alive: behind
+# something, or right between its legs.
 @animation("swipe")
 def _swipe():
     a = R.anim("swipe", 1.1)
@@ -1350,7 +1357,197 @@ def _swipe():
     left = path(a, "l", (0, "home"), (0.2, ("to", (0.5, -0.6, 0.62), 0.7)), (0.3, ("to", (0.5, -0.6, 0.62), 0.7)),
                 (0.44, ("to", (0.8, -0.3, -0.52), 0.95)), (0.6, ("to", (0.8, -0.34, -0.5), 0.93)), (1.1, "home"))
     check(a, plant(R, a, LEGS, squat(a), dt=0.025), reach(R, a, ARMS, {"r": right, "l": left}, dt=0.0125))
+    a.hits.append({"type": "sector", "from": 0.3, "to": 0.45, "x": 0, "z": 0, "rMin": 2.5, "rMax": 9.5, "yMin": -1.0, "yMax": 4.5,
+                   "angleFrom": 85, "angleTo": -65, "sweep": True})
     cue(a, 0.3, "swipe", 2.0, 1.5, 4.0)
+
+
+# ------------------------------------------------------------------ stomp: you are right under it, so it looks down between its legs, and puts its foot there
+@animation("stomp")
+def _stomp():
+    a = R.anim("stomp", 1.5)
+    peers = merge({"hips@p": moved(-7, -6, -4), "hips": (6, 0, 5), "neck": (22, 0, 0), H: (38, -8, 10)}, spine(30, -6, -4), jaws(10), quills(-8),
+                  both(hand, 10, -10, 10), eyes(size=0.6))
+    lifted = merge(peers, {"hips@p": moved(-9, -2, -5), "hips": (2, 0, 8)}, fins(12))
+    down = merge({"hips@p": moved(-2, -20, 4), "hips": (10, 0, -3), "neck": (10, 0, 0), H: (30, 4, -8)}, spine(34, 6, 3), jaws(46, 14),
+                 fins(24, 5), both(hand, 20, -26, 14), eyes(size=1.5))
+    flow(a, [(0, {}), (0.3, peers), (0.55, lifted), (0.76, lifted), (0.84, down), (1.05, down), (1.5, {})], lag=TRAIL, dt=0.0125)
+    up = Curve([(0, 0), (0.28, 0), (0.55, 1), (0.76, 1.05), (0.84, 0), (1.5, 0)])
+    in_ = Curve([(0, 0), (0.28, 0), (0.55, 1), (1.05, 1), (1.3, 0), (1.5, 0)])
+    home = LEG["r"].home
+
+    def foot(t):                                            # it comes down where you are, in the middle
+        k = up(t)
+        return (home[0] - 14 * in_(t), home[1] + 50 * k, home[2] - 8 * k), 6 * k, 18 * k
+    legs = plant(R, a, LEGS, {"r": foot, "l": squat(a)["l"]}, dt=0.0125)
+    out_ = {"r": ((0.86, -0.2, -0.3), 0.9), "l": ((0.9, 0.1, -0.2), 0.9)}
+    check(a, legs, reach(R, a, ARMS, {side: path(a, side, (0, "home"), (0.3, ("to", (0.6, -0.7, 0.2), 0.8)), (0.76, ("to",) + out_[side]),
+                                                 (0.86, ("to", (0.8, -0.5, 0.1), 0.92)), (1.05, ("to", (0.8, -0.5, 0.1), 0.92)), (1.5, "home"))
+                                      for s, side in SIDES}, dt=0.025))
+    for bone, amp in (("chest", (1.4, 0, 0)), ("jaw", (4, 0, 0)), ("crown", (3, 0, 0))):
+        shake(a, bone, amp, 14, 0.83, 1.15, fade=0.03)
+    a.hits.append({"type": "circle", "from": 0.82, "to": 0.95, "x": 0.4, "z": 0.4, "r": 3.4, "yMin": -1.0, "yMax": 3.0})
+    cue(a, 0.84, "slam", 0.6, 0, 0.6)
+
+
+# ------------------------------------------------------------------ swat: you are above it, so it goes up on its toes and pulls you down with one claw
+@animation("swat")
+def _swat():
+    a = R.anim("swat", 1.3)
+    sunk = merge({"hips@p": moved(2, -16, -2), "hips": (12, 0, 0), "neck": (-6, 0, 0), H: (-26, -8, 0)}, spine(24, 14), jaws(6), quills(4),
+                 hand("r", 26, -14, 12), eyes(size=0.6))
+    up = merge({"hips@p": moved(-3, 7, 4), "hips": (-3, -5, 0), "neck": (-12, 6, 0), H: (-30, 8, 0)}, spine(-10, -24, 6), jaws(50, 16), quills(-10), fins(18),
+               hand("r", -4, -26, 18), eyes(size=1.5))
+    down = merge({"hips@p": moved(-3, -18, 14), "hips": (18, -6, 0), "neck": (-16, 8, 0), H: (-4, 12, 0)}, spine(36, -22), jaws(26, 8), fins(-8),
+                 hand("r", -14, 40, 4), eyes(size=1.2))
+    flow(a, [(0, {}), (0.2, sunk), (0.28, sunk), (0.4, up), (0.5, up), (0.64, down), (0.82, down), (1.3, {})], lag=merge(TRAIL, {"finger": 0.0, "thumb": 0.0}), dt=0.0125)
+    toes = Curve([(0, 0), (0.28, 0.2), (0.4, 1), (0.5, 1), (0.64, 0.2), (1.3, 0)])
+
+    def foot(leg):
+        return lambda t: (leg.home, 36 * toes(t) + 0.22 * max(0.0, -a.value("hips", "position", t)[1]), 0.0)
+    right = path(a, "r", (0, "home"), (0.2, ("to", (0.5, -0.66, 0.3), 0.72)), (0.28, ("to", (0.5, -0.6, 0.36), 0.72)), (0.34, ("to", (0.3, 0.34, 0.8), 0.86)),
+                 (0.4, ("to", (0.0, 1.0, 0.2), 0.985)), (0.5, ("to", (-0.06, 1.0, 0.26), 0.99)), (0.56, ("to", (-0.1, 0.66, 0.74), 0.98)),
+                 (0.63, ("to", (-0.16, -0.24, 0.96), 0.96)), (0.82, ("to", (-0.2, -0.5, 0.84), 0.9)), (1.3, "home"))
+    left = path(a, "l", (0, "home"), (0.24, ("to", (0.6, -0.6, 0.3), 0.8)), (0.42, ("to", (0.76, -0.5, -0.4), 0.92)), (0.64, ("to", (0.8, -0.4, -0.3), 0.9)), (1.3, "home"))
+    check(a, plant(R, a, LEGS, {leg.side: foot(leg) for leg in LEGS}, dt=0.0125), reach(R, a, ARMS, {"r": right, "l": left}, dt=0.0125))
+    tip = R.point("finger_r2", a, 0.46, (R.bones["finger_r2"].pivot[0], 5, 6))
+    high = round(tip[1] / 16, 2)
+    a.hits.append({"type": "lane", "from": 0.38, "to": 0.64, "x": 0, "z": -1.5, "length": 8.5, "width": 5.0, "yMin": 3.0, "yMax": round(high + 0.5, 2)})
+    cue(a, 0.38, "swipe", 0.6, round(high - 3, 2), 1.6)
+    cue(a, 0.62, "scrape", 0, 4, 5)
+
+
+# ------------------------------------------------------------------ snatch: on all fours in its tunnel, one arm shoots along it
+@animation("snatch")
+def _snatch():
+    a = R.anim("snatch", 1.3)
+    cocked = merge(LOW, {"hips@p": moved(4, -35, 2), "hips": (46, 6, 0), "belly": (28, 8, 0), "chest": (33, 24, -6)}, shrug(10), jaws(8), quills(-6),
+                   hand("r", 20, -26, 14), eyes(size=0.5))
+    struck = merge(LOW, {"hips@p": moved(-4, -37, 30), "hips": (53, -6, 0), "belly": (24, -10, 0), "chest": (24, -28, 8)}, jaws(46, 14), quills(10),
+                   fins(16, 3), hand("r", 4, -18, 16), eyes(size=1.5))
+    shut = merge(struck, hand("r", -6, 46, 0), jaws(14, 4))
+    flow(a, [(0, LOW), (0.26, cocked), (0.4, cocked), (0.5, struck), (0.6, struck), (0.68, shut), (0.8, shut), (1.3, LOW)],
+         lag=merge(TRAIL, {"finger": 0.0, "thumb": 0.0}), dt=0.0125)
+    spots, feet = on_fours(a)
+    back = ("to", (0.62, 0.2, -0.2), 0.62)
+    right = path(a, "r", (0, spots["r"]), (0.1, spots["r"]), (0.26, back), (0.4, back), (0.45, ("to", (0.32, -0.06, 0.9), 0.84)), (0.5, ("to", (0.02, -0.2, 1.0), 0.985)),
+                 (0.6, ("to", (-0.1, -0.2, 1.0), 0.985)), (0.82, ("to", (0.1, -0.42, 0.8), 0.8)), (1.1, spots["r"]), (1.3, spots["r"]))
+    left = path(a, "l", (0, spots["l"]), (a.length, spots["l"]))
+    arms = reach(R, a, ARMS, {"r": right, "l": left}, dt=0.0125,
+                 hands={"r": held(flat("r", 14, 8), (0, 1), (0.1, 1), (0.2, 0), (0.44, 0), (0.5, 1), (0.8, 1), (0.95, 0.4), (1.1, 1), (1.3, 1)),
+                        "l": held(flat("l", 32, 14), (0, 1), (1.3, 1))})
+    check(a, plant(R, a, LEGS, feet, dt=0.0125), arms)
+    lock(R, a, H, lambda t: euler_zyx(-6, 10 * seg(t, 0.1, 0.26) * (1 - seg(t, 0.4, 0.5)), -14 * seg(t, 0.1, 0.26) * (1 - seg(t, 0.4, 0.5))), dt=0.025, tol=0.3)
+    jitter(a, H, (3, 3, 6), 0.5, 0.8, seed=4.0)
+    tip = R.point("finger_r2", a, 0.5, (R.bones["finger_r2"].pivot[0], 5, 6))
+    far = round(-tip[2] / 16, 2)
+    a.hits.append({"type": "lane", "from": 0.46, "to": 0.66, "x": 0, "z": -1.0, "length": round(far + 1.0, 2), "width": 3.0, "yMin": -1.5, "yMax": 4.0})
+    cue(a, 0.45, "swipe", 0.6, 1.0, 5.0)
+    cue(a, 0.95, "scrape", 1.0, 0, round(far * 0.6, 2))
+
+
+# ------------------------------------------------------------------ snap: squeezed flat it cannot swing at anything, so its whole body throws its jaws forward
+@animation("snap")
+def _snap():
+    a = R.anim("snap", 1.0)
+    drawn = merge(LYING, {"hips@p": moved(0, -55, -8 - LAID), "neck": (-52, 0, 0)}, spine(14), jaws(52, 18), quills(-20), eyes(size=0.55))
+    thrown = merge(LYING, {"hips@p": moved(0, -57, 66 - LAID), "neck": (-30, 0, 0)}, spine(-4), jaws(72, 26), quills(-44), fins(-20), eyes(size=1.7))
+    bitten = merge(thrown, {"hips@p": moved(0, -58, 62 - LAID)}, jaws(-10, 0), eyes(size=1.1))
+    flow(a, [(0, LYING), (0.2, drawn), (0.27, drawn), (0.36, thrown), (0.39, thrown), (0.43, bitten), (0.62, bitten), (1.0, LYING)], lag=TRAIL, dt=0.0125)
+    ahead = R.point("arm_r", a, 0, R.bones["arm_r"].pivot)[2]
+    off = {"r": 8.0, "l": 24.0}
+    slides = Curve([(0, 0), (0.27, 0), (0.36, 1), (0.62, 1), (1.0, 0)])       # hands and feet are dragged along a little
+    paws = {side: (lambda t, s=s, side=side: (25.0 * s, 9.0, ahead - 57.0 + off[side] - 48.0 * slides(t))) for s, side in SIDES}
+    arms = reach(R, a, ARMS, paws, dt=0.0125, hands={side: (lambda t, side=side: (flat(side, 18, 6), 1.0)) for s, side in SIDES},
+                 poles={side: (lambda t, s=s: (0.06 * s, 0.98, 0.2)) for s, side in SIDES}, tol=0.3)
+    check(a, 0, arms)
+    check(a, knees(a, {side: (lambda t, s=s, side=side: ((21.0 * s, 3.0, LAID + 37.0 + 32.0 - off[side] - 48.0 * slides(t)), sole(side, 70, 24), sole(side, 6, 24),
+                                                         (0.14 * s, 0.98, 0.1)))
+                       for s, side in SIDES}, dt=0.0125))
+    worry = Curve([(0, 0), (0.43, 0), (0.48, 16), (0.54, -15), (0.6, 9), (0.66, 0), (1.0, 0)])
+    lock(R, a, H, lambda t: euler_zyx(2 - 6 * seg(t, 0.27, 0.36) * (1 - seg(t, 0.6, 0.9)), worry(t), 0.6 * worry(t)), dt=0.0125, tol=0.3)
+    chin = R.point("jaw", a, 0.36, R.bones["jaw"].pivot)
+    far = round(-chin[2] / 16 + 2.4, 2)
+    a.hits.append({"type": "lane", "from": 0.33, "to": 0.45, "x": 0, "z": -1.0, "length": round(far + 1.0, 2), "width": 2.8, "yMin": -1.0, "yMax": 3.5})
+    cue(a, 0.3, "lunge", 0, 1.4, 2.0)
+    cue(a, 0.41, "bite", 0, 1.2, round(far - 1.4, 2))
+
+
+# ------------------------------------------------------------------ throw: it tears a piece out of the ground, and throws it at you
+@animation("throw")
+def _throw():
+    a = R.anim("throw", 2.2)
+    bent = merge({"hips@p": moved(4, -34, 10), "hips": (22, 4, 0), "neck": (-20, 0, 0), H: (-16, 0, 10)}, spine(50, 12), shrug(4), jaws(4), fins(-8),
+                 hand("r", 10, -20, 16), hand("l", 0, 20), eyes(size=0.8))
+    grips = merge(bent, hand("r", -4, 40, 4))
+    pulls = merge(grips, {"hips@p": moved(4, -28, 4)}, spine(42, 14), jaws(24, 6), fins(10))
+    high = merge({"hips@p": moved(4, -5, -8), "hips": (-6, 6, 0), "neck": (4, -14, 0), H: (4, -22, 0)}, spine(-16, 34), shrug(8), jaws(6), quills(8), fins(14),
+                 hand("r", 24, 36, 4), hand("l", 0, -10, 10), eyes(size=0.55))
+    thrown = merge({"hips@p": moved(-4, -12, 18), "hips": (14, -10, 0), "neck": (-10, 12, 0), H: (-10, 20, 0)}, spine(24, -36), jaws(56, 18), quills(-6), fins(20, 5),
+                   hand("r", -10, -24, 18), hand("l", 0, 0), eyes(size=1.6))
+    flow(a, [(0, {}), (0.34, bent), (0.42, grips), (0.54, grips), (0.62, pulls), (1.0, high), (1.1, high), (1.22, thrown), (1.4, merge(thrown, jaws(30))), (2.2, {})],
+         lag=merge(TRAIL, {"finger": 0.0, "thumb": 0.0}), dt=0.0125)
+    spot = (24.0, 14.0, -58.0)
+    right = path(a, "r", (0, "home"), (0.26, ("to", (0.4, -0.6, 0.7), 0.7)), (0.38, spot), (0.56, spot), (0.68, ("to", (0.45, -0.5, 0.74), 0.76)),
+                 (0.84, ("to", (0.8, 0.2, 0.3), 0.8)), (1.0, ("to", (0.46, 0.8, -0.4), 0.94)), (1.1, ("to", (0.42, 0.78, -0.5), 0.95)),
+                 (1.16, ("to", (0.3, 0.95, 0.24), 0.97)), (1.22, ("to", (0.04, 0.55, 0.85), 0.99)), (1.28, ("to", (-0.2, -0.05, 0.95), 0.98)),
+                 (1.36, ("to", (-0.46, -0.5, 0.7), 0.94)), (1.56, ("to", (-0.46, -0.55, 0.66), 0.88)), (2.2, "home"))
+    left = path(a, "l", (0, "home"), (0.38, (44, 12, -40)), (0.62, (44, 12, -40)), (1.0, ("to", (0.4, 0.16, 0.9), 0.92)), (1.1, ("to", (0.4, 0.16, 0.9), 0.92)),
+                (1.24, ("to", (0.84, -0.3, -0.42), 0.92)), (1.5, ("to", (0.84, -0.34, -0.4), 0.9)), (2.2, "home"))
+    check(a, plant(R, a, LEGS, squat(a), dt=0.025),
+          reach(R, a, ARMS, {"r": right, "l": left}, dt=0.0125, hands={"r": held(flat("r", 50, 0), (0, 0), (0.28, 0), (0.38, 1), (0.56, 1), (0.7, 0), (2.2, 0)),
+                                                                     "l": held(flat("l", 24, 14), (0, 0), (0.26, 0), (0.38, 1), (0.64, 1), (0.8, 0), (2.2, 0))}))
+    jitter(a, "hand_r", (3, 0, 3), 0.42, 0.6, seed=6.0)
+    grip = R.bones["finger_r2"].pivot
+
+    def held_at(t):                                         # where the piece is that it has torn out
+        p = R.point("finger_r2", a, t, grip)
+        return round(p[0] / 16, 2), round(p[1] / 16, 2), round(-p[2] / 16, 2)
+    cue(a, 0.4, "thud", 1.5, 0, 3.6)
+    cue(a, 0.58, "rip", 1.5, 0, 3.8)
+    for t in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.16):
+        cue(a, t, "carry", *held_at(t))
+    cue(a, 1.17, "swipe", *held_at(1.17))
+    cue(a, 1.22, "throw", *held_at(1.22))
+
+
+# ------------------------------------------------------------------ drop: through the ceiling, claws first
+FALLS = 200.0      # from how far up it comes
+LANDS = 0.3        # when it is down
+
+
+@animation("drop")
+def _drop():
+    a = R.anim("drop", 1.7)
+    falls = merge({"hips": (30, 0, 0), "neck": (-24, 0, 0)}, spine(30), shrug(12), quills(30), jaws(50, 16), fins(-24), both(hand, 24, -28, 18), eyes(size=1.6))
+    landed = merge({"hips": (42, 0, 0), "neck": (-30, 0, 0), H: (-6, 0, 0)}, spine(54), shrug(14), jaws(16), quills(-12), fins(26, 5), both(hand, 0, -34, 14), eyes(size=1.5))
+    screams = merge({"hips": (34, 0, 0), "neck": (-34, 0, 0), H: (-22, 0, 0)}, spine(38), shrug(8), jaws(64, 22), quills(18), fins(28, 6), both(hand, 0, -36, 16), eyes(size=1.6))
+    flow(a, [(0, falls), (0.24, falls), (LANDS, landed), (0.5, landed), (0.62, screams), (1.15, screams), (1.7, {})], lag=merge(TRAIL, {"finger": 0.0, "thumb": 0.0}), dt=0.0125)
+    after = Curve([(LANDS, -46), (0.38, -50), (0.5, -44), (0.62, -36), (1.15, -34), (1.7, 0)])
+    on = Curve([(0, 4), (LANDS, 8), (1.15, 10), (1.7, 0)])
+
+    def height(t):
+        return FALLS - (FALLS + 46.0) * (t / LANDS) ** 1.6 if t < LANDS else after(t)
+    bake(a, "hips", lambda t: moved(0, height(t), on(t)), "position", dt=0.0125, tol=0.3)
+
+    def foot(leg):
+        s = 1 if leg.side == "r" else -1
+        lands = (30.0 * s, leg.home[1], 26.0 if s > 0 else 6.0)
+
+        def fn(t):
+            hang = (17.0 * s, max(leg.home[1], 86.0 + height(t) - 62.0), 8.0)      # drawn up under it until there is a floor
+            k, home = smooth(seg(t, 0.2, LANDS)), smooth(seg(t, 1.2, 1.7))
+            return vlerp(vlerp(hang, lands, k), leg.home, home), (40 * (1 - k) + 22 * k) * (1 - home), 24 * (1 - k)
+        return fn
+    legs = plant(R, a, LEGS, {leg.side: foot(leg) for leg in LEGS}, dt=0.0125)
+    spots = {"r": (46.0, 12.0, -52.0), "l": (42.0, 12.0, -40.0)}
+    arms = {side: path(a, side, (0, ("to", (0.4, -0.5, 0.76), 0.92)), (0.2, ("to", (0.4, -0.6, 0.7), 0.92)), (LANDS, spots[side]), (1.15, spots[side]), (1.7, "home")) for s, side in SIDES}
+    check(a, legs, reach(R, a, ARMS, arms, dt=0.0125, hands={side: held(flat(side, 24, 16), (0, 0), (0.2, 0), (LANDS, 1), (1.15, 1), (1.4, 0), (1.7, 0)) for s, side in SIDES}))
+    jitter(a, H, (3, 3, 6), 0.62, 1.15, seed=2.0)
+    jitter(a, "jaw", (4, 0, 0), 0.62, 1.15, seed=5.0)
+    a.hits.append({"type": "circle", "from": 0.26, "to": 0.42, "x": 0, "z": 1.0, "r": 4.4, "yMin": -1.0, "yMax": 5.0})
+    cue(a, LANDS, "slam", 0, 0, 1.6)
+    cue(a, 0.62, "scream", 0, 5.6, 3.6)
 
 
 # ------------------------------------------------------------------ slam: both hands from over its head
@@ -1448,7 +1645,7 @@ def _lunge():
     keys = list(a.channels[(H, "rotation")])
     bake(a, H, lambda t: vadd(me_rig.sample_keys(keys, t, (0, 0, 0)), (0, worry(t), 0.4 * worry(t))), dt=0.02, tol=0.3)
     twitch(a, "shoulder_l", 0.82, (0, 0, -7), hold=0.05, snap=0.04)
-    a.hits.append({"type": "circle", "from": 1.12, "to": 1.4, "x": 0, "z": 6.3, "r": 2.2, "yMin": 0, "yMax": 4.0})
+    a.hits.append({"type": "circle", "from": 1.12, "to": 1.4, "x": 0, "z": 6.3, "r": 1.8, "yMin": 0, "yMax": 4.0})
     cue(a, 1.1, "lunge", 0, 3.0, 5.6)
     cue(a, 1.36, "bite", 0, 1.8, 6.2)
 

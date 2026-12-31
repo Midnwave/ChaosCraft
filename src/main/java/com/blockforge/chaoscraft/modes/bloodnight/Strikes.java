@@ -1,0 +1,226 @@
+package com.blockforge.chaoscraft.modes.bloodnight;
+
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import org.bukkit.Location;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * What the giant strikes with: it picks an attack that fits where somebody is, lets those that have begun go on, and knows
+ * who has just been hit.
+ */
+final class Strikes {
+    /** Its claws need a moment to get there, so it looks where somebody will be in so many ticks. */
+    private static final double LEAD = 6;
+    /** It turns to them first when they are further to its side than this, in degrees, unless they are right next to it, in blocks. */
+    private static final double TURNS = 45, BESIDE = 3.5;
+    /** Where its claws come from when it swings them: so far to each side of the line to somebody, and so far along it, in blocks. */
+    private static final double SWING = 2.2, ALONG = 1;
+    /** So far from its middle its sides are, and so high up they get on its feet and close to the ground, in blocks. */
+    private static final double SIDES = 2.4, HIGH = 8, LOW = 2;
+    /** How much of the way somebody moves is new in each tick, and from how many blocks in a tick on somebody else has moved them. */
+    private static final double NEW = 0.3, MOVED = 3;
+    /** Nothing a boat is made of holds this. */
+    private static final float SMASH = 1000;
+
+    /** How somebody has been moving lately, in blocks a tick. */
+    private static final class Track {
+        private Location last;
+        private final Vector way = new Vector();
+
+        private void follow(Location at) {
+            Vector gone = last == null || !last.getWorld().equals(at.getWorld()) ? new Vector() : at.toVector().subtract(last.toVector());
+            last = at;
+            if (gone.length() > MOVED) way.zero();
+            else way.multiply(1 - NEW).add(gone.multiply(NEW));
+        }
+    }
+
+    private final BloodNightMode mode;
+    private final Giant giant;
+    private final Random random;
+    private final List<GiantAttack> running = new ArrayList<>();
+    /** From when on each of them can come again, and from when on it is worth another look at one that did not fit. */
+    private final Map<String, Integer> ready = new HashMap<>(), looks = new HashMap<>();
+    /** Until when nothing hits them. */
+    private final Map<UUID, Integer> spared = new HashMap<>();
+    private final Map<UUID, Track> tracks = new HashMap<>();
+    private int age, rests;
+
+    Strikes(BloodNightMode mode, Giant giant, Random random) {
+        this.mode = mode;
+        this.giant = giant;
+        this.random = random;
+    }
+
+    /** One of each kind, for the list of attacks. */
+    static List<GiantAttack> all(BloodNightMode mode) {
+        List<GiantAttack> all = new ArrayList<>();
+        for (Melee.Kind kind : Melee.KINDS) all.add(new Melee(mode, kind));
+        all.addAll(List.of(new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode)));
+        return all;
+    }
+
+    void tick() {
+        age++;
+        for (Player player : mode.playing()) tracks.computeIfAbsent(player.getUniqueId(), id -> new Track()).follow(player.getLocation());
+        boolean busy = isBusy();
+        for (GiantAttack attack : List.copyOf(running)) attack.tick();
+        running.removeIf(attack -> !attack.isActive());
+        if (busy && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE));
+    }
+
+    /** Is it in the middle of an attack? What it has thrown flies on by itself. */
+    boolean isBusy() {
+        return running.stream().anyMatch(GiantAttack::holds);
+    }
+
+    // ---- Picking one ----
+
+    /** Does something to somebody, or turns to them for that. @return false when there is nothing it can do to them from here */
+    boolean strike(Player who) {
+        if (isResting() || isBusy() || giant.isActing()) return false;
+        Aim aim = aim(who);
+        List<GiantAttack> fitting = new ArrayList<>();
+        for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
+            GiantAttack attack = (GiantAttack) one;
+            if (!isReady(attack) || age < looks.getOrDefault(attack.getId(), 0)) continue;
+            if (attack.fits(aim, who)) fitting.add(attack);
+            else looks.put(attack.getId(), age + attack.looksAgain());
+        }
+        if (fitting.isEmpty()) return false;
+        if (aim.far() > BESIDE && Math.abs(aim.at().aside()) > TURNS) {
+            giant.stand(Pose.IDLE);
+            giant.face(who.getEyeLocation());
+            return true;
+        }
+        begin(pick(fitting), who);
+        return true;
+    }
+
+    /**
+     * It is right in front of somebody and nothing fits, because of whatever is around them. So it tears at that.
+     *
+     * @return false when it cannot do that either
+     */
+    boolean tearAt(Player who) {
+        if (isResting() || isBusy() || giant.isActing()) return false;
+        Aim aim = aim(who);
+        Aim clear = new Aim(aim.at(), aim.stance(), aim.upright(), aim.grounded(), true, true, aim.reaches(), aim.stuck());
+        for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
+            if (!(one instanceof Melee attack) || !isReady(attack) || !attack.fits(clear, who)) continue;
+            begin(attack, who);
+            return true;
+        }
+        return false;
+    }
+
+    /** Does it still catch its breath after an attack? */
+    boolean isResting() {
+        return age < rests;
+    }
+
+    private boolean isReady(GiantAttack attack) {
+        return attack.getConfig().isEnabled() && attack.getConfig().getChance() > 0 && (mode.phase() == Phase.CHASE || !attack.isOnlyForTheChase())
+                && age >= ready.getOrDefault(attack.getId(), 0) && (mode.test() == null || mode.test().allows(attack.getId()));
+    }
+
+    private GiantAttack pick(List<GiantAttack> fitting) {
+        double left = random.nextDouble() * fitting.stream().mapToDouble(attack -> attack.getConfig().getChance()).sum();
+        for (GiantAttack attack : fitting) {
+            left -= attack.getConfig().getChance();
+            if (left < 0) return attack;
+        }
+        return fitting.getLast();
+    }
+
+    /** Begins one, whether it fits or not. @param of the one in the list of attacks */
+    GiantAttack begin(GiantAttack of, Player who) {
+        GiantAttack attack = (GiantAttack) of.newInstance();
+        attack.getConfig().copyFrom(of.getConfig());
+        ready.put(attack.getId(), age + attack.getConfig().getCooldownTicks());
+        running.add(attack);
+        attack.spawn(who.getLocation(), who);
+        mode.tip(who, attack.answer);
+        return attack;
+    }
+
+    // ---- Where somebody is ----
+
+    /** Where they are for it, or are about to be. */
+    Aim aim(Player who) {
+        Location at = who.getLocation();
+        boolean upright = giant.hasHeadroom(), reaches = giant.reaches(at);
+        return new Aim(giant.spot(soon(who, LEAD)), giant.stance(), upright, giant.isGrounded(), wall(side(giant.spot(at), upright), who) == null, isWide(who), reaches, giant.isThere() && !reaches);
+    }
+
+    /** Where somebody is in so many ticks if they go on like that. */
+    Location soon(Player who, double ticks) {
+        Track track = tracks.get(who.getUniqueId());
+        Location at = who.getLocation();
+        return track == null ? at : at.add(track.way.getX() * ticks, 0, track.way.getZ() * ticks);
+    }
+
+    /** The side of it that is towards somebody, as close as it gets to the height they are at. @param upright it is on its feet, or gets up for that */
+    static Spot side(Spot at, boolean upright) {
+        double part = Math.min(1, SIDES / Math.max(0.01, at.far()));
+        return new Spot(at.right() * part, Math.clamp(at.up() + 1, 1, upright ? HIGH : LOW), at.ahead() * part);
+    }
+
+    /** The middle of the first firm block between something of it and somebody, or null when nothing is in the way. */
+    Location wall(Spot from, Player who) {
+        return giant.wall(giant.place(from.right(), from.up(), from.ahead()), who.getLocation().add(0, who.getHeight() / 2, 0));
+    }
+
+    /** Is there room to swing at somebody? In a narrow hole its claws only hit what is around that. */
+    boolean isWide(Player who) {
+        Spot at = giant.spot(who.getLocation());
+        double far = Math.max(0.01, at.far()), right = at.right() / far, ahead = at.ahead() / far, up = side(at, true).up();
+        return wall(new Spot(right * ALONG + ahead * SWING, up, ahead * ALONG - right * SWING), who) == null
+                || wall(new Spot(right * ALONG - ahead * SWING, up, ahead * ALONG + right * SWING), who) == null;
+    }
+
+    // ---- Whoever was hit ----
+
+    /** Was somebody hit only just now? Then nothing else hits them for a moment. */
+    boolean isSpared(Player who) {
+        return spared.getOrDefault(who.getUniqueId(), 0) > age;
+    }
+
+    void landed(Player who, String attack) {
+        spared.put(who.getUniqueId(), age + mode.config().ticks(BloodSetting.MERCY));
+        if (mode.test() != null) mode.test().reached(who, attack);
+        mode.mind().caught(who);
+    }
+
+    /** Nothing carries them away from it any more: boats and minecarts break, and animals lose their rider. */
+    static void unseat(Player who) {
+        Entity seat = who.getVehicle();
+        if (seat == null) return;
+        who.leaveVehicle();
+        if (((CraftEntity) seat).getHandle() instanceof VehicleEntity craft && craft.level() instanceof ServerLevel level) {
+            craft.hurtServer(level, level.damageSources().generic(), SMASH);
+        }
+    }
+
+    /** The night is over. */
+    void clear() {
+        running.forEach(AbstractAttack::cleanup);
+        running.clear();
+    }
+}

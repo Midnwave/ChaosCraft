@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
@@ -30,6 +31,7 @@ import org.bukkit.event.Listener;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -64,7 +66,13 @@ public final class BloodNightMode extends AbstractMode {
     /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
     private static final double ARRIVES_FROM = 40, ARRIVES_TO = 70;
 
+    /** Where the plugin that had a hunter before has kept who killed it. */
+    private static final String SPECIAL_MODES = "ChaosCraftSpecialModes/data.yml";
+
     private final BloodConfig config;
+    /** What the giant can do to players. */
+    private final AttackRegistry attacks;
+    private final Slayers slayers;
     private final SkyClock sky;
     private final List<Listener> listeners = List.of(new NightListener(this), new NightEars(this));
     private final BloodHud hud;
@@ -90,10 +98,11 @@ public final class BloodNightMode extends AbstractMode {
     /** For how long nobody has been left. */
     private int alone;
 
-    /** How hard blocks are for the giant, itself from the first song on, and what goes on in its head. */
+    /** How hard blocks are for the giant, itself from the first song on, what goes on in its head, and what it is doing to players. */
     private Toughness toughness;
     private Giant giant;
     private GiantMind mind;
+    private Strikes strikes;
     /** What the first song is about. It is kept until the end, as it knows who has helped. */
     private Stealth stealth;
     /** Somebody has killed it: ticks until the night is over because of that, or -1. */
@@ -113,6 +122,10 @@ public final class BloodNightMode extends AbstractMode {
         boolean fresh = !new File(plugin.getDataFolder(), "modes/" + NAME + "/" + NAME + ".yml").exists();
         super(plugin, NAME);
         this.config = new BloodConfig(plugin, modeConfig, fresh);
+        this.attacks = new AttackRegistry(plugin);
+        Strikes.all(this).forEach(attacks::register);
+        attacks.reloadConfigs();
+        this.slayers = new Slayers(new File(modeConfig.getModeFolder(), Slayers.FILE), new File(plugin.getDataFolder().getParentFile(), SPECIAL_MODES), plugin.getLogger());
         this.sky = new SkyClock(TITLE, modeConfig.getModeFolder(), plugin.getLogger());
         this.hud = new BloodHud(plugin, config);
         // Once the worlds are there: what a crash in the middle of a night left behind
@@ -139,6 +152,7 @@ public final class BloodNightMode extends AbstractMode {
         out.clear();
         safe.clear();
         cameFrom.clear();
+        slayers.begin();
         phase = Phase.WARNING;
         world = findWorld();
         if (world == null) {
@@ -221,6 +235,7 @@ public final class BloodNightMode extends AbstractMode {
         reach(times.at(elapsed()));
         playOn();
         if (dying < 0) {
+            strikes.tick();
             if (phase != Phase.CHASE) stealth.tick();
             if (phase != Phase.STEALTH) mind.tick();
         }
@@ -252,7 +267,9 @@ public final class BloodNightMode extends AbstractMode {
             }
             case CHASE -> {
                 sing(Text.CHASE_SONG);
-                giant.faster(1 + config.number(BloodSetting.HEART_POWER) * stealth.burst());
+                int hearts = stealth.burst();
+                giant.faster(1 + config.number(BloodSetting.HEART_POWER) * hearts);
+                mind.begin(hearts);
                 giant.scream(Text.BIG_SCREAM, true);
                 for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
             }
@@ -278,7 +295,8 @@ public final class BloodNightMode extends AbstractMode {
         at.setDirection(middle.toVector().subtract(at.toVector()));
         giant = new Giant(this, toughness, at);
         giant.act(Pose.SPAWN, Text.NATURAL_SCREAM);
-        mind = new GiantMind(this, giant);
+        strikes = new Strikes(this, giant, random);
+        mind = new GiantMind(this, giant, strikes, footholds, random);
         stealth = new Stealth(this, giant, footholds);
     }
 
@@ -289,13 +307,16 @@ public final class BloodNightMode extends AbstractMode {
 
     /** Somebody has hit it. */
     void hurt(Player by) {
+        slayers.hit(by.getUniqueId(), by.getName(), age);
         if (phase == Phase.STEALTH) stealth.pain(by);
     }
 
     /** Somebody has really done it. @param ticks how long it takes to die */
     void killed(int ticks) {
         dying = ticks;
+        strikes.clear();
         setBossKilled(true);
+        if (test == null) slayers.killed(age, System.currentTimeMillis(), LocalDate.now().toString());
         if (giant.mob() != null) plugin.getBadgeService().bossBeaten(giant.mob().getUniqueId());
     }
 
@@ -392,9 +413,10 @@ public final class BloodNightMode extends AbstractMode {
         return new Moment(phase, timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
     }
 
-    /** How strong the static is for somebody, 0 to 3: the closer it is, the stronger. */
+    /** How strong the static is for somebody, 0 to 3: the closer it is, the stronger. It never quite goes away for whoever has got away from it. */
     private int strength(Player player) {
         int usual = strength(phase);
+        if (phase == Phase.CHASE) usual = Math.min(NightScreen.STRENGTHS, usual + mind.grip().level(player.getUniqueId()));
         if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return usual;
         double near = Math.clamp((STATIC_FROM - giant.distance(player.getLocation())) / (STATIC_FROM - STATIC_CLOSE), 0, 1);
         int far = config.whole(BloodSetting.STATIC_FAR), close = config.whole(BloodSetting.STATIC_CLOSE);
@@ -410,8 +432,7 @@ public final class BloodNightMode extends AbstractMode {
     int strength(Phase phase) {
         return switch (phase) {
             case WARNING, SILENCE, OVER -> 0;
-            case STEALTH -> config.whole(BloodSetting.STATIC_FAR);
-            case CHASE -> Math.ceilDiv(config.whole(BloodSetting.STATIC_FAR) + config.whole(BloodSetting.STATIC_CLOSE), 2);
+            case STEALTH, CHASE -> config.whole(BloodSetting.STATIC_FAR);
         };
     }
 
@@ -424,11 +445,13 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("sky", sky::end);
         cleanupStep("screens", hud::clear);
         cleanupStep("lights", lights::goOn);
+        if (strikes != null) cleanupStep("attacks", strikes::clear);
         if (stealth != null) cleanupStep("hearts and eyes", stealth::clear);
         if (giant != null) cleanupStep("giant", giant::sink);
         stealth = null;
         giant = null;
         mind = null;
+        strikes = null;
         if (land != null) {
             cleanupStep("land", () -> {
                 land.record().close();
@@ -515,6 +538,7 @@ public final class BloodNightMode extends AbstractMode {
     public void onPlayerDeath(Player player) {
         if (world == null || isPreparing() || !in.contains(player.getUniqueId()) || !out.add(player.getUniqueId())) return;
         if (phase == Phase.STEALTH) stealth.died(player);
+        if (mind != null) mind.died();
     }
 
     /** They logged out. That is no way to get through the night. */
@@ -625,7 +649,17 @@ public final class BloodNightMode extends AbstractMode {
         };
     }
 
+    /** %chaoscraft_hunter_...%, as far as it is about the giant, or null when it is about something else. */
+    public String hunter(Player player, String what) {
+        return what.equals("active") ? String.valueOf(isActive() && giant != null) : slayers.placeholder(player == null ? null : player.getUniqueId(), what);
+    }
+
     // ---- Accessors ----
+
+    @Override
+    public AttackRegistry getAttackRegistry() {
+        return attacks;
+    }
 
     public BloodConfig config() {
         return config;
@@ -669,6 +703,16 @@ public final class BloodNightMode extends AbstractMode {
     /** The giant, or null while it is not there. */
     Giant giant() {
         return giant;
+    }
+
+    /** What goes on in its head, or null while it is not there. */
+    GiantMind mind() {
+        return mind;
+    }
+
+    /** What it is doing to players, or null while it is not there. */
+    Strikes strikes() {
+        return strikes;
     }
 
     /** What the first song is about, or null before it has begun. */

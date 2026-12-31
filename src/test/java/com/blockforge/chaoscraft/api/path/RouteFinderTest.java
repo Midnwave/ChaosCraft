@@ -30,9 +30,9 @@ class RouteFinderTest {
     static Physique giant() {
         return new Physique(8, 5, 300 * Toughness.STONE, 15 * Toughness.STONE, 0.5, 0.3)
                 .with(Stance.UPRIGHT, new Room(5, 11, 3, 15), 16.6)
-                .with(Stance.FOURS, new Room(5, 6, 2, 7), 9)
-                .with(Stance.TUNNEL, new Room(10, 6, 0, 6), 9)
-                .with(Stance.FLAT, new Room(5, 4, 0, 4), 4)
+                .with(Stance.FOURS, new Room(5, 6, 2, 3), 9)
+                .with(Stance.TUNNEL, new Room(10, 6, 0, 3), 9)
+                .with(Stance.FLAT, new Room(5, 4, 0, 3), 4)
                 .with(Stance.SHAFT, new Room(5, 11, 0, 0), 10);
     }
 

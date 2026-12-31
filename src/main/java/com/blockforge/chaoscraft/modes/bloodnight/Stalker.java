@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.modes.bloodnight.Attention.Clue;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Shout;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
@@ -38,6 +39,9 @@ final class Stalker {
     private static final int SWING = 100;
     /** It looks at something that is so far ahead then and so much lower than its eyes, in blocks. */
     private static final double GAZE = 12, LOWER = 4;
+    /** When not more than so many are left of more than that it knows roughly where they are: so sure it is about that, and so often it gets to know it, in ticks. */
+    private static final double ROUGHLY = 0.45;
+    private static final int KNOWS_AGAIN = 400;
     /** What it knows nothing about but that it is there could be so far from where it thinks, in blocks. */
     private static final double VAGUE = 10;
     /** It only goes somewhere else when whoever it wants to look at has moved that far. */
@@ -57,8 +61,6 @@ final class Stalker {
     /** It turns to a hole for so many ticks before it reaches in, when somebody is no further away than this. */
     private static final int FACES = 20;
     private static final double REACHES = 11, REACHES_UP = 5;
-    /** Where its arm is then, in blocks from the middle between its feet at its usual size, and how far around it its hand feels. */
-    private static final double ARM_FROM = 1.5, ARM_TO = 9.5, ARM_HIGH = 1.8, HAND = 3;
 
     /** How often it knocks, and until it does that again, in ticks. */
     private static final int KNOCKS = 2, KNOCK_AGAIN = 500;
@@ -70,8 +72,6 @@ final class Stalker {
     /** What is further away than this it gets to through the ground, and comes out again so far from there, in blocks. */
     private static final double FAR = 90, OUT_FROM = 35, OUT_TO = 55;
     private static final int UNDER = 40;
-    /** Nobody sees it come out from further away than this, or when they look elsewhere by so many degrees. */
-    private static final double SEEN_FROM = 70, ELSEWHERE = 60;
     /** After the breath: from so far away at least, after so many ticks, so close behind them, and not again for a while. */
     private static final double CREEPS_FROM = 48, BEHIND_FROM = 9, BEHIND_TO = 14, BEHIND = 110;
     private static final int BREATHES = 75, CREEPS_AGAIN = 1500;
@@ -95,6 +95,8 @@ final class Stalker {
     private final Random random;
 
     private int age;
+    /** How many there were at the most. */
+    private int most;
     /** Whom it comes for, or null, and since when. */
     private Hider prey;
     private int since;
@@ -139,13 +141,16 @@ final class Stalker {
 
     void tick() {
         age++;
-        if (giant.isDead()) return;
+        // What it has begun to do to somebody it finishes first
+        if (giant.isDead() || mode.strikes().isBusy()) return;
         if (!giant.isUp()) {
             comeOut();
             return;
         }
         // First it has to be out of the ground
         if (giant.doing() == Pose.SPAWN || giant.doing() == Pose.EMERGE) return;
+        most = Math.max(most, stealth.hiders().size());
+        if (age % KNOWS_AGAIN == 0) knowsTheLast();
         if (age % DECIDES == 0) decide();
         if (!giant.isUp()) return;
         if (prey != null) hunt();
@@ -155,6 +160,15 @@ final class Stalker {
 
     private boolean isFair(Hider hider) {
         return !hider.safe && mode.isPlaying(hider.player);
+    }
+
+    /** With only a few of them left it always has an idea where they are. */
+    private void knowsTheLast() {
+        int last = mode.config().whole(BloodSetting.LAST_KNOWN);
+        if (most <= last || stealth.hiders().size() > last) return;
+        for (Hider hider : stealth.hiders()) {
+            if (isFair(hider)) attention.notice(hider.id, Sense.LAST, hider.at.getX(), hider.at.getY(), hider.at.getZ(), ROUGHLY, ROUGHLY);
+        }
     }
 
     // ---- What it wants to do ----
@@ -309,19 +323,7 @@ final class Stalker {
 
     /** Its hand is in there. Whoever is close to it and has no wall in between is found. */
     private void feel() {
-        Location shoulder = giant.place(0, ARM_HIGH, ARM_FROM);
-        for (Hider hider : stealth.hiders()) {
-            Location middle = hider.at.clone().add(0, 1, 0), hand = shoulder;
-            for (double ahead = ARM_FROM; ahead <= ARM_TO; ahead++) {
-                Location there = giant.place(0, ARM_HIGH, ahead);
-                if (there.distance(middle) < hand.distance(middle)) hand = there;
-            }
-            if (hand.distance(middle) <= HAND && isFree(shoulder, hand) && isFree(hand, middle)) stealth.call(hider, Sense.HAND, Double.MAX_VALUE, 1);
-        }
-    }
-
-    private boolean isFree(Location from, Location to) {
-        return stealth.senses().through(from, to.getX(), to.getY(), to.getZ()) > Sight.NOTHING;
+        for (Hider hider : stealth.hiders()) if (Arm.gets(giant, giant.at(), hider.at)) stealth.call(hider, Sense.HAND, Double.MAX_VALUE, 1);
     }
 
     /** @return whether it goes to look at a bed now */
@@ -430,6 +432,8 @@ final class Stalker {
             roar();
             return;
         }
+        // Only when it really knows where they are right now
+        if (mode.config().on(BloodSetting.STRIKES_EARLY) && age - prey.noticedAt <= GLIMPSE && mode.strikes().strike(player)) return;
         if (clue.news != news) isNew();
         else quiet++;
         // What it only knows from somebody else it has to look at first
@@ -494,9 +498,7 @@ final class Stalker {
         Hider who = behind;
         behind = null;
         if (who != null && who == prey && isFair(who) && !who.roofed && comeOutBehind(who)) return;
-        List<Location> others = stealth.hiders().stream().map(hider -> hider.at).toList();
-        Location at = footholds.find(giant.room(), outNear, outFrom, outTo, others, this::isUnseen);
-        if (at == null) at = footholds.find(giant.room(), outNear, outFrom, outTo, others);
+        Location at = footholds.findUnseen(giant.room(), outNear, outFrom, outTo, stealth.hiders().stream().map(Hider::head).toList());
         // None of the land there is loaded
         if (at == null) at = surface(giant.at().getX(), giant.at().getY(), giant.at().getZ());
         rise(at, outNear, null);
@@ -505,16 +507,6 @@ final class Stalker {
     private void rise(Location at, Location to, Text voice) {
         at.setDirection(to.toVector().subtract(at.toVector()).setY(0));
         giant.rise(at, voice);
-    }
-
-    /** Would nobody see it come out there? */
-    private boolean isUnseen(Location at) {
-        for (Hider hider : stealth.hiders()) {
-            Location head = hider.head();
-            if (head.distance(at) > SEEN_FROM || Sight.aside(head.getX(), head.getZ(), head.getYaw(), at.getX(), at.getZ()) > ELSEWHERE) continue;
-            if (stealth.senses().through(head, at.getX(), at.getY() + LOWER, at.getZ()) > 0) return false;
-        }
-        return true;
     }
 
     /** Whoever has just heard it breathe finds it right behind them. @return false when there is no room for it */
@@ -526,7 +518,7 @@ final class Stalker {
         rise(at, who.at, Text.BIG_SCREAM);
         roared = age;
         mode.hud().burst(who.player, NightScreen.STRENGTHS, STATIC);
-        if (mode.config().on(BloodSetting.FOUND_YOU)) mode.hud().shout(who.player, mode.config().found().replace("%player%", who.player.getName()), FOUND);
+        if (mode.config().on(BloodSetting.FOUND_YOU)) mode.hud().shout(who.player, mode.config().shout(Shout.FOUND, who.player.getName()), FOUND);
         attention.notice(who.id, clue.why, who.at.getX(), who.at.getY(), who.at.getZ(), 1, 1);
         isNew();
         return true;

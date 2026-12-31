@@ -70,7 +70,7 @@ import java.util.logging.LogRecord;
  */
 final class NightTest extends BukkitRunnable implements Listener {
     /** The parts that can be run alone, in the order they are played. */
-    static final List<String> PARTS = List.of("night", "senses", "chase");
+    static final List<String> PARTS = List.of("night", "senses", "attacks", "chase");
     static final String QUICK = "--quick";
     /** Whose listeners hear about what the stand-ins do. */
     private static final Set<String> HEAR = Set.of(NightTest.class.getPackageName(), AbstractMode.class.getPackageName(), HitBody.class.getPackageName());
@@ -85,6 +85,15 @@ final class NightTest extends BukkitRunnable implements Listener {
     private static final int LISTED = 12, MOST_PROBLEMS = 60;
 
     private enum Stage { LOAD, NEXT, PLAY, HEAL, LOOK }
+
+    /** Somebody was hit. @param at ticks since the first song began */
+    record Hit(UUID who, String attack, double at) {}
+
+    /** It has begun to teleport to somebody. @param why null when it comes through the ceiling, which counts as well */
+    record Teleport(UUID who, Teleports.Why why, double at) {}
+
+    /** How long it has to wait until it can teleport to somebody again, by how often they got away from it. */
+    private static final List<BloodSetting> PAUSES = List.of(BloodSetting.TELEPORT_SAME, BloodSetting.TELEPORT_GRIP_1, BloodSetting.TELEPORT_GRIP_2, BloodSetting.TELEPORT_GRIP_3);
 
     private final ChaosCraftPlugin plugin;
     private final BloodNightMode mode;
@@ -112,6 +121,14 @@ final class NightTest extends BukkitRunnable implements Listener {
     private final Map<Long, BlockState> built = new LinkedHashMap<>();
     /** What of it should still be there after the night, also when it was torn down. */
     private final Map<Long, Material> standing = new LinkedHashMap<>();
+    /** What the giant has done to them in the scene that is played. */
+    private final List<Hit> hits = new ArrayList<>();
+    private final List<Teleport> teleports = new ArrayList<>();
+    /** To whom it is on its way, or null, and how often it could not come out close to somebody. */
+    private Player awaited;
+    private int strays;
+    /** Boats and the like that a scene has brought along. */
+    private final List<Entity> guests = new ArrayList<>();
     /** What the nights have written down. */
     private final List<WorldRecord> records = new ArrayList<>();
     private final List<Difference> differences = new ArrayList<>();
@@ -151,6 +168,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     private static List<Scene> all() {
         List<Scene> all = new ArrayList<>(NightScenes.all());
         all.addAll(SenseScenes.all());
+        all.addAll(AttackScenes.all());
         all.addAll(ChaseScenes.all());
         return all;
     }
@@ -290,10 +308,12 @@ final class NightTest extends BukkitRunnable implements Listener {
         }
         problems.put(scene.title, new ArrayList<>());
         notes.clear();
-        scene.test = this;
-        scene.mode = mode;
+        hits.clear();
+        teleports.clear();
+        awaited = null;
+        strays = 0;
         cast.clear();
-        scene.cast(home.clone()).forEach(actor -> cast.add(actor.player));
+        scene.takes(this, mode, home.clone()).forEach(actor -> cast.add(actor.player));
         mode.standIns(cast);
         script = new Script(this::problem);
         scene.write(script);
@@ -355,21 +375,88 @@ final class NightTest extends BukkitRunnable implements Listener {
         return scene != null && scene.fast;
     }
 
+    // ---- What the giant does to them ----
+
+    /** Does the scene tell it what to do? */
+    boolean leads() {
+        return scene != null && scene.leads();
+    }
+
+    boolean allows(String attack) {
+        return scene == null || scene.allows(attack);
+    }
+
+    /** Somebody was hit. */
+    void reached(Player who, String attack) {
+        hits.add(new Hit(who.getUniqueId(), attack, mode.elapsed()));
+    }
+
+    /** It goes to somebody where nobody sees it. That may not happen all the time. */
+    void went(Player who, Teleports.Why why) {
+        UUID id = who.getUniqueId();
+        double now = mode.elapsed();
+        // The timer of a night that is played as slowly as usual is not that exact, and a scene may tell it to
+        if (isFast() && !leads()) {
+            int grip = mode.mind().grip().level(id);
+            double same = pause(PAUSES.get(grip)), any = grip > 0 ? Math.min(same, pause(BloodSetting.TELEPORT_PAUSE)) : pause(BloodSetting.TELEPORT_PAUSE);
+            for (Teleport before : teleports) {
+                double least = before.who.equals(id) ? Math.max(same, any) : any;
+                if (now - before.at < least) problem(String.format(Locale.ROOT, "it teleports to %s %.1f seconds after the last time, and it has to wait for %.1f", who.getName(), (now - before.at) / 20, least / 20));
+            }
+        }
+        teleports.add(new Teleport(id, why, now));
+        if (why != null) awaited = who;
+    }
+
+    /** Ticks. Each heart that was left makes them shorter, but never by more than half. */
+    private double pause(BloodSetting setting) {
+        return mode.config().ticks(setting) * Math.max(0.5, 1 - mode.config().number(BloodSetting.HEART_TELEPORTS) * mode.mind().teleports().hearts()) - 1;
+    }
+
+    /** Where it comes out has to be close to them, and nothing they could have seen. */
+    private void lookAtTeleport() {
+        if (awaited == null || mode.mind() == null || mode.mind().teleports().isOnItsWay()) return;
+        Player to = awaited;
+        awaited = null;
+        if (!mode.isPlaying(to)) return;
+        double far = mode.giant().distance(to.getLocation());
+        if (far > mode.config().number(BloodSetting.TELEPORT_MOST) + 0.5) {
+            strays++;
+            note(String.format(Locale.ROOT, "there was no place for it close to %s, so it came out %.0f blocks away", to.getName(), far));
+        } else if (Sight.sees(mode.land(), to.getEyeLocation(), mode.giant().at())) {
+            problem("it came out of the ground where " + to.getName() + " could see it");
+        }
+    }
+
+    /** Whoever was hit so far, one after the other. */
+    List<Hit> hits() {
+        return hits;
+    }
+
+    List<Teleport> teleports() {
+        return teleports;
+    }
+
+    /** How often it had to come out further away from somebody than it should. */
+    int strays() {
+        return strays;
+    }
+
     private void play() {
         long until = System.nanoTime() + PLAY_NANOS;
-        // The mode manager plays one tick by itself
-        for (int i = 0; i < (scene.fast ? MOST_AT_ONCE : 1); i++) {
+        for (int i = 1; ; i++) {
+            lookAtTeleport();
             scene.watch();
             if (!script.tick()) {
                 close();
                 return;
             }
             lookAtScreens();
-            if (!scene.fast || !mode.isActive() || mode.isPreparing()) return;
+            // The mode manager plays the next tick by itself, so that the stand-ins are never a step behind
+            if (!scene.fast || !mode.isActive() || mode.isPreparing() || i >= MOST_AT_ONCE || System.nanoTime() > until) return;
             long from = System.nanoTime();
             mode.onTick();
             time(System.nanoTime() - from);
-            if (System.nanoTime() > until) return;
         }
     }
 
@@ -388,6 +475,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     }
 
     private void close() {
+        sendAway();
         if (mode.isActive()) plugin.getModeManager().stopActiveMode();
         mode.standIns(List.of());
         // Without what the scene has pretended
@@ -397,6 +485,17 @@ final class NightTest extends BukkitRunnable implements Listener {
         notes.forEach(note -> report.accept("    " + note));
         wrong.forEach(problem -> report.accept("    " + problem));
         stage = Stage.HEAL;
+    }
+
+    /** Something that is only there for the scene, like a boat. */
+    void brings(Entity guest) {
+        guest.setPersistent(false);
+        guests.add(guest);
+    }
+
+    private void sendAway() {
+        guests.forEach(Entity::remove);
+        guests.clear();
     }
 
     void problem(String what) {
@@ -441,6 +540,14 @@ final class NightTest extends BukkitRunnable implements Listener {
         standing.put(Place.pack(x, y, z), what.getMaterial());
         block.setBlockData(what, false);
         show(new BlockPlaceEvent(block, was, block.getRelative(BlockFace.DOWN), new ItemStack(what.getMaterial()), actor.player, true, EquipmentSlot.HAND));
+    }
+
+    /**
+     * Makes something of a place for as long as the night lasts, without anybody doing it. The night puts the land back by itself
+     * after that, also when the server crashes, so this is for whatever is big.
+     */
+    void lay(int x, int y, int z, net.minecraft.world.level.block.state.BlockState what) {
+        mode.land().build(new BlockPos(x, y, z), what, false);
     }
 
     /** Whatever has something in it stays where it is: this is a real world, and it may belong to somebody. */
@@ -554,6 +661,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     /** Breaks off and puts everything back at once. */
     void stop(String why) {
         if (over) return;
+        sendAway();
         // Between two nights a mode that runs is not ours
         if (stage == Stage.PLAY && plugin.getModeManager().getActiveMode() == mode) plugin.getModeManager().stopActiveMode();
         if (stage != Stage.LOAD) {

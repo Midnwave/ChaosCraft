@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
+import com.blockforge.chaoscraft.api.terrain.Terrain;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -9,6 +10,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.bukkit.Location;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -19,6 +21,10 @@ final class Sight {
     static final double NOTHING = 0.1;
     /** How much of a look each block takes away. */
     private static final double LEAVES = 0.4, PLANT = 0.15, WATER = 0.06, PART = 0.7, THIN = 0.25;
+    /** From further away than this nobody makes the giant out, and further to the side than this they do not look, in blocks and in degrees. */
+    private static final double FAR = 70, ELSEWHERE = 60;
+    /** So high above its feet it is seen first. */
+    private static final double CHEST = 4;
 
     @FunctionalInterface
     interface Cover {
@@ -70,6 +76,17 @@ final class Sight {
             if (through < NOTHING) return 0;
         }
         return through;
+    }
+
+    /** The same in the land that is there. */
+    static double through(Terrain land, Location from, double x, double y, double z) {
+        return through((bx, by, bz) -> cover(land.state(bx, by, bz)), from.getX(), from.getY(), from.getZ(), x, y, z);
+    }
+
+    /** Would somebody see the giant if it stood there? @param head where their eyes are, and which way they look */
+    static boolean sees(Terrain land, Location head, Location at) {
+        if (head.distance(at) > FAR || aside(head.getX(), head.getZ(), head.getYaw(), at.getX(), at.getZ()) > ELSEWHERE) return false;
+        return through(land, head, at.getX(), at.getY() + CHEST, at.getZ()) > 0;
     }
 
     /** How much of the way it is to the first side in one direction, where 1 is all of it. */

@@ -35,7 +35,9 @@ enum Sense {
     /** Somebody was too close to a hole it has reached into. */
     HAND(null, "felt somebody with its hand"),
     /** Somebody has hit it. */
-    PAIN(null, "was hit");
+    PAIN(null, "was hit"),
+    /** Only a few are left. */
+    LAST(null, "always knows about the last few");
 
     /** From how far away it works, or for how long. At 0 it is off. */
     final BloodSetting setting;

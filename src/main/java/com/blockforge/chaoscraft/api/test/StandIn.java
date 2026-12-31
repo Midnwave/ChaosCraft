@@ -57,6 +57,8 @@ public final class StandIn implements InvocationHandler {
     /** It is dead until it is told to respawn, which only does what this says. */
     public boolean dead;
     public Runnable respawn = () -> dead = false;
+    /** What it sits in, or null. */
+    public Entity vehicle;
     /** Gets the particles that only this one would see, while a film is made. */
     public Consumer<Object[]> watch;
 
@@ -126,6 +128,13 @@ public final class StandIn implements InvocationHandler {
                 yield null;
             }
             case "isDead" -> dead;
+            case "getVehicle" -> vehicle;
+            case "isInsideVehicle" -> vehicle != null;
+            case "leaveVehicle" -> {
+                boolean sat = vehicle != null;
+                vehicle = null;
+                yield sat;
+            }
             case "spigot" -> new Player.Spigot() {
                 @Override
                 public void respawn() {

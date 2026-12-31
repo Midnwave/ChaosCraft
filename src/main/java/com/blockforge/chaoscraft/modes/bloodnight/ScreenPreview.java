@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
+import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Shout;
 import com.blockforge.chaoscraft.modes.bloodnight.NightScreen.Moment;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -53,7 +54,7 @@ final class ScreenPreview extends BukkitRunnable {
             case "found" -> {
                 if (age > 0) break;
                 mode.hud().burst(player, NightScreen.STRENGTHS, BETWEEN);
-                mode.hud().shout(player, mode.config().found().replace("%player%", player.getName()), BETWEEN);
+                mode.hud().shout(player, mode.config().shout(Shout.FOUND, player.getName()), BETWEEN);
                 length = 2 * BETWEEN;
             }
             case "blinks" -> {

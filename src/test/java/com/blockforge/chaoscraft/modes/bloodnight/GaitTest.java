@@ -28,15 +28,24 @@ class GaitTest {
     void isTheOneThatWasTried() {
         Physique body = Gait.HUNT.physique(with());
         assertEquals(new Room(5, 11, 3, 15), body.room(Stance.UPRIGHT));
-        assertEquals(new Room(5, 6, 2, 7), body.room(Stance.FOURS));
-        assertEquals(new Room(10, 6, 0, 6), body.room(Stance.TUNNEL));
-        assertEquals(new Room(5, 4, 0, 4), body.room(Stance.FLAT));
+        assertEquals(new Room(5, 6, 2, 3), body.room(Stance.FOURS));
+        assertEquals(new Room(10, 6, 0, 3), body.room(Stance.TUNNEL));
+        assertEquals(new Room(5, 4, 0, 3), body.room(Stance.FLAT));
         assertEquals(new Room(5, 11, 0, 0), body.room(Stance.SHAFT));
         assertEquals(16.6, body.speed(Stance.UPRIGHT));
         assertEquals(9, body.speed(Stance.FOURS));
         assertEquals(9, body.speed(Stance.TUNNEL));
         assertEquals(4, body.speed(Stance.FLAT));
         assertEquals(10, body.speed(Stance.SHAFT));
+    }
+
+    /** Close to the ground its claws and jaws get no higher than somebody's head, so a way that ends lower down than that would leave it there with nothing to hit. */
+    @Test
+    void getsUpHighOnlyOnItsFeet() {
+        for (Gait gait : Gait.values()) {
+            Physique body = gait.physique(with());
+            for (Stance stance : Stance.values()) assertTrue(stance == Stance.UPRIGHT || body.room(stance).reach() <= 3, gait + " " + stance + ": " + body.room(stance));
+        }
     }
 
     @Test
@@ -61,7 +70,7 @@ class GaitTest {
     void takesAsMuchRoomAsItIsBig() {
         Physique big = Gait.HUNT.physique(with(BloodSetting.GIANT_SIZE, 2)), small = Gait.HUNT.physique(with(BloodSetting.GIANT_SIZE, 0.5));
         assertEquals(new Room(10, 22, 6, 30), big.room(Stance.UPRIGHT));
-        assertEquals(new Room(20, 12, 0, 12), big.room(Stance.TUNNEL));
+        assertEquals(new Room(20, 12, 0, 6), big.room(Stance.TUNNEL));
         for (Stance stance : Stance.values()) assertTrue(small.room(stance).width() >= 3 && small.room(stance).height() >= 2, stance + ": " + small.room(stance));
     }
 

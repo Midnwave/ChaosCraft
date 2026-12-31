@@ -29,6 +29,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +48,7 @@ final class Giant implements Ground {
     /** What can be heard in its animations, by the names they have there. Its screams depend on what it screams for. */
     static final Map<String, Text> SOUNDS = Map.ofEntries(Map.entry("step", Text.STEP), Map.entry("thud", Text.STEP), Map.entry("kneel", Text.STEP),
             Map.entry("scrape", Text.CLAWS), Map.entry("crack", Text.BONES), Map.entry("click", Text.JAWS), Map.entry("tap", Text.TAP),
-            Map.entry("swipe", Text.SWIPE), Map.entry("lunge", Text.SWIPE), Map.entry("slam", Text.SLAM), Map.entry("fall", Text.SLAM), Map.entry("bite", Text.BITE));
+            Map.entry("swipe", Text.SWIPE), Map.entry("lunge", Text.SWIPE), Map.entry("slam", Text.SLAM), Map.entry("fall", Text.SLAM), Map.entry("bite", Text.BITE), Map.entry("rip", Text.RIPS));
     /** These are its voice. */
     static final List<String> SCREAMS = List.of("scream", "shriek");
 
@@ -54,7 +56,7 @@ final class Giant implements Ground {
     /** Chunks to each side of it that are kept loaded. */
     private static final int HELD = 2;
     /** With so many blocks between them and nothing else it is close enough to somebody. */
-    private static final int NEAR = 3;
+    static final int NEAR = 3;
     /** It digs down so far from somebody, in blocks. */
     private static final int SHAFT_FROM = 6, SHAFT_TO = 14;
     /** Ticks until it looks for a way again when it has none. */
@@ -67,8 +69,6 @@ final class Giant implements Ground {
     private static final double SLOWEST = 0.25, FASTEST = 1.8, TEARS = 0.6;
     /** Ticks it looks the same at least. */
     private static final int SAME = 4;
-    /** Seconds from one animation to the next. */
-    private static final double FADE = 0.2;
     /** It turns all of itself to look at something that is further to its side than this, in degrees. */
     private static final float ASIDE = Neck.SIDE / 3;
     /** How high its eyes are when it stands, and how far ahead of it its mouth is, in blocks. */
@@ -107,14 +107,14 @@ final class Giant implements Ground {
     private double sunk;
     private int diving;
     private boolean gone;
-    /** How much faster than usual it runs. */
-    private double faster = 1;
+    /** How much faster than usual it runs, and how much stronger it is. */
+    private double faster = 1, stronger = 1;
     /** It cannot be shown, and that has been said. */
     private boolean unseen;
 
     /** Where it wants to be, if anywhere, and how it goes there. */
     private boolean wants;
-    private int toX, toY, toZ;
+    private int toX, toY, toZ, near = NEAR;
     private Gait gait = Gait.WANDER;
     /** The way it goes and where that leads, and when it last looked for one and to where. */
     private Route way = Route.NONE;
@@ -135,6 +135,8 @@ final class Giant implements Ground {
     private Location watches;
     private int screamsIn;
 
+    /** How often it has come out somewhere else. */
+    private int turnedUp;
     /** What the model was told last. */
     private int shownAt = -1, shown = -1;
     private double shownTempo = 1;
@@ -149,12 +151,12 @@ final class Giant implements Ground {
         load(toughness);
         health = mode.config().number(BloodSetting.GIANT_HEALTH);
         screamsIn = pause();
-        put(from);
+        put(from, Stance.UPRIGHT);
     }
 
     /** Is there from now on, wherever it was before. */
-    private void put(Location at) {
-        walker.place(at.getX(), at.getY(), at.getZ(), at.getYaw());
+    private void put(Location at, Stance stance) {
+        walker.place(at.getX(), at.getY(), at.getZ(), at.getYaw(), stance);
         neck = new Neck(at.getYaw());
         watches = null;
         pace = 0;
@@ -188,6 +190,7 @@ final class Giant implements Ground {
             bodies.put(each, each.physique(setting -> switch (setting) {
                 case GIANT_SIZE -> size;
                 case RUNS -> config.number(setting) * faster;
+                case STRENGTH -> config.number(setting) * stronger;
                 default -> config.number(setting);
             }));
         }
@@ -202,10 +205,17 @@ final class Giant implements Ground {
 
     /** Goes to somebody or something, and keeps going there until it is told something else. */
     void go(Gait gait, int x, int y, int z) {
+        go(gait, x, y, z, NEAR);
+    }
+
+    /** @param near it is there with so many blocks between them */
+    void go(Gait gait, int x, int y, int z, int near) {
         wants = true;
         toX = x;
         toY = y;
         toZ = z;
+        if (near != this.near) wayTo = Long.MIN_VALUE;
+        this.near = near;
         if (gait == this.gait) return;
         this.gait = gait;
         walker.body(bodies.get(gait), mode.config().whole(BloodSetting.MOST_BLOCKS));
@@ -229,11 +239,22 @@ final class Giant implements Ground {
         walker.turnTo(what.getX(), what.getZ());
     }
 
-    /** Does something once, and stays where it is until that is over. @param voice what it screams while it does, or null for nothing */
-    void act(Pose pose, Text voice) {
+    /**
+     * Does something once, and stays where it is until that is over.
+     *
+     * @param voice what it screams while it does, or null for nothing
+     * @return a number to ask with how far it is, see {@link #moment}
+     */
+    int act(Pose pose, Text voice) {
         acts = true;
         this.voice = voice;
         begin(pose);
+        return begun;
+    }
+
+    /** For how many seconds it has been doing what it began under that number, or -1 when that is over or it was broken off. */
+    double moment(int act) {
+        return acts && begun == act ? at : -1;
     }
 
     /** Whatever it is in the middle of, it leaves that. */
@@ -247,6 +268,12 @@ final class Giant implements Ground {
         load(toughness);
     }
 
+    /** From now on it is this much stronger than the settings say. */
+    void stronger(double times) {
+        stronger = times;
+        load(toughness);
+    }
+
     /** Goes into the ground where it is. After {@link #DIVING} ticks it is nowhere, until it {@link #rise comes out} somewhere else. */
     void dive() {
         if (dead || gone || diving > 0) return;
@@ -257,14 +284,35 @@ final class Giant implements Ground {
 
     /** Comes out of the ground somewhere. @param voice what it screams then, or null for nothing */
     void rise(Location at, Text voice) {
+        if (!dead) come(at, Stance.UPRIGHT, Pose.EMERGE, voice);
+    }
+
+    /** Falls down to a place from the hole it has dug above it. @return see {@link #act} */
+    int drop(Location at, Text voice) {
+        return come(at, Stance.UPRIGHT, Pose.DROP, voice);
+    }
+
+    /** Is somewhere in the middle of the rock, and breaks out of it as soon as it goes on. */
+    void breakOut(Location at, Stance stance, Text voice) {
         if (dead) return;
+        come(at, stance, null, null);
+        walker.burst(BREAKS_OUT);
+        scream(voice, false);
+    }
+
+    /** @param pose what it does when it is there, or null for nothing */
+    private int come(Location at, Stance stance, Pose pose, Text voice) {
         leaveWay();
         vanish();
         gone = false;
         diving = 0;
         sunk = 0;
-        put(at);
-        act(Pose.EMERGE, voice);
+        turnedUp++;
+        put(at, stance);
+        if (pose != null) return act(pose, voice);
+        acts = false;
+        begin(pose());
+        return begun;
     }
 
     /** Where it went into the ground, or right above the place where it is. */
@@ -339,7 +387,7 @@ final class Giant implements Ground {
         if (age - askedAt < (lost ? SOON : walker.stance().isUnderground() ? againBelow : again)) return;
         askedAt = age;
         askedFor = to;
-        scout.look(bodies.get(gait), new Trip(walker.blockX(), walker.blockY(), walker.blockZ(), walker.stance(), walker.isTearing(), toX, toY, toZ, NEAR,
+        scout.look(bodies.get(gait), new Trip(walker.blockX(), walker.blockY(), walker.blockZ(), walker.stance(), walker.isTearing(), toX, toY, toZ, near,
                 mode.config().on(BloodSetting.BREAKS), Gait.scaled(SHAFT_FROM, size), Gait.scaled(SHAFT_TO, size)), mode.isFast());
         // What holds it does not get any time for that
         if (walker.held() >= free && distance(toX + 0.5, toY, toZ + 0.5) > CLOSE * size) walker.burst(BREAKS_OUT);
@@ -366,6 +414,65 @@ final class Giant implements Ground {
         BlockData data = was.asBlockData();
         if (dust++ < DUST) land.world.spawnParticle(Particle.BLOCK, x + 0.5, y + 0.5, z + 0.5, 10, 0.4, 0.4, 0.4, 0.1, data);
         if (cracks++ < CRACKS) land.world.playSound(new Location(land.world, x + 0.5, y + 0.5, z + 0.5), data.getSoundGroup().getBreakSound(), SoundCategory.BLOCKS, 2.5f, 0.6f);
+        return true;
+    }
+
+    /**
+     * Tears out what is around a place, the closest first.
+     *
+     * @param work when that was so much work it is enough, see {@link Toughness}
+     * @return what it has torn out
+     */
+    List<Torn> rip(double x, double y, double z, double radius, int work) {
+        List<Torn> all = new ArrayList<>();
+        if (!mode.config().on(BloodSetting.BREAKS)) return all;
+        for (int cx = floor(x - radius); cx <= floor(x + radius); cx++) {
+            for (int cy = floor(y - radius); cy <= floor(y + radius); cy++) {
+                for (int cz = floor(z - radius); cz <= floor(z + radius); cz++) {
+                    double off = Math.sqrt((cx + 0.5 - x) * (cx + 0.5 - x) + (cy + 0.5 - y) * (cy + 0.5 - y) + (cz + 0.5 - z) * (cz + 0.5 - z));
+                    BlockState was = off > radius + 0.5 ? null : land.state(cx, cy, cz);
+                    if (was != null && Toughness.work(toughness.of(was)) > 0) all.add(new Torn(cx, cy, cz, was, off));
+                }
+            }
+        }
+        all.sort(Comparator.comparingDouble(Torn::off));
+        List<Torn> torn = new ArrayList<>();
+        for (Torn one : all) {
+            work -= Toughness.work(toughness.of(one.was));
+            if (work < 0) break;
+            if (tear(one.x, one.y, one.z)) torn.add(one);
+        }
+        return torn;
+    }
+
+    /** A block it has torn out, and how far that was from the middle of it all. */
+    record Torn(int x, int y, int z, BlockState was, double off) {}
+
+    private static int floor(double at) {
+        return (int) Math.floor(at);
+    }
+
+    /** The middle of the first firm block between two places, or null when nothing is in the way. Those that the places are in do not count. */
+    Location wall(Location from, Location to) {
+        Location[] wall = new Location[1];
+        Sight.through((x, y, z) -> {
+            if (Toughness.firm(cell(x, y, z)) == 0) return 0;
+            wall[0] = new Location(land.world, x + 0.5, y + 0.5, z + 0.5);
+            return 1;
+        }, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+        return wall[0];
+    }
+
+    /** Is there enough room above it to get up? */
+    boolean hasHeadroom() {
+        if (walker.stance() == Stance.UPRIGHT) return true;
+        Room up = room();
+        int x = walker.blockX(), y = walker.blockY(), z = walker.blockZ(), side = up.width() / 2;
+        for (int cx = x - side; cx <= x + side; cx++) {
+            for (int cz = z - side; cz <= z + side; cz++) {
+                for (int cy = y + up.clear(); cy < y + up.height(); cy++) if (Toughness.firm(cell(cx, cy, cz)) > 0) return false;
+            }
+        }
         return true;
     }
 
@@ -447,8 +554,7 @@ final class Giant implements Ground {
         try {
             model.to(at, neck.yaw(), neck.pitch());
             if (shown != begun) {
-                // Coming out of the ground it was not there before
-                model.play(pose.id(), pose == Pose.EMERGE ? 0 : FADE, tempo);
+                model.play(pose.id(), pose.fade(), tempo);
                 shown = begun;
                 shownTempo = tempo;
             } else if (Math.abs(tempo - shownTempo) > 0.1 * shownTempo) {
@@ -573,6 +679,29 @@ final class Giant implements Ground {
         return new Location(at.getWorld(), at.getX() + (-cos * right - sin * ahead) * size, at.getY() + up * size, at.getZ() + (-sin * right + cos * ahead) * size);
     }
 
+    /** Where something is as it sees that itself: in blocks to its right, above its feet and ahead of it, at its usual size. */
+    record Spot(double right, double up, double ahead) {
+        double far() {
+            return Math.hypot(right, ahead);
+        }
+
+        /** How far it is to its side, in degrees: less than 0 to its left, more than 0 to its right. */
+        double aside() {
+            return Math.toDegrees(Math.atan2(right, ahead));
+        }
+    }
+
+    Spot spot(Location of) {
+        return seen(at(), size, of);
+    }
+
+    /** The other way round than {@link #on}. */
+    static Spot seen(Location at, double size, Location of) {
+        double yaw = Math.toRadians(at.getYaw()), sin = Math.sin(yaw), cos = Math.cos(yaw);
+        double dx = of.getX() - at.getX(), dz = of.getZ() - at.getZ();
+        return new Spot((-cos * dx - sin * dz) / size, (of.getY() - at.getY()) / size, (-sin * dx + cos * dz) / size);
+    }
+
     /** Its head, so many blocks further ahead. */
     private Location head(double ahead) {
         return place(0, EYES * height() / height(Stance.UPRIGHT), ahead);
@@ -597,7 +726,17 @@ final class Giant implements Ground {
 
     /** The room it needs to stand somewhere. */
     Room room() {
-        return bodies.get(gait).room(Stance.UPRIGHT);
+        return room(Stance.UPRIGHT);
+    }
+
+    /** The room it needs like that. */
+    Room room(Stance stance) {
+        return bodies.get(Gait.HUNT).room(stance);
+    }
+
+    /** Is it allowed to carry itself like that at all? */
+    boolean can(Stance stance) {
+        return bodies.get(Gait.HUNT).can(stance);
     }
 
     private double distance(double x, double y, double z) {
@@ -638,6 +777,15 @@ final class Giant implements Ground {
             case TAP -> "knocks on the ground";
             case REACH -> "reaches into a hole";
             case DEATH -> "dies";
+            case SWIPE -> "strikes with its claws";
+            case STOMP -> "stamps its foot";
+            case SWAT -> "strikes at somebody above it";
+            case SNATCH -> "reaches along its tunnel";
+            case SNAP -> "snaps at somebody in front of it";
+            case SLAM -> "hits the ground with both hands";
+            case LUNGE -> "bites";
+            case THROW -> "throws a piece of the ground";
+            case DROP -> "drops in through the ceiling";
         };
         return (gone ? "is somewhere under the ground, it went in" : says) + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
     }
@@ -661,6 +809,21 @@ final class Giant implements Ground {
         return !gone && diving == 0;
     }
 
+    /** Does it stand on something, and not hang on a wall or fly through the air? */
+    boolean isGrounded() {
+        return !walker.isClimbing() && !walker.isLeaping() && !walker.isFalling();
+    }
+
+    /** Is it in the middle of tearing something down? */
+    boolean isTearing() {
+        return walker.isTearing();
+    }
+
+    /** How often it has turned up somewhere without going there. */
+    int turnedUp() {
+        return turnedUp;
+    }
+
     /** Is it as close as it gets to where it wants to be? */
     boolean isThere() {
         return wants && walker.isThere() && wayTo == goal();
@@ -674,5 +837,15 @@ final class Giant implements Ground {
     /** How long something it does once is, in seconds, until something in it can be heard. */
     double when(Pose pose, String cue) {
         return moves.get(pose).when(cue);
+    }
+
+    /** Everything there is to know about something it does. */
+    Move move(Pose pose) {
+        return moves.get(pose);
+    }
+
+    /** How big it is next to its usual size. */
+    double size() {
+        return size;
     }
 }

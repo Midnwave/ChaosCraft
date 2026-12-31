@@ -1,0 +1,57 @@
+package com.blockforge.chaoscraft.modes.bloodnight;
+
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+
+/** Its arm goes all the way into a hole that is too narrow for its claws, and pulls out whoever it gets hold of. */
+final class ReachingArm extends GiantAttack {
+    /** For so many seconds it still turns to the hole, and until then its hand is in there. */
+    private static final double AIMS = 0.9, LETS_GO = 1.86;
+    /** It is no use for whoever is closer than this, in blocks. */
+    private static final double LEAST = 3;
+    private static final Push PULL = new Push(-1, 0, 0.35);
+
+    private int act;
+
+    ReachingArm(BloodNightMode mode) {
+        super(mode, "reaching_arm", "Its arm fits into every hole. Stay far away from the opening.", 1300, 3, 4);
+    }
+
+    @Override
+    public AbstractAttack newInstance() {
+        return new ReachingArm(mode);
+    }
+
+    @Override
+    boolean fits(Aim aim, Player who) {
+        if (!aim.upright() || !aim.grounded() || aim.wide() || aim.far() < LEAST || aim.off() > Arm.REACH) return false;
+        // As if it had turned to them already
+        Location stands = giant().at(), at = who.getLocation();
+        return Arm.gets(giant(), stands.setDirection(at.toVector().subtract(stands.toVector()).setY(0)), at);
+    }
+
+    @Override
+    boolean holds() {
+        return isActive() && giant().moment(act) >= 0;
+    }
+
+    @Override
+    protected void onSpawn(Location center) {
+        act = giant().act(Pose.REACH, null);
+    }
+
+    @Override
+    protected void onTick(int age) {
+        double now = giant().moment(act);
+        if (now < 0) {
+            finish();
+            return;
+        }
+        Player prey = prey();
+        if (now < AIMS && prey != null) giant().face(prey.getEyeLocation());
+        if (now < giant().when(Pose.REACH, "swipe") || now > LETS_GO) return;
+        for (Player who : all()) if (Arm.gets(giant(), giant().at(), who.getLocation())) hit(who, 1, "was dragged out of a hole by ???", PULL.of(giant(), who));
+    }
+}

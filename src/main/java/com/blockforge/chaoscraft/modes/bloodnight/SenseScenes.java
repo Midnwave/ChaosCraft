@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import com.blockforge.chaoscraft.api.test.Script;
 import com.blockforge.chaoscraft.api.test.StandIn;
 import com.blockforge.chaoscraft.modes.bloodnight.Attention.Clue;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Shout;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -44,14 +45,12 @@ import java.util.function.Consumer;
 final class SenseScenes {
     private static final String PART = "senses";
     private static final int SECOND = Scene.SECOND;
-    /** Blocks a second. */
-    private static final double SPRINTS = 5.6, WALKS = 4.3, SNEAKS = 1.3;
 
     private SenseScenes() {}
 
     static List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(new Stroll(), new Unnoticed(), new Sneaker(), new Bush(), new Camper(), new Hole(), new Seen(), new Eyed(),
-                new Helper(), new Lazy(), new Lured(), new Decoys(), new Frightened(), new Ambushed()));
+                new Helper(), new Lazy(), new Lured(), new Decoys(), new Frightened(), new Ambushed(), new Struck(), new LastOnes()));
         all.add(new Way(Sense.STEPS, "running", way -> way.runs(14)));
         all.add(new Way(Sense.BLOCKS, "breaking blocks", way -> {
             way.stays(0, 12);
@@ -111,69 +110,30 @@ final class SenseScenes {
         /** What else finds somebody, brings it somewhere or gets in the way. */
         private static final List<BloodSetting> OTHERS = List.of(BloodSetting.SPOT_VEINS, BloodSetting.SPOT_COMES, BloodSetting.SEARCH_EVERY, BloodSetting.HEARTS,
                 BloodSetting.HEARTS_EACH, BloodSetting.EYES_NEAR, BloodSetting.THREADS_NEAR, BloodSetting.MOONBEAM_EVERY, BloodSetting.SCARE_EVERY, BloodSetting.BREATH,
-                BloodSetting.BREATH_COMES, BloodSetting.BLINKS, BloodSetting.STEP_BEHIND, BloodSetting.LAUGHS, BloodSetting.HEARTBEAT);
-        /** So far away from home somebody goes who wants to get away from it, in blocks, and into which of so many directions. */
-        private static final double FAR = 90;
-        private static final int WAYS = 8;
+                BloodSetting.BREATH_COMES, BloodSetting.BLINKS, BloodSetting.STEP_BEHIND, BloodSetting.LAUGHS, BloodSetting.HEARTBEAT, BloodSetting.LAST_KNOWN, BloodSetting.STRIKES_EARLY);
 
         StandIn hides;
-        Location home;
-        int x, y, z;
 
         Search(String title) {
             super(PART, title, true);
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            this.home = home;
-            x = home.getBlockX();
-            y = home.getBlockY();
-            z = home.getBlockZ();
+        List<StandIn> cast() {
             for (Sense way : Sense.ways()) off(way.setting);
             OTHERS.forEach(this::off);
             return List.of(hides = new StandIn("Hider", home));
         }
 
-        /** What the settings are at first counts, and not what staff have picked: it has to be the same test everywhere. */
-        final void on(BloodSetting setting) {
-            mode.config().pretend(setting, setting.field().fallback());
-        }
-
-        final void off(BloodSetting setting) {
-            mode.config().pretend(setting, 0);
+        /** What it does to whoever it has caught up with has a scene of its own. */
+        @Override
+        void watch() {
+            if (mode.phase() == Phase.STEALTH && !test.hits().isEmpty() && !mode.config().on(BloodSetting.STRIKES_EARLY)) test.problem("it strikes during the first song although that is turned off");
         }
 
         /** Goes on to the first song, and waits until it is out of the ground. */
         final Script awake(Script script) {
             return begin(script).until(10 * SECOND, "it does not come out of the ground", () -> !mode.giant().isActing());
-        }
-
-        final Location place(double dx, double dy, double dz) {
-            return home.clone().add(dx, dy, dz);
-        }
-
-        /** On the ground, so many blocks to the right of it and ahead of it. */
-        final Location near(double right, double ahead) {
-            return ground(Giant.on(mode.giant().at(), 1, right, 0, ahead));
-        }
-
-        final Location ground(Location at) {
-            int ground = mode.land().ground(at.getBlockX(), at.getBlockZ());
-            if (ground > at.getWorld().getMinHeight()) at.setY(ground + 1);
-            return at;
-        }
-
-        /** A dry place as far away from it as possible. */
-        final Location away() {
-            Location best = null;
-            for (int i = 0; i < WAYS; i++) {
-                double angle = 2 * Math.PI * i / WAYS;
-                Location there = ground(place(Math.cos(angle) * FAR, 0, Math.sin(angle) * FAR));
-                if (there.getBlock().getRelative(BlockFace.DOWN).isLiquid()) continue;
-                if (best == null || mode.giant().distance(there) > mode.giant().distance(best)) best = there;
-            }
-            return best == null ? hides.at() : best;
         }
 
         final void puts(int dx, int dy, int dz, Material what) {
@@ -197,6 +157,11 @@ final class SenseScenes {
         final Clue lured(Location at) {
             Clue best = mode.stealth().attention().best(at.getX(), at.getY(), at.getZ(), 0, null);
             return best != null && best.who == null && best.why == Sense.LURE ? best : null;
+        }
+
+        /** How often it remembers somebody in the chase. */
+        final int grip(StandIn who) {
+            return mode.mind().grip().level(who.player.getUniqueId());
         }
 
         /** What the giant is up to, for the report. */
@@ -290,8 +255,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
             for (Sense way : Sense.ways()) on(way.setting);
             hides.sneaking = true;
             return cast;
@@ -322,8 +287,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
             on(Sense.SIGHT.setting);
             hides.sneaking = true;
             return cast;
@@ -354,10 +319,9 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
-            on(BloodSetting.SPOT_VEINS);
-            on(BloodSetting.SPOT_COMES);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(BloodSetting.SPOT_VEINS, BloodSetting.SPOT_COMES);
             return cast;
         }
 
@@ -392,8 +356,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
             on(BloodSetting.LAUGHS);
             return cast;
         }
@@ -417,8 +381,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
             on(Sense.SIGHT.setting);
             return cast;
         }
@@ -453,9 +417,9 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
-            for (BloodSetting setting : List.of(Sense.EYES.setting, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN)) on(setting);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(Sense.EYES.setting, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN);
             return cast;
         }
 
@@ -495,9 +459,9 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
-            for (BloodSetting setting : List.of(BloodSetting.HEART_SQUEEZES, BloodSetting.HEART_BEAT, BloodSetting.HEART_FASTER, BloodSetting.HEART_CLOSE)) on(setting);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(BloodSetting.HEART_SQUEEZES, BloodSetting.HEART_BEAT, BloodSetting.HEART_FASTER, BloodSetting.HEART_CLOSE, BloodSetting.GRIP_IDLE, BloodSetting.GRIP_MOST);
             mode.config().pretend(BloodSetting.HEARTS, 1);
             // Close enough to be heard by the giant wherever it is
             mode.config().pretend(BloodSetting.HEART_FROM, 8);
@@ -542,6 +506,7 @@ final class SenseScenes {
                     .expect("a stopped heart does not give its place away", () -> mode.stealth().attention().has(Sense.SQUEEZE))
                     .expect("its end cannot be heard", () -> heard(hides, Text.HEART_STOPS))
                     .until(5 * SECOND, "it stays there after it has stopped", () -> grown("chaoscraft_heart").isEmpty() && hearts().places().isEmpty());
+            chase(script).expect("whoever has helped is remembered from the start of the chase", () -> grip(hides) == 0);
         }
     }
 
@@ -554,9 +519,9 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
-            for (BloodSetting setting : List.of(BloodSetting.HEARTS, BloodSetting.HEART_POWER, BloodSetting.HEART_FROM, BloodSetting.HEART_TO)) on(setting);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(BloodSetting.HEARTS, BloodSetting.HEART_POWER, BloodSetting.HEART_FROM, BloodSetting.HEART_TO, BloodSetting.HEART_TELEPORTS, BloodSetting.GRIP_IDLE, BloodSetting.GRIP_MOST);
             return cast;
         }
 
@@ -570,6 +535,7 @@ final class SenseScenes {
                         mode.skipTo(Phase.CHASE);
                     })
                     .until(SOON, "the chase did not begin", () -> mode.phase() == Phase.CHASE)
+                    .expect("whoever never helped is not remembered from the start of the chase", () -> grip(hides) == 1)
                     .expect("it is not faster", () -> Math.abs(mode.giant().speed() / speed - 1 - hearts * BloodSetting.HEART_POWER.field().fallback()) < 0.001)
                     .expect("the hearts are still there", () -> grown("chaoscraft_heart").isEmpty());
         }
@@ -615,8 +581,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
             on(BloodSetting.LEARNS);
             return cast;
         }
@@ -721,10 +687,9 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = super.cast(home);
-            on(BloodSetting.BREATH_COMES);
-            on(BloodSetting.FOUND_YOU);
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(BloodSetting.BREATH_COMES, BloodSetting.FOUND_YOU);
             return cast;
         }
 
@@ -743,9 +708,64 @@ final class SenseScenes {
                     .until(5 * SECOND, "nothing breathes behind them", () -> heard(hides, Text.BREATH))
                     .until(10 * SECOND, "it does not come out of the ground again", () -> mode.giant().isUp())
                     .expect("it does not come out behind them", this::isBehind)
-                    .expect("the screen does not say that it has found them", () -> mode.config().found().isBlank() || !mode.hud().value(hides.player.getUniqueId(), "big").isEmpty());
+                    .expect("the screen does not say that it has found them", () -> mode.config().shout(Shout.FOUND, "").isBlank() || !mode.hud().value(hides.player.getUniqueId(), "big").isEmpty());
         }
     }
+
+    /** Somebody who stands in front of it until it has caught up with them. */
+    static final class Struck extends Search {
+        Struck() {
+            super("It already strikes during the first song when it catches up with somebody");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            List<StandIn> cast = super.cast();
+            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> hides.at(near(0, 14)))
+                    .until(60 * SECOND, () -> "it does not strike at them, " + says(), () -> !test.hits().isEmpty())
+                    .then(() -> test.hits().stream().findFirst().ifPresent(hit -> test.note(String.format(Locale.ROOT, "it hit them with %s after %.1f seconds", hit.attack(), hit.at() / SECOND))));
+        }
+    }
+
+    /** Some players who do nothing that could be noticed. When only a few of them are left, it has an idea where those are. */
+    static final class LastOnes extends Search {
+        /** It thinks of them again after so long at the latest. */
+        private static final int SOON_KNOWN = 22 * SECOND;
+        private final List<StandIn> all = new ArrayList<>();
+
+        LastOnes() {
+            super("It always has an idea where the last few are");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            all.addAll(super.cast());
+            int last = (int) BloodSetting.LAST_KNOWN.field().fallback();
+            for (int i = 0; i < last; i++) all.add(new StandIn("Hider " + (i + 2), place(3 * i + 3, 0, 0)));
+            on(BloodSetting.LAST_KNOWN);
+            return all;
+        }
+
+        private boolean knows(StandIn who) {
+            Clue clue = clue(who);
+            return clue != null && clue.why == Sense.LAST;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).pause(SOON_KNOWN)
+                    .expect("it knows about them while there are still too many", () -> all.stream().noneMatch(this::knows))
+                    .then(() -> test.kill(all.getLast()))
+                    .until(SOON_KNOWN, "it has no idea where the last ones are", () -> all.stream().filter(who -> mode.isPlaying(who.player)).allMatch(this::knows));
+        }
+    }
+
     /** One way it finds players, and all the others are turned off: at first this one is too, and nothing may happen. Then it has to work. */
     private static final class Way extends Search {
         static final int OFF = 15 * SECOND;
@@ -773,8 +793,8 @@ final class SenseScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            List<StandIn> cast = new ArrayList<>(super.cast(home));
+        List<StandIn> cast() {
+            List<StandIn> cast = new ArrayList<>(super.cast());
             needs.forEach(this::on);
             // Another one comes sooner than usual, so that this does not take as long
             if (needs.contains(BloodSetting.MOONBEAM_EVERY)) mode.config().pretend(BloodSetting.MOONBEAM_EVERY, 3);

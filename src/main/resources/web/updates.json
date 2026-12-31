@@ -2,6 +2,22 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Blood Night: the chase. It knows where you are, and each attack has its own answer",
+      "changes": [
+        "When the first song is over the giant hunts everyone, with 12 attacks. A wall stops its claws once, a roof stops them from above, and whoever steps aside in time is not bitten. It also strikes during the first song when it catches up with somebody, which can be turned off",
+        "Hiding does not keep it away for long: it slams through thin roofs, reaches into holes, throws the ground at platforms, tears down thin towers, scratches at the ceiling and drops in through it. Its howl breaks every window and puts out the lights",
+        "It goes from one player to the next. Nobody has it for more than 25 seconds in a row, nobody is left alone for much longer than 45, and its claws also hit whoever only stands next to somebody",
+        "It teleports only when it cannot get to somebody, they are far away, it is stuck or they were alone for too long. It comes out close by where nobody is looking, and there are at least 20 seconds between two teleports",
+        "Whoever gets away is remembered until the night is over, up to three times. Their static never goes away, and it turns up near them sooner each time. Whoever never helped with a blood heart begins the chase like that",
+        "The last player left gets 5 seconds of rest after each hit, and then it comes back from somewhere else. Each kill makes it 5% stronger",
+        "Damage, pauses, turns, teleports and how often it remembers somebody are all settings, and each attack has a file of its own",
+        "/cc modes bloodnight attack <attack> [player] lets staff try one out during a night",
+        "Kills and assists that ChaosCraftSpecialModes has counted are taken over, and its placeholders keep their names",
+        "The self-test has 24 new scenes. For each attack, whoever does nothing has to be hit and whoever knows the answer must not be. Others hide on a 100-block tower, on floating platforms and in a boat, lock it in with bedrock, or get away again and again"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Blood Night: the giant looks for you, and staying in a cave does not help",
       "changes": [
         "In the first song the giant finds players in 20 ways: steps, breaking and building, chat, sight, light, red eyes, traces, hollow ground, arrows, smoke, shiny armor, blood, a loud heart, groups, red threads, moonbeams, beds, kills, its memory and its own echo. Each has its own strength and can be turned off",

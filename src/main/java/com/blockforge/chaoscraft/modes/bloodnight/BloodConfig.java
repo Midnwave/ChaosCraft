@@ -58,6 +58,8 @@ public final class BloodConfig {
         SWIPE("sounds.giant.swipe", "minecraft:entity.player.attack.sweep 32 0.5, minecraft:entity.ravager.attack 32 0.6", noise("It strikes with its claws.")),
         SLAM("sounds.giant.slam", "minecraft:item.mace.smash_ground_heavy 96 0.5, minecraft:entity.generic.explode 64 0.5", noise("Something of it hits the ground hard.")),
         BITE("sounds.giant.bite", "minecraft:entity.evoker_fangs.attack 32 0.6", noise("Its jaws snap shut.")),
+        RIPS("sounds.giant.rips", "minecraft:block.gravel.break 48 0.5, minecraft:block.stone.break 48 0.5", noise("It rips a piece out of the ground.")),
+        SCRATCHES("sounds.giant.scratches", "minecraft:block.stone.hit 32 0.5, minecraft:block.gravel.hit 32 0.5", noise("It digs its way down to somebody's ceiling.")),
         HEART_BEATS("sounds.heart.beats", BloodPack.SOUND + BloodPack.HEART + " 56 1", noise("A blood heart beats.")),
         HEART_SQUEEZED("sounds.heart.squeezed", "minecraft:entity.slime.squish 20 0.6, minecraft:block.honey_block.break 20 0.7", noise("Somebody squeezes it at the right moment.")),
         HEART_HURT("sounds.heart.hurt", BloodPack.SOUND + BloodPack.SHRIEK + " 96 0.6, minecraft:block.honey_block.break 24 0.5", noise("Somebody squeezes it at the wrong moment.")),
@@ -103,6 +105,22 @@ public final class BloodConfig {
         }
     }
 
+    /** What stands on the screen in very big letters for a moment. %player% is their name. */
+    enum Shout {
+        FOUND("words.found", "FOUND YOU", "What the screen says when it comes out of the ground behind somebody. %player% is their name."),
+        GRIP("words.grip", "I KNOW YOU", "What it says to whoever has got away from it during the chase. It remembers them from then on. %player% is their name.");
+
+        final String path;
+        private final String usual;
+        private final String comment;
+
+        Shout(String path, String usual, String comment) {
+            this.path = path;
+            this.usual = usual;
+            this.comment = comment;
+        }
+    }
+
     /** The lists of words. What is in them at first, and what they are for, is in {@link #WORDS}. */
     enum Words {
         SCREEN, BAR, TELEPORT;
@@ -116,9 +134,7 @@ public final class BloodConfig {
     private static final String HARDNESS = "giant.hardness";
     private static final List<String> HARD = List.of("obsidian 50", "crying_obsidian 50", "netherite_block 50", "ancient_debris 30", "reinforced_deepslate 55");
     private static final String WORDS = "/bloodnight/words.yml";
-    /** What the screen says when it comes out of the ground behind somebody. */
-    private static final String FOUND = "words.found";
-    private static final String FOUND_USUAL = "FOUND YOU";
+
     private static final String WARNED = "wait %chaoscraft_blood_warning_ticks%";
     private static final List<String> START = List.of(
             "biome spoof all bloodnight",
@@ -172,9 +188,10 @@ public final class BloodConfig {
                     "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it walks right through, below 0 it never gets through."));
             added = true;
         }
-        if (!yaml.contains(FOUND)) {
-            yaml.set(FOUND, FOUND_USUAL);
-            yaml.setComments(FOUND, List.of("What the screen says when it comes out of the ground behind somebody. %player% is their name."));
+        for (Shout shout : Shout.values()) {
+            if (yaml.contains(shout.path)) continue;
+            yaml.set(shout.path, shout.usual);
+            yaml.setComments(shout.path, List.of(shout.comment));
             added = true;
         }
         YamlConfiguration usual = null;
@@ -255,9 +272,9 @@ public final class BloodConfig {
         return HudWord.of(file.get().getStringList(words.path()));
     }
 
-    /** What the screen says when it comes out of the ground behind somebody. */
-    String found() {
-        return file.get().getString(FOUND, FOUND_USUAL);
+    /** What the screen says to somebody at such a moment. */
+    String shout(Shout what, String player) {
+        return file.get().getString(what.path, what.usual).replace("%player%", player);
     }
 
     /** How hard each block is for the giant. */

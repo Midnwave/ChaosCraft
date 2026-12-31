@@ -23,7 +23,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.WindCharge;
 import org.bukkit.entity.Zombie;
-
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -114,21 +113,18 @@ final class NightScenes {
     /** From the warning to the end, with everything in its order. */
     static final class WholeNight extends Night {
         private StandIn sleeper;
-        private Location home;
 
         WholeNight() {
             super("The night goes from the warning to its end");
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            this.home = home;
+        List<StandIn> cast() {
             return List.of(sleeper = new StandIn("Sleeper", home));
         }
 
         @Override
         void write(Script script) {
-            int x = home.getBlockX(), y = home.getBlockY(), z = home.getBlockZ();
             script.expect("it does not begin with the warning", () -> mode.phase() == Phase.WARNING && mode.isPreparing())
                     .expect("the warning cannot be heard", () -> heard(sleeper, Text.WARNING))
                     .expect("they can be hurt during the warning", () -> mode.isSafe(sleeper.player))
@@ -164,7 +160,6 @@ final class NightScenes {
         private static final List<String> SIZES = List.of("giant_far", "giant_near", "giant_face");
         private static final int WATCHED = 100;
         private StandIn viewer, calm;
-        private Location home;
         private int readable, late;
         /** How it came closer while it teleported, and everything the calm one had to look at. */
         private final List<String> sizes = new ArrayList<>();
@@ -175,17 +170,16 @@ final class NightScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            this.home = home;
+        List<StandIn> cast() {
             viewer = new StandIn("Viewer", home);
-            calm = new StandIn("Calm", home.clone().add(2, 0, 0));
+            calm = new StandIn("Calm", place(2, 0, 0));
             mode.plugin().getFlashing().turn(calm.player, false);
             return List.of(viewer, calm);
         }
 
         @Override
         void write(Script script) {
-            int warning = mode.config().ticks(BloodSetting.WARNING), x = home.getBlockX(), y = home.getBlockY(), z = home.getBlockZ();
+            int warning = mode.config().ticks(BloodSetting.WARNING);
             script.expect("they are not told how to turn the flashing off", () -> !viewer.told.isEmpty() && !calm.told.isEmpty())
                     .then(() -> {
                         test.build(viewer, x - 1, y + 2, z, Material.GLOWSTONE);
@@ -260,7 +254,7 @@ final class NightScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
+        List<StandIn> cast() {
             world = home.getWorld();
             return List.of(trickster = new StandIn("Trickster", home));
         }
@@ -273,7 +267,6 @@ final class NightScenes {
         private ModeConfig rules() {
             return mode.getModeConfig();
         }
-
 
         private void commands() {
             List<String> allowed = rules().getAllowedCommands();
@@ -327,7 +320,6 @@ final class NightScenes {
     /** Who takes part, who only watches, and who has survived. */
     static final class ComingAndGoing extends Night {
         private StandIn stays, helps, quits, dies, late, tooLate, traveller;
-        private Location home;
         private Entity watched;
 
         ComingAndGoing() {
@@ -335,14 +327,13 @@ final class NightScenes {
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            this.home = home;
+        List<StandIn> cast() {
             stays = new StandIn("Stayer", home);
-            helps = new StandIn("Helper", home.clone().add(3, 0, 0));
-            quits = new StandIn("Quitter", home.clone().add(0, 0, 3));
-            dies = new StandIn("Unlucky", home.clone().add(-3, 0, 0));
-            late = new StandIn("Latecomer", home.clone().add(0, 0, -3));
-            tooLate = new StandIn("Toolate", home.clone().add(2, 0, -3));
+            helps = new StandIn("Helper", place(3, 0, 0));
+            quits = new StandIn("Quitter", place(0, 0, 3));
+            dies = new StandIn("Unlucky", place(-3, 0, 0));
+            late = new StandIn("Latecomer", place(0, 0, -3));
+            tooLate = new StandIn("Toolate", place(2, 0, -3));
             World other = Bukkit.getWorlds().stream().filter(world -> !world.equals(home.getWorld())).findFirst().orElse(null);
             traveller = other == null ? null : new StandIn("Traveller", other.getSpawnLocation());
             return List.of(stays, helps, quits, dies);
@@ -415,21 +406,18 @@ final class NightScenes {
     /** Staff stop it in the middle, with half a house torn down. */
     static final class Stopped extends Night {
         private StandIn builder;
-        private Location home;
 
         Stopped() {
             super("Stopped in the middle, everything comes back");
         }
 
         @Override
-        List<StandIn> cast(Location home) {
-            this.home = home;
+        List<StandIn> cast() {
             return List.of(builder = new StandIn("Builder", home));
         }
 
         @Override
         void write(Script script) {
-            int x = home.getBlockX(), y = home.getBlockY(), z = home.getBlockZ();
             begin(script).then(() -> {
                 hut(builder, x, y, z);
                 test.build(builder, x + 3, y, z, Material.CHEST);

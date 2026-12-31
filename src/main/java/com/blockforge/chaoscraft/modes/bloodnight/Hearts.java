@@ -68,6 +68,8 @@ final class Hearts {
     /** Who has squeezed one at the right moment. */
     private final Set<UUID> helped = new HashSet<>();
     private int age, missing;
+    /** There was at least one that somebody could have helped with. */
+    private boolean any;
 
     Hearts(Stealth stealth) {
         this.stealth = stealth;
@@ -137,6 +139,7 @@ final class Hearts {
         Heart heart = new Heart(at, growth, new Beat(config.number(BloodSetting.HEART_BEAT) * 20, config.number(BloodSetting.HEART_CLOSE) * 20));
         heart.busy = GROWS;
         hearts.add(heart);
+        any = true;
     }
 
     // ---- What they do ----
@@ -224,6 +227,11 @@ final class Hearts {
         hearts.forEach(heart -> heart.growth.remove());
         hearts.clear();
         missing = 0;
+    }
+
+    /** Have any of them grown at all? */
+    boolean wereThere() {
+        return any;
     }
 
     /** Have they squeezed one at the right moment? */

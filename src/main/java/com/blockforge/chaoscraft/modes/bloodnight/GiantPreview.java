@@ -24,8 +24,6 @@ final class GiantPreview extends BukkitRunnable {
     private static final int AHEAD = 16, UP = 6, DOWN = 16;
     /** What goes on and on is shown for so many seconds. After what it does only once it waits for a moment. */
     private static final double SHOWN = 4, WAITS = 0.6;
-    /** Seconds from one animation to the next. */
-    private static final double FADE = 0.2;
     /** Who looks at one right now. */
     private static final Map<UUID, GiantPreview> SHOWING = new HashMap<>();
 
@@ -103,7 +101,8 @@ final class GiantPreview extends BukkitRunnable {
                 Move move = moves.get(next++);
                 since = 0;
                 lasts = move.loops() ? Math.max(SHOWN, move.length()) : move.length() + WAITS;
-                model.play(move.name(), move.name().equals(Pose.EMERGE.id()) ? 0 : FADE, 1);
+                Pose pose = Pose.of(move);
+                model.play(move.name(), pose == null ? GiantMoves.FADE : pose.fade(), 1);
                 player.sendActionBar(Component.text(move.name(), NamedTextColor.RED));
             }
             Move move = moves.get(next - 1);
@@ -119,8 +118,8 @@ final class GiantPreview extends BukkitRunnable {
     }
 
     private static double looks(Move move) {
-        for (Pose pose : Pose.values()) if (pose.id().equals(move.name())) return pose.looks;
-        return 0;
+        Pose pose = Pose.of(move);
+        return pose == null ? 0 : pose.looks;
     }
 
     private void heard(Cue cue) {

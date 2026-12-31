@@ -44,6 +44,11 @@ import java.util.Optional;
  *                                   which are all in betterhud/bloodnight
  *   %chaoscraft_hunter_spooky1%   - to spooky7: the words that flash in Armageddon
  *   %chaoscraft_hunter_rng%       - the number its health bar jumps to, 1 to 100
+ *   %chaoscraft_hunter_active%    - "true" while the giant of Blood Night is there
+ *   %chaoscraft_hunter_killed%    - "true" when the player has killed it, hunter_assisted when they have helped with that
+ *   %chaoscraft_hunter_kill_count% - how often, and hunter_assist_count how often they have helped
+ *   %chaoscraft_hunter_last_killer% - what they were called then, hunter_last_kill_time when that was (milliseconds since 1970)
+ *                                   and hunter_last_session in which night. All three are empty when they never did
  *   %chaoscraft_badge%            - picture of the badge the player wears and a space, empty without one
  *   %chaoscraft_badge_name%       - name of the badge the player wears
  *   %chaoscraft_badges_count%     - how many badges the player has
@@ -321,7 +326,10 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                             ? night.placeholder(player, identifier.toLowerCase().substring("blood_".length())) : "";
                 }
                 if (identifier.toLowerCase().startsWith("hunter_")) {
-                    yield plugin.getArmageddonWords().placeholder(identifier.toLowerCase().substring("hunter_".length()));
+                    String what = identifier.toLowerCase().substring("hunter_".length());
+                    String word = plugin.getArmageddonWords().placeholder(what);
+                    yield word == null && manager.getMode("bloodnight") instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode night
+                            ? night.hunter(player, what) : word;
                 }
                 // Does the player have this badge (%chaoscraft_has_badge_<id>%)
                 if (identifier.startsWith("has_badge_")) {

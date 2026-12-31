@@ -24,6 +24,8 @@ MODELS = {
     "cc_portcullis_colossus": {"spawn": "once", "idle": "loop", "slam_left": "once", "slam_right": "once",
                                "slam_both": "once", "death": "hold"},
 }
+# These may hit within less than a second: with them it is where you stand that keeps you alive, not how fast you jump
+QUICK = ("cc_bn_",)
 TAGS = ("h_", "hi_", "b_", "ob_", "p_", "g_", "tag_", "l_", "ih_", "ir_", "il_", "seg_", "segf_", "tl_",
         "tlf_", "ik[", "jig_", "jig[", "col[", "phead_", "prarm_", "plarm_", "pbody_", "prleg_", "plleg_", "limb[")
 
@@ -143,6 +145,7 @@ def validate(model_id):
         err("timing sheet must list every animation")
     fields = {"sector": ("x", "z", "rMin", "rMax", "yMin", "yMax", "angleFrom", "angleTo", "sweep"),
               "circle": ("x", "z", "r", "yMin", "yMax"),
+              "lane": ("x", "z", "length", "width", "yMin", "yMax"),
               "ring": ("x", "z", "rFrom", "rTo", "width", "yMin", "yMax")}
     for name, entry in timing["animations"].items():
         length = anims.get(name, {}).get("length", 0)
@@ -155,7 +158,7 @@ def validate(model_id):
                 continue
             if not 0 <= h["from"] < h["to"] <= length + 1e-6:
                 err("%s hit time outside the animation %s-%s" % (name, h["from"], h["to"]))
-            if h["from"] < 1.0 - 1e-6:
+            if h["from"] < 1.0 - 1e-6 and not model_id.startswith(QUICK):
                 err("%s hit at %.2f has less than 1 s of wind-up" % (name, h["from"]))
             if name == "swing_low" and h["yMax"] > 0.75:
                 err("swing_low yMax %.2f is not jumpable" % h["yMax"])

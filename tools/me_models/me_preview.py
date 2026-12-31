@@ -145,6 +145,8 @@ def hit_tint(hit, t, x, z):
     d = math.hypot(dx, dz)
     if hit["type"] == "circle":
         return 2 if d <= hit["r"] else 0
+    if hit["type"] == "lane":
+        return 2 if abs(dx) <= hit["width"] / 2 and 0 <= dz <= hit["length"] else 0
     k = min(1.0, max(0.0, (t - hit["from"]) / max(1e-6, hit["to"] - hit["from"])))
     if hit["type"] == "ring":
         r = lerp(hit["rFrom"], hit["rTo"], k)

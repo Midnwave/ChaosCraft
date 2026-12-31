@@ -215,7 +215,7 @@ final class Senses {
 
     /** How much can be seen of a place from another one, from 0 to 1. */
     double through(Location from, double x, double y, double z) {
-        return Sight.through((bx, by, bz) -> Sight.cover(land.state(bx, by, bz)), from.getX(), from.getY(), from.getZ(), x, y, z);
+        return Sight.through(land, from, x, y, z);
     }
 
     /** How bright it is there right now, from 0 to 15. */

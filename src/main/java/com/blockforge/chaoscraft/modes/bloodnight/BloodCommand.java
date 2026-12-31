@@ -1,8 +1,11 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -11,9 +14,9 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Staff commands: {@code /cc modes bloodnight <status|skip|show|reload|selftest>}. Starting and stopping work as for any mode. */
+/** Staff commands: {@code /cc modes bloodnight <status|skip|attack|show|reload|selftest>}. Starting and stopping work as for any mode. */
 public final class BloodCommand {
-    public static final List<String> ACTIONS = List.of("status", "skip", "show", "reload", "selftest");
+    public static final List<String> ACTIONS = List.of("status", "skip", "attack", "show", "reload", "selftest");
     public static final String PERMISSION = "chaoscraft.bloodnight.admin";
     private static final List<Phase> PARTS = List.of(Phase.STEALTH, Phase.CHASE);
     private static final String GIANT = "giant";
@@ -31,6 +34,7 @@ public final class BloodCommand {
         switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
             case "status" -> status(sender, mode);
             case "skip" -> skip(sender, mode, args);
+            case "attack" -> attack(sender, mode, args);
             case "show" -> show(sender, mode, args);
             case "reload" -> {
                 plugin.reloadModeSettings(mode);
@@ -41,6 +45,7 @@ public final class BloodCommand {
                 say(sender, "/cc modes bloodnight start | stop", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight status: how the night is going", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight skip <" + String.join("|", names()) + ">: jump to that part", NamedTextColor.GOLD);
+                say(sender, "/cc modes bloodnight attack <attack> [player]: the giant does that right now, from where it is", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight show " + GIANT + " [animation]: look at the giant", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight show <" + String.join("|", ScreenPreview.PARTS) + ">: look at a part of the screen", NamedTextColor.GOLD);
                 say(sender, "/cc modes bloodnight reload: read bloodnight.yml again", NamedTextColor.GOLD);
@@ -69,7 +74,12 @@ public final class BloodCommand {
             Stealth stealth = mode.stealth();
             say(sender, "It " + stealth.stalker().says() + ". " + stealth.hearts().left() + " blood hearts still beat, " + stealth.eyes().places().size() + " eyes are open.", NamedTextColor.YELLOW);
         } else if (mode.phase() == Phase.CHASE) {
-            say(sender, String.format(Locale.ROOT, "It runs %.1f blocks a second.", mode.giant().speed()), NamedTextColor.YELLOW);
+            Player prey = mode.mind().prey();
+            say(sender, String.format(Locale.ROOT, "It runs %.1f blocks a second%s.", mode.giant().speed(), prey == null ? "" : " and is after " + prey.getName()), NamedTextColor.YELLOW);
+            for (Player player : playing) {
+                say(sender, player.getName() + " got away from it " + mode.mind().grip().level(player.getUniqueId()) + " times. It can teleport to them "
+                        + (mode.mind().teleports().isReady(player) ? "right now." : "in " + NightTimes.clock(mode.mind().teleports().left(player)) + "."), NamedTextColor.GRAY);
+            }
         }
         say(sender, playing.isEmpty() ? "Nobody is left." : playing.size() + " still in it: "
                 + playing.stream().map(Player::getName).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
@@ -87,6 +97,31 @@ public final class BloodCommand {
             mode.skipTo(PARTS.get(part));
             say(sender, "Skipped to the " + names().get(part) + " phase.", NamedTextColor.GREEN);
         }
+    }
+
+    private void attack(CommandSender sender, BloodNightMode mode, String[] args) {
+        AbstractAttack attack = args.length < 2 ? null : mode.getAttackRegistry().get(1, AttackType.BOSS, args[1].toLowerCase(Locale.ROOT));
+        Player player = args.length < 3 ? sender instanceof Player self ? self : null : Bukkit.getPlayerExact(args[2]);
+        if (attack == null) {
+            say(sender, "Which attack? " + String.join(", ", attacks(mode)), NamedTextColor.RED);
+        } else if (mode.giant() == null) {
+            say(sender, "The giant is not there. It comes with the first song.", NamedTextColor.RED);
+        } else if (player == null) {
+            say(sender, args.length < 3 ? "At whom? Say which player." : args[2] + " is not here.", NamedTextColor.RED);
+        } else if (!mode.isPlaying(player)) {
+            say(sender, player.getName() + " does not take part in this night.", NamedTextColor.RED);
+        } else if (!mode.giant().isUp() || mode.giant().isDead()) {
+            say(sender, "The giant is under the ground right now. Try again in a moment.", NamedTextColor.RED);
+        } else {
+            mode.strikes().clear();
+            mode.giant().breakOff();
+            GiantAttack begun = mode.strikes().begin((GiantAttack) attack, player);
+            say(sender, attack.getId() + " at " + player.getName() + ". " + begun.answer, NamedTextColor.GREEN);
+        }
+    }
+
+    private static List<String> attacks(BloodNightMode mode) {
+        return mode.getAttackRegistry().getIds(1, AttackType.BOSS);
     }
 
     private void show(CommandSender sender, BloodNightMode mode, String[] args) {
@@ -123,9 +158,12 @@ public final class BloodCommand {
 
     public List<String> complete(String[] args) {
         if (args.length == 3 && args[0].equalsIgnoreCase("show") && args[1].equalsIgnoreCase(GIANT)) return GiantPreview.names();
+        // The server knows best who is here
+        if (args.length == 3 && args[0].equalsIgnoreCase("attack")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         if (args.length != 2) return List.of();
         return switch (args[0].toLowerCase(Locale.ROOT)) {
             case "skip" -> names();
+            case "attack" -> plugin.getModeManager().getMode(BloodNightMode.NAME) instanceof BloodNightMode mode ? attacks(mode) : List.of();
             case "show" -> SHOWS;
             case "selftest" -> Stream.concat(NightTest.PARTS.stream(), Stream.of(NightTest.QUICK)).toList();
             default -> List.of();

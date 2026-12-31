@@ -52,10 +52,15 @@ class WalkerTest {
 
         /** @param near how close it has to get */
         Hunt(TestLand land, Physique body, int[] from, int[] to, int near, double most) {
+            this(land, body, from, Stance.UPRIGHT, to, near, most);
+        }
+
+        /** @param stance how it is there at the start */
+        Hunt(TestLand land, Physique body, int[] from, Stance stance, int[] to, int near, double most) {
             this.land = land;
             int x = to[0], y = to[1], z = to[2];
             walker = new Walker(land, body, MOST);
-            walker.place(from[0] + 0.5, from[1], from[2] + 0.5, 0);
+            walker.place(from[0] + 0.5, from[1], from[2] + 0.5, 0, stance);
             for (int tick = 0; tick < most * 20; tick++) {
                 if (!walker.isLeaping() && (tick % ASK == 0 || walker.isLost())) {
                     Survey survey = land.survey(walker.blockX(), walker.blockY(), walker.blockZ(), x, y, z, 24);
@@ -145,6 +150,18 @@ class WalkerTest {
         }
     }
 
+    /** It can turn up in the middle of the rock, with nothing around it that it has dug. */
+    @Test
+    void breaksOutOfTheRockItTurnsUpIn() {
+        int y = FLOOR - 20;
+        for (Stance stance : List.of(Stance.TUNNEL, Stance.FLAT)) {
+            Hunt hunt = new Hunt(new TestLand().box(11, y, 0, 1, 2, 0, Blocks.AIR), RouteFinderTest.giant(), new int[] {0, y, 0}, stance, new int[] {11, y, 0}, 3, 10).arrives(0.1, 4);
+            assertFalse(hunt.land.torn.isEmpty());
+            // And somebody who has got away to the surface in the meantime
+            new Hunt(new TestLand(), RouteFinderTest.giant(), new int[] {0, y, 0}, stance, new int[] {20, FLOOR, 5}, 3, 20).arrives(1, 9);
+        }
+    }
+
     @Test
     void breaksNoChests() {
         Hunt hunt = new Hunt(new TestLand().box(40, FLOOR, 0, 1, 3, 2, Blocks.CHEST), RouteFinderTest.giant(), 40, FLOOR, 0, 20).arrives(2.4, 9);
@@ -207,7 +224,7 @@ class WalkerTest {
     void fallsWhenTheGroundIsGone() {
         TestLand land = new TestLand();
         Walker walker = new Walker(land, RouteFinderTest.giant(), MOST);
-        walker.place(0.5, FLOOR, 0.5, 0);
+        walker.place(0.5, FLOOR, 0.5, 0, Stance.UPRIGHT);
         for (int i = 0; i < 20; i++) walker.tick();
         assertEquals(FLOOR, walker.y());
         land.fill(-4, FLOOR - 30, -4, 4, FLOOR - 1, 4, Blocks.AIR);
@@ -248,7 +265,7 @@ class WalkerTest {
     void fallsIntoAPitThatOpensInFrontOfIt() {
         TestLand land = new TestLand();
         Walker walker = new Walker(land, RouteFinderTest.giant(), MOST);
-        walker.place(0.5, FLOOR, 0.5, 0);
+        walker.place(0.5, FLOOR, 0.5, 0, Stance.UPRIGHT);
         walker.follow(RouteFinder.find(land.survey(0, FLOOR, 0, 60, FLOOR, 0, 24), RouteFinderTest.giant(),
                 new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 60, FLOOR, 0, 0, true, 6, 14)));
         for (int i = 0; i < 10; i++) walker.tick();
@@ -263,7 +280,7 @@ class WalkerTest {
     void getsAtThemOnlyWithNothingInBetween() {
         TestLand land = new TestLand().fill(5, FLOOR, -3, 5, FLOOR + 3, 3, Blocks.OAK_PLANKS);
         Walker walker = new Walker(land, RouteFinderTest.giant(), MOST);
-        walker.place(0.5, FLOOR, 0.5, 0);
+        walker.place(0.5, FLOOR, 0.5, 0, Stance.UPRIGHT);
         assertTrue(walker.gets(-5, FLOOR, 0, 3) && walker.gets(4, FLOOR, 2, 3) && walker.gets(0, FLOOR + 15, 0, 3));
         assertFalse(walker.gets(-6, FLOOR, 0, 3), "that is too far away");
         assertFalse(walker.gets(0, FLOOR + 16, 0, 3), "that is too high up");
@@ -292,7 +309,7 @@ class WalkerTest {
         TestLand hill = new TestLand();
         for (int x = 10; x < 50; x++) hill.fill(x, FLOOR, -40, x, FLOOR - 1 + Math.min(x - 9, 50 - x), 60, Blocks.DIRT);
         Walker walker = new Walker(hill, RouteFinderTest.giant(), MOST);
-        walker.place(0.5, FLOOR, 0.5, -70);
+        walker.place(0.5, FLOOR, 0.5, -70, Stance.UPRIGHT);
         walker.follow(RouteFinder.find(hill.survey(0, FLOOR, 0, 60, FLOOR, 22, 24), RouteFinderTest.giant(),
                 new Trip(0, FLOOR, 0, Stance.UPRIGHT, false, 60, FLOOR, 22, 0, true, 6, 14)));
         double turned = 0;

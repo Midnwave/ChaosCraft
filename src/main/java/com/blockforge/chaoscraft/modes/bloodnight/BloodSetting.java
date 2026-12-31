@@ -121,6 +121,7 @@ public enum BloodSetting implements ModeSetting {
     HEART_CLOSE(Group.HEARTS, "stealth.hearts.too-close-seconds", "A squeeze is wrong so close to a beat (seconds)", "", NUMBER, 0, 1, 0.2),
     HEART_HEARD(Group.HEARTS, "stealth.hearts.wrong-heard-from-blocks", "Hears a wrong squeeze from (blocks)", "And comes for whoever did it.", WHOLE, 0, 512, 96),
     HEART_POWER(Group.HEARTS, "stealth.hearts.each-left-makes-it-faster", "Each heart that is left makes it faster in the chase by", "", SHARE, 0, 0.5, 0.04),
+    HEART_TELEPORTS(Group.HEARTS, "stealth.hearts.each-left-teleports-sooner", "And lets it teleport sooner by", "", SHARE, 0, 0.5, 0.04),
 
     EYES_NEAR(Group.GROWS, "stealth.eyes.near-each-player", "Red eyes around each player", "They grow on trees and walls, also under the ground.", WHOLE, 0, 12, 5),
     EYE_SECONDS(Group.GROWS, "stealth.eyes.shriek-after-seconds", "They shriek when they have seen somebody for (seconds)", "Players can hit them before that.", NUMBER, 0.25, 30, 2),
@@ -139,6 +140,33 @@ public enum BloodSetting implements ModeSetting {
     LAUGHS(Group.SCARES, "stealth.scares.laughs-in-the-dark", "Laughs in the dark before it searches near somebody", "", true),
     HEARTBEAT(Group.SCARES, "stealth.scares.heartbeat", "Players hear their own heart when it is close", "The closer it is, the faster and louder.", true),
 
+    TURN_MOST(Group.HUNTS, "chase.same-player-at-most-seconds", "After the same player for at most (seconds)", "With more players it changes sooner.", NUMBER, 5, 600, 25),
+    TURN_ALONE(Group.HUNTS, "chase.left-alone-at-most-seconds", "Leaves nobody alone for longer than (seconds)", "After that it comes for them first.", NUMBER, 10, 600, 45),
+    TURN_RESTS(Group.HUNTS, "chase.rest-seconds", "Does not come back to somebody for (seconds)", "After it has left them for another player.", NUMBER, 0, 300, 10),
+    BREAKS_OFF(Group.HUNTS, "chase.last-player-rest-seconds", "The last player gets a rest after each hit of (seconds)",
+            "It goes away and comes back from somewhere else. 0 = never.", NUMBER, 0, 60, 5),
+    LAST_KNOWN(Group.HUNTS, "chase.last-players-known", "Roughly knows where the last players are", "When only so many are left, also during the first song. 0 = never.", WHOLE, 0, 50, 3),
+    KILL_POWER(Group.HUNTS, "chase.each-kill-makes-it-stronger", "Each kill makes it stronger by", "It hits harder and tears things down faster.", SHARE, 0, 1, 0.05),
+    STRIKE_PAUSE(Group.HUNTS, "chase.attacks.pause-seconds", "Catches its breath after each attack for (seconds)", "", NUMBER, 0, 30, 1.2),
+    MERCY(Group.HUNTS, "chase.attacks.mercy-seconds", "Nobody is hit twice within (seconds)", "", NUMBER, 0, 30, 1.5),
+    THROWS(Group.HUNTS, "chase.attacks.throws-players", "How far its hits throw players", "1 = as usual, 0 = not at all.", NUMBER, 0, 5, 1),
+    STRIKES_EARLY(Group.HUNTS, "chase.attacks.also-during-the-first-song", "Attacks during the first song as well", "Whoever it has found and caught up with.", true),
+
+    TELEPORTS(Group.TELEPORTS, "chase.teleports.on", "Teleports to players",
+            "Only when it cannot get to them, when they are far away, when it is stuck, or when it has left them alone for too long.", true),
+    TELEPORT_PAUSE(Group.TELEPORTS, "chase.teleports.pause-seconds", "Not again for (seconds)", "Whoever it goes to.", NUMBER, 1, 600, 20),
+    TELEPORT_SAME(Group.TELEPORTS, "chase.teleports.same-player-seconds", "Not to the same player for (seconds)", "", NUMBER, 1, 600, 30),
+    TELEPORT_GRIP_1(Group.TELEPORTS, "chase.teleports.grip-1-seconds", "The same for whoever has got away once (seconds)", "", NUMBER, 1, 600, 22),
+    TELEPORT_GRIP_2(Group.TELEPORTS, "chase.teleports.grip-2-seconds", "Twice (seconds)", "", NUMBER, 1, 600, 16),
+    TELEPORT_GRIP_3(Group.TELEPORTS, "chase.teleports.grip-3-seconds", "Three times (seconds)", "", NUMBER, 1, 600, 10),
+    TELEPORT_FAR(Group.TELEPORTS, "chase.teleports.far-away-blocks", "Players are far away from here on (blocks)", "", WHOLE, 20, 500, 60),
+    TELEPORT_MOST(Group.TELEPORTS, "chase.teleports.at-most-blocks", "Comes out no further from them than (blocks)", "Always where nobody sees it.", WHOLE, 8, 64, 12),
+
+    GRIP_MOST(Group.GRIP, "chase.grip.levels", "Remembers whoever gets away, up to so many times", "Until the night is over. Each time it teleports to them sooner. 0 = never.", WHOLE, 0, 3, 3),
+    GRIP_AWAY(Group.GRIP, "chase.grip.away-blocks", "They have got away when they are so far from it (blocks)", "", WHOLE, 20, 500, 60),
+    GRIP_UNSEEN(Group.GRIP, "chase.grip.unseen-seconds", "Or when it has not seen them for (seconds)", "Also when it leaves them for somebody else.", NUMBER, 1, 300, 10),
+    GRIP_IDLE(Group.GRIP, "chase.grip.whoever-never-helped", "Whoever never helped with a blood heart begins with one", "", true),
+
     HEAL_TIME(Group.WORLD, "healing.milliseconds-per-tick", "Putting the world back takes this much of each tick (ms)",
             "At the end. A tick has 50 ms: with more it is done sooner, but the server may stutter until then.", WHOLE, 1, 200, 30);
 
@@ -154,6 +182,9 @@ public enum BloodSetting implements ModeSetting {
         static final String HEARTS = "First song: blood hearts";
         static final String GROWS = "First song: eyes, threads and moonbeams";
         static final String SCARES = "First song: frights";
+        static final String HUNTS = "The chase: whom it is after";
+        static final String TELEPORTS = "The chase: teleports";
+        static final String GRIP = "The chase: whoever gets away";
         static final String WORLD = "The world";
     }
 

@@ -88,13 +88,13 @@ public final class Walker {
         this.most = most;
     }
 
-    /** Puts it somewhere else, on its feet. */
-    public void place(double x, double y, double z, float yaw) {
+    /** Puts it somewhere else. When there is no room for it there it makes some as soon as it goes on. */
+    public void place(double x, double y, double z, float yaw, Stance stance) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.yaw = yaw;
-        stance = Stance.UPRIGHT;
+        this.stance = stance;
         falling = 0;
         changing = 0;
         windingUp = 0;
