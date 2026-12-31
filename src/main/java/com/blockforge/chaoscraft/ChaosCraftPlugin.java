@@ -310,6 +310,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         // Register event listeners
         getServer().getPluginManager().registerEvents(modeManager, this);
         modeManager.settleColors();
+        modeManager.watchHeights();
         modeManager.getAllModes().forEach(mode ->
                 com.blockforge.chaoscraft.api.dodge.SimpleAttacks.settle(this, mode));
         // Remove mode displays left behind by an older version or a crash

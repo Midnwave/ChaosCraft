@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.mode;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.terrain.Heights;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -29,9 +30,11 @@ public class ModeManager implements Listener {
     private final ModeView view = new ModeView();
     private final ModeColors colors;
     private final ModeFog fog;
+    private final Heights heights;
 
     public ModeManager(ChaosCraftPlugin plugin) {
         this.plugin = plugin;
+        this.heights = new Heights(plugin);
         this.colors = new ModeColors(plugin);
         this.fog = new ModeFog(plugin);
     }
@@ -70,6 +73,7 @@ public class ModeManager implements Listener {
             return false;
         }
 
+        heights.mendAll();
         activeMode = mode;
         activeMode.setState(ModeState.STARTING);
         activeMode.resetTracking();
@@ -290,6 +294,12 @@ public class ModeManager implements Listener {
     /** Gets the colors of the worlds that are already there ready. Later ones follow as they load. */
     public void settleColors() {
         plugin.getServer().getWorlds().forEach(colors::settle);
+    }
+
+    /** From now on every chunk that loads is looked at, as are those that are there already. */
+    public void watchHeights() {
+        plugin.getServer().getPluginManager().registerEvents(heights, plugin);
+        heights.mendAll();
     }
 
     @EventHandler

@@ -270,6 +270,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     private Location findPlace() {
         int middleX = (chunkX << 4) + 8, middleZ = (chunkZ << 4) + 8, least = Integer.MAX_VALUE;
         Location best = null;
+        boolean floats = false;
         for (int x = middleX - 32; x <= middleX + 32; x += 4) {
             for (int z = middleZ - 32; z <= middleZ + 32; z += 4) {
                 int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, bad = 0;
@@ -278,6 +279,7 @@ final class NightTest extends BukkitRunnable implements Listener {
                         Block ground = world.getHighestBlockAt(x + dx, z + dz, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES);
                         low = Math.min(low, ground.getY());
                         high = Math.max(high, ground.getY());
+                        floats |= ground.isEmpty();
                         if (ground.isLiquid() || isKept(ground)) bad++;
                     }
                 }
@@ -289,6 +291,7 @@ final class NightTest extends BukkitRunnable implements Listener {
                 best = at;
             }
         }
+        if (floats) problem("the world says that the ground is where there is only air");
         return best;
     }
 

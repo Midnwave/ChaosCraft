@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "The ground is where it should be again next to the spawn",
+      "changes": [
+        "The world had the wrong height of the ground saved for a big area right next to the spawn: up in the sky, about 100 blocks too high. That is why Daybreak's supply drops hung in the air there or never came, the ground did not burn, mobs and attacks of other modes appeared high up, and it did not rain",
+        "Each chunk that loads is checked now, and when its heights are wrong they are counted again. That changes no blocks"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "The server tool can upload a whole folder at once",
       "changes": [
         "Installing a mode with many pictures no longer keeps the server down for minutes. Files that get replaced are backed up first, as before"
