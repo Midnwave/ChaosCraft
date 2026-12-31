@@ -6,9 +6,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.util.Vector;
@@ -29,7 +32,7 @@ import java.util.function.Consumer;
  * mode, so attacks aim at it but do not hurt it.
  */
 public final class StandIn implements InvocationHandler {
-    private static final double EYES = 1.62;
+    private static final double EYES = 1.62, EYES_SNEAKING = 1.27;
 
     public final Player player;
     private final String name;
@@ -44,6 +47,13 @@ public final class StandIn implements InvocationHandler {
     public final List<String> heard = new ArrayList<>();
     /** The blocks it was told are there, by their position, whatever the world has in their place. */
     public final Map<Object, BlockData> sees = new HashMap<>();
+    /** What it does right now, and how far it has fallen. */
+    public boolean sneaking, sprinting;
+    public float fell;
+    /** How it is. How much health it could have is only known when it is more than 0. */
+    public double health = 20, mostHealth;
+    /** What it wears, or null when it cannot wear anything. */
+    public ItemStack[] armor;
     /** It is dead until it is told to respawn, which only does what this says. */
     public boolean dead;
     public Runnable respawn = () -> dead = false;
@@ -72,7 +82,12 @@ public final class StandIn implements InvocationHandler {
     public Object invoke(Object self, Method method, Object[] args) {
         return switch (method.getName()) {
             case "getLocation" -> at.clone();
-            case "getEyeLocation" -> at.clone().add(0, EYES, 0);
+            case "getEyeLocation" -> at.clone().add(0, sneaking ? EYES_SNEAKING : EYES, 0);
+            case "isSneaking" -> sneaking;
+            case "isSprinting" -> sprinting;
+            case "getFallDistance" -> fell;
+            case "getAttribute" -> mostHealth > 0 && args[0] == Attribute.MAX_HEALTH ? only(AttributeInstance.class, "getValue", mostHealth) : null;
+            case "getEquipment" -> armor == null ? null : only(EntityEquipment.class, "getArmorContents", armor.clone());
             case "getWorld" -> at.getWorld();
             case "teleport" -> {
                 if (args[0] instanceof Entity other) at = other.getLocation();
@@ -121,7 +136,7 @@ public final class StandIn implements InvocationHandler {
             case "getPlayer" -> self;
             case "isOnline" -> true;
             case "getHeight" -> 1.8;
-            case "getHealth" -> 20.0;
+            case "getHealth" -> health;
             case "getSendViewDistance" -> 6;
             case "getVelocity" -> new Vector();
             case "spawnParticle" -> {
@@ -132,6 +147,11 @@ public final class StandIn implements InvocationHandler {
             case "hashCode" -> id.hashCode();
             default -> nothing(method.getReturnType());
         };
+    }
+
+    /** Something that knows one answer and nothing else. */
+    private static Object only(Class<?> type, String what, Object answer) {
+        return Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{type}, (self, method, args) -> method.getName().equals(what) ? answer : nothing(method.getReturnType()));
     }
 
     private static Object nothing(Class<?> type) {

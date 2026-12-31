@@ -27,7 +27,7 @@ import me_rig  # noqa: E402
 from me_rig import Anim, clamp, euler_zyx, mat_mul, mat_vec, vadd, vlen, vlerp, vmul, vnorm, vsub  # noqa: E402,F401
 
 R = new_rig("cc_bn_giant")
-H = "h_head"
+H = "hi_head"                          # its jaw, its eyes and its quills turn with it: with h_head they would stay behind
 SHAPE_ONLY = bool(os.environ.get("BN_SHAPE"))
 ONLY = tuple(x for x in os.environ.get("BN_ONLY", "").split(",") if x)
 

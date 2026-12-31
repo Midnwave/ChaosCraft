@@ -78,8 +78,9 @@ final class Giant implements Ground {
     private static final int DUST = 4, CRACKS = 1;
     /** Its big scream sounds as if it were no further away than this share of how far it can be heard. */
     private static final double EVERYWHERE = 0.6;
-    /** How far it sinks into the ground when the night is over, in blocks, and how many ticks that takes. */
+    /** How far it sinks into the ground, in blocks, and how many ticks that takes when it is in a hurry and when the night is over. */
     private static final double DEEP = 14;
+    static final int DIVING = 16;
     private static final int SINKING = 50;
 
     private final BloodNightMode mode;
@@ -102,6 +103,14 @@ final class Giant implements Ground {
     private double health;
     private boolean dead;
     private int age;
+    /** How far it is in the ground, for how many ticks it still goes down, and whether it is all the way in, so that it is nowhere. */
+    private double sunk;
+    private int diving;
+    private boolean gone;
+    /** How much faster than usual it runs. */
+    private double faster = 1;
+    /** It cannot be shown, and that has been said. */
+    private boolean unseen;
 
     /** Where it wants to be, if anywhere, and how it goes there. */
     private boolean wants;
@@ -122,7 +131,7 @@ final class Giant implements Ground {
     private Text voice;
     /** How fast it has been lately, in blocks a second. */
     private double pace;
-    private final Neck neck;
+    private Neck neck;
     private Location watches;
     private int screamsIn;
 
@@ -139,18 +148,27 @@ final class Giant implements Ground {
         this.walker = new Walker(this, Gait.WANDER.physique(mode.config()::number), 1);
         load(toughness);
         health = mode.config().number(BloodSetting.GIANT_HEALTH);
-        walker.place(from.getX(), from.getY(), from.getZ(), from.getYaw());
-        neck = new Neck(from.getYaw());
         screamsIn = pause();
-        chunks.follow(from, HELD);
-        body = new HitBody(from, height(), List.of(TAG), this::hit);
-        model = figure(from);
+        put(from);
+    }
+
+    /** Is there from now on, wherever it was before. */
+    private void put(Location at) {
+        walker.place(at.getX(), at.getY(), at.getZ(), at.getYaw());
+        neck = new Neck(at.getYaw());
+        watches = null;
+        pace = 0;
+        chunks.follow(at, HELD);
+        body = new HitBody(at, height(), List.of(TAG), this::hit);
+        model = figure(at);
+        shown = -1;
     }
 
     /** Its model, or null when it cannot be shown. */
     private ModelHost figure(Location from) {
         if (!ModelHost.canShow(GiantMoves.MODEL)) {
-            plugin.getLogger().warning("[Blood Night] ModelEngine does not have the model " + GiantMoves.MODEL + ", so nobody can see the giant.");
+            if (!unseen) plugin.getLogger().warning("[Blood Night] ModelEngine does not have the model " + GiantMoves.MODEL + ", so nobody can see the giant.");
+            unseen = true;
             return null;
         }
         try {
@@ -166,7 +184,13 @@ final class Giant implements Ground {
         BloodConfig config = mode.config();
         this.toughness = toughness;
         if (size == 0) size = config.number(BloodSetting.GIANT_SIZE);
-        for (Gait each : Gait.values()) bodies.put(each, each.physique(setting -> setting == BloodSetting.GIANT_SIZE ? size : config.number(setting)));
+        for (Gait each : Gait.values()) {
+            bodies.put(each, each.physique(setting -> switch (setting) {
+                case GIANT_SIZE -> size;
+                case RUNS -> config.number(setting) * faster;
+                default -> config.number(setting);
+            }));
+        }
         again = config.ticks(BloodSetting.LOOKS_AGAIN);
         againBelow = config.ticks(BloodSetting.LOOKS_BELOW);
         free = config.ticks(BloodSetting.FREE_AFTER);
@@ -191,15 +215,18 @@ final class Giant implements Ground {
     /** Stays where it is. @param rests what it looks like then */
     void stand(Pose rests) {
         this.rests = rests;
-        if (!wants) return;
-        wants = false;
-        scout.forget();
-        walker.stop();
+        if (wants) leaveWay();
     }
 
     /** Looks at something, as far as its neck lets it. Null for straight ahead. */
     void watch(Location what) {
         watches = what;
+    }
+
+    /** Looks at something and turns all of itself to it, a little more with each tick. */
+    void face(Location what) {
+        watches = what;
+        walker.turnTo(what.getX(), what.getZ());
     }
 
     /** Does something once, and stays where it is until that is over. @param voice what it screams while it does, or null for nothing */
@@ -211,7 +238,48 @@ final class Giant implements Ground {
 
     /** Whatever it is in the middle of, it leaves that. */
     void breakOff() {
-        acts = false;
+        if (diving == 0) acts = false;
+    }
+
+    /** From now on it runs this much faster than the settings say. */
+    void faster(double times) {
+        faster = times;
+        load(toughness);
+    }
+
+    /** Goes into the ground where it is. After {@link #DIVING} ticks it is nowhere, until it {@link #rise comes out} somewhere else. */
+    void dive() {
+        if (dead || gone || diving > 0) return;
+        leaveWay();
+        act(Pose.BURROW, null);
+        diving = DIVING;
+    }
+
+    /** Comes out of the ground somewhere. @param voice what it screams then, or null for nothing */
+    void rise(Location at, Text voice) {
+        if (dead) return;
+        leaveWay();
+        vanish();
+        gone = false;
+        diving = 0;
+        sunk = 0;
+        put(at);
+        act(Pose.EMERGE, voice);
+    }
+
+    /** Where it went into the ground, or right above the place where it is. */
+    Location out() {
+        Location at = at();
+        at.setY(Math.max(land.level.getMinY(), land.ground(at.getBlockX(), at.getBlockZ())) + 1);
+        return at;
+    }
+
+    private void leaveWay() {
+        wants = false;
+        way = Route.NONE;
+        wayTo = Long.MIN_VALUE;
+        scout.forget();
+        walker.stop();
     }
 
     // ---- One tick ----
@@ -219,7 +287,16 @@ final class Giant implements Ground {
     void tick() {
         age++;
         dust = cracks = 0;
-        if (acts) {
+        if (gone) return;
+        if (diving > 0) {
+            sunk += DEEP * size / DIVING;
+            if (--diving == 0) {
+                acts = false;
+                gone = true;
+                vanish();
+                return;
+            }
+        } else if (acts) {
             walker.stay();
         } else {
             findWay();
@@ -232,6 +309,7 @@ final class Giant implements Ground {
         if (!acts && !dead && mode.phase() != Phase.SILENCE && --screamsIn <= 0) {
             screamsIn = pause();
             scream(Text.NATURAL_SCREAM, false);
+            mode.screamed();
         }
         chunks.follow(at(), HELD);
         show();
@@ -239,6 +317,7 @@ final class Giant implements Ground {
 
     /** One tick in which the night stands still. */
     void hold() {
+        if (gone) return;
         pace = 0;
         if (!acts && !dead) look();
         show();
@@ -344,7 +423,7 @@ final class Giant implements Ground {
         if (SCREAMS.contains(cue.name())) {
             if (voice != null) scream(voice, false);
         } else if (SOUNDS.containsKey(cue.name())) {
-            noise(SOUNDS.get(cue.name()), at(cue.right(), cue.up(), cue.ahead()));
+            mode.noise(SOUNDS.get(cue.name()), place(cue.right(), cue.up(), cue.ahead()), random.nextDouble() * 0.16 - 0.08);
         }
     }
 
@@ -391,9 +470,11 @@ final class Giant implements Ground {
         return (int) Math.round((least + random.nextDouble() * (most - least)) * 20);
     }
 
-    private void noise(Text text, Location from) {
-        double off = random.nextDouble() * 0.16 - 0.08;
-        for (Noise noise : Noise.of(mode.config().text(text))) noise.play(mode.players(), from, off);
+    /** It has half seen somebody, and clicks with its jaws while it looks at them. */
+    void clicks(Location who) {
+        if (acts || dead) return;
+        watches = who;
+        mode.noise(Text.JAWS, head(MOUTH), 0);
     }
 
     /** @param everywhere whoever is too far away hears it as well, from the direction it is in */
@@ -416,6 +497,7 @@ final class Giant implements Ground {
     private void hit(Player by, double amount) {
         if (dead) return;
         health -= amount;
+        mode.hurt(by);
         if (health > 0) return;
         dead = true;
         wants = false;
@@ -440,6 +522,7 @@ final class Giant implements Ground {
         scout.forget();
         if (body != null) body.remove();
         body = null;
+        diving = 0;
         if (model == null || !plugin.isEnabled()) {
             vanish();
             return;
@@ -447,7 +530,6 @@ final class Giant implements Ground {
         Runnable now = this::vanish;
         plugin.getModeManager().getPendingCleanups().add(now);
         if (!dead) begin(Pose.BURROW);
-        Location at = at();
         new BukkitRunnable() {
             private int left = SINKING;
 
@@ -455,7 +537,7 @@ final class Giant implements Ground {
             public void run() {
                 shownAt = -1;
                 if (left-- > 0 && model != null) {
-                    walker.place(at.getX(), walker.y() - DEEP * size / SINKING, at.getZ(), at.getYaw());
+                    sunk += DEEP * size / SINKING;
                     show();
                     return;
                 }
@@ -477,11 +559,11 @@ final class Giant implements Ground {
     // ---- Where it is ----
 
     Location at() {
-        return new Location(land.world, walker.x(), walker.y(), walker.z(), walker.yaw(), 0);
+        return new Location(land.world, walker.x(), walker.y() - sunk, walker.z(), walker.yaw(), 0);
     }
 
     /** A place on it, in blocks from the middle between its feet, at its usual size. */
-    private Location at(double right, double up, double ahead) {
+    Location place(double right, double up, double ahead) {
         return on(at(), size, right, up, ahead);
     }
 
@@ -493,7 +575,15 @@ final class Giant implements Ground {
 
     /** Its head, so many blocks further ahead. */
     private Location head(double ahead) {
-        return at(0, EYES * height() / height(Stance.UPRIGHT), ahead);
+        return place(0, EYES * height() / height(Stance.UPRIGHT), ahead);
+    }
+
+    /** Where it looks from, and which way. */
+    Location eyes() {
+        Location eyes = head(0);
+        eyes.setYaw(neck.yaw());
+        eyes.setPitch(neck.pitch());
+        return eyes;
     }
 
     /** How high it is right now, in blocks. */
@@ -526,6 +616,11 @@ final class Giant implements Ground {
         return pose;
     }
 
+    /** How fast it runs right now, in blocks a second. */
+    double speed() {
+        return bodies.get(Gait.HUNT).speed(Stance.UPRIGHT);
+    }
+
     /** In a few words. */
     String says() {
         String says = switch (pose) {
@@ -540,9 +635,11 @@ final class Giant implements Ground {
             case LEAP -> "is in the air";
             case SPAWN, EMERGE -> "comes out of the ground";
             case ROAR -> "screams";
+            case TAP -> "knocks on the ground";
+            case REACH -> "reaches into a hole";
             case DEATH -> "dies";
         };
-        return says + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
+        return (gone ? "is somewhere under the ground, it went in" : says) + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
     }
 
     /** Is it in the middle of something it does only once? */
@@ -552,6 +649,16 @@ final class Giant implements Ground {
 
     boolean isDead() {
         return dead;
+    }
+
+    /** Is it all the way in the ground, so that nobody can see, hear or hit it? */
+    boolean isGone() {
+        return gone;
+    }
+
+    /** Is it on its feet, on all fours or in its tunnel, and not on its way into the ground? */
+    boolean isUp() {
+        return !gone && diving == 0;
     }
 
     /** Is it as close as it gets to where it wants to be? */

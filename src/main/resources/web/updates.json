@@ -2,6 +2,20 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Blood Night: the giant looks for you, and staying in a cave does not help",
+      "changes": [
+        "In the first song the giant finds players in 20 ways: steps, breaking and building, chat, sight, light, red eyes, traces, hollow ground, arrows, smoke, shiny armor, blood, a loud heart, groups, red threads, moonbeams, beds, kills, its memory and its own echo. Each has its own strength and can be turned off",
+        "Blood hearts beat out in the open. Squeeze one five times, always between two beats, and it stops. On a beat, the giant hears it. Each heart that is left makes the giant faster in the chase",
+        "Whoever stays in one place gets red veins around their feet after 25 seconds, and after 40 the giant comes. The 24 blocks around stay used up for everyone. Caves are louder, and too long under a roof makes places wear out twice as fast",
+        "Red eyes grow on trees and walls, also under the ground. One that sees somebody for 2 seconds shrieks, and the giant comes. They can be hit, or sneaked around",
+        "Sneaking is silent, and tall grass, bushes and leaves hide whoever sneaks. Snowballs, bells, jukeboxes and TNT lure the giant away, but it learns: the third time it comes to whoever threw",
+        "Frights: a breath right behind your head, a figure that comes closer with every blink, one step too many, a laugh backwards in the dark. Each can be turned off",
+        "The eye, the heart and seven sounds were made for this. Every sound is a setting, so any other one can be put in",
+        "The self-test has 34 scenes with fake players for all of this: every way to be found has to work when it is on, and must not when it is off"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "The giant of Blood Night is there: it runs, climbs, digs and crawls",
       "changes": [
         "It comes out of the ground when the first song begins, walks around, stops to listen and screams every few seconds. In the chase it runs to whoever is closest, at 16 blocks a second. It does not hurt anyone yet",

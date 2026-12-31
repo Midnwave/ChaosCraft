@@ -32,8 +32,14 @@ public final class SoundPack {
      *
      * @param name its file without .ogg. Players hear it as minecraft:chaoscraft.(name)
      * @param song it is long, so the game reads it while it plays. A short one is kept ready instead, or it would start late
+     * @param from it can also begin at these parts of it, in percent, as (name)_(percent): a sound always plays from the
+     *             beginning of its file, so there is one more file for each of them
      */
-    public record Sound(String name, boolean song) {}
+    public record Sound(String name, boolean song, List<Integer> from) {
+        public Sound(String name, boolean song) {
+            this(name, song, List.of());
+        }
+    }
 
     /** A sound and its file. */
     record Track(Sound sound, byte[] file) {}
@@ -89,9 +95,17 @@ public final class SoundPack {
                 track = null;
             }
             if (track == null) track = ours(sound);
-            if (track != null) tracks.add(new Track(sound, track));
+            if (track != null) add(tracks, sound, track);
         }
         return tracks;
+    }
+
+    static void add(List<Track> tracks, Sound sound, byte[] file) {
+        tracks.add(new Track(sound, file));
+        for (int percent : sound.from()) {
+            byte[] rest = OggCut.from(file, percent / 100.0);
+            if (rest != null) tracks.add(new Track(new Sound(sound.name() + "_" + percent, sound.song()), rest));
+        }
     }
 
     private byte[] ours(Sound sound) throws IOException {

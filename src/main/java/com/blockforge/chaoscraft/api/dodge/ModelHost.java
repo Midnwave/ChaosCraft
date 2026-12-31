@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -78,6 +79,15 @@ public final class ModelHost {
 
     /** @param seenFrom from how far away it can be seen, in blocks. Never from chunks a player has not loaded */
     public static ModelHost spawn(Location at, String modelId, float scale, int seenFrom) throws ReflectiveOperationException {
+        return spawn(at, modelId, scale, seenFrom, null);
+    }
+
+    /** A figure that only one player sees. */
+    public static ModelHost spawnFor(Player player, Location at, String modelId, float scale) throws ReflectiveOperationException {
+        return spawn(at, modelId, scale, SEEN_FROM, player);
+    }
+
+    private static ModelHost spawn(Location at, String modelId, float scale, int seenFrom, Player only) throws ReflectiveOperationException {
         Class<?> api = type("ModelEngineAPI");
         Class<?> baseType = type("entity.BaseEntity");
         Class<?> dummyType = type("entity.Dummy");
@@ -85,13 +95,17 @@ public final class ModelHost {
         Object dummy = dummyType.getConstructor().newInstance();
         dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
         dummyType.getMethod("setRenderRadius", int.class).invoke(dummy, seenFrom);
+        // Otherwise it turns up for everyone who comes close
+        if (only != null) dummyType.getMethod("setDetectingPlayers", boolean.class).invoke(dummy, false);
         UUID uuid = (UUID) dummyType.getMethod("getUUID").invoke(dummy);
 
         Object model = createModel(modelId, scale);
         if (seenFrom > SEEN_FROM) type("model.ActiveModel").getMethod("setViewRange", float.class).invoke(model, seenFrom / CLIENT_RANGE);
         Object modeled = api.getMethod("createModeledEntity", baseType).invoke(null, dummy);
-        return attach(new ModelHost(dummy, null, modeled, model,
+        ModelHost host = attach(new ModelHost(dummy, null, modeled, model,
                 type("model.ActiveModel").getMethod("getAnimationHandler").invoke(model), uuid, at.clone()));
+        if (only != null) dummyType.getMethod("setForceViewing", Player.class, boolean.class).invoke(dummy, only, true);
+        return host;
     }
 
     /** A figure worn by a real entity, so it can be hit. */

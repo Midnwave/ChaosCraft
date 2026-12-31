@@ -65,6 +65,12 @@ public final class BloodCommand {
         List<Player> playing = mode.playing();
         say(sender, now + " " + mode.land().record().size() + " blocks have changed.", NamedTextColor.YELLOW);
         if (mode.giant() != null) say(sender, "The giant " + mode.giant().says() + ", and has " + String.format(Locale.ROOT, "%,.0f", mode.giant().health()) + " health.", NamedTextColor.YELLOW);
+        if (mode.phase() == Phase.STEALTH) {
+            Stealth stealth = mode.stealth();
+            say(sender, "It " + stealth.stalker().says() + ". " + stealth.hearts().left() + " blood hearts still beat, " + stealth.eyes().places().size() + " eyes are open.", NamedTextColor.YELLOW);
+        } else if (mode.phase() == Phase.CHASE) {
+            say(sender, String.format(Locale.ROOT, "It runs %.1f blocks a second.", mode.giant().speed()), NamedTextColor.YELLOW);
+        }
         say(sender, playing.isEmpty() ? "Nobody is left." : playing.size() + " still in it: "
                 + playing.stream().map(Player::getName).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
     }

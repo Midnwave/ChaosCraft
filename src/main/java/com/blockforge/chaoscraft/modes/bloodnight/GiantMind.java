@@ -4,73 +4,39 @@ import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-import java.util.List;
-import java.util.Random;
-
-/** What goes on in the giant's head: where it wants to be, and why. */
+/** What goes on in the giant's head from the moment the first song is over: it knows where everybody is. What it does before that is up to its {@link Stalker}. */
 final class GiantMind {
-    /** While it looks for players it walks to places so far from one of them, in blocks. */
-    private static final double STROLLS_FROM = 12, STROLLS_TO = 40;
-    /** Ticks until it gives up on such a place, and how long it stands there. */
-    private static final int GIVES_UP = 500, STANDS = 50, STANDS_MORE = 110;
     /** Ticks until it looks around for somebody closer, and how much closer they have to be. */
     private static final int LOOKS_AROUND = 40;
     private static final double CLOSER = 0.7;
 
     private final BloodNightMode mode;
     private final Giant giant;
-    private final Footholds footholds;
-    private final Random random = new Random();
 
     /** Whom it is after, or null. */
     private Player prey;
     private int looksAround;
-    /** Where it walks to, or null, for how long it has been on its way, and for how long it still stands. */
-    private Location stroll;
-    private int walked, stands;
     private boolean roared;
 
-    GiantMind(BloodNightMode mode, Giant giant, Footholds footholds) {
+    GiantMind(BloodNightMode mode, Giant giant) {
         this.mode = mode;
         this.giant = giant;
-        this.footholds = footholds;
     }
 
     void tick() {
+        // It may be anywhere under the ground when the first song is over, and has to be out of it for the chase
+        if (giant.isGone()) giant.rise(giant.out(), null);
         switch (mode.phase()) {
-            case STEALTH -> stroll();
             case SILENCE -> takeABreath();
             case CHASE -> hunt();
-            case WARNING, OVER -> giant.stand(Pose.IDLE);
+            case WARNING, STEALTH, OVER -> giant.stand(Pose.IDLE);
         }
-    }
-
-    /** It does not know where anybody is, so it walks around where they are and stops to listen. */
-    private void stroll() {
-        if (giant.isActing()) return;
-        if (stands > 0) {
-            if (--stands > 0) return;
-            stroll = pick();
-            walked = 0;
-            giant.watch(null);
-        }
-        if (stroll == null || giant.isThere() || ++walked > GIVES_UP) {
-            stands = STANDS + random.nextInt(STANDS_MORE);
-            giant.stand(random.nextBoolean() ? Pose.WATCH : Pose.IDLE);
-            return;
-        }
-        giant.go(Gait.WANDER, stroll.getBlockX(), stroll.getBlockY(), stroll.getBlockZ());
-    }
-
-    private Location pick() {
-        List<Player> playing = mode.playing();
-        Location middle = playing.isEmpty() ? giant.at() : playing.get(random.nextInt(playing.size())).getLocation();
-        return footholds.find(giant.room(), middle, STROLLS_FROM, STROLLS_TO, List.of());
     }
 
     /** The song is over. It stands still, and begins to scream so that its scream is the first thing they hear of the chase. */
     private void takeABreath() {
-        if (roared) return;
+        if (roared || !giant.isUp() || giant.doing() == Pose.EMERGE) return;
+        giant.watch(null);
         giant.breakOff();
         giant.stand(Pose.IDLE);
         if (mode.times().start(Phase.CHASE) - mode.elapsed() > giant.when(Pose.ROAR, "scream") * 20) return;
@@ -85,7 +51,7 @@ final class GiantMind {
             prey = closest();
         }
         if (prey == null) {
-            stroll();
+            giant.stand(Pose.IDLE);
             return;
         }
         Location at = prey.getLocation();

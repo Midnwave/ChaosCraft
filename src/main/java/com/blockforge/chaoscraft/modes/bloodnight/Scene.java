@@ -53,9 +53,9 @@ abstract class Scene {
                 .until(SOON, "the first song did not begin after the warning", () -> mode.phase() == Phase.STEALTH);
     }
 
+    /** Have they heard all of it? What staff have turned off cannot be missed. */
     final boolean heard(StandIn who, Text sound) {
-        String wanted = mode.config().text(sound);
-        return wanted.isBlank() || who.heard.contains(wanted);
+        return Noise.of(mode.config().text(sound)).stream().allMatch(noise -> who.heard.contains(noise.sound()));
     }
 
     /** Shows it, and complains when the mode did not do with it what it should. */

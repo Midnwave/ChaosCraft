@@ -121,7 +121,7 @@ public class MusicManager implements Listener {
         if (currentSoundId == null || currentSoundId.isEmpty()) return;
         if (!player.isOnline()) return;
 
-        stopForPlayer(player);
+        stopFor(player);
 
         // Use Bukkit native API with explicit location in the player's world
         // This is more reliable than Adventure API for custom resource pack sounds
@@ -143,7 +143,7 @@ public class MusicManager implements Listener {
         }
         if (currentSoundId != null) {
             for (Player p : plugin.getServer().getOnlinePlayers()) {
-                stopForPlayer(p);
+                stopFor(p);
             }
             plugin.debug("[Music] Stopped '" + currentSoundId + "' for all players.");
         }
@@ -169,7 +169,8 @@ public class MusicManager implements Listener {
         plugin.debug("[Music] playForAll — sent to " + count + " players.");
     }
 
-    private void stopForPlayer(Player player) {
+    /** Stops the song for one player. For everyone else it goes on. */
+    public void stopFor(Player player) {
         if (currentSoundId != null) {
             // Stop by both name+category to ensure it actually stops
             player.stopSound(currentSoundId, SoundCategory.MASTER);

@@ -57,7 +57,25 @@ public final class BloodConfig {
         TAP("sounds.giant.tap", "minecraft:block.bone_block.hit 24 0.7", noise("It taps with one claw.")),
         SWIPE("sounds.giant.swipe", "minecraft:entity.player.attack.sweep 32 0.5, minecraft:entity.ravager.attack 32 0.6", noise("It strikes with its claws.")),
         SLAM("sounds.giant.slam", "minecraft:item.mace.smash_ground_heavy 96 0.5, minecraft:entity.generic.explode 64 0.5", noise("Something of it hits the ground hard.")),
-        BITE("sounds.giant.bite", "minecraft:entity.evoker_fangs.attack 32 0.6", noise("Its jaws snap shut."));
+        BITE("sounds.giant.bite", "minecraft:entity.evoker_fangs.attack 32 0.6", noise("Its jaws snap shut.")),
+        HEART_BEATS("sounds.heart.beats", BloodPack.SOUND + BloodPack.HEART + " 56 1", noise("A blood heart beats.")),
+        HEART_SQUEEZED("sounds.heart.squeezed", "minecraft:entity.slime.squish 20 0.6, minecraft:block.honey_block.break 20 0.7", noise("Somebody squeezes it at the right moment.")),
+        HEART_HURT("sounds.heart.hurt", BloodPack.SOUND + BloodPack.SHRIEK + " 96 0.6, minecraft:block.honey_block.break 24 0.5", noise("Somebody squeezes it at the wrong moment.")),
+        HEART_STOPS("sounds.heart.stops", BloodPack.SOUND + BloodPack.HEART_STOPS + " 64 1", noise("It stops.")),
+        HEART_BURSTS("sounds.heart.bursts", "minecraft:entity.slime.death 64 0.5, minecraft:entity.generic.explode 48 0.6", noise("The chase begins and it is still there.")),
+        EYE_OPENS("sounds.eye.opens", "minecraft:entity.slime.squish_small 12 0.5", noise("A red eye grows somewhere.")),
+        EYE_STARES("sounds.eye.stares", "minecraft:block.sculk_sensor.clicking 14 0.6", noise("It has noticed somebody.")),
+        EYE_SHRIEKS("sounds.eye.shrieks", BloodPack.SOUND + BloodPack.SHRIEK + " 96 1", noise("It has seen somebody for long enough.")),
+        EYE_BURSTS("sounds.eye.bursts", "minecraft:entity.slime.death_small 16 0.7, minecraft:block.honey_block.break 16 0.9", noise("Somebody has hit it.")),
+        VEINS("sounds.veins", "minecraft:block.sculk_vein.place 12 0.5, minecraft:block.nether_wart.break 12 0.5", noise("Red veins grow around somebody.")),
+        THREAD("sounds.thread", BloodPack.SOUND + BloodPack.THREAD + " 48 1", noise("Somebody has walked into a red thread.")),
+        MOONBEAM("sounds.moonbeam.comes", "minecraft:block.beacon.activate 48 0.5", noise("A moonbeam comes down.")),
+        MOONBEAM_SHOWS("sounds.moonbeam.shows", "minecraft:block.bell.resonate 64 0.5", noise("It shows somebody to the giant.")),
+        SPOTTED("sounds.spotted", BloodPack.SOUND + BloodPack.STATIC, "Heard by whoever it has just seen." + ours(BloodPack.STATIC)),
+        HEARTBEAT("sounds.scares.heartbeat", "minecraft:entity.warden.heartbeat", "Their own heart, when it is close or they have been running. Empty = none."),
+        BREATH("sounds.scares.breath", BloodPack.SOUND + BloodPack.BREATH, "One slow breath right behind somebody. It stays behind them when they turn." + ours(BloodPack.BREATH)),
+        STEP_BEHIND("sounds.scares.one-step-too-many", "", "The step behind whoever stops. Empty = it sounds like the ground they are on."),
+        LAUGH_BACKWARDS("sounds.scares.laugh-in-the-dark", BloodPack.SOUND + BloodPack.LAUGH_BACKWARDS + " 40 1", noise("Heard in the dark before it searches near somebody."));
 
         final String path;
         final String usual;
@@ -78,6 +96,11 @@ public final class BloodConfig {
         private static String file(String name) {
             return " Empty = none. This one is the file plugins/ChaosCraft/sounds/" + name + ".ogg.";
         }
+
+        /** One that comes with the plugin. */
+        private static String ours(String name) {
+            return " Empty = none. For another one, put it into plugins/ChaosCraft/sounds as " + name + ".ogg.";
+        }
     }
 
     /** The lists of words. What is in them at first, and what they are for, is in {@link #WORDS}. */
@@ -93,6 +116,9 @@ public final class BloodConfig {
     private static final String HARDNESS = "giant.hardness";
     private static final List<String> HARD = List.of("obsidian 50", "crying_obsidian 50", "netherite_block 50", "ancient_debris 30", "reinforced_deepslate 55");
     private static final String WORDS = "/bloodnight/words.yml";
+    /** What the screen says when it comes out of the ground behind somebody. */
+    private static final String FOUND = "words.found";
+    private static final String FOUND_USUAL = "FOUND YOU";
     private static final String WARNED = "wait %chaoscraft_blood_warning_ticks%";
     private static final List<String> START = List.of(
             "biome spoof all bloodnight",
@@ -144,6 +170,11 @@ public final class BloodConfig {
             yaml.set(HARDNESS, HARD);
             yaml.setComments(HARDNESS, List.of("How hard blocks are for the giant. Those that are not in this list are as hard as in the game:",
                     "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it walks right through, below 0 it never gets through."));
+            added = true;
+        }
+        if (!yaml.contains(FOUND)) {
+            yaml.set(FOUND, FOUND_USUAL);
+            yaml.setComments(FOUND, List.of("What the screen says when it comes out of the ground behind somebody. %player% is their name."));
             added = true;
         }
         YamlConfiguration usual = null;
@@ -222,6 +253,11 @@ public final class BloodConfig {
 
     List<HudWord> words(Words words) {
         return HudWord.of(file.get().getStringList(words.path()));
+    }
+
+    /** What the screen says when it comes out of the ground behind somebody. */
+    String found() {
+        return file.get().getString(FOUND, FOUND_USUAL);
     }
 
     /** How hard each block is for the giant. */

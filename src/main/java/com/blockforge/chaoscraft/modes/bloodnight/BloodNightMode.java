@@ -1,6 +1,8 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.path.Stance;
 import com.blockforge.chaoscraft.api.path.Toughness;
@@ -23,6 +25,7 @@ import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 
 import java.io.File;
 import java.io.IOException;
@@ -56,12 +59,14 @@ public final class BloodNightMode extends AbstractMode {
     private static final int MIDNIGHT = 18_000;
     /** How long the static is at its strongest when the chase begins. */
     private static final int OUTBREAK = 60;
+    /** The static begins to get stronger when it is so close, and is as strong as it gets here, in blocks. */
+    private static final double STATIC_FROM = 64, STATIC_CLOSE = 8;
     /** It turns up so far from everybody, in blocks, or at least no further than this from somebody. */
     private static final double ARRIVES_FROM = 40, ARRIVES_TO = 70;
 
     private final BloodConfig config;
     private final SkyClock sky;
-    private final NightListener listener = new NightListener(this);
+    private final List<Listener> listeners = List.of(new NightListener(this), new NightEars(this));
     private final BloodHud hud;
     private final Omens omens = new Omens(this);
     private final Lights lights = new Lights();
@@ -79,9 +84,9 @@ public final class BloodNightMode extends AbstractMode {
     private boolean timed;
     /** What should be left on the timer as soon as it runs, or -1. */
     private long jumpTo = -1;
-    /** The song that plays, or null, and how long it goes on, in ticks. */
+    /** The song that plays, or null, how long it is and how much of it is left, in ticks. */
     private Text song;
-    private int songLeft;
+    private int songLength, songLeft;
     /** For how long nobody has been left. */
     private int alone;
 
@@ -89,6 +94,8 @@ public final class BloodNightMode extends AbstractMode {
     private Toughness toughness;
     private Giant giant;
     private GiantMind mind;
+    /** What the first song is about. It is kept until the end, as it knows who has helped. */
+    private Stealth stealth;
     /** Somebody has killed it: ticks until the night is over because of that, or -1. */
     private int dying = -1;
 
@@ -142,7 +149,7 @@ public final class BloodNightMode extends AbstractMode {
             world = null;
             return;
         }
-        Bukkit.getPluginManager().registerEvents(listener, plugin);
+        for (Listener listener : listeners) Bukkit.getPluginManager().registerEvents(listener, plugin);
         sky.begin(world);
         if (config.on(BloodSetting.FULL_MOON)) sky.fullMoon();
         plugin.getMusicManager().stopAll();
@@ -213,7 +220,10 @@ public final class BloodNightMode extends AbstractMode {
         }
         reach(times.at(elapsed()));
         playOn();
-        if (dying < 0) mind.tick();
+        if (dying < 0) {
+            if (phase != Phase.CHASE) stealth.tick();
+            if (phase != Phase.STEALTH) mind.tick();
+        }
         giant.tick();
         if (dying > 0 && --dying == 0) plugin.getModeManager().endActiveMode();
         else endWithoutPlayers();
@@ -236,9 +246,13 @@ public final class BloodNightMode extends AbstractMode {
                 sing(Text.STEALTH_SONG);
                 arrive();
             }
-            case SILENCE -> sing(null);
+            case SILENCE -> {
+                sing(null);
+                stealth.hush();
+            }
             case CHASE -> {
                 sing(Text.CHASE_SONG);
+                giant.faster(1 + config.number(BloodSetting.HEART_POWER) * stealth.burst());
                 giant.scream(Text.BIG_SCREAM, true);
                 for (Player player : players()) hud.burst(player, NightScreen.STRENGTHS, OUTBREAK);
             }
@@ -264,7 +278,18 @@ public final class BloodNightMode extends AbstractMode {
         at.setDirection(middle.toVector().subtract(at.toVector()));
         giant = new Giant(this, toughness, at);
         giant.act(Pose.SPAWN, Text.NATURAL_SCREAM);
-        mind = new GiantMind(this, giant, footholds);
+        mind = new GiantMind(this, giant);
+        stealth = new Stealth(this, giant, footholds);
+    }
+
+    /** It has screamed by itself, and nothing else can be heard for a moment. */
+    void screamed() {
+        if (phase == Phase.STEALTH) stealth.screamed();
+    }
+
+    /** Somebody has hit it. */
+    void hurt(Player by) {
+        if (phase == Phase.STEALTH) stealth.pain(by);
     }
 
     /** Somebody has really done it. @param ticks how long it takes to die */
@@ -317,8 +342,23 @@ public final class BloodNightMode extends AbstractMode {
             plugin.getMusicManager().stopAll();
             return;
         }
-        songLeft = (int) (config.seconds(song) * 20);
+        songLength = songLeft = (int) (config.seconds(song) * 20);
         plugin.getMusicManager().playNow(config.text(song));
+    }
+
+    /** How long the song is that plays, in ticks, or 0 when nobody knows that. */
+    int songLength() {
+        return song == null ? 0 : songLength;
+    }
+
+    /** How much of it is over, in ticks, or -1 when nobody knows that. */
+    int sung() {
+        return songLength() == 0 ? -1 : songLength - songLeft;
+    }
+
+    /** Everyone who is close enough hears it. @param off how much higher than usual, as a share of it, or lower when it is less than 0 */
+    void noise(Text sound, Location from, double off) {
+        for (Noise noise : Noise.of(config.text(sound))) noise.play(players(), from, off);
     }
 
     /** A song that is over before its part of the night begins again. */
@@ -331,7 +371,7 @@ public final class BloodNightMode extends AbstractMode {
     private void screens() {
         List<Player> here = players();
         Moment now = now();
-        for (Player player : here) hud.tick(player, now, strength(phase));
+        for (Player player : here) hud.tick(player, now, strength(player));
         for (Player player : here) {
             if (player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() instanceof Player other) hud.share(player, other);
         }
@@ -352,7 +392,21 @@ public final class BloodNightMode extends AbstractMode {
         return new Moment(phase, timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
     }
 
-    /** How strong the static is in a part of the night, 0 to 3. */
+    /** How strong the static is for somebody, 0 to 3: the closer it is, the stronger. */
+    private int strength(Player player) {
+        int usual = strength(phase);
+        if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return usual;
+        double near = Math.clamp((STATIC_FROM - giant.distance(player.getLocation())) / (STATIC_FROM - STATIC_CLOSE), 0, 1);
+        int far = config.whole(BloodSetting.STATIC_FAR), close = config.whole(BloodSetting.STATIC_CLOSE);
+        return Math.max(usual, (int) Math.round(far + (close - far) * near));
+    }
+
+    /** A line above the hotbar about what to do, for those who want to be told. */
+    void tip(Player player, String text) {
+        if (config.on(BloodSetting.COACHING) || Difficulty.of(NAME).on(Knob.COACHING)) player.sendActionBar(Component.text(text, NamedTextColor.RED));
+    }
+
+    /** How strong the static is at least in a part of the night, 0 to 3. */
     int strength(Phase phase) {
         return switch (phase) {
             case WARNING, SILENCE, OVER -> 0;
@@ -365,12 +419,14 @@ public final class BloodNightMode extends AbstractMode {
 
     @Override
     public void onEnd() {
-        cleanupStep("listener", () -> HandlerList.unregisterAll(listener));
+        cleanupStep("listeners", () -> listeners.forEach(HandlerList::unregisterAll));
         cleanupStep("music", () -> plugin.getMusicManager().stopAll());
         cleanupStep("sky", sky::end);
         cleanupStep("screens", hud::clear);
         cleanupStep("lights", lights::goOn);
+        if (stealth != null) cleanupStep("hearts and eyes", stealth::clear);
         if (giant != null) cleanupStep("giant", giant::sink);
+        stealth = null;
         giant = null;
         mind = null;
         if (land != null) {
@@ -457,7 +513,8 @@ public final class BloodNightMode extends AbstractMode {
 
     @Override
     public void onPlayerDeath(Player player) {
-        if (world != null && !isPreparing() && in.contains(player.getUniqueId())) out.add(player.getUniqueId());
+        if (world == null || isPreparing() || !in.contains(player.getUniqueId()) || !out.add(player.getUniqueId())) return;
+        if (phase == Phase.STEALTH) stealth.died(player);
     }
 
     /** They logged out. That is no way to get through the night. */
@@ -612,6 +669,11 @@ public final class BloodNightMode extends AbstractMode {
     /** The giant, or null while it is not there. */
     Giant giant() {
         return giant;
+    }
+
+    /** What the first song is about, or null before it has begun. */
+    Stealth stealth() {
+        return stealth;
     }
 
     /** Ticks until the first song begins. */

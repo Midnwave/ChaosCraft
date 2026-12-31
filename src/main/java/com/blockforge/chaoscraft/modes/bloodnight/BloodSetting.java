@@ -30,6 +30,7 @@ public enum BloodSetting implements ModeSetting {
             "Nobody sits it out in the nether. They are back where they were when the night is over.", true),
     GRACE(Group.PLAYERS, "players.late-grace-seconds", "Who comes in late is safe for (seconds)",
             "While it is still looking for players. During the chase they can only watch.", NUMBER, 0, 300, 15),
+    COACHING(Group.PLAYERS, "players.coaching", "Tips above the hotbar", "What to do about hearts, eyes, veins and the rest of it.", false),
 
     STATIC_FAR(Group.SCREEN, "screen.static-far-away", "Static while it is far away (0-3)", "0 = none, 3 = as much as in Armageddon.", WHOLE, 0, 3, 1),
     STATIC_CLOSE(Group.SCREEN, "screen.static-close", "Static when it is close (0-3)", "", WHOLE, 0, 3, 3),
@@ -76,6 +77,68 @@ public enum BloodSetting implements ModeSetting {
     FLAT_WIDTH(Group.BREAKING, "giant.tunnel.flat-width", "How wide its tunnel is then (blocks)", "", WHOLE, 3, 12, 5),
     FLAT_HEIGHT(Group.BREAKING, "giant.tunnel.flat-height", "And how high (blocks)", "", WHOLE, 2, 8, 4),
 
+    HEARS_STEPS(Group.FINDS, "stealth.finds.steps", "Hears running from (blocks)", "Walking from less than half of that, sneaking not at all.", WHOLE, 0, 512, 28),
+    HEARS_BLOCKS(Group.FINDS, "stealth.finds.blocks", "Hears blocks, doors, chests and eating from (blocks)", "Breaking something is the loudest of it. Half as far when they sneak.", WHOLE, 0, 512, 24),
+    HEARS_CHAT(Group.FINDS, "stealth.finds.chat", "Hears typing in chat from (blocks)", "", WHOLE, 0, 512, 48),
+    SEES(Group.FINDS, "stealth.finds.sight", "Sees from (blocks)", "Somebody in bright light. In the dark it is a third of that, and less when they sneak.", WHOLE, 0, 512, 60),
+    SEES_LIGHT(Group.FINDS, "stealth.finds.lights", "Notices torches and lit windows from (blocks)", "", WHOLE, 0, 512, 90),
+    EYES_SEE(Group.FINDS, "stealth.finds.eyes", "Its red eyes see from (blocks)", "Half as far when somebody sneaks.", WHOLE, 0, 64, 10),
+    READS_TRACES(Group.FINDS, "stealth.finds.traces", "Finds open doors, used chests and fresh blocks from (blocks)", "They tell it which way somebody went. Closing the door helps.", WHOLE, 0, 128, 16),
+    FEELS_HOLLOW(Group.FINDS, "stealth.finds.hollow-ground", "Feels caves under its hand, so far down (blocks)", "It knocks first. Whoever gets away from there is not found.", WHOLE, 0, 256, 40),
+    FOLLOWS_ARROWS(Group.FINDS, "stealth.finds.arrows", "Follows arrows that land within (blocks)", "", WHOLE, 0, 512, 48),
+    SEES_SMOKE(Group.FINDS, "stealth.finds.smoke", "Sees the smoke of furnaces and campfires from (blocks)", "", WHOLE, 0, 512, 64),
+    SEES_SHINE(Group.FINDS, "stealth.finds.shine", "Sees shiny or enchanted armor in the open from (blocks)", "With all four pieces. Each of them is a quarter of it.", WHOLE, 0, 512, 48),
+    SMELLS_BLOOD(Group.FINDS, "stealth.finds.blood", "Smells blood from (blocks)", "When somebody is almost dead. The more health they have, the closer it has to be.", WHOLE, 0, 512, 40),
+    HEARS_HEARTS(Group.FINDS, "stealth.finds.heartbeat", "Hears the heart of whoever has just been running from (blocks)", "However still they are now.", WHOLE, 0, 512, 16),
+    HEARS_GROUPS(Group.FINDS, "stealth.finds.groups", "Hears three players who are together from (blocks)", "However quiet they are. More players are louder, and so is everything else a group does.", WHOLE, 0, 512, 14),
+    FEELS_THREADS(Group.FINDS, "stealth.finds.threads", "Feels its red threads from (blocks)", "", WHOLE, 0, 512, 96),
+    SEES_MOONBEAMS(Group.FINDS, "stealth.finds.moonbeams", "Sees who stands in a moonbeam from (blocks)", "", WHOLE, 0, 512, 96),
+    CHECKS_BEDS(Group.FINDS, "stealth.finds.beds", "Looks at beds, and finds whoever is so close to one (blocks)", "", WHOLE, 0, 64, 8),
+    SEES_KILLS(Group.FINDS, "stealth.finds.kills", "Knows who was near when somebody died (blocks)", "", WHOLE, 0, 256, 24),
+    REMEMBERS(Group.FINDS, "stealth.finds.memory-seconds", "Remembers where it last saw somebody for (seconds)", "It guesses where they went and looks there.", NUMBER, 0, 300, 15),
+    HEARS_ECHO(Group.FINDS, "stealth.finds.echo", "Its scream comes back from players within (blocks)", "However quiet they are. Walls help.", WHOLE, 0, 128, 12),
+    SHARPER(Group.FINDS, "stealth.finds.sharper", "All of that reaches further at the end by", "It grows while the song plays.", SHARE, 0, 5, 0.6),
+    LOSES(Group.FINDS, "stealth.loses-after-seconds", "Loses somebody after (seconds)", "When it can neither see nor hear them.", NUMBER, 0.5, 60, 6),
+    LEARNS(Group.FINDS, "stealth.learns-tricks", "Learns how players lure it away",
+            "The second time the same thing works half as well, and the third time it comes to whoever did it.", true),
+
+    SPOT_VEINS(Group.PLACES, "stealth.places.veins-after-seconds", "Veins grow around whoever stays in one place for (seconds)", "0 = never.", NUMBER, 0, 600, 25),
+    SPOT_COMES(Group.PLACES, "stealth.places.comes-after-seconds", "And it comes after (seconds)", "0 = never.", NUMBER, 0, 600, 40),
+    SPOT_AROUND(Group.PLACES, "stealth.places.used-up-blocks", "So much around that place is used up then (blocks)", "For everyone, until the chase begins. Half of it counts as the same place.", WHOLE, 4, 200, 24),
+    ROOF_SECONDS(Group.PLACES, "stealth.places.roof-seconds", "Places are used up faster after so long under a roof (seconds)", "In all, also in different caves. 0 = never.", NUMBER, 0, 600, 90),
+    ROOF_FASTER(Group.PLACES, "stealth.places.roof-faster", "How much faster", "2 = twice as fast.", NUMBER, 1, 10, 2),
+    ROOF_OUTSIDE(Group.PLACES, "stealth.places.outside-seconds", "Until they have been outside for (seconds)", "", NUMBER, 0, 600, 30),
+    CAVES_LOUD(Group.PLACES, "stealth.places.louder-underground", "Everything is louder under the ground", "2 = heard from twice as far.", NUMBER, 1, 5, 2),
+    SEARCH_EVERY(Group.PLACES, "stealth.search-every-seconds", "Searches around somebody every (seconds)", "Around whoever has been in one place the longest. 0 = never.", NUMBER, 0, 600, 75),
+
+    HEARTS(Group.HEARTS, "stealth.hearts.at-least", "Blood hearts at least", "They beat out in the open, never in caves.", WHOLE, 0, 30, 3),
+    HEARTS_EACH(Group.HEARTS, "stealth.hearts.for-each-player", "And so many more for each player", "0.5 = one more for every two players.", NUMBER, 0, 5, 0.5),
+    HEART_FROM(Group.HEARTS, "stealth.hearts.from-blocks", "So far away from a player at least (blocks)", "", WHOLE, 5, 200, 24),
+    HEART_TO(Group.HEARTS, "stealth.hearts.to-blocks", "And at most (blocks)", "", WHOLE, 10, 300, 70),
+    HEART_SQUEEZES(Group.HEARTS, "stealth.hearts.squeezes", "Squeezes until one stops", "Each of them between two beats. Players can do it together.", WHOLE, 1, 50, 5),
+    HEART_BEAT(Group.HEARTS, "stealth.hearts.beat-seconds", "Beats every (seconds)", "", NUMBER, 0.6, 10, 1.6),
+    HEART_FASTER(Group.HEARTS, "stealth.hearts.faster-after-each", "Beats faster after each squeeze by", "", SHARE, 0, 0.5, 0.1),
+    HEART_CLOSE(Group.HEARTS, "stealth.hearts.too-close-seconds", "A squeeze is wrong so close to a beat (seconds)", "", NUMBER, 0, 1, 0.2),
+    HEART_HEARD(Group.HEARTS, "stealth.hearts.wrong-heard-from-blocks", "Hears a wrong squeeze from (blocks)", "And comes for whoever did it.", WHOLE, 0, 512, 96),
+    HEART_POWER(Group.HEARTS, "stealth.hearts.each-left-makes-it-faster", "Each heart that is left makes it faster in the chase by", "", SHARE, 0, 0.5, 0.04),
+
+    EYES_NEAR(Group.GROWS, "stealth.eyes.near-each-player", "Red eyes around each player", "They grow on trees and walls, also under the ground.", WHOLE, 0, 12, 5),
+    EYE_SECONDS(Group.GROWS, "stealth.eyes.shriek-after-seconds", "They shriek when they have seen somebody for (seconds)", "Players can hit them before that.", NUMBER, 0.25, 30, 2),
+    EYE_AGAIN(Group.GROWS, "stealth.eyes.grow-every-seconds", "Another one grows after (seconds)", "", NUMBER, 0.5, 300, 8),
+    THREADS_NEAR(Group.GROWS, "stealth.threads.near-each-player", "Red threads around each player", "Across doors and narrow ways. Players can jump over them.", WHOLE, 0, 10, 2),
+    MOONBEAM_EVERY(Group.GROWS, "stealth.moonbeams.every-seconds", "A moonbeam comes every (seconds)", "It goes after somebody who is out in the open. 0 = never.", NUMBER, 0, 600, 30),
+    MOONBEAM_SPEED(Group.GROWS, "stealth.moonbeams.speed", "How fast it is (blocks a second)", "", NUMBER, 0, 20, 2.2),
+    MOONBEAM_SECONDS(Group.GROWS, "stealth.moonbeams.shows-after-seconds", "Shows whoever is in it for (seconds)", "", NUMBER, 0.25, 30, 1.5),
+
+    SCARE_EVERY(Group.SCARES, "stealth.scares.every-seconds", "Each player gets a fright about every (seconds)", "0 = never.", NUMBER, 0, 600, 55),
+    BREATH(Group.SCARES, "stealth.scares.breath", "One slow breath right behind them", "Now and then the music stops for it. Most of the time nothing comes of it.", true),
+    BREATH_COMES(Group.SCARES, "stealth.scares.comes-after-the-breath", "But it can come out of the ground after it", "When it knows where they are and is far away from them.", true),
+    FOUND_YOU(Group.SCARES, "stealth.scares.found-you", "And then the screen says so", "What it says is in the words of this mode.", true),
+    BLINKS(Group.SCARES, "stealth.scares.blinks", "The screen goes black three times and it stands closer each time", "Not for players who have turned flashing off.", true),
+    STEP_BEHIND(Group.SCARES, "stealth.scares.one-step-too-many", "One step too many behind whoever stops", "", true),
+    LAUGHS(Group.SCARES, "stealth.scares.laughs-in-the-dark", "Laughs in the dark before it searches near somebody", "", true),
+    HEARTBEAT(Group.SCARES, "stealth.scares.heartbeat", "Players hear their own heart when it is close", "The closer it is, the faster and louder.", true),
+
     HEAL_TIME(Group.WORLD, "healing.milliseconds-per-tick", "Putting the world back takes this much of each tick (ms)",
             "At the end. A tick has 50 ms: with more it is done sooner, but the server may stutter until then.", WHOLE, 1, 200, 30);
 
@@ -86,6 +149,11 @@ public enum BloodSetting implements ModeSetting {
         static final String GIANT = "The giant";
         static final String MOVES = "How it moves";
         static final String BREAKING = "What it breaks";
+        static final String FINDS = "First song: how it finds players (0 = not at all)";
+        static final String PLACES = "First song: staying in one place";
+        static final String HEARTS = "First song: blood hearts";
+        static final String GROWS = "First song: eyes, threads and moonbeams";
+        static final String SCARES = "First song: frights";
         static final String WORLD = "The world";
     }
 

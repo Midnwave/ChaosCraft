@@ -2,7 +2,6 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 
 import io.papermc.paper.math.BlockPosition;
 import io.papermc.paper.math.Position;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarvedPumpkinBlock;
@@ -14,8 +13,6 @@ import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
@@ -76,33 +73,12 @@ final class Lights {
     /** What is seen instead of each light near a place while they are out. */
     private static Map<BlockPosition, BlockData> around(Location middle) {
         Map<BlockPosition, BlockData> dark = new HashMap<>();
-        var level = ((CraftWorld) middle.getWorld()).getHandle();
-        int x = middle.getBlockX(), y = middle.getBlockY(), z = middle.getBlockZ();
-        int low = Math.max(level.getMinY(), y - UP), high = Math.min(level.getMaxY(), y + UP);
-        for (int chunkX = x - REACH >> 4; chunkX <= x + REACH >> 4; chunkX++) {
-            for (int chunkZ = z - REACH >> 4; chunkZ <= z + REACH >> 4; chunkZ++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) continue;
-                for (int part = low >> 4; part <= high >> 4; part++) {
-                    LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(part));
-                    if (section.hasOnlyAir() || !section.maybeHas(state -> dark(state) != null)) continue;
-                    int left = SectionPos.sectionToBlockCoord(chunkX), front = SectionPos.sectionToBlockCoord(chunkZ), floor = part << 4;
-                    for (int by = Math.max(low, floor); by <= Math.min(high, floor + 15); by++) {
-                        for (int bx = Math.max(x - REACH, left); bx <= Math.min(x + REACH, left + 15); bx++) {
-                            for (int bz = Math.max(z - REACH, front); bz <= Math.min(z + REACH, front + 15); bz++) {
-                                BlockState instead = dark(section.getBlockState(bx & 15, by & 15, bz & 15));
-                                if (instead == null) continue;
-                                dark.put(Position.block(bx, by, bz), instead.asBlockData());
-                                if (dark.size() >= MOST) return dark;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        Nearby.look(((CraftWorld) middle.getWorld()).getHandle(), middle.getBlockX(), middle.getBlockY(), middle.getBlockZ(), REACH, UP, state -> dark(state) != null, (x, y, z, light) -> {
+            dark.put(Position.block(x, y, z), dark(light).asBlockData());
+            return dark.size() < MOST;
+        });
         return dark;
     }
-
     /** What is seen in the place of a light while it is out, or null for what is no lamp. */
     static BlockState dark(BlockState light) {
         if (light.getLightEmission() == 0) return null;

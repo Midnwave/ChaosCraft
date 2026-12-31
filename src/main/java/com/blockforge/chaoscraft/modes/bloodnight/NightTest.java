@@ -18,6 +18,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.damage.DamageSource;
@@ -256,7 +257,7 @@ final class NightTest extends BukkitRunnable implements Listener {
                         Block ground = world.getHighestBlockAt(x + dx, z + dz, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES);
                         low = Math.min(low, ground.getY());
                         high = Math.max(high, ground.getY());
-                        if (ground.isLiquid() || ground.getState() instanceof org.bukkit.block.TileState) bad++;
+                        if (ground.isLiquid() || isKept(ground)) bad++;
                     }
                 }
                 Location at = new Location(world, x + 0.5, high + 1, z + 0.5);
@@ -434,6 +435,7 @@ final class NightTest extends BukkitRunnable implements Listener {
 
     void build(StandIn actor, int x, int y, int z, BlockData what) {
         Block block = world.getBlockAt(x, y, z);
+        if (isKept(block)) return;
         BlockState was = block.getState();
         built.putIfAbsent(Place.pack(x, y, z), was);
         standing.put(Place.pack(x, y, z), what.getMaterial());
@@ -441,9 +443,15 @@ final class NightTest extends BukkitRunnable implements Listener {
         show(new BlockPlaceEvent(block, was, block.getRelative(BlockFace.DOWN), new ItemStack(what.getMaterial()), actor.player, true, EquipmentSlot.HAND));
     }
 
+    /** Whatever has something in it stays where it is: this is a real world, and it may belong to somebody. */
+    private static boolean isKept(Block block) {
+        return block.getState() instanceof TileState;
+    }
+
     /** A stand-in breaks a block, its own or one of the land. The land is put right by the test, as players may break what they like. */
     void dig(StandIn actor, int x, int y, int z) {
         Block block = world.getBlockAt(x, y, z);
+        if (isKept(block)) return;
         built.putIfAbsent(Place.pack(x, y, z), block.getState());
         standing.remove(Place.pack(x, y, z));
         show(new BlockBreakEvent(block, actor.player));
@@ -453,6 +461,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     /** A stand-in empties a bucket of water somewhere. What is there has to go first. */
     void pour(StandIn actor, int x, int y, int z) {
         Block block = world.getBlockAt(x, y, z);
+        if (isKept(block)) return;
         built.putIfAbsent(Place.pack(x, y, z), block.getState());
         standing.put(Place.pack(x, y, z), Material.WATER);
         show(new PlayerBucketEmptyEvent(actor.player, block, block.getRelative(BlockFace.DOWN), BlockFace.UP, Material.WATER_BUCKET, new ItemStack(Material.BUCKET), EquipmentSlot.HAND));

@@ -34,6 +34,11 @@ public record OggSound(int channels, double seconds) {
         }
     }
 
+    /** The same for a file that has been read already. */
+    public static OggSound of(byte[] sound) throws IOException {
+        return of(sound, sound);
+    }
+
     static OggSound of(byte[] head, byte[] tail) throws IOException {
         int about = find(head, VORBIS, 0);
         if (!isOgg(head) || about < 0 || about + 16 > head.length) throw new IOException("it is not an .ogg file with Vorbis sound");

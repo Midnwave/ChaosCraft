@@ -2,52 +2,882 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.api.test.Script;
 import com.blockforge.chaoscraft.api.test.StandIn;
+import com.blockforge.chaoscraft.modes.bloodnight.Attention.Clue;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import io.papermc.paper.chat.ChatRenderer;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import net.kyori.adventure.text.Component;
+import org.bukkit.GameEvent;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Snowball;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BellRingEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.GenericGameEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
 
-/** The first song: it does not know where anybody is. */
+/** The first song: it does not know where anybody is, and has to find them by what they do. */
 final class SenseScenes {
     private static final String PART = "senses";
+    private static final int SECOND = Scene.SECOND;
+    /** Blocks a second. */
+    private static final double SPRINTS = 5.6, WALKS = 4.3, SNEAKS = 1.3;
 
     private SenseScenes() {}
 
     static List<Scene> all() {
-        return List.of(new Stroll());
+        List<Scene> all = new ArrayList<>(List.of(new Stroll(), new Unnoticed(), new Sneaker(), new Bush(), new Camper(), new Hole(), new Seen(), new Eyed(),
+                new Helper(), new Lazy(), new Lured(), new Decoys(), new Frightened(), new Ambushed()));
+        all.add(new Way(Sense.STEPS, "running", way -> way.runs(14)));
+        all.add(new Way(Sense.BLOCKS, "breaking blocks", way -> {
+            way.stays(0, 12);
+            if (way.every(2)) way.makes(GameEvent.BLOCK_DESTROY, way.hides.at());
+        }));
+        all.add(new Way(Sense.CHAT, "typing", way -> {
+            way.stays(0, 20);
+            if (way.every(2)) way.types();
+        }));
+        all.add(new Way(Sense.SIGHT, "standing in front of it", way -> way.stays(0, 12)));
+        all.add(new Way(Sense.LIGHTS, "standing between torches", Way::lights));
+        all.add(new Way(Sense.EYES, "standing between walls full of eyes", Way::walls, 40, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN));
+        all.add(new Way(Sense.TRACES, "leaving a door open", way -> {
+            if (way.every(3)) way.door();
+        }));
+        all.add(new Way(Sense.HOLLOW, "hiding in a cave right under it", way -> {
+            if (way.every(5) && !way.mode.giant().isActing()) way.cellar();
+        }, 60));
+        all.add(new Way(Sense.ARROWS, "shooting arrows around it", way -> {
+            if (way.every(3)) way.lands(Arrow.class, way.near(5, 5));
+        }));
+        all.add(new Way(Sense.SMOKE, "sitting next to a campfire", way -> {
+            if (way.now == 0) way.puts(2, 0, 0, Material.CAMPFIRE);
+        }));
+        all.add(new Way(Sense.SHINE, "wearing diamond armor in the open", way -> {
+            way.hides.armor = List.of(Material.DIAMOND_BOOTS, Material.DIAMOND_LEGGINGS, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_HELMET).stream().map(ItemStack::new).toArray(ItemStack[]::new);
+            way.stays(0, 14);
+        }));
+        all.add(new Way(Sense.BLOOD, "bleeding", way -> {
+            way.hides.mostHealth = 20;
+            way.hides.health = 2;
+            way.stays(0, 12);
+        }));
+        all.add(new Way(Sense.HEART, "being out of breath", way -> way.runs(9)));
+        all.add(new Way(Sense.GROUPS, "standing close together", way -> {
+            way.stays(0, 9);
+            way.one.at(way.near(2, 9));
+            way.two.at(way.near(-2, 9));
+        }));
+        all.add(new Way(Sense.THREADS, "walking up and down a corridor", Way::corridor, 60, BloodSetting.THREADS_NEAR));
+        all.add(new Way(Sense.MOONBEAMS, "standing still under the open sky", way -> {}, 60, BloodSetting.MOONBEAM_EVERY));
+        all.add(new Way(Sense.BEDS, "standing next to a bed", way -> {
+            if (way.now == 0) way.puts(1, 0, 0, Material.RED_BED.createBlockData("[part=head]"));
+        }, 150));
+        all.add(new Way(Sense.KILLS, "standing next to somebody who dies", way -> {
+            // One dies while that is off and one while it is on
+            if (way.now == SECOND) way.test.kill(way.one);
+            if (way.now == Way.OFF + SECOND) way.test.kill(way.two);
+        }));
+        all.add(new Way(Sense.MEMORY, "getting away from it", Way::hits, 60));
+        all.add(new Way(Sense.ECHO, "standing right in front of it when it screams", way -> way.stays(0, 7)));
+        return all;
     }
 
-    /** It walks around, stops to listen and screams every now and then. */
-    static final class Stroll extends Scene {
-        private static final int WATCHED = 60 * SECOND;
-        /** Blocks it gets on in that time at least. */
-        private static final int LEAST = 20;
-        private StandIn listens;
-        private Location last;
-        private double walked;
+    /** What these scenes share: each of them is about one thing, and everything else is turned off. */
+    private abstract static class Search extends Scene {
+        /** What else finds somebody, brings it somewhere or gets in the way. */
+        private static final List<BloodSetting> OTHERS = List.of(BloodSetting.SPOT_VEINS, BloodSetting.SPOT_COMES, BloodSetting.SEARCH_EVERY, BloodSetting.HEARTS,
+                BloodSetting.HEARTS_EACH, BloodSetting.EYES_NEAR, BloodSetting.THREADS_NEAR, BloodSetting.MOONBEAM_EVERY, BloodSetting.SCARE_EVERY, BloodSetting.BREATH,
+                BloodSetting.BREATH_COMES, BloodSetting.BLINKS, BloodSetting.STEP_BEHIND, BloodSetting.LAUGHS, BloodSetting.HEARTBEAT);
+        /** So far away from home somebody goes who wants to get away from it, in blocks, and into which of so many directions. */
+        private static final double FAR = 90;
+        private static final int WAYS = 8;
 
-        Stroll() {
-            super(PART, "It walks around and looks for players", true);
+        StandIn hides;
+        Location home;
+        int x, y, z;
+
+        Search(String title) {
+            super(PART, title, true);
         }
 
         @Override
         List<StandIn> cast(Location home) {
-            return List.of(listens = new StandIn("Listener", home));
+            this.home = home;
+            x = home.getBlockX();
+            y = home.getBlockY();
+            z = home.getBlockZ();
+            for (Sense way : Sense.ways()) off(way.setting);
+            OTHERS.forEach(this::off);
+            return List.of(hides = new StandIn("Hider", home));
+        }
+
+        /** What the settings are at first counts, and not what staff have picked: it has to be the same test everywhere. */
+        final void on(BloodSetting setting) {
+            mode.config().pretend(setting, setting.field().fallback());
+        }
+
+        final void off(BloodSetting setting) {
+            mode.config().pretend(setting, 0);
+        }
+
+        /** Goes on to the first song, and waits until it is out of the ground. */
+        final Script awake(Script script) {
+            return begin(script).until(10 * SECOND, "it does not come out of the ground", () -> !mode.giant().isActing());
+        }
+
+        final Location place(double dx, double dy, double dz) {
+            return home.clone().add(dx, dy, dz);
+        }
+
+        /** On the ground, so many blocks to the right of it and ahead of it. */
+        final Location near(double right, double ahead) {
+            return ground(Giant.on(mode.giant().at(), 1, right, 0, ahead));
+        }
+
+        final Location ground(Location at) {
+            int ground = mode.land().ground(at.getBlockX(), at.getBlockZ());
+            if (ground > at.getWorld().getMinHeight()) at.setY(ground + 1);
+            return at;
+        }
+
+        /** A dry place as far away from it as possible. */
+        final Location away() {
+            Location best = null;
+            for (int i = 0; i < WAYS; i++) {
+                double angle = 2 * Math.PI * i / WAYS;
+                Location there = ground(place(Math.cos(angle) * FAR, 0, Math.sin(angle) * FAR));
+                if (there.getBlock().getRelative(BlockFace.DOWN).isLiquid()) continue;
+                if (best == null || mode.giant().distance(there) > mode.giant().distance(best)) best = there;
+            }
+            return best == null ? hides.at() : best;
+        }
+
+        final void puts(int dx, int dy, int dz, Material what) {
+            puts(dx, dy, dz, what.createBlockData());
+        }
+
+        final void puts(int dx, int dy, int dz, BlockData what) {
+            test.build(hides, x + dx, y + dy, z + dz, what);
+        }
+
+        final Clue clue(StandIn about) {
+            return mode.stealth() == null ? null : mode.stealth().attention().about(about.player.getUniqueId());
+        }
+
+        final boolean isNoticed(Sense why) {
+            Clue clue = clue(hides);
+            return clue != null && clue.why == why;
+        }
+
+        /** What somebody has made it curious about at a place, or null. */
+        final Clue lured(Location at) {
+            Clue best = mode.stealth().attention().best(at.getX(), at.getY(), at.getZ(), 0, null);
+            return best != null && best.who == null && best.why == Sense.LURE ? best : null;
+        }
+
+        /** What the giant is up to, for the report. */
+        final String says() {
+            return mode.stealth() == null ? "it is gone" : "it " + mode.giant().says() + " and " + mode.stealth().stalker().says();
+        }
+
+        /** Lets it know that somebody does something that can be heard. */
+        final void makes(GameEvent what, Location at) {
+            test.show(new GenericGameEvent(what, at, hides.player, what.getRange(), false));
+        }
+
+        final void lands(Class<? extends Projectile> what, Location at) {
+            Projectile thrown = at.getWorld().createEntity(at, what);
+            thrown.setShooter(hides.player);
+            test.show(new ProjectileHitEvent(thrown, null, at.getBlock(), BlockFace.UP));
+        }
+
+        /** What can be clicked and has grown there. */
+        final List<Entity> grown(String tag) {
+            return home.getWorld().getEntitiesByClass(Interaction.class).stream().filter(one -> one.getScoreboardTags().contains(tag)).map(Entity.class::cast).toList();
+        }
+
+        /** Whoever is not where they were a moment ago is not running, they were moved. */
+        final void walks(double alongX, double alongZ, double speed) {
+            Location at = hides.at();
+            double far = Math.hypot(alongX, alongZ), step = speed / SECOND;
+            if (far > 0) hides.at(ground(at.add(alongX / far * step, 0, alongZ / far * step)));
+        }
+    }
+
+    /** It walks around, stops to listen and screams every now and then. */
+    static final class Stroll extends Search {
+        private static final int WATCHED = 60 * SECOND;
+        /** Blocks it gets on in that time at least. What is more than so many at once was through the ground. */
+        private static final int LEAST = 20, STEP = 3;
+        private Location last;
+        private double walked;
+
+        Stroll() {
+            super("It walks around and looks for players");
         }
 
         @Override
         void write(Script script) {
-            begin(script).until(10 * SECOND, "it does not come out of the ground", () -> !mode.giant().isActing())
-                    .during(WATCHED, () -> {
-                        if (mode.giant() == null) return;
-                        Location at = mode.giant().at();
-                        if (last != null) walked += at.distance(last);
-                        last = at;
-                    })
-                    .until(0, () -> String.format(Locale.ROOT, "it only got on by %.0f blocks in a minute", walked), () -> walked >= LEAST)
-                    .expect("its scream cannot be heard", () -> heard(listens, Text.NATURAL_SCREAM))
+            awake(script).during(WATCHED, () -> {
+                Location at = mode.giant().at();
+                double far = last == null ? 0 : at.distance(last);
+                if (far < STEP) walked += far;
+                last = at;
+            })
+                    .expect("it hardly gets on", () -> walked >= LEAST)
+                    .expect("its scream cannot be heard", () -> heard(hides, Text.NATURAL_SCREAM))
                     .then(() -> test.note(String.format(Locale.ROOT, "it walked %.0f blocks in a minute and pushed %d out of its way", walked, mode.land().record().size())));
+        }
+    }
+
+    /** Somebody who does everything wrong, while all of its senses are turned off. */
+    static final class Unnoticed extends Search {
+        private int now;
+
+        Unnoticed() {
+            super("Nobody is found when everything that finds them is turned off");
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).during(40 * SECOND, () -> {
+                double angle = ++now * SPRINTS / SECOND / 10;
+                hides.at(ground(mode.giant().at().add(Math.cos(angle) * 10, 0, Math.sin(angle) * 10)));
+                if (now % 20 == 0) {
+                    makes(GameEvent.BLOCK_DESTROY, hides.at());
+                    makes(GameEvent.CONTAINER_OPEN, hides.at());
+                    lands(Arrow.class, near(3, 3));
+                }
+                Clue clue = clue(hides);
+                if (clue != null) test.problem("it " + clue.why.says + " although that is turned off");
+            }).expect("something else has made it curious", () -> mode.stealth().stalker().clue() == null);
+        }
+    }
+
+    /** Somebody who sneaks around all the time, with all of its senses on. */
+    static final class Sneaker extends Search {
+        /** What can only be heard of somebody. */
+        private static final Set<Sense> HEARD = Set.of(Sense.STEPS, Sense.BLOCKS, Sense.CHAT, Sense.HEART, Sense.GROUPS);
+        private int now;
+        private boolean told;
+
+        Sneaker() {
+            super("Whoever sneaks cannot be heard");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            for (Sense way : Sense.ways()) on(way.setting);
+            hides.sneaking = true;
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).during(60 * SECOND, () -> {
+                double angle = ++now * SNEAKS / SECOND / 10;
+                hides.at(ground(place(Math.cos(angle) * 10, 0, Math.sin(angle) * 10)));
+                Clue clue = clue(hides);
+                if (clue == null || told) return;
+                told = true;
+                if (HEARD.contains(clue.why)) test.problem("it " + clue.why.says + " of somebody who sneaks");
+                else test.note("it found them after " + now / SECOND + " seconds, because it " + clue.why.says);
+            });
+        }
+    }
+
+    /** Somebody who sneaks in high grass, and then stands up. */
+    static final class Bush extends Search {
+        /** Right in front of it that does not help any more, in blocks. */
+        private static final double CLOSE = 5;
+        private boolean close;
+
+        Bush() {
+            super("High grass hides whoever sneaks in it");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(Sense.SIGHT.setting);
+            hides.sneaking = true;
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> {
+                Location at = near(0, 14);
+                int bx = at.getBlockX(), by = at.getBlockY(), bz = at.getBlockZ();
+                test.build(hides, bx, by, bz, Material.TALL_GRASS.createBlockData("[half=lower]"));
+                test.build(hides, bx, by + 1, bz, Material.TALL_GRASS.createBlockData("[half=upper]"));
+                hides.at(new Location(at.getWorld(), bx + 0.5, by, bz + 0.5));
+            }).during(15 * SECOND, () -> {
+                close |= mode.giant().distance(hides.at()) < CLOSE;
+                if (clue(hides) != null && !close) test.problem("it sees somebody who sneaks in high grass");
+            }).then(() -> hides.sneaking = false)
+                    .until(90 * SECOND, () -> "it does not see them when they stand up, " + says(), () -> isNoticed(Sense.SIGHT));
+        }
+    }
+
+    /** Somebody who sits in a cave and waits. */
+    static final class Camper extends Search {
+        private static final int DEEP = 14;
+
+        Camper() {
+            super("It comes for whoever stays in a cave for too long");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(BloodSetting.SPOT_VEINS);
+            on(BloodSetting.SPOT_COMES);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            int veins = (int) BloodSetting.SPOT_VEINS.field().fallback(), comes = (int) BloodSetting.SPOT_COMES.field().fallback();
+            awake(script).then(() -> {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) for (int up = 0; up < 3; up++) test.dig(hides, x + dx, y - DEEP + up, z + dz);
+                }
+                hides.at(place(0, -DEEP, 0));
+            })
+                    .pause((veins - 2) * SECOND).expect("the veins grow too soon", () -> !hasVeins())
+                    .until(4 * SECOND, "no veins grow around them", this::hasVeins)
+                    .expect("it knows about the place too soon", () -> clue(hides) == null)
+                    .until((comes - veins + 3) * SECOND, "it does not come when the place is used up", () -> isNoticed(Sense.PLACE))
+                    .until(45 * SECOND, () -> "it does not get to them, " + says(), () -> mode.giant().reaches(hides.at()))
+                    .expect("whoever only hides counts as somebody who has helped", () -> !mode.stealth().hearts().hasHelped(hides.player.getUniqueId()))
+                    .then(() -> hides.at(away()))
+                    .until(SECOND, "the veins stay when they are gone", () -> !hasVeins());
+        }
+
+        private boolean hasVeins() {
+            return hides.sees.values().stream().anyMatch(seen -> seen.getMaterial() == Material.REDSTONE_WIRE);
+        }
+    }
+
+    /** Somebody in a hole in the ground, while it searches around them. */
+    static final class Hole extends Search {
+        Hole() {
+            super("It laughs, searches around whoever stays in a hole, and reaches in");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(BloodSetting.LAUGHS);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            // Searches more often than usual, or this would take a while
+            mode.config().pretend(BloodSetting.SEARCH_EVERY, 5);
+            awake(script).then(() -> {
+                for (int down = 1; down <= 2; down++) test.dig(hides, x, y - down, z);
+                hides.at(place(0, -2, 0));
+            }).until(150 * SECOND, () -> "it does not find them with its hand, " + says(), () -> isNoticed(Sense.HAND))
+                    .expect("it does not laugh before that", () -> heard(hides, Text.LAUGH_BACKWARDS));
+        }
+    }
+
+    /** Somebody it sees, and who then gets away from it. */
+    static final class Seen extends Search {
+        Seen() {
+            super("It screams at whoever it sees, and loses them again");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(Sense.SIGHT.setting);
+            return cast;
+        }
+
+        private boolean isAfterThem() {
+            Hider prey = mode.stealth().stalker().prey();
+            return prey != null && prey.player == hides.player;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).until(30 * SECOND, () -> "it does not come for somebody right in front of it, " + says(), () -> {
+                hides.at(near(0, 14));
+                return isAfterThem();
+            })
+                    .until(SECOND, "it does not scream at them", () -> mode.giant().doing() == GiantMoves.Pose.ROAR && heard(hides, Text.SPOTTED))
+                    .until(4 * SECOND, "it does not run after them", () -> mode.giant().doing() != GiantMoves.Pose.ROAR && !mode.giant().isActing())
+                    .then(() -> {
+                        hides.sneaking = true;
+                        hides.at(away());
+                    })
+                    .until(45 * SECOND, () -> "it does not lose them, " + says(), () -> !isAfterThem());
+        }
+    }
+
+    /** Somebody who hits every eye that looks at them. */
+    static final class Eyed extends Search {
+        private int hit;
+
+        Eyed() {
+            super("Red eyes burst when they are hit in time");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            for (BloodSetting setting : List.of(Sense.EYES.setting, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN)) on(setting);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> room(this)).during(40 * SECOND, () -> {
+                // Only after they have seen it, that is soon enough
+                if (!heard(hides, Text.EYE_STARES)) return;
+                for (Entity eye : grown("chaoscraft_eye")) {
+                    if (!test.show(new PrePlayerAttackEntityEvent(hides.player, eye, true)).isCancelled()) test.problem("a red eye can be hurt like an animal");
+                    hit++;
+                }
+                hides.heard.clear();
+            })
+                    .expect("no eye looks at them", () -> hit > 0)
+                    .expect("one has called it although all of them were hit", () -> clue(hides) == null);
+        }
+    }
+
+    /** Four walls around home, with a lot of room for eyes and nothing over it. */
+    private static void room(Search scene) {
+        for (int side = -6; side <= 6; side++) {
+            for (int up = 0; up < 6; up++) {
+                for (int[] at : new int[][]{{side, -6}, {side, 6}, {-6, side}, {6, side}}) scene.puts(at[0], up, at[1], Material.STONE_BRICKS);
+            }
+        }
+    }
+
+    /** Somebody who squeezes a blood heart, first at the wrong moment and then at the right ones. */
+    static final class Helper extends Search {
+        /** So many ticks after a beat it rests, also when it beats faster than at first. */
+        private static final int RESTS = 12;
+        private Entity heart;
+
+        Helper() {
+            super("A blood heart stops when it is squeezed between its beats");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            for (BloodSetting setting : List.of(BloodSetting.HEART_SQUEEZES, BloodSetting.HEART_BEAT, BloodSetting.HEART_FASTER, BloodSetting.HEART_CLOSE)) on(setting);
+            mode.config().pretend(BloodSetting.HEARTS, 1);
+            // Close enough to be heard by the giant wherever it is
+            mode.config().pretend(BloodSetting.HEART_FROM, 8);
+            mode.config().pretend(BloodSetting.HEART_TO, 30);
+            mode.config().pretend(BloodSetting.HEART_HEARD, 256);
+            return cast;
+        }
+
+        private Hearts hearts() {
+            return mode.stealth().hearts();
+        }
+
+        private void squeeze() {
+            if (heart != null) test.show(new PlayerInteractEntityEvent(hides.player, heart, EquipmentSlot.HAND));
+        }
+
+        /** Waits for its next beat, as somebody would who listens to it. */
+        private Script beat(Script script) {
+            return script.then(() -> hides.heard.clear()).until(4 * SECOND, "it does not beat", () -> heard(hides, Text.HEART_BEATS));
+        }
+
+        @Override
+        void write(Script script) {
+            int squeezes = (int) BloodSetting.HEART_SQUEEZES.field().fallback();
+            awake(script).until(30 * SECOND, "no blood heart grows", () -> hearts().left() == 1).then(() -> {
+                heart = grown("chaoscraft_heart").stream().findFirst().orElse(null);
+                if (heart == null) test.problem("nobody can touch it");
+                else hides.at(ground(heart.getLocation().add(2, 0, 0)));
+            }).pause(2 * SECOND);
+            beat(script).then(this::squeeze)
+                    .expect("it does not hear a squeeze on a beat", () -> isNoticed(Sense.SQUEEZE))
+                    .expect("that counts as help", () -> !hearts().hasHelped(hides.player.getUniqueId()))
+                    .pause(SECOND);
+            for (int i = 1; i <= squeezes; i++) {
+                int left = i == squeezes ? 0 : 1;
+                beat(script).pause(RESTS).then(this::squeeze)
+                        .expect("after " + i + " of " + squeezes + " squeezes it " + (left == 0 ? "still beats" : "has stopped"), () -> hearts().left() == left);
+            }
+            script.expect("whoever has stopped a heart has not helped", () -> hearts().hasHelped(hides.player.getUniqueId()))
+                    // What it still knows about them because of the wrong one is something else
+                    .then(() -> mode.stealth().attention().forget(hides.player.getUniqueId()))
+                    .expect("a stopped heart does not give its place away", () -> mode.stealth().attention().has(Sense.SQUEEZE))
+                    .expect("its end cannot be heard", () -> heard(hides, Text.HEART_STOPS))
+                    .until(5 * SECOND, "it stays there after it has stopped", () -> grown("chaoscraft_heart").isEmpty() && hearts().places().isEmpty());
+        }
+    }
+
+    /** Nobody touches the hearts. */
+    static final class Lazy extends Search {
+        private double speed;
+
+        Lazy() {
+            super("Hearts that are left make it faster in the chase");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            for (BloodSetting setting : List.of(BloodSetting.HEARTS, BloodSetting.HEART_POWER, BloodSetting.HEART_FROM, BloodSetting.HEART_TO)) on(setting);
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            int hearts = (int) BloodSetting.HEARTS.field().fallback();
+            awake(script).until(60 * SECOND, "not all of the hearts grow", () -> mode.stealth().hearts().left() == hearts)
+                    .expect("one of them is in a cave", () -> mode.stealth().hearts().places().stream().allMatch(at -> mode.land().ground(at.getBlockX(), at.getBlockZ()) < at.getBlockY()))
+                    .then(() -> {
+                        speed = mode.giant().speed();
+                        mode.skipTo(Phase.CHASE);
+                    })
+                    .until(SOON, "the chase did not begin", () -> mode.phase() == Phase.CHASE)
+                    .expect("it is not faster", () -> Math.abs(mode.giant().speed() / speed - 1 - hearts * BloodSetting.HEART_POWER.field().fallback()) < 0.001)
+                    .expect("the hearts are still there", () -> grown("chaoscraft_heart").isEmpty());
+        }
+    }
+
+    /** Somebody who makes a noise somewhere else, with everything there is for that. */
+    static final class Lured extends Search {
+        /** So far from that place it may think it was, in blocks. */
+        private static final double THERE = 2;
+
+        Lured() {
+            super("A bell, a jukebox and a note block lure it");
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> {
+                lure(Material.BELL, bell -> test.show(new BellRingEvent(bell, BlockFace.NORTH, hides.player)));
+                lure(Material.JUKEBOX, box -> test.show(new PlayerInteractEvent(hides.player, Action.RIGHT_CLICK_BLOCK, new ItemStack(Material.MUSIC_DISC_13), box, BlockFace.UP)));
+                lure(Material.NOTE_BLOCK, note -> makes(GameEvent.NOTE_BLOCK_PLAY, note.getLocation()));
+            });
+        }
+
+        private void lure(Material what, Consumer<Block> use) {
+            Location at = near(0, 20);
+            test.build(hides, at.getBlockX(), at.getBlockY(), at.getBlockZ(), what);
+            use.accept(at.getBlock());
+            Clue clue = lured(at);
+            if (clue == null || clue.distance(at.getX(), at.getY(), at.getZ()) > THERE) test.problem("it does not hear a " + what.getKey().getKey());
+            mode.stealth().attention().forget(clue);
+        }
+    }
+
+    /** Somebody who throws a snowball away from themselves, again and again. */
+    static final class Decoys extends Search {
+        /** It does not know exactly where that was, and looks at it from some way off, in blocks. */
+        private static final double LOOKS_FROM = 12;
+        private Location where;
+        private double first;
+
+        Decoys() {
+            super("The same trick only works twice");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(BloodSetting.LEARNS);
+            return cast;
+        }
+
+        private double lured() {
+            Clue clue = lured(where);
+            return clue == null ? 0 : clue.sure;
+        }
+
+        private void throwOne() {
+            where = near(0, 20);
+            lands(Snowball.class, where);
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(this::throwOne).then(() -> first = lured())
+                    .expect("it does not hear a snowball", () -> first > 0)
+                    .until(30 * SECOND, () -> "it does not go to look, " + says(), () -> mode.giant().distance(where) < LOOKS_FROM)
+                    .until(30 * SECOND, "it does not leave again", () -> lured() == 0)
+                    .then(this::throwOne)
+                    .expect("the second one does not work half as well", () -> Math.abs(lured() / first - 0.5) < 0.1)
+                    .until(60 * SECOND, "it does not forget the second one", () -> lured() == 0)
+                    .expect("it knows who it was too soon", () -> clue(hides) == null)
+                    .then(this::throwOne)
+                    .expect("it does not come for whoever has thrown the third one", () -> isNoticed(Sense.LURE));
+        }
+    }
+
+    /** Somebody who gets one fright after the other. */
+    static final class Frightened extends Search {
+        /** It does not frighten anybody who is closer to it than this, and they do not hear their heart further away. */
+        private static final double AWAY = 50;
+        private int now, black;
+
+        Frightened() {
+            super("Frights: a breath, one step too many, three blinks, and their own heart");
+        }
+
+        private void only(BloodSetting fright) {
+            for (BloodSetting each : List.of(BloodSetting.BREATH, BloodSetting.BLINKS, BloodSetting.STEP_BEHIND)) off(each);
+            on(fright);
+            mode.config().pretend(BloodSetting.SCARE_EVERY, 1);
+            hides.heard.clear();
+        }
+
+        /** Goes somewhere else when it comes close. */
+        private void keepsAway() {
+            if (mode.giant().isUp() && mode.giant().distance(hides.at()) < AWAY) hides.at(away());
+        }
+
+        /** Its own steps can be heard from far away, but they do not sound like the ground. */
+        private boolean isFollowed() {
+            String own = mode.config().text(Text.STEP_BEHIND);
+            return hides.heard.stream().anyMatch(sound -> own.isBlank() ? sound.startsWith("minecraft:block.") && sound.endsWith(".step") : sound.equals(own));
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> only(BloodSetting.BREATH)).until(20 * SECOND, "nothing breathes behind them", () -> {
+                keepsAway();
+                return heard(hides, Text.BREATH);
+            })
+                    .then(() -> only(BloodSetting.STEP_BEHIND))
+                    .until(60 * SECOND, "there is no step behind them when they stop", () -> {
+                        keepsAway();
+                        // They walk for a while and stop, again and again
+                        if (now++ % (6 * SECOND) < 4 * SECOND) walks(Math.cos(now / 60.0), Math.sin(now / 60.0), WALKS);
+                        return isFollowed();
+                    })
+                    .then(() -> only(BloodSetting.BLINKS))
+                    .during(40 * SECOND, () -> {
+                        keepsAway();
+                        // They look around, as it needs some room in front of them
+                        Location at = hides.at();
+                        if (now++ % 40 == 0) at.setYaw(at.getYaw() + 35);
+                        hides.at(at);
+                        if ("1".equals(mode.hud().value(hides.player.getUniqueId(), "black"))) black++;
+                    })
+                    .then(() -> {
+                        if (black == 0) test.note("there was no room for it to stand in front of them, so the three blinks did not come");
+                        off(BloodSetting.SCARE_EVERY);
+                        on(BloodSetting.HEARTBEAT);
+                        hides.heard.clear();
+                    })
+                    .during(3 * SECOND, this::keepsAway)
+                    .expect("they hear their heart while it is far away", () -> !heard(hides, Text.HEARTBEAT))
+                    .until(5 * SECOND, "they do not hear their heart when it is close", () -> {
+                        hides.at(near(0, 12));
+                        return heard(hides, Text.HEARTBEAT);
+                    });
+        }
+    }
+
+    /** Somebody who hears it breathe, and this time it is really there. */
+    static final class Ambushed extends Search {
+        /** So close behind them it has to be, in blocks, and so far to the side of where they look, in degrees. */
+        private static final double CLOSE = 17, BEHIND = 100;
+
+        Ambushed() {
+            super("After the breath it comes out of the ground right behind them");
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = super.cast(home);
+            on(BloodSetting.BREATH_COMES);
+            on(BloodSetting.FOUND_YOU);
+            return cast;
+        }
+
+        private boolean isBehind() {
+            Location at = mode.giant().at(), who = hides.at();
+            return at.distance(who) <= CLOSE && Sight.aside(who.getX(), who.getZ(), who.getYaw(), at.getX(), at.getZ()) >= BEHIND;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).then(() -> hides.at(away()))
+                    // Until it has been seen that they are there now
+                    .pause(2 * Senses.EVERY)
+                    .then(() -> mode.stealth().call(mode.stealth().hider(hides.player.getUniqueId()), Sense.PLACE, Double.MAX_VALUE, 1))
+                    .until(SECOND, "it does not go into the ground", () -> !mode.giant().isUp())
+                    .until(5 * SECOND, "nothing breathes behind them", () -> heard(hides, Text.BREATH))
+                    .until(10 * SECOND, "it does not come out of the ground again", () -> mode.giant().isUp())
+                    .expect("it does not come out behind them", this::isBehind)
+                    .expect("the screen does not say that it has found them", () -> mode.config().found().isBlank() || !mode.hud().value(hides.player.getUniqueId(), "big").isEmpty());
+        }
+    }
+    /** One way it finds players, and all the others are turned off: at first this one is too, and nothing may happen. Then it has to work. */
+    private static final class Way extends Search {
+        static final int OFF = 15 * SECOND;
+        private final Sense way;
+        private final Consumer<Way> does;
+        private final int most;
+        private final List<BloodSetting> needs;
+        /** Somebody else, and somebody else again. */
+        StandIn one, two;
+        /** For how many ticks they have been doing it. */
+        int now;
+        private boolean noticed;
+
+        Way(Sense way, String what, Consumer<Way> does) {
+            this(way, what, does, 40);
+        }
+
+        /** @param seconds how long it may take @param needs what else has to be on */
+        Way(Sense way, String what, Consumer<Way> does, int seconds, BloodSetting... needs) {
+            super("It finds somebody who is " + what);
+            this.way = way;
+            this.does = does;
+            this.most = seconds * SECOND;
+            this.needs = List.of(needs);
+        }
+
+        @Override
+        List<StandIn> cast(Location home) {
+            List<StandIn> cast = new ArrayList<>(super.cast(home));
+            needs.forEach(this::on);
+            // Another one comes sooner than usual, so that this does not take as long
+            if (needs.contains(BloodSetting.MOONBEAM_EVERY)) mode.config().pretend(BloodSetting.MOONBEAM_EVERY, 3);
+            if (way == Sense.GROUPS || way == Sense.KILLS) {
+                cast.add(one = new StandIn("Friend", home.clone().add(1, 0, 0)));
+                cast.add(two = new StandIn("Stranger", home.clone().add(0, 0, 1)));
+            }
+            return cast;
+        }
+
+        @Override
+        void write(Script script) {
+            awake(script).during(OFF, this::act)
+                    .expect("it finds them although that is turned off", () -> !noticed)
+                    .then(() -> on(way.setting))
+                    .until(most, () -> "it does not find them, " + says(), () -> {
+                        act();
+                        return noticed;
+                    })
+                    .then(() -> {
+                        if (noticed) test.note(String.format(Locale.ROOT, "it %s after %.1f seconds", way.says, (now - OFF) / (double) SECOND));
+                    });
+        }
+
+        private void act() {
+            does.accept(this);
+            now++;
+            noticed |= mode.stealth().attention().has(way);
+        }
+
+        boolean every(int seconds) {
+            return now % (seconds * SECOND) == 0;
+        }
+
+        /** Always at the same place next to it, wherever it goes. */
+        void stays(double right, double ahead) {
+            hides.at(near(right, ahead));
+        }
+
+        /** Runs around it, so far away. */
+        void runs(double far) {
+            double angle = now * SPRINTS / SECOND / far;
+            hides.at(ground(mode.giant().at().add(Math.cos(angle) * far, 0, Math.sin(angle) * far)));
+        }
+
+        void types() {
+            Component text = Component.text("where is it");
+            test.show(new AsyncChatEvent(false, hides.player, Set.of(), ChatRenderer.defaultRenderer(), text, text, null));
+        }
+
+        void lights() {
+            if (now > 0) return;
+            for (int[] at : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) puts(at[0], 0, at[1], Material.TORCH);
+        }
+
+        void walls() {
+            if (now == 0) room(this);
+        }
+
+        /** An open door right in front of it, and they are somewhere else. */
+        void door() {
+            Location at = near(0, 7);
+            test.build(hides, at.getBlockX(), at.getBlockY(), at.getBlockZ(), Material.OAK_DOOR.createBlockData("[open=true]"));
+            makes(GameEvent.BLOCK_OPEN, at);
+        }
+
+        /** They are right below it, in a cave of their own. */
+        void cellar() {
+            Location at = ground(mode.giant().at()).subtract(0, 14, 0);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) for (int up = 0; up < 3; up++) test.dig(hides, at.getBlockX() + dx, at.getBlockY() + up, at.getBlockZ() + dz);
+            }
+            hides.at(at);
+        }
+
+        /** Two blocks wide between two walls, and they walk from one end to the other and back. */
+        void corridor() {
+            int half = 12;
+            if (now == 0) {
+                for (int dz = -half; dz <= half; dz++) {
+                    for (int dx = -1; dx <= 2; dx++) {
+                        puts(dx, -1, dz, Material.STONE_BRICKS);
+                        for (int up = 0; up < 3; up++) {
+                            if (dx < 0 || dx > 1) puts(dx, up, dz, Material.STONE_BRICKS);
+                            else test.dig(hides, x + dx, y + up, z + dz);
+                        }
+                    }
+                }
+            }
+            double way = now * WALKS / SECOND % (4 * half), at = way < 2 * half ? way - half : 3 * half - way;
+            hides.at(place(0.5, 0, at));
+        }
+
+        /** Hits it from where they stand, whenever it does not care about them. */
+        void hits() {
+            if (!every(1) || clue(hides) != null) return;
+            LivingEntity body = mode.giant().mob();
+            if (body != null) hit(body);
+        }
+
+        @SuppressWarnings("removal") // the game makes them in another way, but nobody else can
+        private void hit(LivingEntity body) {
+            test.show(new EntityDamageByEntityEvent(hides.player, Objects.requireNonNull(body), DamageCause.ENTITY_ATTACK, DamageSource.builder(DamageType.PLAYER_ATTACK).build(), 1.0));
         }
     }
 }

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The giant's animations, and what the plugin knows about them. */
 class GiantMovesTest {
-    private static final Set<Pose> ONCE = Set.of(Pose.SPAWN, Pose.EMERGE, Pose.ROAR, Pose.DEATH);
+    private static final Set<Pose> ONCE = Set.of(Pose.SPAWN, Pose.EMERGE, Pose.ROAR, Pose.TAP, Pose.REACH, Pose.DEATH);
     /** Something in them that is only seen. */
     private static final Set<String> UNHEARD = Set.of("eyes");
 
@@ -35,6 +35,9 @@ class GiantMovesTest {
         // What it screams at the end of the silence has to be in it
         assertTrue(moves.get(Pose.ROAR).when("scream") > 0.5);
         assertTrue(moves.get(Pose.SPAWN).when("scream") > 0.5);
+        // It feels for somebody when its claws are in the hole, and is heard below when it knocks
+        assertTrue(moves.get(Pose.REACH).when("swipe") > 0.5);
+        assertTrue(moves.get(Pose.TAP).when("tap") > 0.5);
     }
 
     @Test

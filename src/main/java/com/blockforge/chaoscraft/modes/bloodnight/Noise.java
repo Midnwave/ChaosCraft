@@ -48,7 +48,8 @@ record Noise(String sound, float loud, float pitch) {
         }
     }
 
-    private void play(Player player, Location from, double off) {
+    /** Only they hear it, however far away it is. */
+    void play(Player player, Location from, double off) {
         player.playSound(from, sound, SoundCategory.MASTER, loud, (float) Math.clamp(pitch * (1 + off), LOWEST, HIGHEST));
     }
 }

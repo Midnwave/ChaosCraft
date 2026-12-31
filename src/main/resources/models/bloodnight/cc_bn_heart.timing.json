@@ -1,0 +1,35 @@
+{
+ "model": "cc_bn_heart",
+ "animations": {
+  "idle": {
+   "length": 3.2,
+   "loop": true,
+   "hits": []
+  },
+  "beat": {
+   "length": 0.9,
+   "loop": false,
+   "hits": []
+  },
+  "squeezed": {
+   "length": 0.6,
+   "loop": false,
+   "hits": []
+  },
+  "wrong": {
+   "length": 0.6,
+   "loop": false,
+   "hits": []
+  },
+  "stop": {
+   "length": 2.5,
+   "loop": false,
+   "hits": []
+  },
+  "grow": {
+   "length": 1.0,
+   "loop": false,
+   "hits": []
+  }
+ }
+}

@@ -53,6 +53,8 @@ me_paint.MATERIALS.update({
     "bn_coal": ((136, 18, 10), "bn_ember", True),              # the fire deep in its throat
     "bn_eye": ((255, 30, 20), "bn_spark", True),               # its eyes are red
     "bn_halo": ((126, 10, 8), "bn_halo", True),                # and so is the glow round each of them
+    "bn_ball": ((172, 138, 116), "bn_ball", False),            # the white of an eye that is none any more
+    "bn_iris": ((226, 22, 14), "bn_iris", True),               # and the red round its pupil
 })
 
 
@@ -262,10 +264,39 @@ def _halo(c, base, w, h, face, rng):
             c.set(x, y, mix(near, far, clamp((d - 0.2) * 1.3)))
 
 
+def _ball(c, base, w, h, face, rng):
+    """The ball of an eye: a sick yellow, raw toward its edges, with burst veins running in from them."""
+    c.noise(rng, 4, 8)
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5) * 2
+            c.blend(x, y, (104, 30, 26), clamp((d - 0.5) * 0.9))
+    for _ in range((w + h) // 3 + 1):
+        a = rng.uniform(0, TAU)
+        x, y, n = w / 2 + math.cos(a) * w * 0.6, h / 2 + math.sin(a) * h * 0.6, rng.randint(3, max(4, (w + h) // 3))
+        for k in range(n):
+            c.blend(int(x), int(y), (166, 10, 12), 0.85 * (1 - k / (n + 1)))
+            a = math.atan2(h / 2 - y, w / 2 - x) + rng.uniform(-1.0, 1.0)
+            x, y = x + math.cos(a), y + math.sin(a)
+
+
+def _iris(c, base, w, h, face, rng):
+    """Threads of red light running out from its middle: hottest there, nearly black at the rim."""
+    hot, rim = mix(base, (255, 176, 92), 0.75), mix(base, (22, 2, 4), 0.8)
+    threads = [rng.uniform(-1, 1) for _ in range(26)]
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5
+            d = math.hypot(dx, dy) * 2
+            thread = threads[int((math.atan2(dy, dx) / TAU + 0.5) * len(threads)) % len(threads)]
+            col = mix(hot, base, clamp(d * 2.0)) if d < 0.5 else mix(base, rim, clamp((d - 0.5) * 1.7))
+            c.set(x, y, mix(col, hot if thread > 0 else rim, abs(thread) * 0.35))
+
+
 _STYLES = {"bn_sinew": _sinew, "bn_cord": _cord, "bn_bone_low": _bone_low, "bn_bone_high": _bone_high,
            "bn_bone_clean": _bone, "bn_plate": _plate, "bn_hide": _hide, "bn_ribs": _ribs, "bn_ribs_r": _ribs_r,
            "bn_ribs_l": _ribs_l, "bn_gore": _gore,
-           "bn_ember": _ember, "bn_spark": _spark, "bn_halo": _halo}
+           "bn_ember": _ember, "bn_spark": _spark, "bn_halo": _halo, "bn_ball": _ball, "bn_iris": _iris}
 _previous = me_paint.paint
 
 

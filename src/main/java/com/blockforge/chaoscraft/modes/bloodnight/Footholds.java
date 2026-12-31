@@ -8,6 +8,7 @@ import org.bukkit.Location;
 
 import java.util.Collection;
 import java.util.Random;
+import java.util.function.Predicate;
 
 /** Finds places out in the open where the giant has room. */
 final class Footholds {
@@ -35,6 +36,11 @@ final class Footholds {
      * @return where its feet are, or null when none of the land there is loaded
      */
     Location find(Room room, Location middle, double least, double most, Collection<Location> others) {
+        return find(room, middle, least, most, others, at -> true);
+    }
+
+    /** @param fits only looks at places like that. Then there may be none */
+    Location find(Room room, Location middle, double least, double most, Collection<Location> others, Predicate<Location> fits) {
         Location best = null;
         double worst = Double.MAX_VALUE;
         for (int i = 0; i < TRIES && worst > 0; i++) {
@@ -45,7 +51,7 @@ final class Footholds {
             Location at = new Location(land.world, x + 0.5, y, z + 0.5);
             double bad = bad(room, x, y, z);
             for (Location other : others) bad += CLOSE * Math.max(0, least - other.distance(at));
-            if (bad >= worst) continue;
+            if (bad >= worst || !fits.test(at)) continue;
             worst = bad;
             best = at;
         }

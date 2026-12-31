@@ -57,7 +57,7 @@ def validate(model_id):
         if name in names:
             err("duplicate bone name " + name)
         names.add(name)
-        if name != "h_head" and name.startswith(TAGS):
+        if name not in ("h_head", "hi_head") and name.startswith(TAGS):
             err("bone name would be read as a ModelEngine tag: " + name)
         cubes = []
         bones[g["uuid"]] = (name, g, cubes)
