@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 /** What the giant hears, sees and smells by itself, a few times a second, and how much each of that tells it. */
@@ -29,6 +30,8 @@ final class Senses {
     /** Where some of that could get out, in blocks from their head. */
     private static final double[][] AROUND = {{0, 0, 0}, {0, 2.5, 0}, {3, 0.5, 0}, {-3, 0.5, 0}, {0, 0.5, 3}, {0, 0.5, -3}};
     private static final Set<String> SHINY = Set.of("IRON_", "GOLDEN_", "DIAMOND_", "COPPER_", "CHAINMAIL_");
+    /** That does not shine, but it clinks like the others. */
+    private static final String DULL = "NETHERITE_";
 
     /** While it only begins to look at somebody it gets this much surer each time. */
     private static final double GLANCES = 0.1;
@@ -92,6 +95,16 @@ final class Senses {
         return sharp;
     }
 
+    /** Is it there to notice anything? */
+    boolean isAwake() {
+        return giant.isUp() && !giant.isDead();
+    }
+
+    /** So many times less well a bush or a cave hides somebody after it has found them in one so often. */
+    double learned(int found) {
+        return Math.min(Math.pow(number(BloodSetting.HIDES_LEARNS), found), number(BloodSetting.HIDES_MOST));
+    }
+
     /**
      * Takes notice of what everybody does.
      *
@@ -101,7 +114,7 @@ final class Senses {
     void tick(Collection<Hider> hiders, Hider prey, double sharp, int age) {
         this.sharp = sharp;
         this.age = age;
-        if (!giant.isUp() || giant.isDead()) return;
+        if (!isAwake()) return;
         eyes = giant.eyes();
         hearing = Hearing.of(this::number);
         int many = mode.config().whole(BloodSetting.GROUP_FROM);
@@ -111,7 +124,7 @@ final class Senses {
             listen(hider, Sense.HEART, range(Sense.HEART) * hider.tired, number(BloodSetting.TIRED_SURER), number(BloodSetting.TIRED_TELLS));
             int group = 1 + close(hider, hiders, number(BloodSetting.GROUP_BLOCKS));
             if (group >= many) listen(hider, Sense.GROUPS, range(Sense.GROUPS) * group / many, number(BloodSetting.GROUP_SURER), number(BloodSetting.GROUP_TELLS));
-            smell(hider);
+            bleed(hider);
             see(hider, hider == prey);
             shine(hider);
             light(hider);
@@ -146,10 +159,17 @@ final class Senses {
 
     // ---- Hearing ----
 
-    /** Something that goes on and on. @param surer how much surer it gets each second when it is right next to it @param most and how sure at most, next to steps */
-    private void listen(Hider hider, Sense why, double range, double surer, double most) {
-        double near = near(giant.distance(hider.at), range * depth(hider));
+    /**
+     * Something of somebody can be heard that goes on and on.
+     *
+     * @param surer how much surer it gets each second when it is right next to it
+     * @param most  and how sure at most, next to steps
+     * @return whether it hears that
+     */
+    boolean listen(Hider hider, Sense why, double range, double surer, double most) {
+        double near = isAwake() ? near(giant.distance(hider.at), range * depth(hider)) : 0;
         if (near > 0) notice(hider, why, surer * SECONDS * hearing.speed(near), most * hearing.most(near));
+        return near > 0;
     }
 
     /** From how many times as far somebody can be heard because of where they are. */
@@ -165,7 +185,7 @@ final class Senses {
      * @return whether it has heard that
      */
     boolean hear(Hider hider, Collection<Hider> all, Sense why, double blocks, double tells) {
-        if (hider.safe || !giant.isUp() || giant.isDead()) return false;
+        if (hider.safe || !isAwake()) return false;
         double near = near(giant.distance(hider.at), blocks * sharp * crowd(hider, all) * depth(hider));
         if (near <= 0) return false;
         double once = part(number(BloodSetting.NOISES_FAR), near);
@@ -180,13 +200,24 @@ final class Senses {
 
     // ---- Smelling ----
 
-    private void smell(Hider hider) {
+    /**
+     * Something of somebody can be smelled.
+     *
+     * @param surer how much surer that makes it each second when it is right next to it
+     * @param most  and how sure at most
+     * @return whether it smells that
+     */
+    boolean smell(Hider hider, Sense why, double range, double surer, double most) {
+        double near = isAwake() ? near(giant.distance(hider.at), range) : 0;
+        if (near > 0) notice(hider, why, surer * SECONDS * part(BLOOD_FAR, near), most * part(BLOOD_FAR_MOST, near));
+        return near > 0;
+    }
+
+    private void bleed(Hider hider) {
         double range = range(Sense.BLOOD);
         if (range <= 0) return;
         double health = health(hider.player);
-        if (health > number(BloodSetting.BLOOD_BELOW)) return;
-        double near = near(giant.distance(hider.at), range * (1 - health));
-        if (near > 0) notice(hider, Sense.BLOOD, number(BloodSetting.BLOOD_SURER) * SECONDS * part(BLOOD_FAR, near), number(BloodSetting.BLOOD_MOST) * part(BLOOD_FAR_MOST, near));
+        if (health <= number(BloodSetting.BLOOD_BELOW)) smell(hider, Sense.BLOOD, range * (1 - health), number(BloodSetting.BLOOD_SURER), number(BloodSetting.BLOOD_MOST));
     }
 
     /** How much of their health somebody has left, from 0 to 1. */
@@ -218,7 +249,7 @@ final class Senses {
         boolean beside = giant.distance(hider.at) <= number(BloodSetting.SIGHT_BESIDE);
         // Whoever goes into a bush right in front of it is not hidden
         if (hider.hidden && age - hider.seenAt > mode.config().ticks(BloodSetting.SIGHT_WATCHED)) {
-            if (giant.distance(hider.at) > number(BloodSetting.SIGHT_HIDDEN)) return 0;
+            if (giant.distance(hider.at) > number(BloodSetting.SIGHT_HIDDEN) * learned(hider.bushes)) return 0;
         } else {
             range *= part(1 / number(BloodSetting.SIGHT_DARK), brightness(head) / 15.0);
             if (hider.sneaks) range *= number(BloodSetting.SIGHT_SNEAKING);
@@ -265,30 +296,52 @@ final class Senses {
         return Sight.aside(eyes.getX(), eyes.getZ(), eyes.getYaw(), at.getX(), at.getZ()) <= ROUGHLY;
     }
 
+    /** How close a place is that it looks at, from 0 when that is too far away or behind it to 1 right next to it. There can still be something in between. */
+    double glances(Location at, double range) {
+        if (range <= 0 || !isAwake()) return 0;
+        double near = near(eyes.distance(at), range);
+        return near > 0 && faces(at) ? near : 0;
+    }
+
+    /** Is there enough to see of somebody from where it is? */
+    boolean shows(Hider hider) {
+        return shows(hider, hider.player.getEyeLocation()) >= GLOWS;
+    }
+
+    /** It sees that something of somebody shines or moves. @param surer how much surer that makes it each second when it is right next to it @param most and how sure at most */
+    void glint(Hider hider, Sense why, double near, double surer, double most) {
+        notice(hider, why, surer * SECONDS * part(SHINE_FAR, near), most * part(SHINE_FAR_MOST, near));
+    }
+
     private void shine(Hider hider) {
         double range = range(Sense.SHINE);
         // Only the light of the moon makes it shine
         if (range <= 0 || hider.roofed || hider.hidden) return;
-        range *= shiny(hider) / 4.0;
-        Location head = hider.player.getEyeLocation();
-        double near = near(eyes.distance(head), range);
-        if (near <= 0 || !faces(head) || shows(hider, head) < GLOWS) return;
-        notice(hider, Sense.SHINE, number(BloodSetting.SHINE_SURER) * SECONDS * part(SHINE_FAR, near), number(BloodSetting.SHINE_MOST) * part(SHINE_FAR_MOST, near));
+        double near = glances(hider.player.getEyeLocation(), range * wears(hider, Senses::isShiny) / 4);
+        if (near > 0 && shows(hider)) glint(hider, Sense.SHINE, near, number(BloodSetting.SHINE_SURER), number(BloodSetting.SHINE_MOST));
     }
 
-    /** How many pieces of what somebody wears shine. */
-    private static int shiny(Hider hider) {
+    /** How many pieces of what somebody wears are like that. */
+    static int wears(Hider hider, Predicate<ItemStack> like) {
         EntityEquipment wears = hider.player.getEquipment();
         ItemStack[] armor = wears == null ? null : wears.getArmorContents();
         if (armor == null) return 0;
-        int shiny = 0;
-        for (ItemStack piece : armor) if (piece != null && !piece.isEmpty() && shines(piece)) shiny++;
-        return shiny;
+        int many = 0;
+        for (ItemStack piece : armor) if (piece != null && !piece.isEmpty() && like.test(piece)) many++;
+        return many;
     }
 
-    private static boolean shines(ItemStack piece) {
-        Material what = piece.getType();
-        return !piece.getEnchantments().isEmpty() || SHINY.stream().anyMatch(what.name()::startsWith);
+    static boolean isShiny(ItemStack what) {
+        return !what.getEnchantments().isEmpty() || shines(what.getType());
+    }
+
+    private static boolean shines(Material what) {
+        return SHINY.stream().anyMatch(what.name()::startsWith);
+    }
+
+    /** Does it clink? */
+    static boolean isMetal(ItemStack piece) {
+        return shines(piece.getType()) || piece.getType().name().startsWith(DULL);
     }
 
     private void light(Hider hider) {

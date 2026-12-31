@@ -1408,7 +1408,8 @@
   const SHOUTS = { 'words.found': 'When it comes out of the ground behind somebody', 'words.grip': 'When somebody has got away from it in the chase' };
   /** Under which heading the sounds stand, by the first part of their names. The others are the songs and the screams. */
   const SOUND_KINDS = { giant: 'Its body', heart: 'Blood hearts', eye: 'Red eyes', scares: 'Frights', spotted: 'Frights',
-    veins: 'Veins, threads and moonbeams', thread: 'Veins, threads and moonbeams', moonbeam: 'Veins, threads and moonbeams' };
+    veins: 'Veins, threads and moonbeams', thread: 'Veins, threads and moonbeams', moonbeam: 'Veins, threads and moonbeams',
+    body: 'What gives players away', wind: 'What gives players away' };
   const SONGS = 'Songs, screams and the teleport';
   /** What the file says about every sound that comes from somewhere. Here that is said once for all of them. */
   const SOUND_HELP = ' "name blocks pitch"';

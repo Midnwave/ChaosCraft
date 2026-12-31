@@ -18,13 +18,20 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BellRingEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.GenericGameEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Listens to what players do during the first song, so that the giant can hear it. Only registered for as long as a night lasts. */
 final class NightEars implements Listener {
@@ -50,6 +57,9 @@ final class NightEars implements Listener {
             Map.entry(GameEvent.BLOCK_ACTIVATE, new Sound(Sense.BLOCKS, BloodSetting.BUTTONS_HEARD, BloodSetting.BUTTONS_TELLS, null)),
             Map.entry(GameEvent.EAT, new Sound(Sense.BLOCKS, BloodSetting.EATING_HEARD, BloodSetting.EATING_TELLS, null)),
             Map.entry(GameEvent.DRINK, new Sound(Sense.BLOCKS, BloodSetting.EATING_HEARD, BloodSetting.EATING_TELLS, null)));
+
+    /** What players type to tell only one other player something. */
+    private static final Set<String> WHISPERS = Set.of("msg", "tell", "w", "whisper", "r", "reply", "m", "message", "t", "pm", "dm");
 
     private final BloodNightMode mode;
 
@@ -104,6 +114,42 @@ final class NightEars implements Listener {
 
     private void talks(Player player) {
         if (stealth() != null) stealth().noise(player, Sense.CHAT, 1, number(BloodSetting.CHAT_TELLS));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onWhisper(PlayerCommandPreprocessEvent event) {
+        if (stealth() != null && isWhisper(event.getMessage())) stealth().whisper(event.getPlayer());
+    }
+
+    /** Does that tell only one other player something? @param typed all of it, with the slash */
+    static boolean isWhisper(String typed) {
+        String[] words = typed.trim().split("\\s+", 2);
+        if (words.length < 2 || !words[0].startsWith("/")) return false;
+        String name = words[0].substring(Math.max(1, words[0].lastIndexOf(':') + 1)).toLowerCase(Locale.ROOT);
+        return WHISPERS.contains(name);
+    }
+
+    // ---- What takes a while, and what is left of it ----
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDig(BlockDamageEvent event) {
+        // What breaks at once is only heard then
+        if (stealth() != null) stealth().dig(event.getPlayer(), !event.getInstaBreak());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDigNoMore(BlockDamageAbortEvent event) {
+        if (stealth() != null) stealth().dig(event.getPlayer(), false);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBreak(BlockBreakEvent event) {
+        if (stealth() != null) stealth().dig(event.getPlayer(), false);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (stealth() != null) stealth().drop(event.getPlayer(), event.getItemDrop());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

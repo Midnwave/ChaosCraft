@@ -174,6 +174,8 @@ final class Hearts {
 
     private void right(Heart heart, Hider by) {
         helped.add(by.id);
+        boolean clean = !by.isBloody(stealth.age());
+        stealth.bodies().stain(by);
         heart.squeezed++;
         int left = config.whole(BloodSetting.HEART_SQUEEZES) - heart.squeezed;
         blood(heart, 24);
@@ -185,7 +187,7 @@ final class Hearts {
         heart.growth.play("squeezed");
         heart.busy = CALMS;
         mode.noise(Text.HEART_SQUEEZED, heart.at, HIGHER * heart.squeezed);
-        mode.tip(by.player, "Good. " + left + " more, always between two beats.");
+        mode.tip(by.player, "Good. " + left + " more, always between two beats." + (clean && by.isBloody(stealth.age()) ? " It can smell the blood on your hands now. Water washes it off." : ""));
     }
 
     private void wrong(Heart heart, Hider by) {

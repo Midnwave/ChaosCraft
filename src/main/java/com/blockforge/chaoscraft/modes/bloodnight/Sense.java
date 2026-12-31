@@ -3,7 +3,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import java.util.Arrays;
 import java.util.List;
 
-/** Why it knows about somebody. The first twenty are the ways it finds players by itself, and each of them can be turned off. */
+/** Why it knows about somebody. The first ones are the ways it finds players by itself, and each of them can be turned off. */
 enum Sense {
     STEPS(BloodSetting.HEARS_STEPS, "heard steps"),
     BLOCKS(BloodSetting.HEARS_BLOCKS, "heard something being used"),
@@ -25,6 +25,19 @@ enum Sense {
     KILLS(BloodSetting.SEES_KILLS, "was there when somebody died"),
     MEMORY(BloodSetting.REMEMBERS, "guessed where somebody went"),
     ECHO(BloodSetting.HEARS_ECHO, "heard its scream come back"),
+    GROUND(BloodSetting.HEARS_GROUND, "heard the ground under somebody"),
+    ARMOR(BloodSetting.HEARS_ARMOR, "heard armor clink"),
+    WIND(BloodSetting.SMELLS_WIND, "smelled somebody in the wind"),
+    HANDS(BloodSetting.SMELLS_HANDS, "smelled blood on somebody's hands"),
+    DRIPS(BloodSetting.HEARS_DRIPS, "heard somebody drip"),
+    BUBBLES(BloodSetting.SEES_BUBBLES, "saw bubbles in the water"),
+    KNEES(BloodSetting.HEARS_KNEES, "heard somebody's knees crack"),
+    STOMACH(BloodSetting.HEARS_STOMACH, "heard a stomach growl"),
+    HELD(BloodSetting.SEES_HELD, "saw what somebody holds"),
+    SWIRLS(BloodSetting.SEES_SWIRLS, "saw the swirls of a potion"),
+    MINING(BloodSetting.HEARS_MINING, "heard somebody dig"),
+    DROPPED(BloodSetting.FINDS_DROPPED, "found something thrown away"),
+    WHISPERS(BloodSetting.HEARS_WHISPERS, "heard somebody whisper"),
 
     /** Somebody has been in one place for too long. */
     PLACE(null, "knows a place that is used up"),

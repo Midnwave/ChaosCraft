@@ -2,6 +2,23 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The first song of Blood Night is a lot harder",
+      "changes": [
+        "Loud ground gives away even whoever sneaks: wood, gravel, leaves, metal, glass, ice and bones. Wool, moss, mud, snow and sand are quiet",
+        "Metal armor clinks with every step. Leather is quiet",
+        "The wind carries the smell of players to the giant. Red specks in the air show where it blows, and it turns every now and then",
+        "Whoever has squeezed a blood heart at the right moment has its blood on their hands for 40 seconds, and it smells that. Water washes it off",
+        "Whoever comes out of water drips for a while, and the bubbles of whoever dives can be seen",
+        "Knees crack after 20 seconds of sneaking around, until they have had a short rest. An empty stomach growls",
+        "It sees torches and shiny things in somebody's hand and the swirls of a potion, hears digging and private messages, and finds things players have thrown away",
+        "It learns how somebody hides: each time it finds somebody in a bush or a cave, the next one hides them less well",
+        "Every now and then it waits next to a blood heart",
+        "It hears and sees a little further than before, notices players sooner who are far away, does not forget them as fast, uses up a hiding place sooner and searches more often",
+        "Players can see or hear all of that themselves, and there is something they can do about each of them. All of it can be changed or turned off"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "A search field on the Blood Night tab",
       "changes": [
         "Type a word like sneak, static or teleport at the top of the Blood Night tab, and only the settings that have to do with it are left"

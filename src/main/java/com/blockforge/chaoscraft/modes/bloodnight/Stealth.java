@@ -4,6 +4,7 @@ import com.blockforge.chaoscraft.api.terrain.Terrain;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
@@ -29,6 +30,7 @@ final class Stealth {
     private final Attention attention;
     private final Spots spots = new Spots();
     private final Senses senses;
+    private final Bodies bodies;
     private final Traces traces;
     private final Homes homes;
     private final Veins veins;
@@ -45,6 +47,7 @@ final class Stealth {
         this.giant = giant;
         this.attention = new Attention(() -> Attention.Rules.of(config()::number));
         this.senses = new Senses(mode, giant, attention);
+        this.bodies = new Bodies(this);
         this.traces = new Traces(land(), config());
         this.homes = new Homes(land(), config());
         this.veins = new Veins(land(), random);
@@ -63,6 +66,7 @@ final class Stealth {
         hearts.tick();
         if (mode.phase() != Phase.STEALTH) return;
         if (age % Senses.EVERY == 0) look();
+        bodies.drift(hiders.values());
         eyes.tick();
         threads.tick();
         moonbeams.tick();
@@ -80,6 +84,7 @@ final class Stealth {
             if (!hider.safe) wear(rules, hider);
         }
         senses.tick(hiders.values(), stalker.prey(), sharp(), age);
+        bodies.tick(hiders.values());
         if (giant.isUp()) traces.find(giant, senses, attention, age);
     }
 
@@ -102,7 +107,7 @@ final class Stealth {
     /** Whoever stays where they are uses that place up. */
     private void wear(Spots.Rules rules, Hider hider) {
         Location at = hider.at;
-        if (spots.stay(rules, hider.id, at.getX(), at.getY(), at.getZ(), hider.roofed, Senses.EVERY)) {
+        if (spots.stay(rules, hider.id, at.getX(), at.getY(), at.getZ(), hider.roofed, Senses.EVERY, hider.under ? senses.learned(hider.caves) : 1)) {
             attention.notice(hider.id, Sense.PLACE, at.getX(), at.getY(), at.getZ(), 1, 1);
             mode.tip(hider.player, "You were here for too long. It knows, and it comes.");
         }
@@ -124,10 +129,28 @@ final class Stealth {
      *
      * @param loud  how far that can be heard, next to the loudest of its kind
      * @param tells how sure it can make it
+     * @return whether it has heard that
      */
-    void noise(Player player, Sense why, double loud, double tells) {
+    boolean noise(Player player, Sense why, double loud, double tells) {
         Hider hider = hiders.get(player.getUniqueId());
-        if (hider != null) senses.hear(hider, hiders.values(), why, config().number(why.setting) * loud, tells);
+        return hider != null && senses.hear(hider, hiders.values(), why, config().number(why.setting) * loud, tells);
+    }
+
+    /** Somebody tells somebody else something. When it has heard that it lets them know. */
+    void whisper(Player player) {
+        if (noise(player, Sense.WHISPERS, 1, config().number(BloodSetting.WHISPER_TELLS))) giant.clicks(player.getEyeLocation());
+    }
+
+    /** Somebody has begun to dig at a block, or is done with that. */
+    void dig(Player player, boolean begins) {
+        Hider hider = hiders.get(player.getUniqueId());
+        if (hider != null) hider.digsSince = begins ? age : -1;
+    }
+
+    /** Somebody has thrown something away. */
+    void drop(Player player, Item item) {
+        Hider hider = hiders.get(player.getUniqueId());
+        if (hider != null && !hider.safe) traces.leave(hider, item, age);
     }
 
     /** Somebody has opened, used or put down something. @param at the middle of it */
@@ -170,6 +193,12 @@ final class Stealth {
     void call(Hider hider, Sense why, double blocks, double sure) {
         if (hider.safe || giant.distance(hider.at) > blocks) return;
         attention.notice(hider.id, why, hider.at.getX(), hider.at.getY(), hider.at.getZ(), sure, sure);
+    }
+
+    /** It has found somebody, and keeps in mind where that was. */
+    void found(Hider hider) {
+        if (hider.hidden) hider.bushes++;
+        else if (hider.under) hider.caves++;
     }
 
     /** Somebody has hurt it. */
@@ -268,6 +297,10 @@ final class Stealth {
 
     Senses senses() {
         return senses;
+    }
+
+    Bodies bodies() {
+        return bodies;
     }
 
     Spots spots() {

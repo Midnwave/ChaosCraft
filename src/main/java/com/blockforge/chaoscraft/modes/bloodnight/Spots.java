@@ -80,6 +80,11 @@ final class Spots {
      * @return whether that was too long, so that it comes now
      */
     boolean stay(Rules rules, UUID who, double x, double y, double z, boolean roof, int ticks) {
+        return stay(rules, who, x, y, z, roof, ticks, 1);
+    }
+
+    /** @param times it goes so many times as fast for them there */
+    boolean stay(Rules rules, UUID who, double x, double y, double z, boolean roof, int ticks, double times) {
         Stay stay = stays.computeIfAbsent(who, id -> new Stay());
         if (roof) {
             stay.roofed += ticks;
@@ -90,7 +95,7 @@ final class Spots {
         stay.here = place(rules, stay, x, y, z);
         for (Place place : stay.places) if (place != stay.here) place.worn -= ticks / rules.better;
         stay.places.removeIf(place -> place != stay.here && place.worn <= 0);
-        stay.here.worn += ticks * (isStuffy(rules, stay) ? rules.faster : 1);
+        stay.here.worn += ticks * times * (isStuffy(rules, stay) ? rules.faster : 1);
         if (rules.comes <= 0 || stay.here.worn < rules.comes) return false;
         if (!isUsed(rules, x, y, z)) used.add(new Place(x, y, z));
         // It is over with this place, so the next time is not as far away

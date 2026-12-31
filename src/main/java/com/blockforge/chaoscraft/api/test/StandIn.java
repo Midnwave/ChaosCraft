@@ -58,6 +58,10 @@ public final class StandIn implements InvocationHandler {
     public double health = 20, mostHealth;
     /** What it wears, or null when it cannot wear anything. */
     public ItemStack[] armor;
+    /** What it holds, or null. */
+    public ItemStack held;
+    /** How much it has eaten, from 0 to 20. */
+    public int food = 20;
     /** What it has drunk, by what that does. It lasts until somebody takes it away. */
     private final Map<Object, PotionEffect> effects = new HashMap<>();
     /** It is dead until it is told to respawn, which only does what this says. */
@@ -97,7 +101,8 @@ public final class StandIn implements InvocationHandler {
             case "isSprinting" -> sprinting;
             case "getFallDistance" -> fell;
             case "getAttribute" -> mostHealth > 0 && args[0] == Attribute.MAX_HEALTH ? only(AttributeInstance.class, "getValue", mostHealth) : null;
-            case "getEquipment" -> armor == null ? null : only(EntityEquipment.class, "getArmorContents", armor.clone());
+            case "getEquipment" -> armor == null && held == null ? null : equipment();
+            case "getFoodLevel" -> food;
             case "getPotionEffect" -> effects.get(args[0]);
             case "hasPotionEffect" -> effects.containsKey(args[0]);
             case "getActivePotionEffects" -> List.copyOf(effects.values());
@@ -184,6 +189,15 @@ public final class StandIn implements InvocationHandler {
             case "hashCode" -> id.hashCode();
             default -> nothing(method.getReturnType());
         };
+    }
+
+    private EntityEquipment equipment() {
+        return (EntityEquipment) Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{EntityEquipment.class}, (self, method, args) -> switch (method.getName()) {
+            case "getArmorContents" -> armor == null ? new ItemStack[0] : armor.clone();
+            case "getItemInMainHand" -> held == null ? ItemStack.empty() : held.clone();
+            case "getItemInOffHand" -> ItemStack.empty();
+            default -> nothing(method.getReturnType());
+        });
     }
 
     /** Something that knows one answer and nothing else. */

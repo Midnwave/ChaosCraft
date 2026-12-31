@@ -17,7 +17,7 @@ import java.util.UUID;
  */
 final class Stalker {
     private enum Errand {
-        STROLL("walks around"), LOOK("goes to have a look"), SEARCH("searches around somebody"), BED("looks at a bed"), KNOCK("feels for caves");
+        STROLL("walks around"), LOOK("goes to have a look"), SEARCH("searches around somebody"), BED("looks at a bed"), KNOCK("feels for caves"), GUARD("guards a blood heart");
 
         /** For staff. */
         final String says;
@@ -40,6 +40,8 @@ final class Stalker {
     private static final int DEEP = 5;
     /** So close to a place it does not have to go on, and so close to a bed it has to be, in blocks. */
     private static final double CLOSE = 3.5, BED_CLOSE = 16;
+    /** It guards a heart from so far away, and whoever is that close to one is told, in blocks. */
+    private static final double GUARD_FROM = 4, GUARD_TO = 8, GUARD_TOLD = 32;
     /** When there is nobody to search around it thinks of that again after so many ticks. */
     private static final int SOON = 100;
     /** It can reach into a hole when somebody is no further away than this, in blocks at its usual size. */
@@ -94,7 +96,7 @@ final class Stalker {
     private double ahead;
     private int knocked, tapsIn, reachesIn;
     /** When it does those things again. */
-    private int searchAt, bedAt, knockAt, creepAt;
+    private int searchAt, bedAt, knockAt, creepAt, guardAt;
 
     /** Where it comes out of the ground again, for how many ticks it is still under it, and behind whom it wants to be then, or null. */
     private Location outNear;
@@ -113,6 +115,7 @@ final class Stalker {
         this.random = stealth.random();
         searchAt = ticks(BloodSetting.SEARCH_EVERY);
         bedAt = ticks(BloodSetting.BED_EVERY) / 2;
+        guardAt = ticks(BloodSetting.GUARD_EVERY);
     }
 
     private int ticks(BloodSetting setting) {
@@ -170,7 +173,7 @@ final class Stalker {
         }
         if (prey != null) return;
         // It does not leave what it has begun for every little thing
-        double least = errand == Errand.STROLL || errand == Errand.LOOK ? rules.looks() : rules.hurries();
+        double least = errand == Errand.STROLL || errand == Errand.LOOK || errand == Errand.GUARD ? rules.looks() : rules.hurries();
         Clue best = attention.best(at.getX(), at.getY(), at.getZ(), least, clue);
         if (best == null || best == clue && (best.news == news || best.distance(to.getX(), to.getY(), to.getZ()) < MOVED + vague(best))) return;
         look(best);
@@ -205,7 +208,7 @@ final class Stalker {
         clue = null;
         about = null;
         if (age >= knockAt && knock(below(number(BloodSetting.KNOCK_WITHIN)))) return;
-        if (search() || bed()) return;
+        if (search() || guard() || bed()) return;
         List<Hider> all = List.copyOf(stealth.hiders());
         Location middle = all.isEmpty() ? giant.at() : all.get(random.nextInt(all.size())).at;
         Location place = footholds.find(giant.room(), middle, number(BloodSetting.STROLL_FROM), most(BloodSetting.STROLL_FROM, BloodSetting.STROLL_TO), List.of());
@@ -249,6 +252,10 @@ final class Stalker {
         there++;
         switch (errand) {
             case STROLL -> {
+                if (there > stays) next();
+            }
+            case GUARD -> {
+                lookAround();
                 if (there > stays) next();
             }
             case LOOK -> {
@@ -327,6 +334,32 @@ final class Stalker {
         for (Hider hider : stealth.hiders()) if (Arm.gets(giant, giant.at(), hider.at)) stealth.call(hider, Sense.HAND, Double.MAX_VALUE, 1);
     }
 
+    /** @return whether it goes to a blood heart now, to wait there for whoever wants to squeeze it */
+    private boolean guard() {
+        int every = ticks(BloodSetting.GUARD_EVERY);
+        if (every <= 0 || age < guardAt) return false;
+        List<Hider> fair = stealth.hiders().stream().filter(this::isFair).toList();
+        Location heart = null;
+        double least = Double.MAX_VALUE;
+        for (Location at : stealth.hearts().places()) {
+            for (Hider hider : fair) {
+                double far = hider.distance(at);
+                if (far >= least) continue;
+                least = far;
+                heart = at;
+            }
+        }
+        if (heart == null) {
+            guardAt = age + SOON;
+            return false;
+        }
+        guardAt = age + every;
+        Location place = footholds.find(giant.room(), heart, GUARD_FROM, GUARD_TO, List.of());
+        go(Errand.GUARD, Gait.WANDER, place == null ? heart : place, ticks(BloodSetting.GUARD_SECONDS));
+        for (Hider hider : fair) if (hider.distance(heart) <= GUARD_TOLD) mode.tip(hider.player, "It goes to guard the blood heart near you. Wait until it has gone, or lure it away.");
+        return true;
+    }
+
     /** @return whether it goes to look at a bed now */
     private boolean bed() {
         int every = ticks(BloodSetting.BED_EVERY);
@@ -391,6 +424,7 @@ final class Stalker {
             return;
         }
         giant.breakOff();
+        stealth.found(who);
         prey = who;
         since = age;
         met = -1;
@@ -518,7 +552,8 @@ final class Stalker {
         attention.forget(last);
         leave();
         lost.seen = 0;
-        mode.tip(lost.player, "It has lost you. It still looks around here.");
+        mode.tip(lost.player, (lost.hidden && lost.bushes > 0 || lost.under && lost.caves > 0) && stealth.senses().learned(1) > 1
+                ? "It has lost you, but it knows by now how you hide. That does not work as well any more." : "It has lost you. It still looks around here.");
         if (number(BloodSetting.REMEMBERS) <= 0) return;
         double far = went ? number(BloodSetting.MEMORY_BLOCKS) : 0, tells = number(BloodSetting.MEMORY_TELLS);
         Location guess = surface(last.x + wayX * far, last.y, last.z + wayZ * far);
@@ -602,6 +637,11 @@ final class Stalker {
     /** What it is busy with, or null. */
     Clue clue() {
         return clue;
+    }
+
+    /** Is it at a blood heart, or on its way there, to wait for somebody? */
+    boolean guards() {
+        return prey == null && errand == Errand.GUARD;
     }
 
     /** Has it just hit whoever it comes for, and lets them run? */
