@@ -1,10 +1,12 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.api.path.Stance;
+import com.blockforge.chaoscraft.api.test.GameBlocks;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PounceTest {
     private static final double SPRINTS = 5.6 / 20, TALL = Aim.TALL, USUAL = BloodSetting.GIANT_SIZE.field().fallback();
     /** Everybody is as quick as that, also with a bad connection, and whoever needs so long is too late, in ticks. */
-    private static final int QUICK = 9, SLOW = 15;
+    private static final int QUICK = 11, SLOW = 17;
+
+    /** Some of the attacks it compares need them. */
+    @BeforeAll
+    static void loadBlocks() {
+        GameBlocks.load();
+    }
 
     /** It aims at where they would be. Is somebody hit who goes another way after so many ticks? @param turns by so many degrees @param speed blocks a tick after that */
     private static boolean lands(int late, double turns, double speed) {
@@ -40,7 +48,36 @@ class PounceTest {
         // A little to the side is not enough, and to stop only helps whoever is quick
         assertTrue(lands(QUICK, 20, SPRINTS));
         assertFalse(lands(4, 0, 0), "it gets somebody who stops at once");
-        assertTrue(lands(12, 0, 0));
+        assertTrue(lands(14, 0, 0));
+    }
+
+    /** Whoever has turned just before its jaws snap and turns aside then is safe as well, also when that is the way they came from. */
+    @Test
+    void itDoesNotMatterWhereSomebodyCameFrom() {
+        Pounce pounce = new Pounce(null);
+        double reach = pounce.getConfig().getOption("reaches-blocks");
+        int ticks = (int) Math.round(pounce.getConfig().getOption("lands-after-the-snap-seconds") * 20);
+        for (int before = 0; before <= 10; before++) {
+            Strikes.Track track = new Strikes.Track();
+            Vector at = new Vector();
+            for (int tick = 0; tick < 20 + before; tick++) {
+                at.add(tick < 20 ? new Vector(SPRINTS, 0, 0) : new Vector(0, 0, SPRINTS));
+                track.follow(at.toLocation(null));
+            }
+            Vector there = at.clone().add(track.on().multiply(ticks));
+            if (before > 0) assertEquals(at.getX(), there.getX(), 1e-9, "it does not count on the way they run now, " + before + " ticks after they have turned");
+            for (int late = 0; late <= QUICK; late++) {
+                for (int side : new int[] {1, -1}) {
+                    Vector now = at.clone().add(new Vector(0, 0, SPRINTS * late)).add(new Vector(SPRINTS * side * (ticks - 1 - late), 0, 0));
+                    if (before == 0) now = at.clone().add(new Vector(SPRINTS * late, 0, SPRINTS * side * (ticks - 1 - late)));
+                    assertFalse(Pounce.gets(now.getX() - there.getX(), 0, now.getZ() - there.getZ(), reach, TALL), "it gets somebody who has turned " + before + " ticks before and turns aside after " + late);
+                }
+            }
+        }
+        // Whoever stands still is not expected anywhere else
+        Strikes.Track still = new Strikes.Track();
+        for (int tick = 0; tick < 5; tick++) still.follow(new Location(null, 3, 64, 3));
+        assertEquals(new Vector(), still.on());
     }
 
     @Test

@@ -95,7 +95,7 @@ final class ChaseScenes {
             // Without the first of these it could only look at a house from the outside
             on(BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.SWIMS, BloodSetting.TURNS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS);
             // It has to go there, and never stops
-            off(BloodSetting.TELEPORTS, BloodSetting.LETS_RUN, BloodSetting.IN_VAIN);
+            off(BloodSetting.TELEPORTS, BloodSetting.LETS_RUN, BloodSetting.FOLLOWS, BloodSetting.IN_VAIN);
             return List.of(hides = new StandIn(name, home));
         }
 
@@ -1253,7 +1253,7 @@ final class ChaseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE);
+            on(BloodSetting.FOLLOWS, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE);
             if (teleports) teleportsAtLast();
             return cast;
         }
@@ -1283,13 +1283,15 @@ final class ChaseScenes {
 
     /** Somebody who runs from it for a long time and always knows what to do. It may do all it can do. */
     static final class Chased extends Fleeing {
-        /** For so long, in seconds, and at least once in so many of them it has to do something to them. When it lets them run or falls back that does not count. */
-        private static final int LASTS = 120, EACH = 5;
+        /** For so long, in seconds, and at least once in so many of them it has to do something to them. When it lets them run, falls back or has only just turned up that does not count. */
+        private static final int LASTS = 120, EACH = 8;
         /** Once it is there it is so close to them for this share of the time, and no longer further away than the second one for so many ticks, in blocks. */
         private static final double CLOSE = 10, NEARLY = 0.9, FAR = 16;
         private static final int LONG = SECOND;
         private final Doings doings = new Doings();
         private int chased, close, away, idle;
+        /** For how many ticks it has done nothing to them. */
+        private int spared;
         private boolean there;
         private double sum;
 
@@ -1301,14 +1303,19 @@ final class ChaseScenes {
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
             teleports();
-            on(BloodSetting.LETS_RUN, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY,
+            on(BloodSetting.LETS_RUN, BloodSetting.FOLLOWS, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY,
                     BloodSetting.HAND_COMES, BloodSetting.HAND_VEINS, BloodSetting.HAND_AROUND, BloodSetting.EACH_TAKES);
             return cast;
         }
 
         @Override
         void act() {
+            int before = attacks;
             super.act();
+            if (attacks > before && before > 0 && spared < BloodSetting.FOLLOWS.field().fallback() * SECOND - 1) {
+                test.problem(String.format(Locale.ROOT, "it does something to them again after only %.1f seconds", spared / (double) SECOND));
+            }
+            spared = mode.strikes().doing() == null ? spared + 1 : 0;
             boolean teleports = mode.mind().teleports().isOnItsWay();
             if (mode.giant().isGone() && !teleports) test.problem("it is gone, and does not teleport to anybody");
             doings.tick();

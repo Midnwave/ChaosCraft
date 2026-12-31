@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The chase of Blood Night is less deadly for one player and more for a group",
+      "changes": [
+        "When only one player is left, the giant only stays right behind them for 2.5 seconds between two attacks, as long as they run. There is a setting for that on the Blood Night tab",
+        "A group is attacked faster, one attack right after the other",
+        "Whoever turns aside when its jaws snap is always safe. Before, the leap could still get somebody who had turned just before that",
+        "It lands a little later after the snap, and gets players 2 blocks around the place instead of 2.2"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The self-test of Blood Night says why players were hit",
       "changes": [
         "How the giant spends its time during the first song, how often it hits somebody a minute in the chase, and what each of its attacks caught them doing: a mistake, stuck because of the land, or everything right",

@@ -39,9 +39,9 @@ final class Pounce extends GiantAttack {
     private int act = -1;
 
     Pounce(BloodNightMode mode) {
-        super(mode, ID, "When its jaws snap right behind you it leaps at where you are about to be. Turn aside at that very moment.", 1600, 5, 2.4);
-        config.defineOption(AFTER, 0.9, 0.5, 5, "Lands so long after its jaws snap (seconds)");
-        config.defineOption(REACH, 2.2, 0.5, 12, "Hits everybody within (blocks)");
+        super(mode, ID, "When its jaws snap right behind you it leaps at where you are about to be. Turn aside at that very moment.", 1600, 5, 1.6);
+        config.defineOption(AFTER, 1, 0.5, 5, "Lands so long after its jaws snap (seconds)");
+        config.defineOption(REACH, 2, 0.5, 12, "Hits everybody within (blocks)");
         config.defineOption(FROM, 2, 0, 40, "Does it when they are no closer than (blocks)");
         config.defineOption(TO, 7.5, 1, 40, "And no further away than (blocks)");
     }
@@ -83,7 +83,7 @@ final class Pounce extends GiantAttack {
             finish();
             return;
         }
-        there = mode.strikes().soon(prey, ticks);
+        there = mode.strikes().runsOn(prey, ticks);
         int ground = mode.land().ground(there.getBlockX(), there.getBlockZ()) + 1;
         if (!prey.isInWater() && Math.abs(ground - there.getY()) <= SLOPE) there.setY(ground);
         mode.noise(Text.JAWS, giant().at(), 0.1);

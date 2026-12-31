@@ -30,7 +30,7 @@ class GiantMindTest {
     @Test
     void theMorePlayersAndTheLessTimeTheMoreItHurries() {
         double crowd = BloodSetting.CROWD_FROM.field().fallback();
-        for (int players = 1; players <= 10; players++) assertTrue(hurry(players, SONG) < 1, "it hurries from the start with " + players + " players");
+        for (int players = 1; players <= 5; players++) assertTrue(hurry(players, SONG) < 1, "it hurries from the start with " + players + " players");
         assertTrue(hurry(24, SONG) >= crowd, "with 24 players it goes after one after the other");
         assertTrue(hurry(50, SONG) >= 4);
         // The same few of them when the night is almost over
@@ -44,7 +44,7 @@ class GiantMindTest {
     @Test
     void itOnlyRunsFasterWhenItHurries() {
         double most = BloodSetting.HURRY_SPEED.field().fallback();
-        for (int players = 1; players <= 10; players++) assertEquals(1, GiantMind.faster(hurry(players, SONG), most), 1e-9, players + " players");
+        for (int players = 1; players <= 5; players++) assertEquals(1, GiantMind.faster(hurry(players, SONG), most), 1e-9, players + " players");
         assertTrue(GiantMind.faster(2, most) > GiantMind.faster(1.5, most));
         assertEquals(1 + most, GiantMind.faster(hurry(50, SONG), most), 1e-9, "it is not as fast as it can with 50 players");
         assertEquals(1 + most, GiantMind.faster(1000, most), 1e-9);

@@ -36,23 +36,39 @@ final class Strikes {
     private static final double SWING = 2.2, ALONG = 1;
     /** So far from its middle its sides are, and so high up they get on its feet and close to the ground, in blocks. */
     private static final double SIDES = 2.4, HIGH = 8, LOW = 2;
-    /** How much of the way somebody moves is new in each tick, and from how many blocks in a tick on somebody else has moved them. */
-    private static final double NEW = 0.3, MOVED = 3;
+    /** How much of the way somebody moves is new in each tick, from how many blocks in a tick on somebody else has moved them, and from how many on they go somewhere. */
+    private static final double NEW = 0.3, MOVED = 3, GOES = 0.05;
+    /** Whoever has not been running for so many ticks has stopped, and has not only turned around. */
+    private static final int STOPS = 10;
     /** None of its attacks hits any sooner than this after it has begun, in ticks. */
     private static final int SOONEST = 6;
     /** Nothing a boat is made of holds this. */
     private static final float SMASH = 1000;
 
     /** How somebody has been moving lately, in blocks a tick. */
-    private static final class Track {
+    static final class Track {
         private Location last;
         private final Vector way = new Vector();
+        /** Which way they have last gone, one block long. */
+        private Vector heads = new Vector();
+        /** For how many ticks they have not been running. */
+        private int still;
 
-        private void follow(Location at) {
-            Vector gone = last == null || !last.getWorld().equals(at.getWorld()) ? new Vector() : at.toVector().subtract(last.toVector());
+        void follow(Location at) {
+            Vector gone = last == null || !Objects.equals(last.getWorld(), at.getWorld()) ? new Vector() : at.toVector().subtract(last.toVector());
             last = at;
-            if (gone.length() > MOVED) way.zero();
-            else way.multiply(1 - NEW).add(gone.multiply(NEW));
+            if (gone.length() > MOVED) {
+                way.zero();
+                return;
+            }
+            Vector flat = gone.clone().setY(0);
+            if (flat.length() >= GOES) heads = flat.normalize();
+            way.multiply(1 - NEW).add(gone.multiply(NEW));
+        }
+
+        /** How far they get in a tick when they only run on, whichever way they came from. */
+        Vector on() {
+            return heads.clone().multiply(Math.hypot(way.getX(), way.getZ()));
         }
     }
 
@@ -67,7 +83,8 @@ final class Strikes {
     /** How often each of them was hit so far. */
     private final Map<UUID, Integer> hits = new HashMap<>();
     private final Map<UUID, Track> tracks = new HashMap<>();
-    private int age, rests;
+    /** When it has caught its breath, and when it does something again to somebody who runs. */
+    private int age, rests, follows;
 
     Strikes(BloodNightMode mode, Giant giant, Random random) {
         this.mode = mode;
@@ -85,11 +102,19 @@ final class Strikes {
 
     void tick() {
         age++;
-        for (Player player : mode.playing()) tracks.computeIfAbsent(player.getUniqueId(), id -> new Track()).follow(player.getLocation());
+        double runs = mode.config().number(BloodSetting.RUNNERS);
+        for (Player player : mode.playing()) {
+            Track track = tracks.computeIfAbsent(player.getUniqueId(), id -> new Track());
+            track.follow(player.getLocation());
+            track.still = way(player).length() >= runs ? 0 : track.still + 1;
+        }
         boolean tires = running.stream().anyMatch(attack -> attack.holds() && attack.tires());
         for (GiantAttack attack : List.copyOf(running)) attack.tick();
         running.removeIf(attack -> !attack.isActive());
-        if (tires && !isBusy()) rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / Difficulty.of(BloodNightMode.NAME).get(Knob.PACE) / Math.max(1, mode.mind().hurry()));
+        if (!tires || isBusy()) return;
+        double pace = Difficulty.of(BloodNightMode.NAME).get(Knob.PACE);
+        rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / pace / Math.max(1, mode.mind().hurry()));
+        follows = age + (int) Math.round(mode.mind().follows() / pace);
     }
 
     /** Is it in the middle of an attack? What it has thrown flies on by itself. */
@@ -104,6 +129,7 @@ final class Strikes {
         // Right after a hit the next one would be for nothing
         if (isResting() || isBusy() || giant.isActing() || sparedFor(who) > SOONEST) return false;
         Aim aim = aim(who);
+        if (age < follows && tracks.get(who.getUniqueId()).still < STOPS) return false;
         List<GiantAttack> fitting = new ArrayList<>();
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
             GiantAttack attack = (GiantAttack) one;
@@ -142,6 +168,11 @@ final class Strikes {
     /** Does it still catch its breath after an attack? */
     boolean isResting() {
         return age < rests;
+    }
+
+    /** For how many ticks it only stays behind somebody, as long as they run. */
+    int follows() {
+        return Math.max(0, follows - age);
     }
 
     /** What it is in the middle of, or null. */
@@ -230,6 +261,13 @@ final class Strikes {
         Track track = tracks.get(who.getUniqueId());
         Location at = who.getLocation();
         return track == null ? at : at.add(track.way.getX() * ticks, 0, track.way.getZ() * ticks);
+    }
+
+    /** The same when they only run on from here. Whoever has only just turned is not expected to turn back a little, so to turn aside once more always gets them away from there. */
+    Location runsOn(Player who, double ticks) {
+        Track track = tracks.get(who.getUniqueId());
+        Location at = who.getLocation();
+        return track == null ? at : at.add(track.on().multiply(ticks));
     }
 
     /**

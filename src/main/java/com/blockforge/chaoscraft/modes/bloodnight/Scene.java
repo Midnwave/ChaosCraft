@@ -311,8 +311,13 @@ abstract class Scene {
                 reacts = now == null ? 0 : reactions.getAsInt();
             }
             if (now != null && since++ == reacts) way = now instanceof Pounce && way != null ? aside(at) : runs(at);
-            else if (way == null || !isGood(at)) way = runs(at);
+            else if (way == null || !(isAside() ? free(at, way) >= EACH : isGood(at))) way = runs(at);
             return way.clone();
+        }
+
+        /** They have turned aside and it has not landed yet. Until then they go on like that, also when that is past it. */
+        private boolean isAside() {
+            return does instanceof Pounce && since > reacts;
         }
 
         /** What it does to them that they can see, or null. */

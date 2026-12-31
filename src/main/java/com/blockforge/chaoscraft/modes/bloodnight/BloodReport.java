@@ -127,6 +127,7 @@ final class BloodReport {
         if (mode.strikes().isResting()) return "catches its breath";
         if (thoughts.falls() > 0) return "only stays behind them for another " + seconds(thoughts.falls());
         if (mind.prey() == null) return "waits";
+        if (mode.strikes().follows() > 0) return "only stays right behind them for another " + seconds(mode.strikes().follows()) + ", unless they stop";
         return mind.pursuit().isStraight() ? "runs right at them" : "goes to them the quickest way there is";
     }
 

@@ -236,7 +236,8 @@ final class GiantMind {
     }
 
     private double hurry(int left) {
-        return hurry(left, mode.config().number(BloodSetting.EACH_TAKES), (mode.times().length() - mode.elapsed()) / 20);
+        // It has all of the time there is for the last one
+        return left <= 1 ? 0 : hurry(left, mode.config().number(BloodSetting.EACH_TAKES), (mode.times().length() - mode.elapsed()) / 20);
     }
 
     /** @param each how many seconds it usually needs for one of them @param seconds how many are left */
@@ -260,6 +261,12 @@ final class GiantMind {
     /** For how many ticks it lets somebody run when it has got them. When it is in a hurry it does not. @param left how many are still in it */
     private int letsRun(int left) {
         return hurry(left) >= 1 ? 0 : (int) (mode.config().ticks(BloodSetting.LETS_RUN) * few(left));
+    }
+
+    /** For how many ticks it only stays behind whoever runs before it does something to them again. */
+    int follows() {
+        int left = mode.playing().size();
+        return mode.phase() != Phase.CHASE || hurry(left) >= 1 ? 0 : (int) (mode.config().ticks(BloodSetting.FOLLOWS) * few(left));
     }
 
     /** For how many ticks it goes away when it has got somebody during the first song. @param left how many are still in it */
