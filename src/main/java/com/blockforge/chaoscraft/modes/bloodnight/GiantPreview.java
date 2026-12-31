@@ -31,6 +31,7 @@ final class GiantPreview extends BukkitRunnable {
     private final Player player;
     private final List<Move> moves;
     private final ModelHost model;
+    private final Glow glow;
     private final Location at;
     private final double size;
     private final Neck neck;
@@ -47,6 +48,7 @@ final class GiantPreview extends BukkitRunnable {
         this.size = mode.config().number(BloodSetting.GIANT_SIZE);
         this.neck = new Neck(at.getYaw());
         this.model = ModelHost.spawn(at, GiantMoves.MODEL, (float) size, mode.config().whole(BloodSetting.SEEN_FROM));
+        this.glow = new Glow(model, mode.config());
         this.vanish = model::remove;
     }
 
@@ -110,6 +112,7 @@ final class GiantPreview extends BukkitRunnable {
             for (Cue cue : move.between(part, part + 0.05)) heard(cue);
             neck.turn(at.getYaw(), Giant.on(at, size, 0, Giant.EYES, 0), player.getEyeLocation(), looks(move));
             model.to(at, neck.yaw(), neck.pitch());
+            glow.tick(at);
             since += 0.05;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             mode.plugin().getLogger().log(Level.WARNING, "[Blood Night] The giant can no longer be shown", e);

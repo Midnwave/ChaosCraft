@@ -84,6 +84,7 @@ public final class BloodNightMode extends AbstractMode {
     private final BloodHud hud;
     private final Omens omens = new Omens(this);
     private final Lights lights = new Lights();
+    private final Darkness darkness = new Darkness(this);
     private final Random random = new Random();
 
     private World world;
@@ -219,6 +220,7 @@ public final class BloodNightMode extends AbstractMode {
         land.tick();
         sky.follow(MIDNIGHT, 0);
         lights.tick();
+        darkness.tick();
         if (phase == Phase.WARNING) {
             if (warningLeft > 0) warningLeft--;
             omens.tick(1 - (double) warningLeft / times.warning());
@@ -478,6 +480,7 @@ public final class BloodNightMode extends AbstractMode {
         cleanupStep("sky", sky::end);
         cleanupStep("screens", hud::clear);
         cleanupStep("lights", lights::goOn);
+        cleanupStep("night vision", darkness::clear);
         if (strikes != null) cleanupStep("attacks", strikes::clear);
         if (mind != null) cleanupStep("hands", mind::clear);
         if (stealth != null) cleanupStep("hearts and eyes", stealth::clear);
@@ -570,6 +573,7 @@ public final class BloodNightMode extends AbstractMode {
 
     @Override
     public void onPlayerDeath(Player player) {
+        darkness.forget(player);
         if (world == null || isPreparing() || !in.contains(player.getUniqueId()) || !out.add(player.getUniqueId())) return;
         if (phase == Phase.STEALTH) stealth.died(player);
         if (mind != null) mind.died();
@@ -577,6 +581,7 @@ public final class BloodNightMode extends AbstractMode {
 
     /** They logged out. That is no way to get through the night. */
     void left(Player player) {
+        darkness.giveBack(player);
         UUID id = player.getUniqueId();
         if (phase == Phase.WARNING) {
             in.remove(id);
@@ -719,6 +724,10 @@ public final class BloodNightMode extends AbstractMode {
 
     Lights lights() {
         return lights;
+    }
+
+    Darkness darkness() {
+        return darkness;
     }
 
     ChaosCraftPlugin plugin() {

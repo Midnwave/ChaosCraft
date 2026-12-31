@@ -107,6 +107,7 @@ final class Giant implements Ground {
     private int again, againBelow, free;
 
     private ModelHost model;
+    private Glow glow;
     private HitBody body;
     private double health;
     private boolean dead;
@@ -189,7 +190,9 @@ final class Giant implements Ground {
             return null;
         }
         try {
-            return ModelHost.spawn(from, GiantMoves.MODEL, (float) size, mode.config().whole(BloodSetting.SEEN_FROM));
+            ModelHost figure = ModelHost.spawn(from, GiantMoves.MODEL, (float) size, mode.config().whole(BloodSetting.SEEN_FROM));
+            glow = new Glow(figure, mode.config());
+            return figure;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "[Blood Night] The giant cannot be shown", e);
             return null;
@@ -681,6 +684,7 @@ final class Giant implements Ground {
         if (model == null) return;
         try {
             model.to(at, neck.yaw(), neck.pitch());
+            glow.tick(at);
             if (shown != begun) {
                 model.play(pose.id(), pose.fade(), tempo);
                 shown = begun;
@@ -740,6 +744,11 @@ final class Giant implements Ground {
         walker.stop();
         act(Pose.DEATH, Text.BIG_SCREAM);
         mode.killed((int) Math.ceil(moves.get(Pose.DEATH).length() * 20));
+    }
+
+    /** Can its eyes be seen in the dark? */
+    boolean glows() {
+        return model != null && glow.glows();
     }
 
     /** The mob that takes its hits, or null. */

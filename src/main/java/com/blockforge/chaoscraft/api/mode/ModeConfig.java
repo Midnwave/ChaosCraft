@@ -37,8 +37,11 @@ public class ModeConfig {
     public static final String ALLOWED_COMMANDS = "restrictions.allowed-commands";
     static final String ALLOW_TRAVEL = "restrictions.allow-travel";
     static final String WATCH_PLAYERS = "restrictions.watch-players-only";
-    /** What {@link #getStars} gives when a mode leaves the stars alone. */
-    static final int USUAL_STARS = -1;
+    /** What {@link #getStars} gives when a mode leaves the stars alone, and {@link #getSkyLight} when it leaves the light of the sky alone. */
+    static final int USUAL_STARS = -1, USUAL_SKY = -1;
+    /** The brightest light level there is, and the one a usual night looks like. */
+    static final int FULL_LIGHT = 15;
+    private static final int NIGHT_LIGHT = 8;
 
     private final ChaosCraftPlugin plugin;
     private final String modeName;
@@ -81,6 +84,10 @@ public class ModeConfig {
         }
         if (!config.contains("fog.distance")) {
             addLook(modeName, config);
+            save();
+        }
+        if (!config.contains("sky-light.level")) {
+            addSkyLight(modeName, config);
             save();
         }
         if (!config.contains(DamageForAll.ENABLED)) {
@@ -151,6 +158,20 @@ public class ModeConfig {
             entry("bloodnight", new Look("breathing", 112, 64, "#2E0202", "#B00808", 0)));
     /** Modes whose fog and low sky have their own color from the start. */
     private static final Set<String> FOG_COLORED = Set.of("bloodnight");
+    /** Modes that make the light of the sun and the moon brighter or darker from the start, as a light level. */
+    private static final Map<String, Integer> SKY_LIGHTS = Map.of("bloodnight", 1);
+
+    static void addSkyLight(String modeName, FileConfiguration to) {
+        Integer own = SKY_LIGHTS.get(modeName);
+        to.set("sky-light.enabled", own != null);
+        to.setComments("sky-light.enabled", List.of(
+                "Set how bright the light of the sun and the moon is during this mode, by day and by night. Off = as usual.",
+                "It only looks like that. Monsters and plants go by the usual light."));
+        to.set("sky-light.level", own == null ? NIGHT_LIGHT : own);
+        to.setComments("sky-light.level", List.of(
+                "Under the open sky it is as bright as next to a torch with that light level: 0 to " + FULL_LIGHT + ".",
+                "0 = pitch black, 1 = hardly anything can be seen, " + NIGHT_LIGHT + " = a normal night, " + FULL_LIGHT + " = like at noon."));
+    }
 
     static void addLook(String modeName, FileConfiguration to) {
         Look own = LOOKS.getOrDefault(modeName, PLAIN);
@@ -306,6 +327,12 @@ public class ModeConfig {
         return Math.max(0, Math.min(100, config.getInt("stars.brightness", 50)));
     }
 
+    /** How bright it is under the open sky, as a light level, or {@link #USUAL_SKY}. */
+    int getSkyLight() {
+        if (!config.getBoolean("sky-light.enabled", false)) return USUAL_SKY;
+        return Math.max(0, Math.min(FULL_LIGHT, config.getInt("sky-light.level", NIGHT_LIGHT)));
+    }
+
     public int getMaxEventsPerPlayer() {
         return config.getInt("max-events-per-player", 5);
     }
@@ -377,6 +404,7 @@ public class ModeConfig {
         addViewDistance(defaults);
         addColors(defaults);
         addLook(modeName, defaults);
+        addSkyLight(modeName, defaults);
         DamageForAll.addTo(defaults);
 
         // ── Music ──────────────────────────────────────────────────────────────

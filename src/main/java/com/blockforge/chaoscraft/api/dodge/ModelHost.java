@@ -10,6 +10,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,6 +27,8 @@ public final class ModelHost {
     private static final float CLIENT_RANGE = 64;
     /** Seconds from one animation to the next. */
     private static final double FADE = 0.15;
+    /** It was already said that figures cannot be lit. */
+    private static boolean dark;
 
     private final Object dummy;
     private final Entity base;
@@ -174,6 +177,45 @@ public final class ModelHost {
         dummyType.getMethod("syncLocation", Location.class).invoke(dummy, at);
         dummyType.getMethod("setYHeadRot", float.class).invoke(dummy, headYaw);
         dummyType.getMethod("setXHeadRot", float.class).invoke(dummy, headPitch);
+    }
+
+    /**
+     * Gives the figure a light of its own instead of that of the place it is at.
+     *
+     * @param block as from a torch, 0 to 15
+     * @param sky   as from the sky, 0 to 15
+     * @return whether that worked. If not, the figure is just as dark as the place
+     */
+    public boolean light(int block, int sky) {
+        try {
+            light(type("model.ActiveModel"), model, block, sky);
+            return true;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return staysDark(e);
+        }
+    }
+
+    /** The same for one part of it, after the whole of it. @return whether it has such a part and that worked */
+    public boolean light(String part, int block, int sky) {
+        try {
+            Object bone = ((Optional<?>) type("model.ActiveModel").getMethod("getBone", String.class).invoke(model, part)).orElse(null);
+            if (bone == null) return false;
+            light(type("model.bone.ModelBone"), bone, block, sky);
+            return true;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return staysDark(e);
+        }
+    }
+
+    private static void light(Class<?> type, Object what, int block, int sky) throws ReflectiveOperationException {
+        type.getMethod("setBlockLight", int.class).invoke(what, block);
+        type.getMethod("setSkyLight", int.class).invoke(what, sky);
+    }
+
+    private static boolean staysDark(Throwable e) {
+        if (!dark) Bukkit.getLogger().warning("[ChaosCraft] Models cannot have a light of their own: " + (e instanceof InvocationTargetException ? e.getCause() : e));
+        dark = true;
+        return false;
     }
 
     /** Makes the animation that plays right now faster or slower. */

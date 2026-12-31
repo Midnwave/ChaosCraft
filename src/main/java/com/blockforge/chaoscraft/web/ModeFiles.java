@@ -34,6 +34,7 @@ public final class ModeFiles {
             Map.entry("fog.distance", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG)),
             Map.entry("fog.closest", new Limits(ModeConfig.NEAREST_FOG, ModeConfig.FURTHEST_FOG)),
             Map.entry("stars.brightness", new Limits(0, 100)),
+            Map.entry("sky-light.level", new Limits(0, 15)),
             Map.entry("director.simple-per-dodge", new Limits(0, 10)),
             Map.entry("simple.at-once", new Limits(1, 12)));
 

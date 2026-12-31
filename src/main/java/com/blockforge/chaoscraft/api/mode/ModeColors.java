@@ -18,13 +18,17 @@ import java.util.function.Function;
 final class ModeColors {
     static final String STARS_BASE = "stars_base";
     static final String STARS_LEVEL = "stars_level";
+    static final String SKY_LIGHT_BASE = "sky_light_base";
+    static final String SKY_LIGHT_LEVEL = "sky_light_level";
+    /** The tint makes dark places lighter than they usually are, and this takes that away again. */
+    static final String DARK_PLACES = "dark_places";
     /** Where a dial stands when it is all the way up. */
     private static final int FULL = 255;
     private static final int FADE_TICKS = 40;
     private static final int STEP_TICKS = 2;
 
     private final ChaosCraftPlugin plugin;
-    private final Map<String, Integer> shown = dials(tint -> null, ModeConfig.USUAL_STARS);
+    private final Map<String, Integer> shown = usual();
     private BukkitTask fade;
     private boolean warned;
 
@@ -33,12 +37,12 @@ final class ModeColors {
     }
 
     void show(AbstractMode mode) {
-        fadeTo(dials(mode::color, mode.getModeConfig().getStars()));
+        fadeTo(dials(mode::color, mode.getModeConfig().getStars(), mode.getModeConfig().getSkyLight()));
     }
 
     /** Everything back to its usual color. */
     void reset() {
-        fadeTo(dials(tint -> null, ModeConfig.USUAL_STARS));
+        fadeTo(usual());
     }
 
     /** Stops a world's dials from ticking, and clears what a crash in the middle of a mode left behind. */
@@ -47,13 +51,19 @@ final class ModeColors {
         turn(world, ModeFog.CLOCK, 0, true);
     }
 
+    /** Where every dial stands while no mode runs. */
+    static Map<String, Integer> usual() {
+        return dials(tint -> null, ModeConfig.USUAL_STARS, ModeConfig.USUAL_SKY);
+    }
+
     /**
      * Where every dial stands.
      *
      * @param color the color of each tint, null where there is none
      * @param stars percent, or {@link ModeConfig#USUAL_STARS}
+     * @param sky   the light level that the open sky looks like, or {@link ModeConfig#USUAL_SKY}
      */
-    static Map<String, Integer> dials(Function<ModeTint, String> color, int stars) {
+    static Map<String, Integer> dials(Function<ModeTint, String> color, int stars, int sky) {
         Map<String, Integer> dials = new LinkedHashMap<>();
         for (ModeTint tint : ModeTint.values()) {
             int[] at = ModeTint.dials(color.apply(tint));
@@ -61,6 +71,10 @@ final class ModeColors {
         }
         dials.put(STARS_BASE, stars == ModeConfig.USUAL_STARS ? 0 : FULL);
         dials.put(STARS_LEVEL, stars == ModeConfig.USUAL_STARS ? 0 : Math.round(stars * FULL / 100f));
+        boolean own = sky != ModeConfig.USUAL_SKY;
+        dials.put(SKY_LIGHT_BASE, own ? FULL : 0);
+        dials.put(SKY_LIGHT_LEVEL, own ? sky * FULL / ModeConfig.FULL_LIGHT : 0);
+        dials.put(DARK_PLACES, own && ModeTint.isColor(color.apply(ModeTint.WORLD)) ? FULL : 0);
         return dials;
     }
 

@@ -42,9 +42,12 @@ final class Hearts {
     private static final double HIGHER = 0.09;
     /** After so many beats a red pillar shows where it is, so high in blocks. */
     private static final int SHOWS = 4, PILLAR = 14;
+    /** That glows for so many ticks. */
+    private static final int GLOWS = 40;
     /** How sure it is about a place where a heart has stopped. */
     private static final double GIVEN_AWAY = 0.95;
-    private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 0, 8), 1.8f), LIGHT = new Particle.DustOptions(Color.fromRGB(255, 20, 20), 2.6f);
+    private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 0, 8), 1.8f);
+    private static final Color LIGHT = Color.fromRGB(255, 20, 20);
 
     private static final class Heart {
         final Location at;
@@ -152,7 +155,10 @@ final class Hearts {
         Location middle = heart.at.clone().add(0, HIGH / 2, 0);
         mode.world().spawnParticle(Particle.DUST, middle, 10, 0.6, 0.7, 0.6, 0, BLOOD);
         if (heart.beats % SHOWS != 1) return;
-        for (int up = 1; up <= PILLAR; up++) mode.world().spawnParticle(Particle.DUST, heart.at.clone().add(0, HIGH + up, 0), 2, 0.05, 0.3, 0.05, 0, LIGHT, true);
+        for (int up = 1; up <= PILLAR; up++) {
+            Location at = heart.at.clone().add(0, HIGH + up, 0);
+            mode.world().spawnParticle(Particle.TRAIL, at, 3, 0.12, 0.4, 0.12, 0, new Particle.Trail(at, LIGHT, GLOWS), true);
+        }
     }
 
     /** Somebody clicked something. @return whether it was one of them */

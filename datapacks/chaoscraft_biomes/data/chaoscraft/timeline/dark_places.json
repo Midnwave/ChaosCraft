@@ -1,0 +1,22 @@
+{
+  "clock": "chaoscraft:dark_places",
+  "tracks": {
+    "minecraft:visual/ambient_light_color": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": "#ffffff"
+        },
+        {
+          "ticks": 255,
+          "value": "#626262"
+        },
+        {
+          "ticks": 300,
+          "value": "#ffffff"
+        }
+      ]
+    }
+  }
+}

@@ -13,6 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -46,8 +47,9 @@ final class ThrownGround extends GiantAttack {
     /** Where it rips the ground open, how much of it, and what it breaks where it lands, in blocks and in blocks of stone. */
     private static final double RIPS = 1.6, BREAKS = 2.6;
     private static final int GROUND = 30 * Toughness.STONE, WALL = 60 * Toughness.STONE;
-    /** Out of so many blocks it is made. */
+    /** Out of so many blocks it is made, and it can be seen in the dark. */
     private static final int PIECES = 6;
+    private static final Display.Brightness SEEN = new Display.Brightness(8, 8);
     /** When its hand holds it, by the names those moments have in its animation. */
     private static final Set<String> HELD = Set.of("rip", "carry", "throw");
     private static final double AWAY = 0.8, UP = 0.45;
@@ -182,6 +184,7 @@ final class ThrownGround extends GiantAttack {
             Vector3f scale = new Vector3f((float) size);
             shown.setBlock(what);
             shown.setTransformation(new Transformation(turn.transform(new Vector3f(scale).mul(-0.5f)), new Quaternionf(turn), scale, new Quaternionf()));
+            shown.setBrightness(SEEN);
             shown.setTeleportDuration(1);
             shown.setViewRange(3);
             shown.setPersistent(false);

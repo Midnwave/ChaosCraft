@@ -85,6 +85,9 @@ class ModeFogTest {
             }
             int stars = file.getInt("stars.brightness");
             assertTrue(stars >= 0 && stars <= 100, mode);
+            ModeConfig.addSkyLight(mode, file);
+            assertEquals(mode.equals("bloodnight"), file.getBoolean("sky-light.enabled"), mode);
+            assertEquals(mode.equals("bloodnight") ? 1 : 8, file.getInt("sky-light.level"), mode);
         }
         YamlConfiguration tutorial = new YamlConfiguration();
         ModeConfig.addLook("tutorial", tutorial);

@@ -5,6 +5,7 @@ import io.papermc.paper.math.BlockPosition;
 import io.papermc.paper.math.Position;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
@@ -14,6 +15,7 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,11 +35,14 @@ final class Veins {
     private static final double LEFT = 7;
     /** So many new ones at once. */
     private static final int AT_ONCE = 4;
+    /** Over one in so many there is a light, or nobody would see them at night. */
+    private static final int LIT = 8;
+    private static final BlockData LIGHT = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 6).asBlockData();
 
     private static final class Grown {
         final Player player;
         final Location middle;
-        final Set<BlockPosition> veins = new LinkedHashSet<>();
+        final Set<BlockPosition> veins = new LinkedHashSet<>(), lights = new HashSet<>();
 
         Grown(Player player, Location middle) {
             this.player = player;
@@ -73,7 +78,7 @@ final class Veins {
         if (!changed.isEmpty()) {
             Map<BlockPosition, BlockData> seen = new HashMap<>();
             Grown all = now;
-            changed.forEach(vein -> seen.put(vein, vein(all, vein).asBlockData()));
+            changed.forEach(one -> seen.put(one, all.lights.contains(one) ? LIGHT : vein(all, one).asBlockData()));
             player.sendMultiBlockChange(seen);
         }
         return first;
@@ -96,11 +101,17 @@ final class Veins {
         }
         if (next == null || !grown.veins.add(next)) return;
         changed.add(next);
+        if (grown.veins.size() % LIT == 1) light(grown, Position.block(next.blockX(), next.blockY() + 1, next.blockZ()), changed);
         // Those next to it reach out for it
         for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockPosition other = Position.block(next.blockX() + side.getStepX(), next.blockY(), next.blockZ() + side.getStepZ());
             if (grown.veins.contains(other)) changed.add(other);
         }
+    }
+
+    private void light(Grown grown, BlockPosition at, Set<BlockPosition> changed) {
+        BlockState there = land.state(at.blockX(), at.blockY(), at.blockZ());
+        if (there != null && there.isAir() && grown.lights.add(at)) changed.add(at);
     }
 
     /** The free place on the ground there, at most one block higher or lower, or null. */
@@ -125,7 +136,9 @@ final class Veins {
     private static void wither(Grown grown) {
         if (!grown.player.isOnline() || !grown.player.getWorld().equals(grown.middle.getWorld()) || grown.veins.isEmpty()) return;
         Map<BlockPosition, BlockData> real = new HashMap<>();
-        for (BlockPosition vein : grown.veins) real.put(vein, grown.middle.getWorld().getBlockData(vein.blockX(), vein.blockY(), vein.blockZ()));
+        for (Set<BlockPosition> all : List.of(grown.veins, grown.lights)) {
+            for (BlockPosition at : all) real.put(at, grown.middle.getWorld().getBlockData(at.blockX(), at.blockY(), at.blockZ()));
+        }
         grown.player.sendMultiBlockChange(real);
     }
 

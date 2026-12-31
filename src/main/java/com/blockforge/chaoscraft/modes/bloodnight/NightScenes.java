@@ -27,6 +27,9 @@ import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
+import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
@@ -34,6 +37,8 @@ import org.bukkit.event.player.PlayerRiptideEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -131,6 +136,7 @@ final class NightScenes {
             begin(script).expect("the wrong song plays while it looks for players", () -> plays(Text.STEALTH_SONG))
                     .expect("they are still safe", () -> !mode.isSafe(sleeper.player))
                     .expect("they do not take part", () -> mode.isPlaying(sleeper.player))
+                    .until(SOON, "the eyes of the giant cannot be seen in the dark", () -> mode.giant().glows())
                     .until(SOON, "the timer did not start", () -> mode.plugin().getModeTimer().isRunning())
                     .expect("the timer is not as long as the night", () -> Math.abs(mode.plugin().getModeTimer().getTotalTicks() - mode.times().length()) <= 20)
                     // A corner of the hut, and some of the ground
@@ -239,22 +245,43 @@ final class NightScenes {
 
     /** What works in a night and what does not. */
     static final class Rules extends Night {
+        /** What they have of night vision when it begins, and what they drink later on, in ticks. */
+        private static final int HAD = 2400, DRUNK = 6000;
         private StandIn trickster;
         private World world;
 
         Rules() {
-            super("No commands, pearls, portals or elytra");
+            super("No commands, pearls, portals, elytra or night vision");
         }
 
         @Override
         List<StandIn> cast() {
             world = home.getWorld();
-            return List.of(trickster = new StandIn("Trickster", home));
+            on(BloodSetting.NO_NIGHT_VISION);
+            trickster = new StandIn("Trickster", home);
+            trickster.player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, HAD, 0));
+            return List.of(trickster);
         }
 
         @Override
         void write(Script script) {
-            begin(script).then(this::commands).then(this::travel).then(this::elytra).then(this::monsters);
+            script.until(SOON, "they still see in the dark when it begins", () -> !trickster.player.hasPotionEffect(PotionEffectType.NIGHT_VISION));
+            begin(script).then(this::commands).then(this::travel).then(this::elytra).then(this::monsters).then(this::potions)
+                    .then(() -> mode.plugin().getModeManager().stopActiveMode())
+                    .expect("what they had of night vision does not come back in the end", () -> {
+                        PotionEffect back = trickster.player.getPotionEffect(PotionEffectType.NIGHT_VISION);
+                        return back != null && back.getDuration() == DRUNK;
+                    });
+        }
+
+        private void potions() {
+            expect("a potion of night vision", false, gets(PotionEffectType.NIGHT_VISION, DRUNK, Cause.POTION_DRINK));
+            expect("night vision that something gives them all the time", false, gets(PotionEffectType.NIGHT_VISION, 2 * DRUNK, Cause.PLUGIN));
+            expect("a potion of swiftness", true, gets(PotionEffectType.SPEED, DRUNK, Cause.POTION_DRINK));
+        }
+
+        private EntityPotionEffectEvent gets(PotionEffectType what, int ticks, Cause why) {
+            return new EntityPotionEffectEvent(trickster.player, null, new PotionEffect(what, ticks, 0), why, Action.ADDED, false);
         }
 
         private ModeConfig rules() {

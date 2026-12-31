@@ -6,6 +6,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -13,8 +14,10 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.potion.PotionEffectType;
 
 /** What is different in the world during a Blood Night. Only registered for as long as it lasts. */
 final class NightListener implements Listener {
@@ -53,6 +56,12 @@ final class NightListener implements Listener {
     public void onPour(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
         if (block.getType().isAir() && isOurs(block)) mode.land().stays(new BlockPos(block.getX(), block.getY(), block.getZ()), Terrain.AIR, false);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEffect(EntityPotionEffectEvent event) {
+        if (event.getNewEffect() == null || !event.getModifiedType().equals(PotionEffectType.NIGHT_VISION) || !(event.getEntity() instanceof Player player)) return;
+        if (mode.darkness().refuses(player, event.getNewEffect(), event.getCause())) event.setCancelled(true);
     }
 
     @EventHandler

@@ -21,6 +21,8 @@ import java.util.logging.Logger;
 final class Growth {
     /** Seconds from one animation to the next. */
     private static final double FADE = 0.08;
+    /** It glows by itself, or nobody would find it at night. From 0 to 15. */
+    private static final int GLOWS = 12;
 
     private final Logger log;
     private final Location at;
@@ -48,6 +50,7 @@ final class Growth {
         if (ModelHost.canShow(model)) {
             try {
                 this.model = ModelHost.spawn(at, model, 1, mode.config().whole(BloodSetting.SEEN_FROM));
+                this.model.light(GLOWS, GLOWS);
                 return;
             } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
                 log.log(Level.WARNING, "[Blood Night] " + model + " cannot be shown", e);
@@ -58,7 +61,7 @@ final class Growth {
             made.setBlock(plain.createBlockData());
             made.setTransformation(new Transformation(new Vector3f((float) -size / 2, (float) (middle - size / 2), (float) -size / 2), new AxisAngle4f(),
                     new Vector3f((float) size), new AxisAngle4f()));
-            made.setBrightness(new Display.Brightness(12, 12));
+            made.setBrightness(new Display.Brightness(GLOWS, GLOWS));
             made.setPersistent(false);
             made.addScoreboardTag(tag);
         });

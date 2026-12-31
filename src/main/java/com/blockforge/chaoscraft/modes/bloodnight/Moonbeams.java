@@ -37,7 +37,9 @@ final class Moonbeams {
     /** How wide each part of it is, next to the whole of it, and how dense, from 0 to 255. */
     private static final double[] WIDTHS = {1, 0.55};
     private static final int[] DENSE = {46, 90};
-    private static final Particle.DustOptions EDGE = new Particle.DustOptions(Color.fromRGB(255, 24, 24), 1.2f);
+    /** What shows on the ground how far it reaches, and for how many ticks each spark of that is there. */
+    private static final Color EDGE = Color.fromRGB(255, 24, 24);
+    private static final int SPARKS = 12;
 
     private static final class Beam {
         final Hider after;
@@ -147,7 +149,8 @@ final class Moonbeams {
         if (mode.isFast()) return;
         double angle = stealth.random().nextDouble() * 2 * Math.PI;
         for (int i = 0; i < 4; i++, angle += Math.PI / 2) {
-            mode.world().spawnParticle(Particle.DUST, beam.at.clone().add(Math.cos(angle) * RADIUS, 0.1, Math.sin(angle) * RADIUS), 1, 0.05, 0.02, 0.05, 0, EDGE);
+            Location edge = beam.at.clone().add(Math.cos(angle) * RADIUS, 0.1, Math.sin(angle) * RADIUS);
+            mode.world().spawnParticle(Particle.TRAIL, edge, 1, 0.05, 0.02, 0.05, 0, new Particle.Trail(edge, EDGE, SPARKS));
         }
     }
 

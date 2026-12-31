@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night is really dark",
+      "changes": [
+        "The moon only gives light level 1 during Blood Night. Torches, lava and lamps are as bright as ever",
+        "Every mode has a setting for how much light the sun and the moon give, on the Look page of the panel",
+        "Night vision does not work during Blood Night, wherever it comes from. Whoever still had some gets the rest of it back when the night is over. That can be turned off",
+        "The eyes of the giant, the red eyes on trees and walls, blood hearts, veins and signs glow, so they can be seen in the dark. How much the eyes of the giant glow and how well the rest of it can be made out are two sliders"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The health bar of Blood Night looks like all the others, and its screams are louder",
       "changes": [
         "The health bar has the same size, the same place and the same text as those of the other modes, and its words change every tick",

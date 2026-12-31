@@ -25,6 +25,7 @@ public enum BloodSetting implements ModeSetting {
     FULL_MOON(Group.NIGHT, "night.full-moon", "The moon is full", "The time and the moon of the world are put back afterwards.", true),
     NO_MONSTERS(Group.NIGHT, "night.no-monsters", "No monsters turn up by themselves", "So only it is after the players.", true),
     LIGHTS(Group.NIGHT, "night.lights-go-out", "Lights go out for a moment during the warning", "Players only see it that way, the world stays as it is.", true),
+    NO_NIGHT_VISION(Group.NIGHT, "night.no-night-vision", "Night vision does not work", "Whoever has it gets the rest of it back when the night is over.", true),
 
     BRING(Group.PLAYERS, "players.bring-everyone", "Brings in players from other worlds",
             "Nobody sits it out in the nether. They are back where they were when the night is over.", true),
@@ -47,6 +48,8 @@ public enum BloodSetting implements ModeSetting {
     GIANT_HEALTH(Group.GIANT, "giant.health", "Health", "Nobody is supposed to get through all of it. If somebody does, the night is over.", WHOLE, 1, 2_000_000_000, 50_000_000),
     GIANT_SIZE(Group.GIANT, "giant.size", "Size", "1 = 12 blocks high, 0.5 = 6 blocks. The bigger it is, the more room it needs. Counts from the next night on.", NUMBER, 0.25, 2, 0.5),
     SEEN_FROM(Group.GIANT, "giant.seen-from-blocks", "Can be seen from (blocks)", "Players never see further than their view distance.", WHOLE, 32, 512, 160),
+    SEEN_IN_THE_DARK(Group.GIANT, "giant.seen-in-the-dark", "How well it can be made out in the dark (0-15)", "0 = as dark as everything around it. 15 = as if it stood next to a torch.", WHOLE, 0, 15, 4),
+    EYES_GLOW(Group.GIANT, "giant.eyes-glow", "How bright its eyes glow (0-15)", "0 = not at all.", WHOLE, 0, 15, 15),
     SCREAM_LEAST(Group.GIANT, "giant.screams.at-least-seconds", "Screams again after at least (seconds)", "", NUMBER, 1, 120, 7),
     SCREAM_MOST(Group.GIANT, "giant.screams.at-most-seconds", "And after at most (seconds)", "", NUMBER, 1, 120, 12),
     SCREAM_RANGE(Group.GIANT, "giant.screams.heard-from-blocks", "Those screams can be heard from (blocks)", "The further away it is, the quieter they are.", WHOLE, 16, 1024, 192),

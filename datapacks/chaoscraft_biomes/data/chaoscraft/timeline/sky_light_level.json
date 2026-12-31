@@ -1,0 +1,78 @@
+{
+  "clock": "chaoscraft:sky_light_level",
+  "tracks": {
+    "minecraft:visual/sky_light_factor": {
+      "modifier": "add",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": 0
+        },
+        {
+          "ticks": 17,
+          "value": 0.01754
+        },
+        {
+          "ticks": 34,
+          "value": 0.03704
+        },
+        {
+          "ticks": 51,
+          "value": 0.05882
+        },
+        {
+          "ticks": 68,
+          "value": 0.08333
+        },
+        {
+          "ticks": 85,
+          "value": 0.11111
+        },
+        {
+          "ticks": 102,
+          "value": 0.14286
+        },
+        {
+          "ticks": 119,
+          "value": 0.17949
+        },
+        {
+          "ticks": 136,
+          "value": 0.22222
+        },
+        {
+          "ticks": 153,
+          "value": 0.27273
+        },
+        {
+          "ticks": 170,
+          "value": 0.33333
+        },
+        {
+          "ticks": 187,
+          "value": 0.40741
+        },
+        {
+          "ticks": 204,
+          "value": 0.5
+        },
+        {
+          "ticks": 221,
+          "value": 0.61905
+        },
+        {
+          "ticks": 238,
+          "value": 0.77778
+        },
+        {
+          "ticks": 255,
+          "value": 1
+        },
+        {
+          "ticks": 300,
+          "value": 0
+        }
+      ]
+    }
+  }
+}

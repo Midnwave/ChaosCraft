@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.util.Vector;
 
 import java.lang.reflect.InvocationHandler;
@@ -55,6 +56,8 @@ public final class StandIn implements InvocationHandler {
     public double health = 20, mostHealth;
     /** What it wears, or null when it cannot wear anything. */
     public ItemStack[] armor;
+    /** What it has drunk, by what that does. It lasts until somebody takes it away. */
+    private final Map<Object, PotionEffect> effects = new HashMap<>();
     /** It is dead until it is told to respawn, which only does what this says. */
     public boolean dead;
     public Runnable respawn = () -> dead = false;
@@ -93,6 +96,17 @@ public final class StandIn implements InvocationHandler {
             case "getFallDistance" -> fell;
             case "getAttribute" -> mostHealth > 0 && args[0] == Attribute.MAX_HEALTH ? only(AttributeInstance.class, "getValue", mostHealth) : null;
             case "getEquipment" -> armor == null ? null : only(EntityEquipment.class, "getArmorContents", armor.clone());
+            case "getPotionEffect" -> effects.get(args[0]);
+            case "hasPotionEffect" -> effects.containsKey(args[0]);
+            case "getActivePotionEffects" -> List.copyOf(effects.values());
+            case "addPotionEffect" -> {
+                effects.put(((PotionEffect) args[0]).getType(), (PotionEffect) args[0]);
+                yield true;
+            }
+            case "removePotionEffect" -> {
+                effects.remove(args[0]);
+                yield null;
+            }
             case "getWorld" -> at.getWorld();
             case "teleport" -> {
                 if (args[0] instanceof Entity other) at = other.getLocation();

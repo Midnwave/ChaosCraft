@@ -324,6 +324,7 @@ final class Scares {
             } else if (nerves.hider.player.isConnected() && ModelHost.canShow(GiantMoves.MODEL)) {
                 nerves.figure = ModelHost.spawnFor(nerves.hider.player, at, GiantMoves.MODEL, (float) config.number(BloodSetting.GIANT_SIZE));
                 nerves.figure.play(Pose.IDLE.id(), 0, 1);
+                new Glow(nerves.figure, config).tick(at);
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             mode.plugin().getLogger().log(Level.WARNING, "[Blood Night] The giant cannot be shown to one player", e);

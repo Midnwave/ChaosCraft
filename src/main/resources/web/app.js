@@ -1965,7 +1965,7 @@
 
   const LOOKS = [
     ['light-color', 'Light color'], ['world-tint', 'World tint'], ['fog', 'Fog'],
-    ['fog-color', 'Fog color'], ['sunset-glow', 'Sunset glow'], ['stars', 'Stars']
+    ['fog-color', 'Fog color'], ['sunset-glow', 'Sunset glow'], ['stars', 'Stars'], ['sky-light', 'Sun and moon light']
   ];
 
   async function look() {
@@ -2087,8 +2087,11 @@
         pen.fillRect(left + size * width * 0.2, y * height - height * 0.022, size * width * 0.5, height * 0.03);
       }
 
+      // How the game turns a light level into brightness, next to a usual night
+      const level = look['sky-light.enabled'] ? look['sky-light.level'] / 15 : null;
+      const moon = level === null ? 1 : Math.min(2, level / (4 - 3 * level) / 0.24);
       for (const { blocks, tops } of hills) {
-        const ground = times([92, 112, 104].map(v => v * (0.45 + 6 / blocks)), mix(tint, [255, 255, 255], 0.15));
+        const ground = times([92, 112, 104].map(v => v * (0.45 + 6 / blocks) * moon + 3), mix(tint, [255, 255, 255], 0.15));
         const lost = share(blocks);
         const across = pen.createLinearGradient(0, 0, width, 0);
         across.addColorStop(0, css(mix(ground, mist, lost)));
