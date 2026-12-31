@@ -20,8 +20,6 @@ import java.util.UUID;
 final class Hider {
     /** Nobody gets on by so many blocks in a tick, so somebody else has moved them. */
     private static final double MOVED = 2;
-    /** Walking is heard from this share of the distance that running is heard from, as long as nobody has changed that. */
-    static final double WALKING = BloodSetting.WALKING_HEARD.field().fallback();
     /** What is lower than this does not hide anybody, in blocks. */
     private static final double HIGH = 0.78;
 

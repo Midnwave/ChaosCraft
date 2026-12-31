@@ -57,13 +57,13 @@ class AttackScenesTest {
     /** What went wrong is kept by the title, and each part can be run alone. */
     @Test
     void everySceneHasATitleOfItsOwnAndAPart() {
-        List<Scene> all = NightTest.scenes(null, false), quick = NightTest.scenes(null, true), odds = NightTest.scenes(FullNights.ODDS, false);
+        List<Scene> all = NightTest.scenes(null, false), quick = NightTest.scenes(null, true), odds = NightTest.scenes(FullNights.ODDS, false), songs = NightTest.scenes(FullNights.ODDS, true);
         for (List<Scene> each : List.of(all, odds)) assertEquals(each.size(), each.stream().map(scene -> scene.title).distinct().count());
         for (String part : NightTest.PARTS) assertFalse(NightTest.scenes(part, false).isEmpty(), part);
         assertTrue(all.stream().allMatch(scene -> NightTest.PARTS.contains(scene.part)));
         assertTrue(all.stream().noneMatch(scene -> scene.part.equals(FullNights.ODDS)), "the odds are no test, they only say how hard a night is");
         assertTrue(quick.size() < all.size() && quick.stream().noneMatch(Scene::isLong), "the whole nights are left out of a quick look");
-        assertTrue(odds.stream().allMatch(Scene::isLong));
+        assertTrue(!songs.isEmpty() && songs.size() < odds.size(), "a quick look at the odds only plays the first songs");
     }
 
     @Test

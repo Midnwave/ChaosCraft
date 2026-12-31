@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The self-test also says how hard the first song of Blood Night is",
+      "changes": [
+        "/cc modes bloodnight selftest odds begins with 66 first songs: for fake players who know what to do, alone and in groups, and for somebody who never sneaks",
+        "It says how many of them got through, how often they were hit and what gave them away",
+        "With --quick it only plays those, without the whole nights"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The first song of Blood Night is a lot harder",
       "changes": [
         "Loud ground gives away even whoever sneaks: wood, gravel, leaves, metal, glass, ice and bones. Wool, moss, mud, snow and sand are quiet",

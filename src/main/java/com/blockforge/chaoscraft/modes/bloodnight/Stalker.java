@@ -52,8 +52,6 @@ final class Stalker {
     private static final double BEHIND = 110;
     /** And no higher or lower than so many blocks: on top of a hill it is not right behind anybody. */
     private static final double LEVEL = 5;
-    /** So far it guesses somebody has got since it lost them, as long as nobody has changed that. */
-    static final double GUESSES = BloodSetting.MEMORY_BLOCKS.field().fallback();
     /** Ticks after which it can no longer look somebody in the face. */
     private static final int GLIMPSE = 10;
     /** Before the night began, in ticks. */

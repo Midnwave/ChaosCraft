@@ -15,6 +15,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayDeque;
@@ -30,7 +31,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
-
 import java.util.stream.Collectors;
 
 /**
@@ -44,6 +44,8 @@ final class FullNights {
     /** The part that only says how hard a night is: how many are played for that alone and with others, and how many those are. */
     static final String ODDS = "odds";
     private static final int NIGHTS = 20, GROUPS = 5, DIGS = 10;
+    /** How often only the first song is played for that: alone, in groups, with many players, and for somebody careless. */
+    private static final int SONGS = 40, SONGS_GROUPS = 8, SONGS_MANY = 3, SONGS_CARELESS = 15, MANY = 24;
 
     private FullNights() {}
 
@@ -57,14 +59,36 @@ final class FullNights {
         return all;
     }
 
-    /** The same night again and again, for players who know what to do and never heal, and with the settings as they are. */
+    /**
+     * The same night again and again, for players who never heal, and with the settings as they are. At first only the first song,
+     * which is all there is for a quick look, and then whole nights.
+     */
     static List<Scene> odds() {
         List<Scene> all = new ArrayList<>();
-        Odds alone = new Odds(NIGHTS), together = new Odds(GROUPS), digging = new Odds(DIGS);
-        for (int i = 1; i <= NIGHTS; i++) all.add(new FullNight("Alone, night " + i + " of " + NIGHTS, alone, 1, false));
-        for (int i = 1; i <= GROUPS; i++) all.add(new FullNight(MOST + " players, night " + i + " of " + GROUPS, together, MOST, false));
-        for (int i = 1; i <= DIGS; i++) all.add(new FullNight("Alone and deep down in the chase, night " + i + " of " + DIGS, digging, 1, true));
+        odds(all, "First song, alone", SONGS, true, 1, Who.CLEVER);
+        odds(all, "First song, " + MOST + " players", SONGS_GROUPS, true, MOST, Who.CLEVER);
+        odds(all, "First song, " + MANY + " players", SONGS_MANY, true, MANY, Who.CLEVER);
+        odds(all, "First song, alone and careless", SONGS_CARELESS, true, 1, Who.CARELESS);
+        odds(all, "Alone", NIGHTS, false, 1, Who.CLEVER);
+        odds(all, MOST + " players", GROUPS, false, MOST, Who.CLEVER);
+        odds(all, "Alone and deep down in the chase", DIGS, false, 1, Who.DIGGING);
         return all;
+    }
+
+    private static void odds(List<Scene> all, String what, int nights, boolean song, int players, Who who) {
+        Odds odds = new Odds(nights, song, who);
+        for (int i = 1; i <= nights; i++) all.add(new FullNight(what + ", night " + i + " of " + nights, odds, players));
+    }
+
+    /** Who plays when it is only about how hard a night is. */
+    private enum Who {
+        CLEVER("who know what to do"), DIGGING("who know what to do and dig down"), CARELESS("who never sneak");
+
+        final String says;
+
+        Who(String says) {
+            this.says = says;
+        }
     }
 
     private static double flat(Location one, Location other) {
@@ -74,14 +98,25 @@ final class FullNights {
     /** How many of them get through. */
     private static final class Odds {
         private final int nights;
+        private final boolean song;
+        private final Who who;
         private int played, players, through, hits, early, strikes, slips;
         /** How long those lasted who did not get through, in ticks. */
         private double lasted;
         private final Map<String, Integer> by = new TreeMap<>();
+        /** How often it came for somebody and how often it went to have a look during the first song, because of what. */
+        private final Map<String, Integer> found = new TreeMap<>(), looked = new TreeMap<>();
 
-        /** @param nights that many go into it */
-        Odds(int nights) {
+        /** @param nights that many go into it @param song only their first song */
+        Odds(int nights, boolean song, Who who) {
             this.nights = nights;
+            this.song = song;
+            this.who = who;
+        }
+
+        void finds(Map<String, Integer> found, Map<String, Integer> looked) {
+            found.forEach((why, many) -> this.found.merge(why, many, Integer::sum));
+            looked.forEach((why, many) -> this.looked.merge(why, many, Integer::sum));
         }
 
         /** A night is over for somebody. @param out when they were out, or less than 0 @param begins when the chase began */
@@ -107,10 +142,19 @@ final class FullNights {
             return ++played >= nights;
         }
 
-        String says(long length) {
+        List<String> says(long length) {
             String others = players == through ? "" : " The others were out after " + NightTimes.clock((long) (lasted / (players - through))) + " on average.";
-            return String.format(Locale.ROOT, "%d of %d who know what to do and never heal got through all %s of it.%s Each of them was hit %.1f times, %.1f of those before the chase. In the chase it struck %d times. What hit them: %s. In %d of those cases they had just made a mistake.",
-                    through, players, NightTimes.clock(length), others, hits / (double) players, early / (double) players, strikes, Scene.often(by, many -> " x" + many), slips);
+            List<String> says = new ArrayList<>();
+            says.add(String.format(Locale.ROOT, "%d of %d %s and never heal got through all %s of %s.%s Each of them was hit %.1f times%s.", through, players, who.says, NightTimes.clock(length), song ? "the first song" : "it", others,
+                    hits / (double) players, song ? "" : String.format(Locale.ROOT, ", %.1f of those before the chase", early / (double) players)));
+            if (!song) says.add(String.format(Locale.ROOT, "In the chase it struck %d times. What hit them: %s. In %d of those cases they had just made a mistake.", strikes, Scene.often(by, many -> " x" + many), slips));
+            says.add(String.format(Locale.ROOT, "During the first song it came for each of them %.1f times, because it %s", total(found), found.isEmpty() ? "-" : Scene.often(found, many -> " x" + many)));
+            says.add(String.format(Locale.ROOT, "And it went to have a look %.1f times, because it %s", total(looked), looked.isEmpty() ? "-" : Scene.often(looked, many -> " x" + many)));
+            return says;
+        }
+
+        private double total(Map<String, Integer> of) {
+            return of.values().stream().mapToInt(many -> many).sum() / (double) players;
         }
     }
 
@@ -129,15 +173,14 @@ final class FullNights {
         /** So much of the server's time a tick may take on average, in milliseconds. */
         private static final double COSTS = 25;
         /** With so many players or more it has to be able to get nearly all of them: no more than this share of them gets through, although nothing heals them. */
-        private static final int MANY = 24;
         private static final double THROUGH = 0.15;
         /** One attack may do less to somebody than usual, when they are behind something. */
         private static final String LESS = "thrown_ground";
 
         /** How many there are of each kind, or 0 when there are only a few players, and how many those are. */
         private final int each, few;
-        /** The warning is as long as it usually is. And whoever knows what to do digs down when the chase begins. */
-        private final boolean warned, digs;
+        /** The warning is as long as it usually is. */
+        private final boolean warned;
         /** What this one counts for when it is only about how hard it is, or null when everything has to be right. */
         private final Odds odds;
         /** How long all of it is, and when the chase begins, in ticks. */
@@ -152,9 +195,10 @@ final class FullNights {
         private int screams, screamed = -1;
         /** How many were still in it when the chase began, and how many hearts still beat then. */
         private int chased, hearts;
-        /** Whom it came for last during the first song, and how often it came for somebody because of what. */
+        /** Whom it came for last during the first song, and what it has last had a look at. How often it did that because of what. */
         private Hider after;
-        private final Map<String, Integer> found = new TreeMap<>();
+        private Attention.Clue clue;
+        private final Map<String, Integer> found = new TreeMap<>(), looked = new TreeMap<>();
         /** What it did in the chase, how often it struck then, and how often it had hit somebody before. */
         private final Doings doings = new Doings();
         private int strikes, early;
@@ -163,26 +207,25 @@ final class FullNights {
         private String rampaged;
 
         FullNight(String title, int each, int few, boolean warned) {
-            this("whole", title, each, few, warned, null, false);
+            this("whole", title, each, few, warned, null);
         }
 
-        /** @param experts how many there are, and all of them know what to do @param digs and dig down when the chase begins */
-        FullNight(String title, Odds odds, int experts, boolean digs) {
-            this(ODDS, title, 0, experts, false, odds, digs);
+        /** @param players how many there are, all of the same kind */
+        FullNight(String title, Odds odds, int players) {
+            this(ODDS, title, 0, players, false, odds);
         }
 
-        private FullNight(String part, String title, int each, int few, boolean warned, Odds odds, boolean digs) {
+        private FullNight(String part, String title, int each, int few, boolean warned, Odds odds) {
             super(part, title, true);
             this.each = each;
             this.few = few;
             this.warned = warned;
             this.odds = odds;
-            this.digs = digs;
         }
 
         @Override
         boolean isLong() {
-            return true;
+            return odds == null || !odds.song;
         }
 
         @Override
@@ -199,7 +242,13 @@ final class FullNights {
             stares = name(Text.EYE_STARES);
             // The first of them does everything right
             if (odds == null) all.addAll(List.of(new Expert(), new Builder(), new Kind("Runner", WALKS), new Digger()).subList(0, few));
-            else for (int i = 0; i < few; i++) all.add(digs ? new Digger() : new Expert());
+            else for (int i = 0; i < few; i++) {
+                all.add(switch (odds.who) {
+                    case CLEVER -> new Expert();
+                    case DIGGING -> new Digger();
+                    case CARELESS -> new Careless();
+                });
+            }
             for (int i = 0; i < each; i++) {
                 all.addAll(List.of(new Camper(), new Kind("Sneaker", SNEAKS), new Noisy(), new Helper("Helper"), new Thrower(), new Builder(), new Digger(), new Climber(),
                         new Kind("Runner", WALKS), new Follower(), new Quitter(), new Expert()));
@@ -220,7 +269,8 @@ final class FullNights {
             script.then(this::takePlaces);
             if (warned) script.until(times.warning() + SOON, "the first song did not begin after the warning", () -> mode.phase() == Phase.STEALTH);
             else begin(script);
-            script.until(times.length() + SOON, "the night does not come to its end", () -> !mode.isActive() || mode.phase() == Phase.OVER).then(this::ends);
+            if (odds != null && odds.song) length = times.stealth();
+            script.until((int) length + SOON, "the night does not come to its end", () -> !mode.isActive() || mode.phase() == Phase.OVER || mode.phase() != Phase.STEALTH && odds != null && odds.song).then(this::ends);
         }
 
         private void takePlaces() {
@@ -254,7 +304,7 @@ final class FullNights {
                     if (odds != null && phase == Phase.CHASE && kind.slips()) odds.slips();
                 }
             }
-            if (phase == Phase.STEALTH && odds == null) listen();
+            if (phase == Phase.STEALTH) listen();
             if (phase == Phase.CHASE) look();
             all.forEach(Kind::goesOn);
         }
@@ -321,7 +371,10 @@ final class FullNights {
         private void listen() {
             Stalker stalker = mode.stealth().stalker();
             if (stalker.prey() != null && stalker.prey() != after) found.merge(stalker.clue().why.says, 1, Integer::sum);
+            if (stalker.prey() == null && stalker.clue() != null && stalker.clue() != clue) looked.merge(stalker.clue().why.says, 1, Integer::sum);
             after = stalker.prey();
+            clue = stalker.clue();
+            if (odds != null) return;
             for (Kind kind : all) {
                 if (after == null || after.player != kind.who.player) kind.with = 0;
                 else if (kind.with > 0 || mode.giant().isUp() && mode.giant().distance(kind.who.at()) <= Targets.THERE) kind.with++;
@@ -329,7 +382,6 @@ final class FullNights {
                 if (kind.with > (usual(BloodSetting.TURN_MOST) + usual(BloodSetting.HEAD_START) + LETS_GO) * SECOND) test.problem("it stayed with " + kind.name + " for too long during the first song");
             }
         }
-
 
         /** It may not be after the same player for too long, and nobody may be left alone for too long. */
         private void look() {
@@ -359,12 +411,12 @@ final class FullNights {
         private void ends() {
             if (mode.isActive()) mode.plugin().getModeManager().endActiveMode();
             if (odds != null) {
-                all.forEach(kind -> {
-                    test.note(kind.name + ": " + kind.says());
-                    odds.add(kind.out, kind.hits, begins);
-                });
+                all.forEach(kind -> odds.add(kind.out, kind.hits, begins));
+                odds.finds(found, looked);
+                if (all.size() > MOST) test.note(all.stream().map(Kind::brief).collect(Collectors.joining(", ")));
+                else all.forEach(kind -> test.note(kind.name + ": " + kind.says()));
                 if (chased > 0) test.note("How it spent its time in the chase: " + doings.says());
-                if (odds.isDone(strikes)) test.note(odds.says(length));
+                if (odds.isDone(strikes)) odds.says(length).forEach(test::note);
                 return;
             }
             Map<String, List<String>> fates = new LinkedHashMap<>();
@@ -561,13 +613,18 @@ final class FullNights {
             }
 
             /** A place so far from where they are. */
-            final Location somewhere(double least, double most) {
+            Location somewhere(double least, double most) {
                 for (int i = 0; i < WAYS; i++) {
                     double angle = random.nextDouble() * 2 * Math.PI, far = least + random.nextDouble() * (most - least);
                     Location there = who.at().add(Math.cos(angle) * far, 0, Math.sin(angle) * far);
                     if (flat(there, home) <= EDGE) return ground(there);
                 }
                 return home.clone();
+            }
+
+            /** Do they go around a place, as if it were too steep for them? */
+            boolean shuns(Location there) {
+                return false;
             }
 
             /** One step on the way to a place, past whatever is too steep for them. @return whether they are there */
@@ -591,7 +648,7 @@ final class FullNights {
                     Vector ahead = new Vector(Math.cos(way), 0, Math.sin(way));
                     Location next = ground(at.clone().add(ahead.clone().multiply(speed / SECOND)));
                     double up = next.getY() - at.getY();
-                    if (climbs < 0 && (up > UP || up < -DOWN)) continue;
+                    if (climbs < 0 && (up > UP || up < -DOWN || shuns(next))) continue;
                     who.at(next.setDirection(ahead));
                     break;
                 }
@@ -678,19 +735,34 @@ final class FullNights {
                 if (heart != null && from != null && sound.equals(beats) && flat(from, heart) < 1) beat = now;
             }
 
+            /** The hearts they would go to. */
+            List<Location> hearts() {
+                return mode.stealth().hearts().places();
+            }
+
+            /** How fast they go while it is not after them. @param usual how fast others go then */
+            double calmly(double usual) {
+                return usual;
+            }
+
+            /** Are they squeezing one right now? */
+            final boolean isAtHeart() {
+                return heart != null && flat(heart, who.at()) <= TOUCHES && mode.stealth().hearts().places().contains(heart);
+            }
+
             @Override
             void hides() {
                 if (avoids()) return;
                 Location at = who.at();
-                List<Location> all = mode.stealth().hearts().places();
+                List<Location> all = hearts();
                 if (heart == null || !all.contains(heart)) {
                     heart = all.stream().min(Comparator.comparingDouble(one -> flat(one, at))).orElse(null);
                     beat = -1;
                 }
                 if (heart == null) {
-                    wanders(SNEAKS, NEXT_FROM, NEXT_TO);
+                    wanders(calmly(SNEAKS), NEXT_FROM, NEXT_TO);
                 } else if (flat(heart, at) > TOUCHES) {
-                    goes(heart, WALKS);
+                    goes(heart, calmly(WALKS));
                 } else {
                     who.sneaking = true;
                     who.sprinting = false;
@@ -702,8 +774,9 @@ final class FullNights {
         }
 
         /**
-         * Knows what to do: helps with the hearts, bursts eyes before they shriek, gets behind something when it has seen them, and in
-         * the chase turns aside when it leaps at them, and sees where its claws will hit. Nearly always that goes well.
+         * Knows what to do: helps with the hearts it is not close to, bursts eyes before they shriek, stays out of the wind and off
+         * loud ground, washes the blood off, gives their knees a rest, and gets behind something when it has seen them. In the chase
+         * they turn aside when it leaps at them and see where its claws will hit. Nearly always that goes well.
          */
         private class Expert extends Helper {
             /** From so close they can hit an eye, in blocks, and so many ticks after it has noticed them. */
@@ -720,9 +793,17 @@ final class FullNights {
             private static final double EYES = 1.6;
             /** So much further away than it could hear them they want to be when they do not sneak, in blocks. */
             private static final double SURE = 4;
+            /** They leave a heart alone that it is so close to, and look for a place that is so far away from it, in blocks. So much worse a place is where it would smell or hear them. */
+            private static final double GUARDED = 32, SAFE = 60, SMELLS = 0.5, CREAKS = 0.7;
+            /** So far out of the wind they go, in degrees, and so deep into the water, in blocks. */
+            private static final double ASIDE = 12, WADES = 0.9;
             /** Where it would not find them, or null, and ticks until they look for that again. */
             private Location cover;
             private int looks;
+            /** Where they can wash their hands, or null. */
+            private Location water;
+            /** They stand still because their knees are about to crack. */
+            private boolean rests;
             private int stared = -HITS;
             private final Runaway runaway = new Runaway(there -> flat(there, home) <= EDGE || flat(there, home) < flat(who.at(), home), this::reacts);
             private final Matador matador = new Matador(this::reacts);
@@ -756,7 +837,108 @@ final class FullNights {
             @Override
             void hides() {
                 if (now - stared == HITS) for (Entity eye : grown("chaoscraft_eye")) if (eye.getLocation().distance(who.at()) <= REACHES) hits(who, eye);
+                Hider self = self();
+                if (self != null && (rests(self) || !avoids() && (washes(self) || leavesTheWind()))) return;
                 super.hides();
+            }
+
+            private Hider self() {
+                return mode.stealth().hider(who.player.getUniqueId());
+            }
+
+            private double range(Sense sense) {
+                return mode.stealth().senses().range(sense);
+            }
+
+            /** They hear it when their knees are about to crack, and stand still until that is over. Not while it is after them. */
+            private boolean rests(Hider self) {
+                if (self.knees.crept() >= mode.config().ticks(BloodSetting.KNEES_AFTER) - Knees.WARNS) rests = range(Sense.KNEES) > 0;
+                if (self.knees.crept() == 0 || mode.stealth().stalker().prey() == self) rests = false;
+                if (!rests) return false;
+                who.sneaking = true;
+                who.sprinting = false;
+                return true;
+            }
+
+            /** With blood on their hands they go to the closest water, or stay far away from it when there is none. */
+            private boolean washes(Hider self) {
+                if (!self.isBloody(mode.stealth().age()) || isAtHeart()) {
+                    water = null;
+                    return false;
+                }
+                if (now % SECOND == 0) water = water();
+                if (water != null) {
+                    if (goes(water, calmly(WALKS))) who.at(water.clone().subtract(0, WADES, 0));
+                    return true;
+                }
+                if (mode.giant().distance(who.at()) > range(Sense.HANDS) + SURE) return false;
+                getsAway(calmly(WALKS));
+                return true;
+            }
+
+            private Location water() {
+                for (double far : RINGS) {
+                    for (int i = 0; i < WAYS; i++) {
+                        double angle = 2 * Math.PI * i / WAYS;
+                        Location there = ground(who.at().add(Math.cos(angle) * far, 0, Math.sin(angle) * far));
+                        if (flat(there, home) > EDGE || mode.giant().distance(there) < GUARDED) continue;
+                        if (Hider.isWater(mode.land().state(there.getBlockX(), there.getBlockY() - 1, there.getBlockZ()))) return there;
+                    }
+                }
+                return null;
+            }
+
+            /** They see which way it blows. */
+            private boolean leavesTheWind() {
+                if (isAtHeart() || !smells(who.at())) return false;
+                Location it = mode.giant().at(), at = who.at();
+                // Where it comes from, seen from the giant, and the shorter way around that
+                double from = Math.toRadians(mode.stealth().bodies().wind().way() - 90), self = Math.atan2(at.getZ() - it.getZ(), at.getX() - it.getX());
+                double off = Math.IEEEremainder(self - from, 2 * Math.PI), to = from + Math.copySign(Math.toRadians(mode.config().number(BloodSetting.WIND_ANGLE) + ASIDE), off);
+                double far = Math.max(flat(at, it), GUARDED);
+                goes(it.add(Math.cos(to) * far, 0, Math.sin(to) * far), calmly(WALKS));
+                return true;
+            }
+
+            /** Would it smell them there? */
+            private boolean smells(Location there) {
+                return mode.giant().isUp() && mode.giant().distance(there) < range(Sense.WIND) + SURE && mode.land().ground(there.getBlockX(), there.getBlockZ()) < there.getY() + EYES
+                        && mode.stealth().bodies().wind().carries(there, mode.giant().at(), mode.config().number(BloodSetting.WIND_ANGLE));
+            }
+
+            private boolean isLoud(Location there) {
+                int bx = there.getBlockX(), by = there.getBlockY(), bz = there.getBlockZ();
+                return Ground.of(Ground.stepped(mode.land().state(bx, by, bz), mode.land().state(bx, by - 1, bz))) == Ground.LOUD;
+            }
+
+            @Override
+            boolean shuns(Location there) {
+                return phase == Phase.STEALTH && mode.giant().distance(there) < range(Sense.GROUND) + SURE && isLoud(there);
+            }
+
+            @Override
+            List<Location> hearts() {
+                return super.hearts().stream().filter(heart -> !mode.giant().isUp() || mode.giant().distance(heart) > GUARDED).toList();
+            }
+
+            /** Never so fast that it would hear them. */
+            @Override
+            double calmly(double usual) {
+                return quietly();
+            }
+
+            @Override
+            Location somewhere(double least, double most) {
+                Location best = null;
+                double worth = Double.NEGATIVE_INFINITY;
+                for (int i = 0; i < WAYS; i++) {
+                    Location there = super.somewhere(least, most);
+                    double is = Math.min(SAFE, mode.giant().distance(there)) * (smells(there) ? SMELLS : 1);
+                    if (is <= worth) continue;
+                    worth = is;
+                    best = there;
+                }
+                return best;
             }
 
             /** Runs while it sees them or lets them run. Out of its sight they go on as fast as they can without being heard. */
@@ -772,8 +954,8 @@ final class FullNights {
             }
 
             private double quietly() {
-                double far = mode.giant().distance(who.at()) - SURE, hears = mode.stealth().senses().range(Sense.STEPS);
-                return far > hears ? SPRINTS : far > hears * Hider.WALKING ? WALKS : SNEAKS;
+                double far = mode.giant().distance(who.at()) - SURE, hears = range(Sense.STEPS) * (isLoud(who.at()) ? mode.config().number(BloodSetting.GROUND_LOUDER) : 1);
+                return far > hears ? SPRINTS : far > hears * mode.config().number(BloodSetting.WALKING_HEARD) ? WALKS : SNEAKS;
             }
 
             /** Out of its sight, as far as they get before it is there, and not where it will look for them: where it last noticed them, and further on in the direction they were going then. */
@@ -781,19 +963,20 @@ final class FullNights {
                 Giant giant = mode.giant();
                 Location eyes = giant.eyes(), best = null;
                 List<Location> avoids = new ArrayList<>(List.of(giant.at()));
-                Hider self = mode.stealth().hider(who.player.getUniqueId());
+                Hider self = self();
                 Attention.Clue clue = mode.stealth().attention().about(who.player.getUniqueId());
                 if (clue != null && self != null) {
                     Location noticed = new Location(home.getWorld(), clue.x, clue.y, clue.z);
                     avoids.add(noticed);
-                    avoids.add(noticed.clone().add(self.wayX * Stalker.GUESSES, 0, self.wayZ * Stalker.GUESSES));
+                    double further = mode.config().number(BloodSetting.MEMORY_BLOCKS);
+                    avoids.add(noticed.clone().add(self.wayX * further, 0, self.wayZ * further));
                 }
                 double most = 0;
                 for (double far : RINGS) {
                     for (int i = 0; i < WAYS; i++) {
                         double angle = 2 * Math.PI * i / WAYS;
                         Location there = ground(who.at().add(Math.cos(angle) * far, 0, Math.sin(angle) * far));
-                        double away = avoids.stream().mapToDouble(one -> flat(one, there)).min().orElse(0);
+                        double away = avoids.stream().mapToDouble(one -> flat(one, there)).min().orElse(0) * (smells(there) ? SMELLS : 1) * (isLoud(there) ? CREAKS : 1);
                         if (away <= most || flat(there, home) > EDGE || far / speed > flat(giant.at(), there) / usual(BloodSetting.PROWLS) + (mode.stealth().stalker().lets() ? usual(BloodSetting.HEAD_START) : 0)) continue;
                         if (Sight.through(mode.land(), eyes, there.getX(), there.getY() + EYES, there.getZ()) > Sight.NOTHING) continue;
                         most = away;
@@ -868,6 +1051,25 @@ final class FullNights {
                     if (blow.hits(at - TICK, at, spot.right(), spot.up(), spot.ahead(), GiantAttack.WIDE / giant.size(), TALL / giant.size())) return true;
                 }
                 return false;
+            }
+        }
+
+        /** Never sneaks, wears the best armor and has a sword in hand, and only runs when it has seen them. */
+        private final class Careless extends Kind {
+            Careless() {
+                super("Careless", WALKS);
+            }
+
+            @Override
+            void prepares() {
+                who.armor = SenseScenes.armor("DIAMOND");
+                who.held = new ItemStack(Material.DIAMOND_SWORD);
+            }
+
+            @Override
+            void evades(boolean seen) {
+                if (seen) getsAway(SPRINTS);
+                else wanders(WALKS, NEXT_FROM, NEXT_TO);
             }
         }
 
