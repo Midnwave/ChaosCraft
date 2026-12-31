@@ -38,11 +38,11 @@ final class Melee extends GiantAttack {
             OVER = (at, size) -> new Spot(at.right() * 0.7, at.up() + 4.5 / size, at.ahead() * 0.7);
 
     static final List<Kind> KINDS = List.of(
-            new Kind("claw_sweep", Pose.SWIPE, 0.5, 0.25, 1600, 3, 0, "Keep a wall between you and its claws, or run when it draws itself up. Each sweep tears a wall down.", "was torn apart by ???",
+            new Kind("claw_sweep", Pose.SWIPE, 0.5, 0.25, 1600, 3, 0, "Run when it draws itself up. Its claws go through walls.", "was torn apart by ???",
                     new Push(0.6, 0.9, 0.45), aim -> aim.upright() && aim.free() && aim.wide() && aim.far() >= 2.4 && aim.far() <= 8.6 && isBetween(aim, -2.6, 4.2), SIDE),
             new Kind("stomp", Pose.STOMP, 0, 0.2, 1800, 3, 0, "Get out from under it as soon as it looks down.", "was crushed under the foot of ???",
                     new Push(0.9, 0, 0.5), aim -> aim.upright() && aim.far() <= 3 && isBetween(aim, -2.6, 2.8), ABOVE),
-            new Kind("overhead_claw", Pose.SWAT, 0.4, 0.3, 1500, 3, 0, "It pulls down whoever is above it. A roof over you stops its claws once.", "was pulled down by ???",
+            new Kind("overhead_claw", Pose.SWAT, 0.4, 0.3, 1500, 3, 0, "It pulls down whoever is above it. Get away from the edge.", "was pulled down by ???",
                     new Push(0.2, 0, -1.2), aim -> aim.upright() && aim.reaches() && aim.far() <= 6.6 && isBetween(aim, 2.4, 15.2), OVER),
             new Kind("bite", Pose.LUNGE, 0, 0.5, 2200, 1, 8, "It draws itself up and goes still. Step aside right then.", "was bitten in half by ???",
                     new Push(1.1, 0, 0.35), aim -> aim.upright() && aim.grounded() && aim.free() && aim.far() >= 4.4 && aim.far() <= 8.2 && isBetween(aim, -1.5, 3.5), SIDE),

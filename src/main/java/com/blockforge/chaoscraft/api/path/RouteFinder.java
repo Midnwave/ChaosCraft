@@ -27,7 +27,9 @@ public final class RouteFinder {
     /** Blocks a second when it falls. */
     static final double FALL = 25;
     /** Ground that its legs would have to dig through counts for more, as it can walk over most of that. */
-    private static final int LEGS = 3;
+    static final int LEGS = 3;
+    /** What is no thicker than so many places is a wall, and not a hill. */
+    private static final int THIN = 4;
     /** Seconds it goes out of its way for not breaking something small. */
     private static final double CARE = 0.1;
     /** Making a little more of what is left than it can be finds a good way much sooner. */
@@ -132,7 +134,7 @@ public final class RouteFinder {
             int x = x(at), y = y(at), z = z(at);
             if (beyond) return Math.abs(x - toX) <= EDGE / 2 && Math.abs(z - toZ) <= EDGE / 2 && stands(stance, x, y, z);
             // It has to be able to stay there
-            return body.room(stance).gets(land::in, x, y, z, toX, trip.toY, toZ, trip.near) && (stands(stance, x, y, z) || stance == Stance.UPRIGHT && holds(x, y, z));
+            return body.room(stance).gets(land::in, x, y, z, toX, trip.toY, toZ, trip.near, body.rips) && (stands(stance, x, y, z) || stance == Stance.UPRIGHT && holds(x, y, z));
         }
 
         /** Seconds it takes from here, or a little more. In the open that is as if nothing were in its way. */
@@ -152,7 +154,7 @@ public final class RouteFinder {
             if (stance == Stance.SHAFT) {
                 Room shaft = body.room(stance);
                 int down = y - trip.toY;
-                if (down > 0) seconds = down / body.speed(stance) + body.tearing(Toughness.work(land.in(shaft.low(x), trip.toY, shaft.low(z), shaft.high(x), y - 1, shaft.high(z))), true);
+                if (down > 0) seconds = down / body.speed(stance) + body.tearing(land.in(shaft.low(x), trip.toY, shaft.low(z), shaft.high(x), y - 1, shaft.high(z)), true);
                 y = Math.min(y, trip.toY);
                 return seconds + body.change + Math.min(along(x, y, z, Stance.TUNNEL), along(x, y, z, Stance.FLAT));
             }
@@ -169,7 +171,7 @@ public final class RouteFinder {
             if (way == 0) return 0;
             int x0 = Math.min(x, toX), x1 = Math.max(x, toX), y0 = Math.min(y, trip.toY), y1 = Math.max(y, trip.toY) + room.height() - 1, z0 = Math.min(z, toZ), z1 = Math.max(z, toZ);
             double each = (double) Toughness.work(land.in(x0, y0, z0, x1, y1, z1)) / ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1));
-            return way * (1 / body.speed(stance) + each * room.width() * room.height() / body.strength);
+            return way * (1 / body.speed(stance) + body.tearing(each, room.width() * room.height()));
         }
 
         // ---- Where it can go from a place ----
@@ -193,6 +195,7 @@ public final class RouteFinder {
             if (body.can(stance)) {
                 for (int[] way : WAYS) tight |= !walk(at, stance, x, y, z, way[0] * GRID, way[1] * GRID);
                 if (stance == Stance.UPRIGHT) climb(at, x, y, z);
+                if (swims(stance, x, y, z)) dive(at, stance, x, y, z);
             }
             if (stands) change(at, stance, x, y, z, tight);
             else fall(at, stance, x, y, z);
@@ -212,9 +215,18 @@ public final class RouteFinder {
                 if (!may(stance, work)) continue;
                 boolean firm = stands(stance, x + dx, y + dy, z + dz);
                 if (!firm && dy != 0) continue;
-                double seconds = Math.sqrt(flat + dy * dy) / body.speed(stance, work) + tearing(at, stance, work);
+                double speed = body.speed(stance, work);
+                if (swims(stance, x + dx, y + dy, z + dz)) speed = Math.min(speed, body.swim);
+                double seconds = Math.sqrt(flat + dy * dy) / speed + tearing(at, stance, there);
                 if (work == 0 && firm) {
+                    // Right through a wall it could also step over
+                    if (body.rips && best < Double.MAX_VALUE && bestY == y && isThin(stance, x, y, z, dx, dz)) reach(at, x + dx, y, z + dz, stance, best, false);
                     reach(at, x + dx, y + dy, z + dz, stance, seconds, false);
+                    // Slanted through deep water as well, and not only level or straight down
+                    int to = y + Math.clamp(trip.toY - y, -GRID, GRID);
+                    if (dy == 0 && to != y && swims(stance, x + dx, to, z + dz) && Toughness.open(whole(body.room(stance), x + dx, to, z + dz))) {
+                        reach(at, x + dx, to, z + dz, stance, Math.sqrt(flat + (to - y) * (to - y)) / speed, false);
+                    }
                     return true;
                 }
                 if (under) {
@@ -233,6 +245,12 @@ public final class RouteFinder {
             return false;
         }
 
+        /** Is it free again on the other side of what is in its way there, just as high? */
+        private boolean isThin(Stance stance, int x, int y, int z, int dx, int dz) {
+            for (int i = 2; i <= THIN; i++) if (isOpen(stance, x + i * dx, y, z + i * dz)) return true;
+            return false;
+        }
+
         /** From one side of a gap in the ground to the other, when nothing is in its way above it. */
         private void leap(int at, int x, int y, int z, int dx, int dz) {
             for (int i = 2; i <= LEAP; i++) {
@@ -248,7 +266,7 @@ public final class RouteFinder {
         }
 
         private boolean may(Stance stance, int work) {
-            return work <= (trip.digs && stance != Stance.FOURS ? Integer.MAX_VALUE : body.shove);
+            return work <= (trip.digs && (body.rips || stance != Stance.FOURS) ? Integer.MAX_VALUE : body.shove);
         }
 
         /** One block up along a wall. */
@@ -256,17 +274,26 @@ public final class RouteFinder {
             if (!holds(x, y + 1, z)) return;
             long there = entering(body.room(Stance.UPRIGHT), x, y, z, x, y + 1, z);
             if (Toughness.blocked(there) || !may(Stance.UPRIGHT, Toughness.work(there))) return;
-            reach(at, x, y + 1, z, Stance.UPRIGHT, 1 / body.climb + tearing(at, Stance.UPRIGHT, Toughness.work(there)), Toughness.work(there) > body.shove);
+            reach(at, x, y + 1, z, Stance.UPRIGHT, 1 / body.climb + tearing(at, Stance.UPRIGHT, there), Toughness.work(there) > body.shove);
+        }
+
+        /** One block up or down in deep water. */
+        private void dive(int at, Stance stance, int x, int y, int z) {
+            for (int to = y - 1; to <= y + 1; to += 2) {
+                long there = entering(body.room(stance), x, y, z, x, to, z);
+                if (swims(stance, x, to, z) && !Toughness.blocked(there) && may(stance, Toughness.work(there))) reach(at, x, to, z, stance, 1 / body.swim + tearing(at, stance, there), false);
+            }
         }
 
         private void fall(int at, Stance stance, int x, int y, int z) {
             long there = entering(body.room(stance), x, y, z, x, y - 1, z);
             if (Toughness.blocked(there) || !may(stance, Toughness.work(there))) return;
-            reach(at, x, y - 1, z, stance, 1 / FALL + tearing(at, stance, Toughness.work(there)), tearing[at]);
+            reach(at, x, y - 1, z, stance, 1 / FALL + tearing(at, stance, there), tearing[at]);
         }
 
-        private double tearing(int at, Stance stance, int work) {
-            return body.tearing(work, tearing[at]) + (work > 0 && work <= body.shove && !stance.isUnderground() ? CARE : 0);
+        private double tearing(int at, Stance stance, long there) {
+            int work = Toughness.work(there);
+            return body.tearing(there, tearing[at]) + (work > 0 && work <= body.shove && !stance.isUnderground() ? CARE : 0);
         }
 
         /** @param tight something is in its way here, so it may be better off closer to the ground */
@@ -276,7 +303,7 @@ public final class RouteFinder {
                 if (!trip.burrows && to.isUnderground() && (to == Stance.SHAFT || !stance.isUnderground())) continue;
                 if (to == Stance.SHAFT) {
                     int off = Math.max(Math.abs(x - toX), Math.abs(z - toZ));
-                    if (beyond || !trip.digs || y <= trip.toY + 2 || off < trip.shaftFrom || off > trip.shaftTo) continue;
+                    if (beyond || !trip.digs || y <= trip.toY + 2 || off < trip.shaftFrom || off > trip.shaftTo || swims(stance, x, y, z)) continue;
                 } else if (to.isUnderground() && !stance.isUnderground() && !tight) {
                     continue;
                 }
@@ -290,15 +317,14 @@ public final class RouteFinder {
             if (Toughness.blocked(there) || !may(to, work)) return;
             // It gets up where there is room for that, and does not make any
             if (stance.isUnderground() && !to.isUnderground() && work > body.shove) return;
-            reach(at, x, y, z, to, body.change + body.tearing(work, tearing[at]), work > body.shove || to == Stance.SHAFT);
+            reach(at, x, y, z, to, body.change + body.tearing(there, tearing[at]), work > body.shove || to == Stance.SHAFT);
         }
 
         private void digDown(int at, int x, int y, int z) {
             if (y > trip.toY || !stands(Stance.SHAFT, x, y, z)) {
                 long there = entering(body.room(Stance.SHAFT), x, y, z, x, y - 1, z);
                 if (!Toughness.blocked(there)) {
-                    int work = Toughness.work(there);
-                    reach(at, x, y - 1, z, Stance.SHAFT, (work == 0 ? 1 / FALL : 1 / body.speed(Stance.SHAFT)) + body.tearing(work, true), true);
+                    reach(at, x, y - 1, z, Stance.SHAFT, (Toughness.work(there) == 0 ? 1 / FALL : 1 / body.speed(Stance.SHAFT)) + body.tearing(there, true), true);
                 }
             }
             if (!stands(Stance.SHAFT, x, y, z)) return;
@@ -323,7 +349,12 @@ public final class RouteFinder {
         private boolean stands(Stance stance, int x, int y, int z) {
             Room room = body.room(stance);
             int feet = room.footing();
-            return Toughness.firm(land.in(x - feet, y - 1, z - feet, x + feet, y - 1, z + feet)) >= room.support();
+            return Toughness.firm(land.in(x - feet, y - 1, z - feet, x + feet, y - 1, z + feet)) >= room.support() || swims(stance, x, y, z);
+        }
+
+        /** Is the water so deep there that it swims? It can stay at any height in that. */
+        private boolean swims(Stance stance, int x, int y, int z) {
+            return body.swim > 0 && stance != Stance.SHAFT && land.isWet(x, y, z, body.draft);
         }
 
         /** Is there a wall next to it that it can climb? */

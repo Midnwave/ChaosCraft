@@ -25,7 +25,8 @@ public final class Walker {
     private static final double SLIPS = 0.6;
     /** Going up a step in the ground, in blocks a tick, at the least. */
     private static final double RISE = 0.4;
-    private static final float TURN = 24;
+    /** What is ahead of it is no further to its side than the first of these, in degrees. From there on it gets slower, until it hardly gets on at the second one, so it never goes sideways. */
+    private static final double AHEAD_OF_IT = 30, BESIDE_IT = 90, TURNING = 0.1;
     /** So many ticks after the last block it is still in the middle of tearing. */
     private static final int LET_GO = 12;
     /** So far off its way it does not know how to go on. */
@@ -42,6 +43,11 @@ public final class Walker {
     private static final double ANYWHERE = 1.5;
     /** So many blocks up or down from one block to the next do not stop it when it runs straight on. */
     private static final int STRIDE = 3;
+    /** When it rips through everything it does not step over what is no thicker than the first of these, in blocks. Where this much of the room it needs is full of rock it can go on for as many blocks as the second one. */
+    private static final int WALL = 4, THICK = 8;
+    private static final double ROCK = 0.6;
+    /** It would rather go on in a room that is too low for it than on top of that, when no more than this is in its way there. */
+    private static final double LOW = 0.4;
     /** There is no floor, or something is in its way. */
     private static final int NOWHERE = Integer.MIN_VALUE;
 
@@ -49,6 +55,8 @@ public final class Walker {
     /** The most blocks it takes away in one tick. */
     private int most;
     private Physique body;
+    /** It goes no faster than this for now, in blocks a second. */
+    private double pace = Double.MAX_VALUE;
 
     private double x, y, z;
     private float yaw;
@@ -59,7 +67,7 @@ public final class Walker {
 
     /** Work it can do right now, and how many blocks it has taken away in this tick. */
     private double power;
-    private int torn;
+    private int torn, broke;
     /** Ticks until it tears into what is in its way, ticks since it last did, and until it is in another stance. */
     private int windingUp, sinceTorn = LET_GO, changing;
     private boolean climbing, hanging, wading, leaping;
@@ -77,6 +85,9 @@ public final class Walker {
     /** Where the leap began that it is in the middle of, and the way to go after it. */
     private double offX, offY, offZ;
     private Route after;
+    /** A leap to a place that is not on any way: where it lands, how many ticks that takes, and how many it has been in the air. */
+    private double landX, landY, landZ;
+    private int jump, jumped;
     /** A place on its way some blocks ahead, see {@link #ahead}. */
     private double aheadX, aheadZ;
     private int aheadY;
@@ -95,6 +106,11 @@ public final class Walker {
     public void body(Physique body, int most) {
         this.body = body;
         this.most = most;
+    }
+
+    /** From now on it goes no faster than that, however fast it is. @param most blocks a second */
+    public void pace(double most) {
+        pace = most;
     }
 
     /** Puts it somewhere else. When there is no room for it there it makes some as soon as it goes on. */
@@ -133,34 +149,71 @@ public final class Walker {
 
     /**
      * The way towards a place in a straight line, up and down every step in the ground. It ends there, or in front of whatever it
-     * would have to tear down or go around. A {@link RouteFinder} does not care whether a way is straight.
+     * would have to tear down or go around. When it {@link Physique#rips} it goes through a wall as well, but not through a hill.
+     * A {@link RouteFinder} does not care whether a way is straight.
      */
-    public Route straight(double toX, double toZ) {
+    public Route straight(double toX, double toY, double toZ) {
         List<Step> steps = new ArrayList<>(List.of(new Step(blockX(), blockY(), blockZ(), stance, false)));
         double dx = toX - x, dz = toZ - z, whole = Math.hypot(dx, dz);
-        int by = blockY(), gap = 0;
+        int by = blockY(), gap = 0, thick = 0, open = 1, wish = floor(toY + 0.01);
+        Step before = steps.getFirst();
         for (double far = 1; far <= whole && stance == Stance.UPRIGHT; far++) {
-            int bx = floor(x + dx / whole * far), bz = floor(z + dz / whole * far), there = level(bx, by, bz);
+            int bx = floor(x + dx / whole * far), bz = floor(z + dz / whole * far), there = isWall(by, dx / whole, dz / whole, far) ? by : level(bx, by, bz, wish);
             if (there == NOWHERE) {
                 // It is so fast that it is over a small hole before it falls
-                if (++gap > MOMENTUM - 1 || shoves(bx, by, bz) > body.shove) break;
+                if (++gap > MOMENTUM - 1 || shoves(bx, by, bz) > (body.rips ? Integer.MAX_VALUE : body.shove)) break;
                 continue;
             }
             by = there;
             gap = 0;
+            thick = shoves(bx, by, bz) > body.shove && inTheWay.size() > ROCK * body.room(stance).blocks() ? thick + 1 : 0;
+            if (thick > THICK) {
+                // It ends in front of all that
+                while (steps.size() > open) steps.removeLast();
+                steps.set(open - 1, before);
+                break;
+            }
             Step to = new Step(bx, by, bz, stance, false);
             int last = steps.size() - 1;
             // As long as it is level that is one long step, and not a little one from the middle of each block to the next
             if (last > 0 && steps.get(last).y() == by && steps.get(last - 1).y() == by) steps.set(last, to);
             else steps.add(to);
+            if (thick > 0) continue;
+            open = steps.size();
+            before = to;
         }
         return new Route(steps, true, Math.hypot(steps.getLast().x() - x, steps.getLast().z() - z) / body.speed(stance), steps.size());
     }
 
-    /** How high it stands in the next place when it runs on: where the least is in its way, and as few blocks up or down as possible. */
-    private int level(int bx, int by, int bz) {
+    public Route straight(double toX, double toZ) {
+        return straight(toX, y, toZ);
+    }
+
+    /** Does something begin there that it goes right through, like the wall of a house, as there is a floor again behind it that is just as high? A single step in the ground is none. */
+    private boolean isWall(int by, double dx, double dz, double far) {
+        int bx = floor(x + dx * far), bz = floor(z + dz * far);
+        if (!body.rips || !stands(bx, by, bz) || shoves(bx, by, bz) == 0 || stands(bx, by + 1, bz) && shoves(bx, by + 1, bz) == 0) return false;
+        for (int i = 0; i < WALL + body.room(stance).width(); i++) {
+            if (isRoom(floor(x + dx * (far + i)), by, floor(z + dz * (far + i)))) return true;
+            if (barred) return false;
+        }
+        return false;
+    }
+
+    /** Has it got a floor there and room for its legs, and at most a low ceiling over that? */
+    private boolean isRoom(int bx, int by, int bz) {
+        Room room = body.room(stance);
+        if (shoves(bx, by, bz) == Double.MAX_VALUE || inTheWay.size() > LOW * room.blocks()) return false;
+        for (LongIterator all = inTheWay.iterator(); all.hasNext(); ) if (Place.y(all.nextLong()) < by + Math.max(1, room.clear())) return false;
+        return stands(bx, by, bz);
+    }
+
+    /** How high it stands in the next place when it runs on: where the least is in its way, and as few blocks up or down as possible. @param wish in deep water it goes up or down to this */
+    private int level(int bx, int by, int bz, int wish) {
+        int swims = by + Integer.signum(wish - by);
+        if (swims != by && floats(bx, swims, bz) && shoves(bx, swims, bz) == 0) return swims;
         int best = NOWHERE;
-        double least = body.shove;
+        double least = body.rips ? Integer.MAX_VALUE : body.shove;
         for (int i = 0; i <= 2 * STRIDE; i++) {
             int there = by + ((i & 1) == 1 ? (i + 1) / 2 : -i / 2);
             if (!stands(bx, there, bz)) continue;
@@ -193,9 +246,27 @@ public final class Walker {
         next = 0;
         after = null;
         leaping = false;
+        jump = 0;
         wading = false;
         floating = 0;
         held = 0;
+    }
+
+    /**
+     * Leaps to a place, whatever its way was, and is there after so many ticks. What it can tear out on the way it does, and in
+     * front of anything else the leap is over.
+     */
+    public void leapTo(double toX, double toY, double toZ, int ticks) {
+        stop();
+        leaping = true;
+        jump = Math.max(1, ticks);
+        jumped = 0;
+        offX = x;
+        offY = y;
+        offZ = z;
+        landX = toX;
+        landY = toY;
+        landZ = toZ;
     }
 
     /** Whatever holds it, it breaks out: for so many ticks nothing is too hard for it. */
@@ -218,6 +289,7 @@ public final class Walker {
     private void tick(boolean goes) {
         double fromX = x, fromY = y, fromZ = z;
         torn = 0;
+        broke = 0;
         // Holding on to a wall or in the middle of a leap it needs no floor
         boolean stands = leaping || stance == Stance.SHAFT || stands(blockY());
         hanging = !stands && stance == Stance.UPRIGHT && falling < SLIPS && holds(blockY());
@@ -245,6 +317,10 @@ public final class Walker {
     }
 
     private void go() {
+        if (jump > 0) {
+            jump();
+            return;
+        }
         if (changing > 0) {
             changing--;
             fall();
@@ -331,11 +407,17 @@ public final class Walker {
         dx /= left;
         dz /= left;
         ahead(LOOK);
-        if (Math.hypot(aheadX - x, aheadZ - z) > 1) face(aheadX, aheadZ);
+        // It looks around a corner before it gets there, but not so far that it would go sideways
+        float way = yaw(dx, dz);
+        boolean far = Math.hypot(aheadX - x, aheadZ - z) > 1;
+        if (far) turn(way + (float) Math.clamp(wrap(yaw(aheadX - x, aheadZ - z) - way), -AHEAD_OF_IT, AHEAD_OF_IT));
         Room room = body.room(stance);
         int level = Math.max(blockY(), to.y());
-        double speed = body.speed(stance) / 20;
+        boolean swims = floats(blockX(), blockY(), blockZ());
+        double speed = Math.min(body.speed(stance), pace) / 20;
         if (wading) speed = Math.min(speed, body.wade / 20);
+        if (swims) speed = Math.min(speed, body.swim / 20);
+        if (far) speed *= turned(way);
         double step = Math.min(speed, left);
         // First the place it is in after this tick, then those after it
         int waits = clear(room, floor(x + dx * step), level, floor(z + dz * step));
@@ -349,8 +431,31 @@ public final class Walker {
             break;
         }
         if (to.y() > y) y = Math.min(to.y(), y + Math.max(RISE, speed));
+        else if (to.y() < y && swims) swim(to.y());
         else if (to.y() < y) sink(to.y());
         else falling = 0;
+    }
+
+    /** How much of its speed it has while it still turns to where it goes: its legs only take it ahead. */
+    private double turned(float way) {
+        double off = Math.abs(wrap(way - yaw));
+        return 1 - (1 - TURNING) * Math.clamp((off - AHEAD_OF_IT) / (BESIDE_IT - AHEAD_OF_IT), 0, 1);
+    }
+
+    // ---- In deep water ----
+
+    /** Is the water so deep there that it swims, and does not walk along the bottom? */
+    private boolean floats(int bx, int by, int bz) {
+        if (body.swim <= 0 || stance == Stance.SHAFT) return false;
+        for (int up = 0; up < body.draft; up++) if (!Toughness.wet(ground.cell(bx, by + up, bz))) return false;
+        return true;
+    }
+
+    /** Straight up or down through water, as far as there is room. */
+    private void swim(double to) {
+        falling = 0;
+        double next = y + Math.clamp(to - y, -body.swim / 20, body.swim / 20);
+        if (floor(next + 0.01) == blockY() || clear(body.room(stance), blockX(), floor(next + 0.01), blockZ()) == 0) y = next;
     }
 
     /** Lower ground: it goes down as soon as there is room under it. */
@@ -403,10 +508,34 @@ public final class Walker {
         if (leaping) return;
         y = to.y();
         next++;
+        goesOn();
+    }
+
+    private void goesOn() {
         if (after == null) return;
         Route then = after;
         after = null;
         follow(then);
+    }
+
+    /** One tick of a leap to a place. */
+    private void jump() {
+        double part = (double) ++jumped / jump, whole = Math.hypot(landX - offX, landZ - offZ);
+        double nx = offX + (landX - offX) * part, ny = offY + (landY - offY) * part + 4 * HOP * whole * part * (1 - part), nz = offZ + (landZ - offZ) * part;
+        int bx = floor(nx), by = floor(ny + 0.01), bz = floor(nz);
+        falling = 0;
+        if (whole > 0.5) face(landX, landZ);
+        boolean stops = (bx != blockX() || by != blockY() || bz != blockZ()) && (clear(body.room(stance), bx, by, bz) > 0 || barred);
+        if (!stops) {
+            x = nx;
+            y = ny;
+            z = nz;
+        }
+        if (!stops && jumped < jump) return;
+        windingUp = 0;
+        jump = 0;
+        leaping = false;
+        goesOn();
     }
 
     // ---- Up and down ----
@@ -416,6 +545,10 @@ public final class Walker {
         z += (to.z() + 0.5 - z) * 0.3;
         if (Math.abs(to.y() - y) < 0.01) {
             falling = 0;
+            return;
+        }
+        if (floats(blockX(), blockY(), blockZ()) && floats(blockX(), to.y(), blockZ())) {
+            swim(to.y());
             return;
         }
         Room room = body.room(stance);
@@ -480,7 +613,7 @@ public final class Walker {
         for (int cx = bx - feet; cx <= bx + feet; cx++) {
             for (int cz = bz - feet; cz <= bz + feet; cz++) firm += Toughness.firm(ground.cell(cx, by - 1, cz));
         }
-        return firm >= room.support();
+        return firm >= room.support() || floats(bx, by, bz);
     }
 
     /** Is there a wall next to it that it can hold on to, like the one a {@link RouteFinder} looks for? */
@@ -537,7 +670,7 @@ public final class Walker {
         int work = work(room, bx, by, bz);
         for (LongIterator all = soft.iterator(); all.hasNext() && torn < most; ) tear(all.nextLong());
         if (work == 0) return 0;
-        boolean shoves = work <= body.shove || bursting > 0;
+        boolean shoves = work <= body.shove || bursting > 0 || body.rips;
         if (!shoves && sinceTorn >= LET_GO) {
             if (++windingUp < body.windUp * 20) return work;
             power = 0;
@@ -564,7 +697,9 @@ public final class Walker {
     }
 
     private void tear(long at) {
-        if (!ground.tear(Place.x(at), Place.y(at), Place.z(at))) past.add(at);
+        int firm = Toughness.firm(ground.cell(Place.x(at), Place.y(at), Place.z(at)));
+        if (ground.tear(Place.x(at), Place.y(at), Place.z(at))) broke += firm;
+        else past.add(at);
         torn++;
     }
 
@@ -614,13 +749,20 @@ public final class Walker {
     }
 
     private void face(double toX, double toZ) {
-        turn((float) Math.toDegrees(Math.atan2(x - toX, toZ - z)));
+        turn(yaw(toX - x, toZ - z));
     }
 
     private void turn(float to) {
-        float off = to - yaw;
-        off -= 360 * (float) Math.floor((off + 180) / 360);
-        yaw += Math.clamp(off, -TURN, TURN);
+        yaw += Math.clamp(wrap(to - yaw), -body.turn, body.turn);
+    }
+
+    /** Which way that is, as the game counts it. */
+    private static float yaw(double dx, double dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    private static float wrap(float degrees) {
+        return degrees - 360 * (float) Math.floor((degrees + 180) / 360);
     }
 
     private static int floor(double at) {
@@ -676,6 +818,16 @@ public final class Walker {
         return windingUp > 0 || sinceTorn < LET_GO;
     }
 
+    /** How many firm blocks it has torn out in the last tick, however fast it was. */
+    public int broke() {
+        return broke;
+    }
+
+    /** Is it in water that is so deep that it swims? */
+    public boolean isSwimming() {
+        return !leaping && floats(blockX(), blockY(), blockZ());
+    }
+
     public boolean isClimbing() {
         return climbing;
     }
@@ -692,7 +844,7 @@ public final class Walker {
 
     /** Does it get at somebody in that block right now, without a wall in between? @param near with so many blocks between them it still does */
     public boolean gets(int toX, int toY, int toZ, int near) {
-        return stance != Stance.SHAFT && body.room(stance).gets(this::sum, blockX(), blockY(), blockZ(), toX, toY, toZ, near);
+        return stance != Stance.SHAFT && body.room(stance).gets(this::sum, blockX(), blockY(), blockZ(), toX, toY, toZ, near, body.rips);
     }
 
     private long sum(int x0, int y0, int z0, int x1, int y1, int z1) {

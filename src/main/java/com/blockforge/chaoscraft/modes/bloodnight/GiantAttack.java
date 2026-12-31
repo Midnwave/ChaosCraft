@@ -171,12 +171,16 @@ abstract class GiantAttack extends AbstractAttack {
     }
 
     /**
-     * Hits somebody, unless something firm is in between. Then that is gone instead.
+     * Hits somebody, unless something firm is in between. Then that is gone instead. When it rips through everything both happens.
      *
      * @param wall the middle of what is in between, or null when nothing is
      * @return whether they were hit
      */
     protected final boolean lands(Player who, Location wall, String death, Push push) {
+        if (wall != null && giant().rips(wall)) {
+            giant().rip(wall.getX(), wall.getY(), wall.getZ(), AROUND, WALL);
+            wall = null;
+        }
         if (wall == null) {
             hit(who, 1, death, push.of(giant(), who));
             return true;

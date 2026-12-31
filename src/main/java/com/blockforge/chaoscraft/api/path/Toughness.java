@@ -33,6 +33,8 @@ public final class Toughness {
     private static final long FIRM = 1L << 32, NEVER = 1L << 48;
     /** It goes right through this without slowing down, and tears it out on the way. When many blocks are added up that does not say anything any more. */
     private static final long SOFT = 1L << 60, COUNTS = SOFT - 1;
+    /** Water, lava, or something that is full of it. The same goes for that. */
+    private static final long WET = 1L << 63;
     /** What nobody has looked at. That is so many that are in the way for good that nobody gets in there, whatever is taken off it and when it is added up a few times. */
     static final long OUTSIDE = 512 * NEVER;
     /** What grows like a tree and is in none of the game's lists of them. */
@@ -49,7 +51,7 @@ public final class Toughness {
     /** @param soft it goes right through trees, and through whatever has a hardness of 0 of its own */
     public Toughness(Map<Block, Double> own, boolean soft) {
         cells = new long[Block.BLOCK_STATE_REGISTRY.size()];
-        for (BlockState state : Block.BLOCK_STATE_REGISTRY) cells[Block.getId(state)] = look(state, own.get(state.getBlock()), soft);
+        for (BlockState state : Block.BLOCK_STATE_REGISTRY) cells[Block.getId(state)] = look(state, own.get(state.getBlock()), soft) | (state.getFluidState().isEmpty() ? 0 : WET);
     }
 
     private static boolean isTree(BlockState state) {
@@ -102,7 +104,12 @@ public final class Toughness {
 
     /** Does it go right through this one block and tear it out on the way? */
     public static boolean soft(long cell) {
-        return cell >>> 60 != 0;
+        return (cell & SOFT) != 0;
+    }
+
+    /** Is this one block full of water or lava? */
+    public static boolean wet(long cell) {
+        return (cell & WET) != 0;
     }
 
     /** Does this one block hold somebody who stands on it, however easily something big goes through it? */

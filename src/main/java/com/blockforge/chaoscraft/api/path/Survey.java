@@ -34,6 +34,8 @@ public final class Survey {
     /** Everything between the lowest corner and each block. */
     private final long[] sums;
     private final int nextZ, nextX;
+    /** How many wet blocks in a row there are from each block downwards, or null when nothing there is wet. */
+    private byte[] wet;
 
     /** @param use an old array to use again when it is big enough, or null */
     public Survey(Area area, Source land, Toughness toughness, long[] use) {
@@ -54,6 +56,7 @@ public final class Survey {
             for (int z = 0; z < area.sizeZ; z++) {
                 int at = side + (z + 1) * nextZ;
                 long column = 0;
+                int deep = 0;
                 sums[at] = 0;
                 for (int y = 0; y < area.sizeY; y++) {
                     BlockState state = land.at(area.x + x, area.y + y, area.z + z);
@@ -64,9 +67,23 @@ public final class Survey {
                     column += cell;
                     at++;
                     sums[at] = column + sums[at - nextX] + sums[at - nextZ] - sums[at - nextX - nextZ];
+                    deep = Toughness.wet(cell) ? Math.min(deep + 1, Byte.MAX_VALUE) : 0;
+                    if (deep == 0) continue;
+                    if (wet == null) wet = new byte[area.sizeX * area.sizeY * area.sizeZ];
+                    wet[wet(x, y, z)] = (byte) deep;
                 }
             }
         }
+    }
+
+    private int wet(int x, int y, int z) {
+        return (x * area.sizeZ + z) * area.sizeY + y;
+    }
+
+    /** Is a block full of water or lava, and so many in all with those above it? */
+    boolean isWet(int x, int y, int z, int blocks) {
+        int top = y + blocks - 1;
+        return wet != null && area.has(x, y, z) && area.has(x, top, z) && wet[wet(x - area.x, top - area.y, z - area.z)] >= blocks;
     }
 
     /** The array it is kept in, for the next one. */

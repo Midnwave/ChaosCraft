@@ -29,7 +29,8 @@ class ToughnessTest {
     @Test
     void knowsWhatIsInTheWay() {
         assertEquals(0, of(Blocks.AIR));
-        assertEquals(0, of(Blocks.WATER));
+        assertTrue(Toughness.wet(of(Blocks.WATER)) && Toughness.wet(of(Blocks.LAVA)) && !Toughness.wet(of(Blocks.STONE)) && !Toughness.wet(0));
+        assertTrue(Toughness.open(of(Blocks.WATER)) && Toughness.work(of(Blocks.WATER)) == 0 && Toughness.firm(of(Blocks.WATER)) == 0 && !Toughness.soft(of(Blocks.WATER)));
         assertEquals(Toughness.STONE, Toughness.work(of(Blocks.STONE)));
         assertEquals(1, Toughness.firm(of(Blocks.STONE)));
         assertFalse(Toughness.blocked(of(Blocks.STONE)) || Toughness.soft(of(Blocks.STONE)));

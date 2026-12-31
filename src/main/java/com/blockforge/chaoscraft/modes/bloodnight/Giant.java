@@ -79,7 +79,9 @@ final class Giant implements Ground {
     static final double EYES = 9.6;
     private static final double MOUTH = 2;
     /** Blocks that fly apart, and that can be heard to break, in one tick. */
-    private static final int DUST = 4, CRACKS = 1;
+    private static final int DUST = 8, CRACKS = 2;
+    /** When it goes right through so many firm blocks at once that is a crash, and there is no other one for so many ticks. */
+    private static final int CRASH = 3, CRASHES = 10;
     /** When everybody has to hear it, a scream sounds as if it were no further away than this share of how far it can be heard. */
     private static final double EVERYWHERE = 0.2;
     /** What is left of it for a moment when it is gone all at once, and what glows in that for so many ticks. */
@@ -156,7 +158,7 @@ final class Giant implements Ground {
     /** What the model was told last. */
     private int shownAt = -1, shown = -1;
     private double shownTempo = 1;
-    private int dust, cracks;
+    private int dust, cracks, crashed = -CRASHES;
 
     Giant(BloodNightMode mode, Toughness toughness, Location from) {
         this.mode = mode;
@@ -460,6 +462,7 @@ final class Giant implements Ground {
             findWay();
             walker.tick();
         }
+        if (walker.broke() >= CRASH) crashes();
         pace += (walker.strode() * 20 - pace) * 0.35;
         if (place == null || distance(place) > PLACE) {
             place = at();
@@ -477,6 +480,13 @@ final class Giant implements Ground {
         }
         chunks.follow(at(), HELD);
         show();
+    }
+
+    /** It has gone right through something. */
+    private void crashes() {
+        if (age - crashed < CRASHES || walker.stance().isUnderground()) return;
+        crashed = age;
+        mode.noise(Text.RIPS, place(0, EYES / 2, 1), random.nextDouble() * 0.2 - 0.1);
     }
 
     /** One tick in which the night stands still. */
@@ -574,6 +584,16 @@ final class Giant implements Ground {
         return (int) Math.floor(at);
     }
 
+    /** Does it go through walls as if they were not there? */
+    boolean rips() {
+        return mode.config().on(BloodSetting.BREAKS) && mode.config().on(BloodSetting.RIPS);
+    }
+
+    /** And through that block as well? */
+    boolean rips(Location block) {
+        return rips() && !Toughness.blocked(cell(block.getBlockX(), block.getBlockY(), block.getBlockZ()));
+    }
+
     /** Does a block stop its claws? What has contents never breaks and it squeezes past that, so nobody can be safe behind it. */
     static boolean stops(BlockState state, Toughness toughness) {
         return state != null && !state.hasBlockEntity() && Toughness.firm(toughness.of(state)) > 0;
@@ -626,6 +646,7 @@ final class Giant implements Ground {
             case FOURS, TUNNEL -> pace > STANDS || walker.isTearing() ? Pose.HUNT : Pose.CROUCH;
             case UPRIGHT -> {
                 if (walker.isLeaping() || walker.isFalling()) yield Pose.LEAP;
+                if (walker.isSwimming()) yield Pose.HUNT;
                 if (walker.isClimbing()) yield Pose.CLIMB;
                 if (pace > RUNS) yield Pose.RUN;
                 yield walker.isTearing() ? Pose.TEAR : pace > STANDS ? Pose.WALK : rests;
@@ -856,7 +877,8 @@ final class Giant implements Ground {
 
     /** How high it is right now, in blocks. */
     private double height() {
-        return height(walker.stance());
+        // Only its head and its back are out of the water
+        return height(walker.stance() == Stance.UPRIGHT && walker.isSwimming() && !acts ? Stance.FOURS : walker.stance());
     }
 
     private double height(Stance stance) {
@@ -955,7 +977,21 @@ final class Giant implements Ground {
 
     /** Is it in the middle of tearing something down? */
     boolean isTearing() {
-        return walker.isTearing();
+        return walker.isTearing() || walker.broke() > 0;
+    }
+
+    /** Is the water it is in too deep for it to stand? */
+    boolean isSwimming() {
+        return walker.isSwimming();
+    }
+
+    /** How far its body is turned away from where it goes for whoever sees it, in degrees, or 0 when nobody can. */
+    double twist() {
+        try {
+            return model == null ? 0 : Math.abs((model.bodyYaw() - walker.yaw() + 540) % 360 - 180);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return 0;
+        }
     }
 
     /** How often it has turned up somewhere without going there. */

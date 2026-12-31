@@ -24,8 +24,10 @@ enum Gait {
     private static final double GENTLY = 1.0 / 30, SPARINGLY = 0.3;
     /** Next to its usual speed: through something it tears down while it runs, and close to the ground when it is in no hurry. */
     private static final double WADES = 0.3, CREEPS = 0.8;
-    /** Seconds until it tears into something, and until it is up or down. */
-    private static final double WIND_UP = 0.5, CHANGE = 0.3;
+    /** Seconds until it tears into something, and until it is up or down, also when nothing slows it down. */
+    private static final double WIND_UP = 0.5, CHANGE = 0.3, QUICKLY = 0.15;
+    /** So much of it is under water when it swims, at its usual size and at the most, in blocks. */
+    private static final int DRAFT = 4, DEEPEST = 3;
 
     /** How big it is like that, how fast and how strong. @param of what the settings say */
     Physique physique(ToDoubleFunction<BloodSetting> of) {
@@ -37,8 +39,11 @@ enum Gait {
         // Without any strength it would take forever, and that is not a number
         double strength = breaks ? Toughness.STONE * of.applyAsDouble(BloodSetting.STRENGTH) * part : 1;
         int shove = breaks ? (int) Math.round(Toughness.STONE * of.applyAsDouble(BloodSetting.SHOVES) * (this == WANDER ? GENTLY : 1)) : 0;
-        double wades = this == WANDER ? walks : runs * WADES;
-        Physique body = new Physique(of.applyAsDouble(BloodSetting.CLIMBS), wades, strength, shove, WIND_UP, CHANGE)
+        double wades = this == WANDER ? walks : runs * WADES, swims = of.applyAsDouble(BloodSetting.SWIMS);
+        // Only when it is after somebody, and not while it walks around
+        boolean rips = breaks && this != WANDER && on(of, BloodSetting.RIPS);
+        Physique body = new Physique(of.applyAsDouble(BloodSetting.CLIMBS), wades, strength, shove, WIND_UP, rips ? QUICKLY : CHANGE).rips(rips)
+                .swims(this == WANDER ? Math.min(walks, swims) : swims, Math.clamp(scaled(DRAFT, size), 1, DEEPEST)).turns(of.applyAsDouble(BloodSetting.TURNS))
                 .with(Stance.UPRIGHT, scaled(FEET, size), switch (this) {
                     case WANDER -> walks;
                     case PROWL -> Math.min(runs, prowls * CREEPS);
