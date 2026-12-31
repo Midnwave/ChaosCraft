@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -61,6 +62,8 @@ public final class StandIn implements InvocationHandler {
     public Entity vehicle;
     /** Gets the particles that only this one would see, while a film is made. */
     public Consumer<Object[]> watch;
+    /** Gets the names of the sounds it is played, right when that happens, and where they come from, or null when that is not a place. */
+    public BiConsumer<String, Location> ears;
 
     public StandIn(Location at) {
         this("Nobody", at);
@@ -120,7 +123,12 @@ public final class StandIn implements InvocationHandler {
                 yield null;
             }
             case "playSound" -> {
-                for (Object arg : args) if (arg instanceof String sound) heard.add(sound);
+                Location from = args[0] instanceof Location place ? place : null;
+                for (Object arg : args) {
+                    if (!(arg instanceof String sound)) continue;
+                    heard.add(sound);
+                    if (ears != null) ears.accept(sound, from);
+                }
                 yield null;
             }
             case "sendMultiBlockChange" -> {
@@ -159,8 +167,9 @@ public final class StandIn implements InvocationHandler {
     }
 
     /** Something that knows one answer and nothing else. */
-    private static Object only(Class<?> type, String what, Object answer) {
-        return Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{type}, (self, method, args) -> method.getName().equals(what) ? answer : nothing(method.getReturnType()));
+    public static <T> T only(Class<T> type, String what, Object answer) {
+        return type.cast(Proxy.newProxyInstance(StandIn.class.getClassLoader(), new Class<?>[]{type},
+                (self, method, args) -> method.getName().equals(what) ? answer : nothing(method.getReturnType())));
     }
 
     private static Object nothing(Class<?> type) {

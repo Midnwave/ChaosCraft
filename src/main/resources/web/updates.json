@@ -2,6 +2,18 @@
   "updates": [
     {
       "date": "2026-12-30",
+      "title": "Blood Night on the web panel, and whole nights with fake players",
+      "changes": [
+        "Blood Night has a tab of its own on the panel. Every setting is a slider, a switch or a field with a short explanation, and an arrow brings back the usual value",
+        "The words on the screen, the commands that still work and how hard each block is for the giant are lists that can be changed there",
+        "Its 12 attacks are on the Attacks tab, with damage, pause and how often each one is picked. While a night runs, \"Try it\" makes the giant do one right away",
+        "The sliders on the Boss tabs and the Sun tab can be put back to the usual value as well",
+        "The self-test now plays three whole nights with fake players: one player of each kind, one who does everything right, and a crowd of 24. They camp, sneak, make noise, help with the hearts, throw things, build, dig, climb, follow others or log out, and whoever is hit four times is out",
+        "At the end it says how each of them did, for how long the giant was after one player, how often it teleported and how much of the server's time a tick takes. --quick leaves these nights out"
+      ]
+    },
+    {
+      "date": "2026-12-30",
       "title": "Blood Night: the chase. It knows where you are, and each attack has its own answer",
       "changes": [
         "When the first song is over the giant hunts everyone, with 12 attacks. A wall stops its claws once, a roof stops them from above, and whoever steps aside in time is not bitten. It also strikes during the first song when it catches up with somebody, which can be turned off",

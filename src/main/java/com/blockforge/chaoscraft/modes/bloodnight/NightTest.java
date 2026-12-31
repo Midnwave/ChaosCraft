@@ -69,7 +69,7 @@ import java.util.logging.LogRecord;
  * what it was and nothing may be left behind.
  */
 final class NightTest extends BukkitRunnable implements Listener {
-    /** The parts that can be run alone, in the order they are played. */
+    /** The parts that can be run alone. */
     static final List<String> PARTS = List.of("night", "senses", "attacks", "chase");
     static final String QUICK = "--quick";
     /** Whose listeners hear about what the stand-ins do. */
@@ -137,8 +137,9 @@ final class NightTest extends BukkitRunnable implements Listener {
     private long time;
     private int began;
 
+    /** How long each tick has taken, in nanoseconds, how many that are, and how many there were before the scene that is played. */
     private long[] took = new long[16_384];
-    private int ticks, slowest;
+    private int ticks, ticksBefore;
 
     /** Hears what goes wrong and is only written to the log. */
     private final Handler ears = new Handler() {
@@ -165,11 +166,13 @@ final class NightTest extends BukkitRunnable implements Listener {
         this.chunkZ = world.getSpawnLocation().getBlockZ() >> 4;
     }
 
-    private static List<Scene> all() {
+    /** In the order they are played. */
+    static List<Scene> all() {
         List<Scene> all = new ArrayList<>(NightScenes.all());
         all.addAll(SenseScenes.all());
         all.addAll(AttackScenes.all());
         all.addAll(ChaseScenes.all());
+        all.addAll(FullNights.all());
         return all;
     }
 
@@ -312,6 +315,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         teleports.clear();
         awaited = null;
         strays = 0;
+        ticksBefore = ticks;
         cast.clear();
         scene.takes(this, mode, home.clone()).forEach(actor -> cast.add(actor.player));
         mode.standIns(cast);
@@ -470,8 +474,25 @@ final class NightTest extends BukkitRunnable implements Listener {
 
     private void time(long nanos) {
         if (ticks == took.length) took = Arrays.copyOf(took, ticks * 2);
-        if (nanos > took[slowest]) slowest = ticks;
         took[ticks++] = nanos;
+    }
+
+    /** How much of the server's time the night has taken so far, in milliseconds a tick. */
+    double cost() {
+        return Arrays.stream(took, ticksBefore, ticks).average().orElse(0) / 1e6;
+    }
+
+    /** The same in words. */
+    String times() {
+        return times(ticksBefore);
+    }
+
+    private String times(int from) {
+        long[] sorted = Arrays.copyOfRange(took, from, ticks);
+        if (sorted.length == 0) return "server time: not a single tick";
+        Arrays.sort(sorted);
+        return String.format(Locale.ROOT, "server time: %.2f ms a tick, 99 of 100 ticks under %.1f ms, the slowest %.1f ms",
+                Arrays.stream(sorted).average().orElse(0) / 1e6, sorted[(int) (sorted.length * 0.99)] / 1e6, sorted[sorted.length - 1] / 1e6);
     }
 
     private void close() {
@@ -536,7 +557,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         Block block = world.getBlockAt(x, y, z);
         if (isKept(block)) return;
         BlockState was = block.getState();
-        built.putIfAbsent(Place.pack(x, y, z), was);
+        remember(block);
         standing.put(Place.pack(x, y, z), what.getMaterial());
         block.setBlockData(what, false);
         show(new BlockPlaceEvent(block, was, block.getRelative(BlockFace.DOWN), new ItemStack(what.getMaterial()), actor.player, true, EquipmentSlot.HAND));
@@ -550,6 +571,17 @@ final class NightTest extends BukkitRunnable implements Listener {
         mode.land().build(new BlockPos(x, y, z), what, false);
     }
 
+    /** A stand-in is about to change something. When the giant was there before them, what counts is what that was at first. */
+    private void remember(Block block) {
+        int x = block.getX(), y = block.getY(), z = block.getZ();
+        long place = Place.pack(x, y, z);
+        if (built.containsKey(place)) return;
+        BlockState was = block.getState();
+        var atFirst = mode.land() != null && mode.land().record().has(place) ? before.was(x, y, z) : null;
+        if (atFirst != null) was.setBlockData(atFirst.asBlockData());
+        built.put(place, was);
+    }
+
     /** Whatever has something in it stays where it is: this is a real world, and it may belong to somebody. */
     private static boolean isKept(Block block) {
         return block.getState() instanceof TileState;
@@ -558,8 +590,8 @@ final class NightTest extends BukkitRunnable implements Listener {
     /** A stand-in breaks a block, its own or one of the land. The land is put right by the test, as players may break what they like. */
     void dig(StandIn actor, int x, int y, int z) {
         Block block = world.getBlockAt(x, y, z);
-        if (isKept(block)) return;
-        built.putIfAbsent(Place.pack(x, y, z), block.getState());
+        if (block.isEmpty() || isKept(block)) return;
+        remember(block);
         standing.remove(Place.pack(x, y, z));
         show(new BlockBreakEvent(block, actor.player));
         block.setType(Material.AIR, false);
@@ -569,7 +601,7 @@ final class NightTest extends BukkitRunnable implements Listener {
     void pour(StandIn actor, int x, int y, int z) {
         Block block = world.getBlockAt(x, y, z);
         if (isKept(block)) return;
-        built.putIfAbsent(Place.pack(x, y, z), block.getState());
+        remember(block);
         standing.put(Place.pack(x, y, z), Material.WATER);
         show(new PlayerBucketEmptyEvent(actor.player, block, block.getRelative(BlockFace.DOWN), BlockFace.UP, Material.WATER_BUCKET, new ItemStack(Material.BUCKET), EquipmentSlot.HAND));
         block.setType(Material.WATER, false);
@@ -650,14 +682,6 @@ final class NightTest extends BukkitRunnable implements Listener {
         end(null);
     }
 
-    private void reportTimes() {
-        if (ticks == 0) return;
-        long[] sorted = Arrays.copyOf(took, ticks);
-        Arrays.sort(sorted);
-        report.accept(String.format(Locale.ROOT, "  server time: %.2f ms a tick, 99 of 100 ticks under %.1f ms, the slowest %.1f ms",
-                Arrays.stream(sorted).sum() / 1e6 / ticks, sorted[(int) (ticks * 0.99)] / 1e6, sorted[ticks - 1] / 1e6));
-    }
-
     /** Breaks off and puts everything back at once. */
     void stop(String why) {
         if (over) return;
@@ -685,7 +709,7 @@ final class NightTest extends BukkitRunnable implements Listener {
             report.accept("Self-test stopped, " + why + ". What it did to the land has been put back.");
             return;
         }
-        reportTimes();
+        if (ticks > 0) report.accept("  " + times(0));
         List<String> after = problems.getOrDefault("The world afterwards", List.of());
         after.forEach(problem -> report.accept("  PROBLEM: " + problem));
         int wrong = problems.values().stream().mapToInt(List::size).sum();

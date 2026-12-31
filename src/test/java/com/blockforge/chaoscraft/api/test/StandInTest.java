@@ -4,11 +4,14 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TNTPrimed;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -79,6 +82,24 @@ class StandInTest {
         assertTrue(player.isDead());
         player.spigot().respawn();
         assertFalse(player.isDead());
+    }
+
+    @Test
+    void tellsRightAwayWhatItHearsAndFromWhere() {
+        Map<String, Location> heard = new HashMap<>();
+        nobody.ears = heard::put;
+        nobody.player.playSound(new Location(null, 4, 5, 6), "heart", 1, 1);
+        nobody.player.playSound(nobody.player, "breath", 1, 1);
+        assertEquals(new Location(null, 4, 5, 6), heard.get("heart"));
+        assertTrue(heard.containsKey("breath"));
+        assertNull(heard.get("breath"), "that comes from somebody and not from a place");
+    }
+
+    @Test
+    void canBringSomethingAlongThatOnlyKnowsOneAnswer() {
+        TNTPrimed bang = StandIn.only(TNTPrimed.class, "getSource", nobody.player);
+        assertSame(nobody.player, bang.getSource());
+        assertEquals(0, bang.getFuseTicks());
     }
 
     /** A number of the wrong kind would only be found out in the middle of a self-test. */

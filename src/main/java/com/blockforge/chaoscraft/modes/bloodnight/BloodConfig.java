@@ -131,8 +131,8 @@ public final class BloodConfig {
     }
 
     /** Blocks that are to be harder or softer for it than they are in the game. */
-    private static final String HARDNESS = "giant.hardness";
-    private static final List<String> HARD = List.of("obsidian 50", "crying_obsidian 50", "netherite_block 50", "ancient_debris 30", "reinforced_deepslate 55");
+    static final String HARDNESS = "giant.hardness";
+    static final List<String> HARD = List.of("obsidian 50", "crying_obsidian 50", "netherite_block 50", "ancient_debris 30", "reinforced_deepslate 55");
     private static final String WORDS = "/bloodnight/words.yml";
 
     private static final String WARNED = "wait %chaoscraft_blood_warning_ticks%";
@@ -144,7 +144,7 @@ public final class BloodConfig {
     private static final List<String> READY = List.of("biome spoof %player% bloodnight");
     private static final List<String> END = List.of("biome stop");
     /** What players may still do, next to turning the flashing off for themselves. */
-    private static final List<String> COMMANDS = List.of("msg", "tell", "r", "help", "cc flashing");
+    static final List<String> COMMANDS = List.of("msg", "tell", "r", "help", "cc flashing");
     /** How long the two parts are when their songs are not there, in seconds. */
     private static final Map<Text, Integer> WITHOUT_SONG = Map.of(Text.STEALTH_SONG, 300, Text.CHASE_SONG, 240);
 
@@ -205,7 +205,8 @@ public final class BloodConfig {
         return added;
     }
 
-    private static YamlConfiguration usualWords() {
+    /** The words a new file gets, in lists that are where they are in the file. */
+    static YamlConfiguration usualWords() {
         try (Reader in = new InputStreamReader(BloodConfig.class.getResourceAsStream(WORDS), StandardCharsets.UTF_8)) {
             return YamlConfiguration.loadConfiguration(in);
         } catch (IOException e) {
@@ -282,19 +283,38 @@ public final class BloodConfig {
         return new Toughness(hardness(file.get().getStringList(HARDNESS), line -> plugin.getLogger().warning("[Blood Night] There is no such block in " + HARDNESS + ": " + line)));
     }
 
+    /**
+     * A line about how hard a block is, like "obsidian 50".
+     *
+     * @param name     the block, or all of the line when it does not end with a number
+     * @param hardness NaN when it does not
+     */
+    record Hard(String name, double hardness) {
+        static Hard of(String line) {
+            String[] words = line.trim().split("[\\s:=]+(?=[^\\s:=]+$)");
+            try {
+                if (words.length == 2) return new Hard(words[0], Double.parseDouble(words[1]));
+            } catch (NumberFormatException e) {
+                // It ends with something else
+            }
+            return new Hard(line.trim(), Double.NaN);
+        }
+
+        /** The block it is about, or null when the line makes no sense. */
+        Block block() {
+            Identifier id = Double.isFinite(hardness) ? Identifier.tryParse(name.toLowerCase(Locale.ROOT)) : null;
+            return id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+        }
+    }
+
     /** @param lines each a block and how hard it is @param unknown hears about those that make no sense */
     static Map<Block, Double> hardness(List<String> lines, Consumer<String> unknown) {
         Map<Block, Double> hardness = new HashMap<>();
         for (String line : lines) {
-            String[] words = line.trim().split("[\\s:=]+(?=[^\\s:=]+$)");
-            Identifier name = Identifier.tryParse(words[0].toLowerCase(Locale.ROOT));
-            Block block = name == null ? null : BuiltInRegistries.BLOCK.getOptional(name).orElse(null);
-            try {
-                if (block != null && words.length == 2) hardness.put(block, Double.valueOf(words[1]));
-                else unknown.accept(line);
-            } catch (NumberFormatException e) {
-                unknown.accept(line);
-            }
+            Hard hard = Hard.of(line);
+            Block block = hard.block();
+            if (block == null) unknown.accept(line);
+            else hardness.put(block, hard.hardness());
         }
         return hardness;
     }

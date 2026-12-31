@@ -54,6 +54,16 @@ class AttackScenesTest {
         return false;
     }
 
+    /** What went wrong is kept by the title, and each part can be run alone. */
+    @Test
+    void everySceneHasATitleOfItsOwnAndAPart() {
+        List<Scene> all = NightTest.all();
+        assertEquals(all.size(), all.stream().map(scene -> scene.title).distinct().count());
+        assertEquals(Set.copyOf(NightTest.PARTS), all.stream().map(scene -> scene.part).collect(Collectors.toSet()));
+        assertTrue(all.stream().anyMatch(Scene::isLong), "the whole nights are left out of a quick look");
+        assertFalse(all.stream().allMatch(Scene::isLong));
+    }
+
     @Test
     void eachAttackHasOne() {
         assertEquals(Strikes.all(null).stream().map(GiantAttack::getId).collect(Collectors.toSet()), duels().stream().map(duel -> duel.attack).collect(Collectors.toSet()));

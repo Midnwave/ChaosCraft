@@ -1,7 +1,9 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
+import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
@@ -53,6 +55,8 @@ import java.util.stream.Collectors;
  */
 public final class BloodNightMode extends AbstractMode {
     public static final String NAME = "bloodnight";
+    /** What the difficulty can change here, next to what counts for every mode. */
+    public static final Set<Knob> KNOBS = Set.of(Knob.SPEED, Knob.COACHING);
     /** What it is called in the log and in chat. */
     static final String TITLE = "Blood Night";
     private static final int WELCOME_TICKS = 40;
@@ -324,6 +328,33 @@ public final class BloodNightMode extends AbstractMode {
     @Override
     public LivingEntity getBoss() {
         return giant == null ? null : giant.mob();
+    }
+
+    /** Its own, as that mob has as good as none. */
+    @Override
+    public Health getBossHealth() {
+        return giant == null ? null : new Health(giant.health(), config.number(BloodSetting.GIANT_HEALTH));
+    }
+
+    /** Can it only do that when the chase has begun? */
+    public static boolean isOnlyForTheChase(AbstractAttack attack) {
+        return attack instanceof GiantAttack one && one.isOnlyForTheChase();
+    }
+
+    /**
+     * Makes it do something to somebody right now, from where it is.
+     *
+     * @return null when it does, otherwise why not
+     */
+    public String throwAt(Player player, String id) {
+        if (!(attacks.get(1, AttackType.BOSS, id) instanceof GiantAttack attack)) return "There is no attack called " + id;
+        if (giant == null) return "The giant is not there. It comes with the first song of a night";
+        if (!isPlaying(player)) return player.getName() + " does not take part in this night";
+        if (!giant.isUp() || giant.isDead()) return "The giant is under the ground right now. Try again in a moment";
+        strikes.clear();
+        giant.breakOff();
+        strikes.begin(attack, player);
+        return null;
     }
 
     /** Notices that the timer runs, and makes the jump that was asked for. */

@@ -6,10 +6,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,8 +37,35 @@ class BossFieldsTest {
         }
         assertTrue(BossFields.sun("daybreak"));
         assertFalse(BossFields.sun("bluemoon"));
+        assertTrue(BossFields.blood("bloodnight"));
+        assertFalse(BossFields.blood("daybreak"));
+        assertNull(BossFields.tab("chain"));
         assertFalse(BossFields.has("chain"));
         assertTrue(BossFields.of("chain").isEmpty());
+    }
+
+    /** What the page puts between the groups goes by their names, so a new name for one would lose it. */
+    @Test
+    void thePageHasTheTabsAndKnowsTheGroups() throws IOException {
+        String page = resource("/web/index.html"), script = resource("/web/app.js");
+        Map<String, List<String>> between = Map.of("daybreak", List.of("Blocks in the sun", "Supplies", "The last minute"),
+                "bloodnight", List.of("The night", "Players", "The screen", "The giant", "What it breaks"));
+        between.forEach((mode, names) -> {
+            String tab = BossFields.tab(mode);
+            assertTrue(page.contains("data-tab=\"" + tab + "\""), "no button for " + tab);
+            assertTrue(script.contains("async function " + tab + "()"), "nothing on the tab " + tab);
+            Set<String> groups = BossFields.of(mode).stream().map(BossFields.Field::group).collect(Collectors.toSet());
+            for (String name : names) {
+                assertTrue(groups.contains(name), mode + " has no group called " + name);
+                assertTrue(script.contains("'" + name + "': {") || script.contains(" " + name + ": {"), "the page does not know " + name);
+            }
+        });
+    }
+
+    private static String resource(String name) throws IOException {
+        try (InputStream in = BossFieldsTest.class.getResourceAsStream(name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     @Test

@@ -5,10 +5,6 @@ import com.blockforge.chaoscraft.api.test.StandIn;
 import com.blockforge.chaoscraft.modes.bloodnight.Attention.Clue;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Shout;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
-import io.papermc.paper.chat.ChatRenderer;
-import io.papermc.paper.event.player.AsyncChatEvent;
-import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import net.kyori.adventure.text.Component;
 import org.bukkit.GameEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,19 +15,16 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Interaction;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BellRingEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
-import org.bukkit.event.entity.ProjectileHitEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.GenericGameEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -169,20 +162,12 @@ final class SenseScenes {
             return mode.stealth() == null ? "it is gone" : "it " + mode.giant().says() + " and " + mode.stealth().stalker().says();
         }
 
-        /** Lets it know that somebody does something that can be heard. */
         final void makes(GameEvent what, Location at) {
-            test.show(new GenericGameEvent(what, at, hides.player, what.getRange(), false));
+            makes(hides, what, at);
         }
 
         final void lands(Class<? extends Projectile> what, Location at) {
-            Projectile thrown = at.getWorld().createEntity(at, what);
-            thrown.setShooter(hides.player);
-            test.show(new ProjectileHitEvent(thrown, null, at.getBlock(), BlockFace.UP));
-        }
-
-        /** What can be clicked and has grown there. */
-        final List<Entity> grown(String tag) {
-            return home.getWorld().getEntitiesByClass(Interaction.class).stream().filter(one -> one.getScoreboardTags().contains(tag)).map(Entity.class::cast).toList();
+            lands(hides, what, at);
         }
 
         /** Whoever is not where they were a moment ago is not running, they were moved. */
@@ -429,7 +414,7 @@ final class SenseScenes {
                 // Only after they have seen it, that is soon enough
                 if (!heard(hides, Text.EYE_STARES)) return;
                 for (Entity eye : grown("chaoscraft_eye")) {
-                    if (!test.show(new PrePlayerAttackEntityEvent(hides.player, eye, true)).isCancelled()) test.problem("a red eye can be hurt like an animal");
+                    if (!hits(hides, eye)) test.problem("a red eye can be hurt like an animal");
                     hit++;
                 }
                 hides.heard.clear();
@@ -475,7 +460,7 @@ final class SenseScenes {
         }
 
         private void squeeze() {
-            if (heart != null) test.show(new PlayerInteractEntityEvent(hides.player, heart, EquipmentSlot.HAND));
+            if (heart != null) touches(hides, heart);
         }
 
         /** Waits for its next beat, as somebody would who listens to it. */
@@ -547,7 +532,7 @@ final class SenseScenes {
         private static final double THERE = 2;
 
         Lured() {
-            super("A bell, a jukebox and a note block lure it");
+            super("A bell, a jukebox, a note block and TNT lure it");
         }
 
         @Override
@@ -556,6 +541,11 @@ final class SenseScenes {
                 lure(Material.BELL, bell -> test.show(new BellRingEvent(bell, BlockFace.NORTH, hides.player)));
                 lure(Material.JUKEBOX, box -> test.show(new PlayerInteractEvent(hides.player, Action.RIGHT_CLICK_BLOCK, new ItemStack(Material.MUSIC_DISC_13), box, BlockFace.UP)));
                 lure(Material.NOTE_BLOCK, note -> makes(GameEvent.NOTE_BLOCK_PLAY, note.getLocation()));
+                // Nothing blows up here, it only has to know who has lit it
+                Location bang = near(0, 20);
+                TNTPrimed lit = StandIn.only(TNTPrimed.class, "getSource", hides.player);
+                test.show(new GenericGameEvent(GameEvent.EXPLODE, bang, lit, GameEvent.EXPLODE.getRange(), false));
+                hears("TNT", bang);
             });
         }
 
@@ -563,8 +553,13 @@ final class SenseScenes {
             Location at = near(0, 20);
             test.build(hides, at.getBlockX(), at.getBlockY(), at.getBlockZ(), what);
             use.accept(at.getBlock());
+            hears("a " + what.getKey().getKey(), at);
+        }
+
+        /** It has to know about that place now, and then it forgets it again. */
+        private void hears(String what, Location at) {
             Clue clue = lured(at);
-            if (clue == null || clue.distance(at.getX(), at.getY(), at.getZ()) > THERE) test.problem("it does not hear a " + what.getKey().getKey());
+            if (clue == null || clue.distance(at.getX(), at.getY(), at.getZ()) > THERE) test.problem("it does not hear " + what);
             mode.stealth().attention().forget(clue);
         }
     }
@@ -634,6 +629,15 @@ final class SenseScenes {
             if (mode.giant().isUp() && mode.giant().distance(hides.at()) < AWAY) hides.at(away());
         }
 
+        /** They look around in the open, as it needs some room in front of them to stand there. */
+        private void looksAround() {
+            keepsAway();
+            Location at = hides.at();
+            if (now++ % 40 == 0) at.setYaw(at.getYaw() + 35);
+            hides.at(at);
+            if ("1".equals(mode.hud().value(hides.player.getUniqueId(), "black"))) black++;
+        }
+
         /** Its own steps can be heard from far away, but they do not sound like the ground. */
         private boolean isFollowed() {
             String own = mode.config().text(Text.STEP_BEHIND);
@@ -654,16 +658,21 @@ final class SenseScenes {
                         return isFollowed();
                     })
                     .then(() -> only(BloodSetting.BLINKS))
-                    .during(40 * SECOND, () -> {
-                        keepsAway();
-                        // They look around, as it needs some room in front of them
-                        Location at = hides.at();
-                        if (now++ % 40 == 0) at.setYaw(at.getYaw() + 35);
-                        hides.at(at);
-                        if ("1".equals(mode.hud().value(hides.player.getUniqueId(), "black"))) black++;
-                    })
+                    .during(40 * SECOND, this::looksAround)
                     .then(() -> {
                         if (black == 0) test.note("there was no room for it to stand in front of them, so the three blinks did not come");
+                        off(BloodSetting.SCARE_EVERY);
+                        mode.plugin().getFlashing().turn(hides.player, false);
+                    })
+                    // The last ones may not be over yet
+                    .during(3 * SECOND, this::looksAround)
+                    .then(() -> {
+                        black = 0;
+                        only(BloodSetting.BLINKS);
+                    })
+                    .during(20 * SECOND, this::looksAround)
+                    .expect("the screen goes black for somebody who does not want anything to flash", () -> black == 0)
+                    .then(() -> {
                         off(BloodSetting.SCARE_EVERY);
                         on(BloodSetting.HEARTBEAT);
                         hides.heard.clear();
@@ -841,8 +850,7 @@ final class SenseScenes {
         }
 
         void types() {
-            Component text = Component.text("where is it");
-            test.show(new AsyncChatEvent(false, hides.player, Set.of(), ChatRenderer.defaultRenderer(), text, text, null));
+            types(hides);
         }
 
         void lights() {

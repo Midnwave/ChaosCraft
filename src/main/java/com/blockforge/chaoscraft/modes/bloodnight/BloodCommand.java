@@ -104,19 +104,12 @@ public final class BloodCommand {
         Player player = args.length < 3 ? sender instanceof Player self ? self : null : Bukkit.getPlayerExact(args[2]);
         if (attack == null) {
             say(sender, "Which attack? " + String.join(", ", attacks(mode)), NamedTextColor.RED);
-        } else if (mode.giant() == null) {
-            say(sender, "The giant is not there. It comes with the first song.", NamedTextColor.RED);
         } else if (player == null) {
             say(sender, args.length < 3 ? "At whom? Say which player." : args[2] + " is not here.", NamedTextColor.RED);
-        } else if (!mode.isPlaying(player)) {
-            say(sender, player.getName() + " does not take part in this night.", NamedTextColor.RED);
-        } else if (!mode.giant().isUp() || mode.giant().isDead()) {
-            say(sender, "The giant is under the ground right now. Try again in a moment.", NamedTextColor.RED);
         } else {
-            mode.strikes().clear();
-            mode.giant().breakOff();
-            GiantAttack begun = mode.strikes().begin((GiantAttack) attack, player);
-            say(sender, attack.getId() + " at " + player.getName() + ". " + begun.answer, NamedTextColor.GREEN);
+            String problem = mode.throwAt(player, attack.getId());
+            if (problem != null) say(sender, problem + ".", NamedTextColor.RED);
+            else say(sender, attack.getId() + " at " + player.getName() + ". " + attack.getConfig().getDesignType(), NamedTextColor.GREEN);
         }
     }
 

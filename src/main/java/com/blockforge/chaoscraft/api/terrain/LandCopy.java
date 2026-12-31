@@ -71,6 +71,18 @@ public final class LandCopy {
         return left.isEmpty();
     }
 
+    /** What a block was, or null when its chunk is not part of this or has already been compared. */
+    public BlockState was(int x, int y, int z) {
+        int up = y - level.getMinY(), part = up >> 4;
+        for (Copy copy : left) {
+            if (copy.x != x >> 4 || copy.z != z >> 4) continue;
+            if (part < 0 || part >= copy.parts.size()) return null;
+            PalettedContainer<BlockState> states = copy.parts.get(part);
+            return states == null ? Blocks.AIR.defaultBlockState() : states.get(x & 15, up & 15, z & 15);
+        }
+        return null;
+    }
+
     /** Looks at the next chunk and lists what is different in it. */
     public void compareNext(List<Difference> found) {
         Copy copy = left.poll();

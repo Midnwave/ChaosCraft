@@ -6,7 +6,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
@@ -23,7 +22,7 @@ final class SunApi {
     }
 
     JsonObject show(AbstractMode mode) throws IOException {
-        YamlConfiguration file = ModeFiles.load(file(mode));
+        YamlConfiguration file = ModeFiles.load(PanelApi.settingsFile(mode));
         JsonObject result = new JsonObject();
         JsonArray blocks = new JsonArray();
         for (SunTables.BlockRow row : tables().blocks(file)) {
@@ -64,7 +63,7 @@ final class SunApi {
     /** @return null when it is saved, otherwise why not */
     String change(AbstractMode mode, JsonObject body) throws IOException {
         String table = PanelApi.string(body, "table"), action = PanelApi.string(body, "action");
-        YamlConfiguration file = ModeFiles.load(file(mode));
+        YamlConfiguration file = ModeFiles.load(PanelApi.settingsFile(mode));
         String problem = switch (action) {
             case "reset" -> tables().reset(file, table);
             case "remove" -> tables().remove(file, table, PanelApi.string(body, "name"));
@@ -77,11 +76,7 @@ final class SunApi {
             }
             default -> "There is nothing called " + action;
         };
-        if (problem == null) file.save(file(mode));
+        if (problem == null) file.save(PanelApi.settingsFile(mode));
         return problem;
-    }
-
-    private static File file(AbstractMode mode) {
-        return new File(mode.getModeConfig().getModeFolder(), mode.getName() + ".yml");
     }
 }

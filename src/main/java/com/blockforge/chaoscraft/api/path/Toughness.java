@@ -22,6 +22,8 @@ public final class Toughness {
     public static final int STONE = 15;
     /** What has contents is never broken, but it can squeeze past. */
     private static final int SQUEEZE = 3 * STONE;
+    /** Nothing is harder than this, so that all the blocks something big touches can be added up. */
+    private static final int MOST = 1_000_000;
     /** Carpets, thin snow and the like do not count. */
     private static final double LOW = 0.26;
 
@@ -49,7 +51,7 @@ public final class Toughness {
         if (shape.isEmpty() || shape.max(Direction.Axis.Y) < LOW) return 0;
         if (state.hasBlockEntity()) return FIRM | SQUEEZE;
         if (hardness < 0) return FIRM | NEVER;
-        long work = Math.max(1, Math.round(hardness * POINT));
+        long work = Math.clamp(Math.round(hardness * POINT), 1, MOST);
         // It weighs too much for a tree top
         return state.is(BlockTags.LEAVES) ? work : work | FIRM;
     }

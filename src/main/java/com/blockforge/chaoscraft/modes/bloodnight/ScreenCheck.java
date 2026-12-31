@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /** Looks whether what a screen says makes sense, for the tests: BetterHud draws whatever it is told. */
@@ -13,7 +14,8 @@ final class ScreenCheck {
     /** Only one of each of these can be up at a time. */
     private static final List<List<String>> EITHER = List.of(List.of("static_1", "static_2", "static_3"), List.of("noise_1", "noise_2", "noise_3"),
             List.of("clock", "time", "time_red"), List.of("screen", "veil"), List.of("giant_far", "giant_near", "giant_face"));
-    private static final String SCRATCHY = "[A-Z !?'-]*", SPACE = "<space:\\d+>";
+    private static final Pattern NUMBER = Pattern.compile("\\d{1,3}"), TIME = Pattern.compile("\\d+:\\d\\d"), CLOCK = Pattern.compile("|[^:]+:[^:]{2}"),
+            SCRATCHY = Pattern.compile("[A-Z !?'-]*"), SPACE = Pattern.compile("<space:\\d+>"), SIGNS = Pattern.compile("[<>]");
 
     private ScreenCheck() {}
 
@@ -24,17 +26,17 @@ final class ScreenCheck {
             if (says == null) return name + " does not say anything";
             if (!isUp(screen) && isUp(name, says)) return name + " says " + says + " although there is no screen";
             Integer most = name.startsWith("static_") || name.startsWith("noise_") ? Integer.valueOf(NightScreen.GRAINS) : PICTURES.get(name);
-            if (most != null && !(says.matches("\\d{1,3}") && Integer.parseInt(says) <= most)) return "there is no picture " + says + " of " + name;
-            if (most == null && says.replaceAll(SPACE, "").matches(".*[<>].*")) return name + " has signs in it that are no letters: " + says;
+            if (most != null && !(NUMBER.matcher(says).matches() && Integer.parseInt(says) <= most)) return "there is no picture " + says + " of " + name;
+            if (most == null && SIGNS.matcher(SPACE.matcher(says).replaceAll("")).find()) return name + " has signs in it that are no letters: " + says;
         }
         for (List<String> group : EITHER) {
             List<String> up = group.stream().filter(name -> isUp(name, screen.apply(name))).toList();
             if (up.size() > 1) return up + " are up at the same time";
         }
         for (String name : List.of("time", "time_red")) {
-            if (isUp(name, screen.apply(name)) && !screen.apply(name).matches("\\d+:\\d\\d")) return "the time is " + screen.apply(name);
+            if (has(screen, name) && !TIME.matcher(screen.apply(name)).matches()) return "the time is " + screen.apply(name);
         }
-        if (!screen.apply("clock").matches("|[^:]+:[^:]{2}")) return "the clock says " + screen.apply("clock");
+        if (!CLOCK.matcher(screen.apply("clock")).matches()) return "the clock says " + screen.apply("clock");
         for (int place = 1; place <= NightScreen.SPOTS.size(); place++) {
             String scratchy = screen.apply("scary_" + place);
             if (!scratchy.isEmpty() && !screen.apply("word_" + place).isEmpty()) return "there are two words at place " + place;
@@ -45,7 +47,7 @@ final class ScreenCheck {
     }
 
     private static boolean isScratchy(String text) {
-        return text.replaceAll(SPACE, " ").matches(SCRATCHY);
+        return SCRATCHY.matcher(SPACE.matcher(text).replaceAll(" ")).matches();
     }
 
     static boolean isUp(UnaryOperator<String> screen) {

@@ -257,6 +257,11 @@ final class Giant implements Ground {
         return acts && begun == act ? at : -1;
     }
 
+    /** For how many seconds it has been doing whatever it does only once, or -1 when it does nothing like that. */
+    double moment() {
+        return acts ? at : -1;
+    }
+
     /** Whatever it is in the middle of, it leaves that. */
     void breakOff() {
         if (diving == 0) acts = false;

@@ -167,6 +167,17 @@ public abstract class AbstractMode {
         return null;
     }
 
+    /** @param left what a boss still has @param most what it has when nobody has hurt it */
+    public record Health(double left, double most) {}
+
+    /** How much health the mode's boss has while it is up, or null. */
+    public Health getBossHealth() {
+        var boss = getBoss();
+        if (boss == null) return null;
+        var most = boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        return new Health(boss.getHealth(), most == null ? boss.getHealth() : most.getValue());
+    }
+
     /** Mark that the boss was killed during this session. Call from BossManager.onBossDeath(). */
     public void setBossKilled(boolean killed) { this.bossKilled = killed; }
 

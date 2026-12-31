@@ -12,7 +12,8 @@ import java.util.*;
 
 /**
  * The numbers about a mode's boss that the panel shows on its own tab, and what each may be. Daybreak
- * has no boss: its sun takes that place, on a tab called Sun.
+ * has no boss: its sun takes that place, on a tab called Sun. Blood Night has a tab of its own as well, as
+ * there is more to it than its giant.
  */
 public final class BossFields {
     private BossFields() {}
@@ -45,11 +46,27 @@ public final class BossFields {
                     + "bar shows. Its beam takes health away with no knockback or flinch, less what armor and stats take off.",
             DaybreakMode.NAME, "Everything the sun does. Most changes count at once, also in the middle of a round. "
                     + "The times of the round count from the next one. The rockets, beams and other attacks are on the Attacks tab.",
-            BloodNightMode.NAME, "How long the parts of the night are counts from the next one. Everything else counts at once.");
+            BloodNightMode.NAME, "Everything about the night and its giant. How long its parts are and the size and health of the giant "
+                    + "count from the next night, everything else at once. What it does to players is on the Attacks tab.");
+    private static final String BOSS = "boss", SUN = "sun", BLOOD = "blood";
+
+    /** The tab of the panel that is only there for modes like this one, or null when it has none. */
+    public static String tab(String mode) {
+        return switch (mode) {
+            case DaybreakMode.NAME -> SUN;
+            case BloodNightMode.NAME -> BLOOD;
+            default -> has(mode) ? BOSS : null;
+        };
+    }
 
     /** Is it the sun instead of a boss? */
     public static boolean sun(String mode) {
-        return mode.equals(DaybreakMode.NAME);
+        return SUN.equals(tab(mode));
+    }
+
+    /** Is it Blood Night, with its giant? */
+    public static boolean blood(String mode) {
+        return BLOOD.equals(tab(mode));
     }
 
     public static boolean has(String mode) {

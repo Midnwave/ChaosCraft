@@ -16,16 +16,15 @@ import com.blockforge.chaoscraft.api.dodge.SimpleAttacks;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.rig.Aura;
 import com.blockforge.chaoscraft.api.rig.DodgeSpec;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodLists;
+import com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode;
 import com.blockforge.chaoscraft.modes.daybreak.SunTables;
 import com.google.gson.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -39,6 +38,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BiFunction;
 
 /** Everything the panel's pages can ask for or change. */
 final class PanelApi {
@@ -51,6 +51,7 @@ final class PanelApi {
     private final MobsApi mobs;
     private final BadgesApi badges;
     private final SunApi sun = new SunApi();
+    private final BloodApi blood = new BloodApi();
 
     PanelApi(ChaosCraftPlugin plugin, PanelAuth auth, int sessionSeconds) {
         this.plugin = plugin;
@@ -106,6 +107,10 @@ final class PanelApi {
                     String mode = request.query("mode");
                     request.json(onMain(() -> sun.show(sunMode(mode))));
                 }
+                case "blood-tables" -> {
+                    String mode = request.query("mode");
+                    request.json(onMain(() -> blood.show(bloodMode(mode))));
+                }
                 case "sun-names" -> request.json(onMain(sun::names));
                 case "mob-catalog" -> request.json(onMain(mobs::catalog));
                 case "packs" -> request.json(onMain(() -> plugin.getPackService().describe()));
@@ -136,6 +141,7 @@ final class PanelApi {
             case "setting" -> request.json(onMain(() -> setSetting(session, body)));
             case "boss-setting" -> request.json(onMain(() -> setBoss(session, body)));
             case "sun-table" -> request.json(onMain(() -> changeSun(session, body)));
+            case "blood-table" -> request.json(onMain(() -> changeBlood(session, body)));
             case "attack" -> request.json(onMain(() -> setAttack(session, body)));
             case "simple-attacks" -> request.json(onMain(() -> setSimpleAttacks(session, body)));
             case "simple-attacks-reset" -> request.json(onMain(() -> resetSimpleAttacks(session, body)));
@@ -212,8 +218,7 @@ final class PanelApi {
             m.addProperty("color", info.has("color") ? info.get("color").getAsString() : "#e8873a");
             m.addProperty("icon", info.has("icon") ? info.get("icon").getAsString() : "");
             m.addProperty("active", mode.isActive());
-            m.addProperty("boss", BossFields.has(id) && !BossFields.sun(id));
-            m.addProperty("sun", BossFields.sun(id));
+            m.addProperty("own", BossFields.tab(id));
             m.addProperty("preset", service.active(id));
             Preset preset = service.preset(service.active(id));
             m.addProperty("presetName", preset == null ? "Custom" : preset.name());
@@ -258,9 +263,12 @@ final class PanelApi {
             k.addProperty("neutral", knob.neutral());
             k.addProperty("kind", knob.kind().name().toLowerCase(Locale.ROOT));
             k.addProperty("group", knob.scope() == Knob.Scope.ALL ? "all" : "dodge");
-            boolean day = mode instanceof DaybreakMode;
-            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof DodgeMode || day && DaybreakMode.KNOBS.contains(knob);
+            boolean day = mode instanceof DaybreakMode, night = mode instanceof BloodNightMode;
+            boolean applies = knob.scope() == Knob.Scope.ALL || mode instanceof DodgeMode
+                    || day && DaybreakMode.KNOBS.contains(knob) || night && BloodNightMode.KNOBS.contains(knob);
             applies &= switch (knob) {
+                // There is one giant, and it does one thing after the other
+                case AT_ONCE -> !night;
                 case MIX_DISPLAY -> types.contains(AttackType.BLOCK_DISPLAY);
                 // Every attack of the sun is of this kind, so there is nothing to mix
                 case MIX_ENVIRONMENT -> types.contains(AttackType.ENVIRONMENTAL) && !day;
@@ -315,6 +323,11 @@ final class PanelApi {
                     a.addProperty("name", pretty(attack.getId()));
                     a.addProperty("howTo", config.getDesignType());
                     if (mode instanceof DaybreakMode daybreak && daybreak.films().has(attack.getId())) a.addProperty("film", true);
+                    if (mode instanceof BloodNightMode) {
+                        // What it does depends on where it is and what stands around, so it can only be looked at in the game
+                        a.addProperty("live", true);
+                        a.addProperty("tag", BloodNightMode.isOnlyForTheChase(attack) ? "Only in the chase" : "From the first song on");
+                    }
                 }
                 JsonArray fields = new JsonArray();
                 boolean hurts = false;
@@ -364,10 +377,11 @@ final class PanelApi {
 
     private JsonObject settings(AbstractMode mode) throws IOException {
         JsonArray list = new JsonArray();
-        boolean day = BossFields.sun(mode.getName());
+        boolean day = BossFields.sun(mode.getName()), night = BossFields.blood(mode.getName());
         for (ModeFiles.Setting setting : ModeFiles.settings(settingsFile(mode))) {
-            // These are on the Sun tab, where each has its range
-            if (day && (BossFields.find(mode.getName(), setting.path()) != null || SunTables.has(setting.path()))) continue;
+            // These are on the tab of that mode, where each has its range
+            if ((day || night) && BossFields.find(mode.getName(), setting.path()) != null) continue;
+            if (day && SunTables.has(setting.path()) || night && BloodLists.has(setting.path())) continue;
             JsonObject s = new JsonObject();
             s.addProperty("path", setting.path());
             s.addProperty("type", setting.type());
@@ -412,6 +426,7 @@ final class PanelApi {
             f.addProperty("kind", field.kind().name().toLowerCase(Locale.ROOT));
             f.addProperty("min", field.min());
             if (field.max() < Limit.NONE) f.addProperty("max", field.max());
+            if (field.times() == null) f.addProperty("usual", field.fallback());
             Object value = BossFields.value(file, field);
             if (value instanceof Boolean b) f.addProperty("value", b);
             else f.addProperty("value", (Number) value);
@@ -422,12 +437,11 @@ final class PanelApi {
         result.add("fields", fields);
         result.addProperty("note", BossFields.note(id));
         result.addProperty("damageScale", BossFields.sun(id) ? Difficulty.flatDamage(id) : Difficulty.damage(id));
-        LivingEntity up = mode.getBoss();
-        if (up != null) {
+        AbstractMode.Health health = mode.getBossHealth();
+        if (health != null) {
             JsonObject now = new JsonObject();
-            now.addProperty("health", up.getHealth());
-            AttributeInstance max = up.getAttribute(Attribute.MAX_HEALTH);
-            now.addProperty("max", max == null ? up.getHealth() : max.getValue());
+            now.addProperty("health", health.left());
+            now.addProperty("max", health.most());
             result.add("now", now);
         }
         return result;
@@ -445,7 +459,7 @@ final class PanelApi {
 
         ModeFiles.put(settingsFile(mode), BossFields.changes(field, value));
         plugin.reloadModeSettings(mode);
-        log(session, "set " + mode.getName() + (BossFields.sun(mode.getName()) ? " " : " boss ") + field.path() + " to " + value);
+        log(session, "set " + mode.getName() + " " + field.path() + " to " + value);
         return boss(mode);
     }
 
@@ -461,6 +475,20 @@ final class PanelApi {
         plugin.reloadModeSettings(mode);
         log(session, "changed a table of " + mode.getName() + ": " + body);
         return sun.show(mode);
+    }
+
+    private AbstractMode bloodMode(String id) {
+        AbstractMode mode = mode(id);
+        if (!BossFields.blood(mode.getName())) throw new WebServer.Refused(404, "That mode has no lists like that");
+        return mode;
+    }
+
+    private JsonObject changeBlood(PanelAuth.Session session, JsonObject body) throws IOException {
+        AbstractMode mode = bloodMode(string(body, "mode"));
+        refuse(blood.change(mode, body));
+        plugin.reloadModeSettings(mode);
+        log(session, "changed a list of " + mode.getName() + ": " + body);
+        return blood.show(mode);
     }
 
     private JsonObject applyPreset(PanelAuth.Session session, JsonObject body) {
@@ -625,8 +653,10 @@ final class PanelApi {
     }
 
     private JsonObject tryAttack(PanelAuth.Session session, JsonObject body) {
-        if (mode(string(body, "mode")) instanceof DaybreakMode daybreak) return throwSun(session, daybreak, body);
-        DodgeDirector director = director(string(body, "mode"));
+        AbstractMode mode = mode(string(body, "mode"));
+        if (mode instanceof DaybreakMode daybreak) return tryOut(session, body, daybreak::throwAt);
+        if (mode instanceof BloodNightMode night) return tryOut(session, body, night::throwAt);
+        DodgeDirector director = director(mode.getName());
         RigAttack attack = rig(director, string(body, "id"));
         Player player = Bukkit.getPlayerExact(string(body, "player"));
         if (player == null) throw new WebServer.Refused(404, "That player is not online");
@@ -639,11 +669,11 @@ final class PanelApi {
         return new JsonObject();
     }
 
-    /** Makes the sun do something to a player. */
-    private JsonObject throwSun(PanelAuth.Session session, DaybreakMode mode, JsonObject body) {
+    /** Makes the sun or the giant do something to a player. @param by does it, and says why not if it cannot */
+    private JsonObject tryOut(PanelAuth.Session session, JsonObject body, BiFunction<Player, String, String> by) {
         Player player = Bukkit.getPlayerExact(string(body, "player"));
         if (player == null) throw new WebServer.Refused(404, "That player is not online");
-        String id = string(body, "id"), problem = mode.throwAt(player, id);
+        String id = string(body, "id"), problem = by.apply(player, id);
         if (problem != null) throw new WebServer.Refused(409, problem);
         log(session, "threw " + id + " at " + player.getName());
         return new JsonObject();
@@ -813,7 +843,7 @@ final class PanelApi {
         return fields;
     }
 
-    private File settingsFile(AbstractMode mode) {
+    static File settingsFile(AbstractMode mode) {
         return new File(mode.getModeConfig().getModeFolder(), mode.getName() + ".yml");
     }
 

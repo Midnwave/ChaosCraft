@@ -38,7 +38,6 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -66,10 +65,6 @@ final class NightScenes {
                     .until(SOON + mode.config().ticks(BloodSetting.SILENCE), "the night did not go on to: " + to, () -> mode.phase() == to);
         }
 
-        final boolean plays(Text song) {
-            String wanted = song == null ? "" : mode.config().text(song);
-            return Objects.equals(wanted.isBlank() ? null : wanted, mode.plugin().getMusicManager().getCurrentSoundId());
-        }
 
         /** What a placeholder says about their screen. */
         final String on(StandIn who, String what) {

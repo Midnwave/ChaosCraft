@@ -4,12 +4,26 @@ import com.blockforge.chaoscraft.api.path.Toughness;
 import com.blockforge.chaoscraft.api.test.Script;
 import com.blockforge.chaoscraft.api.test.StandIn;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import io.papermc.paper.chat.ChatRenderer;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import net.kyori.adventure.text.Component;
+import org.bukkit.GameEvent;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.GenericGameEvent;
+import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /** One thing the self-test looks at. It has a night of its own, with fake players who each do something else. */
 abstract class Scene {
@@ -127,6 +141,59 @@ abstract class Scene {
     /** Shows it, and complains when the mode did not do with it what it should. */
     final <E extends Event & Cancellable> void expect(String what, boolean works, E event) {
         if (test.show(event).isCancelled() == works) test.problem(what + (works ? " does not work" : " works"));
+    }
+
+    /** Is this the song that plays right now? @param song null for none */
+    final boolean plays(Text song) {
+        String wanted = song == null ? "" : mode.config().text(song);
+        return Objects.equals(wanted.isBlank() ? null : wanted, mode.plugin().getMusicManager().getCurrentSoundId());
+    }
+
+    /** What can be clicked and has grown somewhere. */
+    final List<Entity> grown(String tag) {
+        return home.getWorld().getEntitiesByClass(Interaction.class).stream().filter(one -> one.getScoreboardTags().contains(tag)).map(Entity.class::cast).toList();
+    }
+
+    // ---- What players do ----
+
+    /** Lets it know that somebody does something that can be heard. */
+    final void makes(StandIn who, GameEvent what, Location at) {
+        test.show(new GenericGameEvent(what, at, who.player, what.getRange(), false));
+    }
+
+    /** Something they have thrown or shot lands somewhere. */
+    final void lands(StandIn who, Class<? extends Projectile> what, Location at) {
+        Projectile thrown = at.getWorld().createEntity(at, what);
+        thrown.setShooter(who.player);
+        test.show(new ProjectileHitEvent(thrown, null, at.getBlock(), BlockFace.UP));
+    }
+
+    final void types(StandIn who) {
+        Component text = Component.text("where is it");
+        test.show(new AsyncChatEvent(false, who.player, Set.of(), ChatRenderer.defaultRenderer(), text, text, null));
+    }
+
+    /** Clicks a blood heart or something else that has grown there. */
+    final void touches(StandIn who, Entity what) {
+        test.show(new PlayerInteractEntityEvent(who.player, what, EquipmentSlot.HAND));
+    }
+
+    /** Hits a red eye. @return whether that is all it does, as it is nothing that can be hurt */
+    final boolean hits(StandIn who, Entity what) {
+        return test.show(new PrePlayerAttackEntityEvent(who.player, what, true)).isCancelled();
+    }
+
+    /** For how long it has been after somebody and for how long they have been alone, both without a break, and the longest of each, in ticks. */
+    static final class Turns {
+        int now, alone, longest, loneliest;
+
+        /** One more tick. @param after it is after them @param with and it is at least close to them */
+        void tick(boolean after, boolean with) {
+            now = after ? now + 1 : 0;
+            alone = with ? 0 : alone + 1;
+            longest = Math.max(longest, now);
+            loneliest = Math.max(loneliest, alone);
+        }
     }
 
     // ---- Places ----

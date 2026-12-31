@@ -34,7 +34,7 @@ public class ModeConfig {
     /** What {@code fog.movement} can be. */
     public static final List<String> FOG_MOVEMENTS = Arrays.stream(ModeFog.Movement.values())
             .map(movement -> movement.name().toLowerCase(Locale.ROOT)).toList();
-    static final String ALLOWED_COMMANDS = "restrictions.allowed-commands";
+    public static final String ALLOWED_COMMANDS = "restrictions.allowed-commands";
     static final String ALLOW_TRAVEL = "restrictions.allow-travel";
     static final String WATCH_PLAYERS = "restrictions.watch-players-only";
     /** What {@link #getStars} gives when a mode leaves the stars alone. */

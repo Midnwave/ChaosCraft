@@ -573,10 +573,6 @@ final class ChaseScenes {
         /** It needs a moment to make up its mind, and some more until it is there, in seconds. */
         private static final int MOMENT = 5, WAY = 15;
 
-        /** How long it has been after somebody in a row, how long they have been alone, and the longest of each, in ticks. */
-        private static final class Turns {
-            private int now, alone, longest, loneliest;
-        }
 
         private final List<StandIn> all = new ArrayList<>();
         private final List<Turns> turns = new ArrayList<>();
@@ -604,13 +600,8 @@ final class ChaseScenes {
         void act() {
             Player prey = mode.mind().prey();
             for (int i = 0; i < all.size(); i++) {
-                StandIn who = all.get(i);
-                Turns turn = turns.get(i);
-                boolean after = prey == who.player;
-                turn.now = after ? turn.now + 1 : 0;
-                turn.alone = after || mode.giant().distance(who.at()) <= Targets.WITH ? 0 : turn.alone + 1;
-                turn.longest = Math.max(turn.longest, turn.now);
-                turn.loneliest = Math.max(turn.loneliest, turn.alone);
+                boolean after = prey == all.get(i).player;
+                turns.get(i).tick(after, after || mode.giant().distance(all.get(i).at()) <= Targets.WITH);
             }
         }
 
