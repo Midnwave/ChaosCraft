@@ -248,14 +248,14 @@ final class Bodies {
         }
     }
 
-    private static boolean isBright(Player player) {
+    private boolean isBright(Player player) {
         EntityEquipment has = player.getEquipment();
         return has != null && (isBright(has.getItemInMainHand()) || isBright(has.getItemInOffHand()));
     }
 
-    /** Does it give light, or does it shine? */
-    private static boolean isBright(ItemStack held) {
-        return held != null && !held.isEmpty() && (Senses.isShiny(held) || LIGHTS.computeIfAbsent(held.getType(), Bodies::givesLight));
+    /** Does it give light? Whether it is enough that it shines is up to staff. */
+    private boolean isBright(ItemStack held) {
+        return held != null && !held.isEmpty() && (config.on(BloodSetting.HELD_SHINY) && Senses.isShiny(held) || LIGHTS.computeIfAbsent(held.getType(), Bodies::givesLight));
     }
 
     private static boolean givesLight(Material what) {

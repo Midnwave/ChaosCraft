@@ -13,6 +13,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -153,8 +154,8 @@ final class SenseScenes {
         all.add(new Way(Sense.HELD, "holding a torch", way -> {
             way.hides.held = new ItemStack(Material.TORCH);
             way.stays(0, 14);
-        }, 40, new Answer("putting it away", 15, way -> {
-            way.hides.held = null;
+        }, 40, new Answer("holding an enchanted sword", 15, way -> {
+            way.hides.held = enchanted();
             way.stays(0, 14);
         })));
         all.add(new Way(Sense.SWIRLS, "standing there with a potion", way -> {
@@ -181,6 +182,12 @@ final class SenseScenes {
         })).shows(way -> way.heard(way.hides, Text.JAWS)));
         all.add(new Way(Sense.HUNCH, "standing still and quiet for a while", way -> {}, 60));
         return all;
+    }
+
+    private static ItemStack enchanted() {
+        ItemStack sword = new ItemStack(Material.NETHERITE_SWORD);
+        sword.addUnsafeEnchantment(Enchantment.SHARPNESS, 5);
+        return sword;
     }
 
     /** All four pieces, from their feet to their head. @param of what they are made of */
@@ -1122,6 +1129,8 @@ final class SenseScenes {
      */
     private static final class Way extends Search {
         static final int OFF = 15 * SECOND;
+        /** How far it smells them with the wind here, in blocks. It only does that when staff want it. */
+        private static final double SMELLS = 40;
         private final Sense way;
         private final Consumer<Way> does;
         private final int most;
@@ -1179,7 +1188,10 @@ final class SenseScenes {
         void write(Script script) {
             awake(script).during(OFF, () -> act(does))
                     .expect("it finds them although that is turned off", () -> !noticed)
-                    .then(() -> on(way.setting))
+                    .then(() -> {
+                        if (way == Sense.WIND) mode.config().pretend(way.setting, SMELLS);
+                        else on(way.setting);
+                    })
                     .until(most, () -> "it does not find them, " + says(), () -> {
                         act(does);
                         return noticed;

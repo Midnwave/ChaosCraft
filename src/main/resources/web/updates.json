@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night: no smell in the wind, and its health bar all night",
+      "changes": [
+        "The giant no longer smells you in the wind, and something enchanted in your hand no longer gives you away. A torch or another light in your hand still does",
+        "Its health bar is there during the first song as well",
+        "All of that can be changed on the Blood Night tab"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "New words for Blood Night",
       "changes": [
         "What flashes on the screen, on its health bar and while it teleports is new: short threats and more made-up errors"
