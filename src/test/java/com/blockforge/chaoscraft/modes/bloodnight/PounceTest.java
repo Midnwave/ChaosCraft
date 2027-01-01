@@ -3,21 +3,24 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import com.blockforge.chaoscraft.api.path.Stance;
 import com.blockforge.chaoscraft.api.test.GameBlocks;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
+import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Move;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** What it does while it runs after somebody: it leaps at where they are about to be, or gets in front of them. Whoever sees that in time has an answer. */
+/** What it does while it runs after somebody: it leaps at where they are about to be, strikes at them from right behind, or gets in front of them. Whoever sees that in time has an answer. */
 class PounceTest {
     private static final double SPRINTS = 5.6 / 20, TALL = Aim.TALL, USUAL = BloodSetting.GIANT_SIZE.field().fallback();
     /** Everybody is as quick as that, also with a bad connection, and whoever needs so long is too late, in ticks. */
-    private static final int QUICK = 11, SLOW = 17;
+    private static final int QUICK = 8, SLOW = 13;
 
     /** Some of the attacks it compares need them. */
     @BeforeAll
@@ -95,13 +98,38 @@ class PounceTest {
     @Test
     void itLandsWhenItsClawsAreDown() {
         Blow blow = GiantMoves.read().get(Pose.SWIPE).blows().getFirst();
-        assertTrue(Pounce.AIR / 20.0 >= blow.from() && Pounce.AIR / 20.0 <= blow.to() + 0.05);
+        double lands = (Pounce.AIR - Pounce.SWINGS) / 20.0;
+        assertTrue(lands >= blow.from() && lands <= blow.to() + 0.05, "its claws are down from " + blow.from() + " to " + blow.to() + ", and it lands after " + lands);
     }
 
     @Test
     void itOnlyDoesThatToWhoeverRuns() {
         for (boolean runs : new boolean[] {true, false}) assertEquals(runs, new Pounce(null).isOnTheRun() && new CutOff(null).isOnTheRun() && runs);
-        for (GiantAttack attack : Strikes.all(null)) assertEquals(attack instanceof Pounce || attack instanceof CutOff || attack instanceof Charge, attack.isOnTheRun(), attack.getId());
+        for (GiantAttack attack : Strikes.all(null)) assertEquals(attack instanceof Pounce || attack instanceof RunningClaw || attack instanceof CutOff || attack instanceof Charge, attack.isOnTheRun(), attack.getId());
+    }
+
+    /** Its claws go from one side to the other, and get whoever it stays right behind, also when they are a little to its side. */
+    @Test
+    void itsClawsGetWhoeverItIsBehind() {
+        Map<Pose, Move> moves = GiantMoves.read();
+        Blow blow = moves.get(Pose.RAKE).blows().getFirst();
+        for (double size : new double[] {0.25, USUAL, 1, 1.5}) {
+            double far = Math.min(BloodSetting.HEELS.field().fallback(), RunningClaw.BEHIND * size) / size;
+            for (int aside = -60; aside <= 60; aside += 10) {
+                double way = Math.toRadians(aside);
+                assertTrue(blow.hits(blow.from() - 0.05, blow.to(), Math.sin(way) * far, 0, Math.cos(way) * far, GiantAttack.WIDE / size, TALL / size),
+                        "it misses somebody who is " + aside + " degrees to its side when its size is " + size);
+            }
+        }
+        assertEquals(2 * moves.get(Pose.RUN).length(), moves.get(Pose.RAKE).length(), 1e-6, "its legs do not go on as they did before");
+    }
+
+    /** Players do not want it to run in front of them. Staff can turn that on. */
+    @Test
+    void itOnlyGetsInFrontOfSomebodyWhenStaffWantThat() {
+        assertFalse(new CutOff(null).getConfig().isEnabled());
+        assertTrue(new Pounce(null).getConfig().isEnabled() && new RunningClaw(null).getConfig().isEnabled());
+        assertEquals(0, BloodSetting.GUESSES.field().fallback(), "it runs to where they would be, and not after them");
     }
 
     // ---- In front of somebody ----

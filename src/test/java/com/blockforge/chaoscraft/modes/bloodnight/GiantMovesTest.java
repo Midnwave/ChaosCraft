@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The giant's animations, and what the plugin knows about them. */
 class GiantMovesTest {
     private static final Set<Pose> ONCE = Set.of(Pose.SPAWN, Pose.EMERGE, Pose.ROAR, Pose.TAP, Pose.REACH, Pose.DEATH,
-            Pose.SWIPE, Pose.STOMP, Pose.SWAT, Pose.SNATCH, Pose.SNAP, Pose.SLAM, Pose.LUNGE, Pose.THROW, Pose.DROP);
+            Pose.SWIPE, Pose.STOMP, Pose.SWAT, Pose.SNATCH, Pose.SNAP, Pose.SLAM, Pose.LUNGE, Pose.THROW, Pose.DROP, Pose.RAKE);
     /** Something in them that is only seen. */
     private static final Set<String> UNHEARD = Set.of("eyes", "carry", "throw");
 

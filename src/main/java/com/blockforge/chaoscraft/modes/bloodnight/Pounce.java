@@ -19,8 +19,8 @@ final class Pounce extends GiantAttack {
     static final String ID = "pounce";
     private static final String AFTER = "lands-after-the-snap-seconds", REACH = "reaches-blocks", FROM = "from-blocks", TO = "to-blocks";
 
-    /** It is in the air for so many ticks: that is when its claws are down in front of it. */
-    static final int AIR = 9;
+    /** It is in the air for so many ticks, and swings its claws so many ticks after it has taken off. So they are down in front of it when it lands. */
+    static final int AIR = 9, SWINGS = 3;
     /** So far ahead of its middle its claws are then, at its usual size, in blocks. */
     private static final double CLAWS = 3.2;
     /** It hits for so many ticks before and after it lands, and goes on after so many. */
@@ -40,8 +40,8 @@ final class Pounce extends GiantAttack {
 
     Pounce(BloodNightMode mode) {
         super(mode, ID, "When its jaws snap right behind you it leaps at where you are about to be. Turn aside at that very moment.", 1600, 5, 1.6);
-        config.defineOption(AFTER, 1, 0.5, 5, "Lands so long after its jaws snap (seconds)");
-        config.defineOption(REACH, 2, 0.5, 12, "Hits everybody within (blocks)");
+        config.defineOption(AFTER, 0.8, 0.5, 5, "Lands so long after its jaws snap (seconds)");
+        config.defineOption(REACH, 1.7, 0.5, 12, "Hits everybody within (blocks)");
         config.defineOption(FROM, 2, 0, 40, "Does it when they are no closer than (blocks)");
         config.defineOption(TO, 7.5, 1, 40, "And no further away than (blocks)");
     }
@@ -97,13 +97,11 @@ final class Pounce extends GiantAttack {
             else mode.mind().pursuit().tick(prey);
             return;
         }
-        if (age == runs) {
-            giant().leap(lands(giant().at(), there, CLAWS * giant().size()), AIR);
-            act = giant().act(Pose.SWIPE, null);
-        }
+        if (age == runs) giant().leap(lands(giant().at(), there, CLAWS * giant().size()), AIR);
+        if (age == runs + SWINGS) act = giant().act(Pose.SWIPE, null);
         int late = age - runs - AIR;
         if (Math.abs(late) <= HITS) hits();
-        if (late < GOES_ON && giant().moment(act) >= 0) return;
+        if (act < 0 || late < GOES_ON && giant().moment(act) >= 0) return;
         giant().breakOff();
         finish();
     }

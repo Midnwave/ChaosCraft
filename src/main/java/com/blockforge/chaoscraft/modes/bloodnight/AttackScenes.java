@@ -23,7 +23,7 @@ final class AttackScenes {
 
     static List<Scene> all() {
         return List.of(new ClawSweep(true), new ClawSweep(false), new Stomp(), new OverheadClaw(true), new OverheadClaw(false), new Bite(), new TunnelClaw(true), new TunnelClaw(false), new TunnelBite(),
-                new Leap(), new Overtaken(), new Slam(), new Arms(), new Glass(), new Thrown(), new Ceiling(), new ThinTower(), new RunOver(), new Hand());
+                new Leap(), new Raked(), new Overtaken(), new Halved(), new Slam(), new Arms(), new Glass(), new Thrown(), new Ceiling(), new ThinTower(), new RunOver(), new Hand());
     }
 
     /** Blocks as the giant sees them, from the first to the last one: to its right (less than 0 is to its left), above its feet, and ahead of it. */
@@ -73,7 +73,7 @@ final class AttackScenes {
         List<StandIn> cast() {
             onlyChase();
             on(BloodSetting.GIANT_SIZE, BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS, BloodSetting.TURNS, BloodSetting.RUNS, BloodSetting.MERCY, BloodSetting.TELEPORTS, BloodSetting.FULL_TUNNEL, BloodSetting.FULL_WIDTH,
-                    BloodSetting.FULL_HEIGHT, BloodSetting.FLAT_TUNNEL, BloodSetting.FLAT_WIDTH, BloodSetting.FLAT_HEIGHT);
+                    BloodSetting.FULL_HEIGHT, BloodSetting.FLAT_TUNNEL, BloodSetting.FLAT_WIDTH, BloodSetting.FLAT_HEIGHT, BloodSetting.GUESSES, BloodSetting.DUCKS, BloodSetting.DUCKS_EARLY, BloodSetting.DAMAGE_FIRST, BloodSetting.DAMAGE_CHASE);
             return List.of(careless = new StandIn("Careless", home), clever = new StandIn("Clever", home));
         }
 
@@ -113,7 +113,7 @@ final class AttackScenes {
             return true;
         }
 
-        /** Do they only need their feet for it? Otherwise something firm is in the way. */
+        /** Do they only need their feet for it? Otherwise something firm is in the way, or they duck. */
         boolean steps() {
             return false;
         }
@@ -140,6 +140,7 @@ final class AttackScenes {
                 who.at(stands(knows));
                 who.heard.clear();
                 who.sees.clear();
+                who.sneaking = false;
                 since = test.hits().size();
                 now = -before();
             }).during(before(), () -> acts(who, knows, now++)).then(() -> {
@@ -203,15 +204,15 @@ final class AttackScenes {
         }
     }
 
-    /** Its claws go right through a wall, so they have to run. When it does not rip through everything a wall holds for one sweep. */
+    /** Its claws go right through a wall, so they have to duck when those scrape over the ground. Whoever sneaks around all the time is hit. When it does not rip through everything a wall holds for one sweep. */
     static final class ClawSweep extends Duel {
-        /** So far away they stand, and those who run may not be so deep between its claws that nobody could get out of there. */
-        private static final double FAR = 5, DEEP = 2, REACH = 9.5;
-        private static final int RUNS = 6;
+        /** So far away they stand, in blocks, and so many ticks after its claws have scraped they duck. */
+        private static final double FAR = 5;
+        private static final int DUCKS = 5;
         private final boolean rips;
 
         ClawSweep(boolean rips) {
-            super("claw_sweep", rips ? "Claw sweep: it goes through walls, and whoever runs in time is not hit" : "Claw sweep: a wall stops it when it does not rip through everything, and then that wall is gone");
+            super("claw_sweep", rips ? "Claw sweep: it goes through walls and over whoever ducks in time, but not over whoever sneaks all the time" : "Claw sweep: a wall stops it when it does not rip through everything, and then that wall is gone");
             this.rips = rips;
         }
 
@@ -233,27 +234,31 @@ final class AttackScenes {
         }
 
         @Override
-        boolean steps() {
-            return rips;
+        int before() {
+            return rips ? SECOND : 0;
         }
 
         @Override
         Location stands(boolean knows) {
-            return at(0, 0, rips && knows ? REACH * size - DEEP : blocks(FAR));
+            return at(0, 0, blocks(FAR));
         }
 
         @Override
         void acts(StandIn who, boolean knows, int now) {
-            if (rips && knows && now >= RUNS) who.at(who.at().add(0, 0, STEP));
+            who.sneaking = rips && (!knows || now >= DUCKS);
         }
     }
 
     /** They run out from under its foot. */
-    static final class Stomp extends Duel {
+    static class Stomp extends Duel {
         private static final int RUNS = 8;
 
         Stomp() {
-            super("stomp", "Stomp: whoever gets out from under it is not hit");
+            this("Stomp: whoever gets out from under it is not hit");
+        }
+
+        Stomp(String title) {
+            super("stomp", title);
         }
 
         @Override
@@ -275,8 +280,8 @@ final class AttackScenes {
     /** They stand up on a wall, with a roof over them or without. The roof only stops it when it does not rip through everything. */
     static final class OverheadClaw extends Duel {
         /** So far away the wall begins, so high it is, and so far it goes on for whoever runs, in blocks. Those may not be so close to it that nobody could get away. */
-        private static final double FAR = 4, HIGH = 5, REACH = 7, DEEP = 1.5;
-        private static final int LONG = 9, RUNS = 5;
+        private static final double FAR = 4, HIGH = 5, REACH = 7, DEEP = 1;
+        private static final int LONG = 9, RUNS = 4;
         private final boolean rips;
 
         OverheadClaw(boolean rips) {
@@ -433,7 +438,7 @@ final class AttackScenes {
         void acts(StandIn who, boolean knows, int now) {
             // It is right behind them when it begins
             if (now < 0) mode.mind().pursuit().tick(who.player);
-            who.at(who.at().add((now >= 0 && knows ? way(now) : new Vector(0, 0, 1)).multiply(STEP)));
+            who.at(who.at().add((now >= 0 && knows ? way(now) : new Vector(0, 0, 1)).multiply(who.sneaking ? SNEAKS / SECOND : STEP)));
         }
 
         /** Which way somebody runs who knows what to do. */
@@ -442,7 +447,7 @@ final class AttackScenes {
 
     /** They turn aside when its jaws snap. */
     static final class Leap extends Fleeing {
-        private static final int REACTS = 9;
+        private static final int REACTS = 8;
 
         Leap() {
             super(Pounce.ID, "Pounce: whoever turns aside when its jaws snap is not where it lands");
@@ -456,6 +461,31 @@ final class AttackScenes {
         @Override
         Vector way(int now) {
             return now < REACTS ? new Vector(0, 0, 1) : new Vector(1, 0, 0);
+        }
+    }
+
+    /** They duck when its claws scrape over the ground right behind them, and go on in the same direction. */
+    static final class Raked extends Fleeing {
+        private static final int REACTS = 7;
+
+        Raked() {
+            super(RunningClaw.ID, "Running claw: it goes over whoever ducks when its claws scrape over the ground");
+        }
+
+        @Override
+        int before() {
+            return 16;
+        }
+
+        @Override
+        void acts(StandIn who, boolean knows, int now) {
+            who.sneaking = knows && now >= REACTS;
+            super.acts(who, knows, now);
+        }
+
+        @Override
+        Vector way(int now) {
+            return new Vector(0, 0, 1);
         }
     }
 

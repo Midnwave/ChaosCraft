@@ -1157,7 +1157,10 @@ final class ChaseScenes {
                 did.merge(now.getId(), 1, Integer::sum);
             }
             last = now;
-            Location at = hides.at(), next = at.clone().add(way(at).multiply(SPRINTS / SECOND));
+            Location at = hides.at();
+            Vector way = way(at);
+            hides.sneaking = runs.ducks();
+            Location next = at.clone().add(way.multiply((hides.sneaking ? SNEAKS : SPRINTS) / SECOND));
             if (isInside(next)) hides.at(next);
         }
 

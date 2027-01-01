@@ -42,11 +42,11 @@ final class Melee extends GiantAttack {
     private static final double GETS_ON = 0.25;
 
     static final List<Kind> KINDS = List.of(
-            new Kind("claw_sweep", Pose.SWIPE, 0.5, 0.25, 1600, 3, 0, "Run when it draws itself up. Its claws go through walls.", "was torn apart by ???",
+            new Kind("claw_sweep", Pose.SWIPE, 0.15, 0.15, 1600, 3, 0, "Duck when its claws scrape over the ground, they go over your head. Walls do not stop them.", "was torn apart by ???",
                     new Push(0.6, 0.9, 0.45), aim -> aim.upright() && aim.free() && aim.wide() && aim.far() >= 2.4 && aim.far() <= 8.6 && isBetween(aim, -2.6, 4.2), SIDE),
             new Kind("stomp", Pose.STOMP, 0, 0.2, 1800, 3, 0, "Get out from under it as soon as it looks down.", "was crushed under the foot of ???",
                     new Push(0.9, 0, 0.5), aim -> aim.upright() && aim.far() <= 3 && isBetween(aim, -2.6, 2.8), ABOVE),
-            new Kind("overhead_claw", Pose.SWAT, 0.4, 0.3, 1500, 3, 0, "It pulls down whoever is above it. Get away from the edge.", "was pulled down by ???",
+            new Kind("overhead_claw", Pose.SWAT, 0.15, 0.3, 1500, 3, 0, "It pulls down whoever is above it. Get away from the edge.", "was pulled down by ???",
                     new Push(0.2, 0, -1.2), aim -> aim.upright() && aim.reaches() && aim.far() <= 6.6 && isBetween(aim, 2.4, 15.2), OVER),
             new Kind("bite", Pose.LUNGE, 0, 0.5, 2200, 1, 8, "It draws itself up and goes still. Step aside right then.", "was bitten in half by ???",
                     new Push(1.1, 0, 0.35), aim -> aim.upright() && aim.grounded() && aim.free() && aim.far() >= 4.4 && aim.far() <= 8.2 && isBetween(aim, -1.5, 3.5), SIDE),
@@ -90,12 +90,28 @@ final class Melee extends GiantAttack {
         return isActive() && (draws > 0 || giant().moment(act) >= 0);
     }
 
+    /** It swings its claws from one side to the other. */
+    @Override
+    boolean passesOver() {
+        return kind.pose == Pose.SWIPE;
+    }
+
+    @Override
+    double lead() {
+        return drawsUp() + giant().move(kind.pose).blows().getFirst().from() * 20;
+    }
+
+    /** For how many ticks it draws itself up. The less time it has for each of them, the shorter that is. */
+    private int drawsUp() {
+        return kind.draws > 0 ? (int) Math.round(get(DRAWS) * 20 / Math.max(1, mode.mind().hurry())) : 0;
+    }
+
     @Override
     protected void onSpawn(Location center) {
-        // The less time it has for each of them, the shorter that is
-        draws = kind.draws > 0 ? (int) Math.round(get(DRAWS) * 20 / Math.max(1, mode.mind().hurry())) : 0;
-        if (draws > 0) mode.noise(Text.BONES, giant().at(), 0.1);
-        else act = giant().act(kind.pose, null);
+        draws = drawsUp();
+        if (passesOver()) mode.noise(Text.CLAWS, giant().at(), 0.1);
+        else if (draws > 0) mode.noise(Text.BONES, giant().at(), 0.1);
+        if (draws == 0) act = giant().act(kind.pose, null);
     }
 
     @Override

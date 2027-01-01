@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The giant of Blood Night strikes while it runs",
+      "changes": [
+        "New attack, the running claw: when it is right behind you its claws scrape over the ground, and half a second later they go through where your head is. It does not slow down for that",
+        "Sneak as soon as you hear the scrape, and its claws go over you. Whoever sneaks around all the time is still hit",
+        "Its claw sweep, its overhead claw and its leap are faster than before, and you can duck under the claw sweep as well",
+        "It only strikes at somebody who is still in reach when its claws get there. Before, it often stopped to swing at somebody who was already gone"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Every setting of Blood Night says what it does",
       "changes": [
         "All 434 settings on the Blood Night tab have a short description and a name that makes sense by itself",

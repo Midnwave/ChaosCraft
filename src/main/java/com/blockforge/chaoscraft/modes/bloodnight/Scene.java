@@ -266,7 +266,7 @@ abstract class Scene {
             if (mode.giant().stance().isUnderground()) return "under the ground";
             if (mode.mind().isRampant()) return "running through everybody";
             GiantAttack does = mode.strikes().doing();
-            if (does != null) return does instanceof Pounce ? "leaping at somebody" : does instanceof CutOff ? "getting in front of somebody" : "striking";
+            if (does != null) return does instanceof Pounce ? "leaping at somebody" : does instanceof RunningClaw ? "striking while it runs" : does instanceof CutOff ? "getting in front of somebody" : "striking";
             if (prey == null) return "looking around";
             if (mode.mind().falls() > 0) return "falling back";
             double far = mode.giant().distance(prey.getLocation());
@@ -276,7 +276,7 @@ abstract class Scene {
 
     /**
      * Somebody who knows what to do when it is right behind them. They run, and when its jaws snap they turn aside, as it leaps at
-     * where they would have been. When it has got in front of them they turn back.
+     * where they would have been. When its claws scrape over the ground they duck, and when it has got in front of them they turn back.
      */
     final class Runaway {
         /** So far ahead they look whether they can run there, each time after so many blocks. */
@@ -310,9 +310,21 @@ abstract class Scene {
                 since = 0;
                 reacts = now == null ? 0 : reactions.getAsInt();
             }
-            if (now != null && since++ == reacts) way = now instanceof Pounce && way != null ? aside(at) : runs(at);
+            boolean acts = now != null && since++ == reacts;
+            // To duck is enough, so they go on in the same direction
+            if (acts && !goesOver(now)) way = now instanceof Pounce && way != null ? aside(at) : runs(at);
             else if (way == null || !(isAside() ? free(at, way) >= EACH : isGood(at))) way = runs(at);
             return way.clone();
+        }
+
+        /** Do they duck right now, because its claws are about to go over them? */
+        boolean ducks() {
+            return does != null && goesOver(does) && since > reacts;
+        }
+
+        /** Does it go over whoever ducks? When it stands in front of them they rather turn back. */
+        private static boolean goesOver(GiantAttack attack) {
+            return attack.passesOver() && !(attack instanceof CutOff);
         }
 
         /** They have turned aside and it has not landed yet. Until then they go on like that, also when that is past it. */
@@ -324,7 +336,7 @@ abstract class Scene {
         private GiantAttack sees(Location at) {
             GiantAttack now = mode.strikes().doing();
             if (now instanceof Pounce pounce) return pounce.leapsAt() != null && pounce.leapsAt().distance(at) <= THEIRS ? now : null;
-            return now instanceof CutOff cut && cut.isInFront() && mode.giant().distance(at) <= THEIRS ? now : null;
+            return now != null && (goesOver(now) || now instanceof CutOff cut && cut.isInFront()) && mode.giant().distance(at) <= THEIRS ? now : null;
         }
 
         /** Do they not see this time what it does? */

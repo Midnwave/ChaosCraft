@@ -142,8 +142,8 @@ final class Giant implements Ground {
     private Pose pose = Pose.IDLE, rests = Pose.IDLE;
     private double at, tempo = 1;
     private int begun, same;
-    /** It does something once and stays where it is for that. */
-    private boolean acts;
+    /** It does something once. It stays where it is for that, unless it does it while it runs on. */
+    private boolean acts, strides;
     /** What it screams while it does. */
     private Text voice;
     /** How fast it has been lately, in blocks a second. */
@@ -359,9 +359,28 @@ final class Giant implements Ground {
      */
     int act(Pose pose, Text voice) {
         acts = true;
+        strides = false;
         this.voice = voice;
         begin(pose);
         return begun;
+    }
+
+    /**
+     * Does something once while it runs on.
+     *
+     * @param tempo how fast it does that next to how it was made
+     * @return see {@link #act}
+     */
+    int stride(Pose pose, double tempo) {
+        int act = act(pose, null);
+        strides = true;
+        tempo(tempo);
+        return act;
+    }
+
+    /** From now on what it does goes that fast, next to how it was made. */
+    void tempo(double tempo) {
+        this.tempo = tempo;
     }
 
     /** For how many seconds it has been doing what it began under that number, or -1 when that is over or it was broken off. */
@@ -489,7 +508,7 @@ final class Giant implements Ground {
                 vanish();
                 return;
             }
-        } else if (acts) {
+        } else if (acts && !strides) {
             walker.stay();
         } else {
             findWay();
@@ -785,7 +804,7 @@ final class Giant implements Ground {
         for (Player player : mode.players()) {
             Location ears = player.getEyeLocation(), from = mouth;
             double off = ears.distance(mouth);
-            if (everywhere && off > far * EVERYWHERE) from = ears.clone().add(mouth.toVector().subtract(ears.toVector()).multiply(far * EVERYWHERE / off));
+            if ((everywhere || big && player.equals(after)) && off > far * EVERYWHERE) from = ears.clone().add(mouth.toVector().subtract(ears.toVector()).multiply(far * EVERYWHERE / off));
             else if (off > far) continue;
             for (int i = 0; i < loud; i++) player.playSound(from, sound, SoundCategory.MASTER, (float) far / Noise.REACH, 1);
         }
@@ -985,6 +1004,7 @@ final class Giant implements Ground {
             case LUNGE -> "bites";
             case THROW -> "throws a piece of the ground";
             case DROP -> "drops in through the ceiling";
+            case RAKE -> "strikes while it runs";
         };
         return (gone ? "is nowhere right now, it was last" : says) + " at " + walker.blockX() + " " + walker.blockY() + " " + walker.blockZ();
     }

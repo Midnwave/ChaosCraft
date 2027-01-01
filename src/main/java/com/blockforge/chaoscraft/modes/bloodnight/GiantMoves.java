@@ -33,7 +33,7 @@ final class GiantMoves {
     /** Each of them is an animation with the same name. */
     enum Pose {
         IDLE(1), WATCH(1), WALK(1), RUN(1), HUNT(1), CROUCH(1), FLAT(0.4), BURROW(0), CLIMB(0), TEAR(0.6), LEAP(0.4), SPAWN(0), EMERGE(0), ROAR(1), TAP(0), REACH(0.3), DEATH(0),
-        SWIPE(0), STOMP(0), SWAT(0), SNATCH(0), SNAP(0), SLAM(0.3), LUNGE(0), THROW(0.3), DROP(0);
+        SWIPE(0), STOMP(0), SWAT(0), SNATCH(0), SNAP(0), SLAM(0.3), LUNGE(0), THROW(0.3), DROP(0), RAKE(1);
 
         /** How far it can turn its head in it: 1 is as far as its neck lets it, 0 not at all. */
         final double looks;

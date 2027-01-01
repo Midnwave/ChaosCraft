@@ -37,6 +37,11 @@ record Aim(Spot at, Stance stance, boolean upright, boolean grounded, boolean fr
         return TALL / size - TALL;
     }
 
+    /** The same when they are somewhere else. */
+    Aim from(Spot at) {
+        return new Aim(at, stance, upright, grounded, free, wide, reaches, stuck, size, pace, flees);
+    }
+
     /** The same with nothing in the way. */
     Aim clear() {
         return new Aim(at, stance, upright, grounded, true, true, reaches, stuck, size, pace, flees);

@@ -782,6 +782,9 @@ def _run():
     cue(a, round(when(0.0, "r"), 3), "step", NARROW / 16, 0, (AHEAD - under) / 16)
     cue(a, round(when(0.0, "l"), 3), "step", -NARROW / 16, 0, (AHEAD - under) / 16)
     _run.made = (a, steps, stride, when, hip)
+    # how its arms pump, for what it does while it runs: where each wrist is as seen from its shoulder, and which way the elbow points
+    _run.pump = {side: (lambda t, side=side: vsub(paths[side](t), R.point("arm_" + side, a, t, R.bones["arm_" + side].pivot)), poles[side])
+                 for s, side in SIDES}
 
 
 # ------------------------------------------------------------------ hunt: down on all fours, and faster still
@@ -1334,12 +1337,12 @@ def _roar():
 
 
 # ------------------------------------------------------------------ swipe: the right claws rake across the ground in front, and it is fast
-# Its arm is back in a fifth of a second and through in three ticks: the whole thing is over in 1.1 s. Every
+# Its arm is back in three ticks and through before the seventh: the whole thing is over in 0.85 s. Every
 # other mode gives a hit a full second of warning. Here it is where you are that keeps you alive: behind
 # something, or right between its legs.
 @animation("swipe")
 def _swipe():
-    a = R.anim("swipe", 1.1)
+    a = R.anim("swipe", 0.85)
     cock = merge({"hips@p": moved(4, -8, -3), "hips": (0, 8, 0), "belly": (5, 12, 0), "chest": (3, 27, -4),
                   "neck": (0, -10, 0), H: (4, -28, 0)}, jaws(8), {"shoulder_r": (0, 0, 8)}, fins(8),
                  hand("r", 22, -28, 16), hand("l", 0, 30), eyes(size=0.7))
@@ -1348,18 +1351,78 @@ def _swipe():
                  hand("l", 0, -10, 8), eyes(size=1.4))
     past = merge({"hips@p": moved(-5, -20, 12), "hips": (10, -13, 0), "belly": (16, -17, 0), "chest": (14, -38, 8),
                   "neck": (-8, 12, 0), H: (-10, 36, 0)}, jaws(24), fins(6), hand("r", -10, 30), hand("l", 0, 0))
-    flow(a, [(0, {}), (0.2, cock), (0.3, merge(cock, {"chest": (3, 31, -5)})), (0.44, rake), (0.6, past), (1.1, {})],
+    flow(a, [(0, {}), (0.135, cock), (0.2, merge(cock, {"chest": (3, 31, -5)})), (0.312, rake), (0.45, past), (0.85, {})],
          lag={"fin_": 0.03, "crown": 0.02, "finger": 0.02, "thumb": 0.02, H: -0.02}, dt=0.0125)
-    right = path(a, "r", (0, "home"), (0.2, ("to", (0.8, 0.42, -0.42), 0.96)), (0.3, ("to", (0.76, 0.46, -0.46), 0.96)),
-                 (0.33, ("to", (0.93, -0.36, 0.05), 0.97)), (0.36, ("to", (0.62, -0.5, 0.6), 0.97)),
-                 (0.39, ("to", (0.12, -0.56, 0.82), 0.97)), (0.42, ("to", (-0.42, -0.56, 0.72), 0.97)),
-                 (0.45, ("to", (-0.78, -0.5, 0.38), 0.95)), (0.6, ("to", (-0.8, -0.42, 0.42), 0.8)), (1.1, "home"))
-    left = path(a, "l", (0, "home"), (0.2, ("to", (0.5, -0.6, 0.62), 0.7)), (0.3, ("to", (0.5, -0.6, 0.62), 0.7)),
-                (0.44, ("to", (0.8, -0.3, -0.52), 0.95)), (0.6, ("to", (0.8, -0.34, -0.5), 0.93)), (1.1, "home"))
-    check(a, plant(R, a, LEGS, squat(a), dt=0.025), reach(R, a, ARMS, {"r": right, "l": left}, dt=0.0125))
-    a.hits.append({"type": "sector", "from": 0.3, "to": 0.45, "x": 0, "z": 0, "rMin": 2.5, "rMax": 9.5, "yMin": -1.0, "yMax": 4.5,
+    right = path(a, "r", (0, "home"), (0.135, ("to", (0.8, 0.42, -0.42), 0.96)), (0.2, ("to", (0.76, 0.46, -0.46), 0.96)),
+                 (0.224, ("to", (0.93, -0.36, 0.05), 0.97)), (0.248, ("to", (0.62, -0.5, 0.6), 0.97)),
+                 (0.272, ("to", (0.12, -0.56, 0.82), 0.97)), (0.296, ("to", (-0.42, -0.56, 0.72), 0.97)),
+                 (0.32, ("to", (-0.78, -0.5, 0.38), 0.95)), (0.45, ("to", (-0.8, -0.42, 0.42), 0.8)), (0.85, "home"))
+    left = path(a, "l", (0, "home"), (0.135, ("to", (0.5, -0.6, 0.62), 0.7)), (0.2, ("to", (0.5, -0.6, 0.62), 0.7)),
+                (0.312, ("to", (0.8, -0.3, -0.52), 0.95)), (0.45, ("to", (0.8, -0.34, -0.5), 0.93)), (0.85, "home"))
+    check(a, plant(R, a, LEGS, squat(a), dt=0.025), reach(R, a, ARMS, {"r": right, "l": left}, dt=0.00625))
+    a.hits.append({"type": "sector", "from": 0.2, "to": 0.32, "x": 0, "z": 0, "rMin": 2.5, "rMax": 9.5, "yMin": -1.0, "yMax": 4.5,
                    "angleFrom": 85, "angleTo": -65, "sweep": True})
-    cue(a, 0.3, "swipe", 2.0, 1.5, 4.0)
+    cue(a, 0.2, "swipe", 2.0, 1.5, 4.0)
+
+
+# ------------------------------------------------------------------ rake: it swings at you while it runs. Below the waist nothing changes, two rounds of its run. Above it the right arm goes up and back, hangs there for a moment, and rips across in front of it as high as your head
+@animation("rake")
+def _rake():
+    if not hasattr(_run, "made"):                           # only this one is wanted, but it is made of the run
+        _run()
+        R.anims.remove(_run.made[0])
+    run = _run.made[0]
+    a = R.anim("rake", 2 * PACE)
+    fine = PACE / 32
+    for part, keys in run.channels.items():
+        a.channels[part] = keys[:-1] + [(round(t + PACE, 4), v, way) for t, v, way in keys]
+    takes = Curve([(0, 0), (0.12, 1), (0.6, 1), (a.length, 0)])         # how much of it the swing has taken over from the run
+
+    def ran(bone, channel="rotation"):
+        return lambda t: run.value(bone, channel, t % PACE)
+
+    # its body goes on turning and bobbing as it does when it runs, and the swing comes on top of that
+    for bone, *points in (("belly", (0.3, (12, 16, 0)), (0.4, (12, 18, 0)), (0.53, (24, -18, 0)), (0.62, (20, -20, 0))),
+                          ("chest", (0.3, (10, 30, -5)), (0.4, (10, 34, -6)), (0.53, (24, -36, 8)), (0.62, (20, -40, 8))),
+                          ("neck", (0.3, (-10, 0, 0)), (0.4, (-10, 0, 0)), (0.53, (-20, 0, 0)), (0.62, (-18, 0, 0)))):
+        more = Curve([(0, (0, 0, 0))] + points + [(a.length, (0, 0, 0))])
+        bake(a, bone, lambda t, was=ran(bone), more=more: vadd(was(t), more(t)), dt=fine)
+    cock = merge(jaws(10), fins(8), {"shoulder_r": (0, 0, 12)}, hand("r", 22, -28, 16), eyes(size=0.7), quills(4))
+    rips = merge(jaws(50, 14), fins(20, 4), {"shoulder_r": (0, 0, 0)}, hand("r", 54, 2, 12), eyes(size=1.5), quills(-16))
+    past = merge(jaws(26, 4), fins(6), {"shoulder_r": (0, 0, 0)}, hand("r", -10, 30), eyes(size=1.0), quills(-10))
+    for key in cock:
+        bone, _, kind = key.partition("@")
+        channel = {"": "rotation", "p": "position", "s": "scale"}[kind]
+        own = Curve([(0, cock[key]), (0.4, cock[key]), (0.47, rips[key]), (0.54, rips[key]), (0.64, past[key])])
+        bake(a, bone, lambda t, was=ran(bone, channel), own=own: vlerp(was(t), own(t), takes(t)), channel, dt=fine,
+             tol={"rotation": 0.3, "position": 0.05, "scale": 0.01}[channel])
+
+    def arm_way(side, *points):
+        """Out of how it pumps in the run into a way of its own, and back again."""
+        s, pivot = (1 if side == "r" else -1), R.bones["arm_" + side].pivot
+        own = Curve([(t, vmul(vnorm((to[0] * s, to[1], -to[2])), REACH * far)) for t, to, far in points])
+        pump, elbow = _run.pump[side]
+
+        def off(t):
+            return vlerp(pump(t % PACE), own(t), takes(t))
+        return (lambda t: vadd(R.point("arm_" + side, a, t, pivot), off(t)),
+                lambda t: vlerp(elbow(t % PACE), ARM[side].aside(vnorm(off(t))), takes(t)))
+
+    right = arm_way("r", (0, (0.62, 0.62, -0.3), 0.93), (0.16, (0.62, 0.62, -0.3), 0.93), (0.3, (0.7, 0.62, -0.45), 0.96),
+                    (0.4, (0.68, 0.62, -0.5), 0.96), (0.43, (0.95, -0.2, 0.05), 0.95), (0.457, (0.68, -0.54, 0.49), 0.91),
+                    (0.485, (0.16, -0.68, 0.71), 0.87), (0.512, (-0.44, -0.64, 0.62), 0.89), (0.54, (-0.78, -0.5, 0.36), 0.9),
+                    (0.64, (-0.75, -0.42, 0.47), 0.8))
+    left = arm_way("l", (0, (0.5, -0.6, 0.62), 0.7), (0.4, (0.5, -0.6, 0.62), 0.7), (0.54, (0.8, -0.3, -0.52), 0.95), (0.64, (0.8, -0.34, -0.5), 0.93))
+    check(a, 0, reach(R, a, ARMS, {"r": right[0], "l": left[0]}, dt=fine / 2, poles={"r": right[1], "l": left[1]}, tol=0.4))
+    lock(R, a, H, lambda t: euler_zyx(-7, 0, 0), dt=fine)   # it does not take its eyes off you
+    a.hits.append({"type": "sector", "from": 0.4, "to": 0.54, "x": 0, "z": 0, "rMin": 1.0, "rMax": 9.5, "yMin": -1.0, "yMax": 5.0,
+                   "angleFrom": 80, "angleTo": -65, "sweep": True})
+    cue(a, 0.02, "scrape", *me_rig.blocks(R.point("hand_r", a, 0.02, R.bones["hand_r"].pivot)))
+    cue(a, 0.4, "swipe", 2.0, 3.5, 4.0)
+    for i in (0, 1):
+        for step in run.cues:
+            cue(a, round(step["at"] + i * PACE, 3), step["name"], step["x"], step["y"], step["z"])
+    a.cues.sort(key=lambda one: one["at"])
 
 
 # ------------------------------------------------------------------ stomp: you are right under it, so it looks down between its legs, and puts its foot there

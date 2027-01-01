@@ -790,7 +790,7 @@ final class FullNights {
         /**
          * Knows what to do: helps with the hearts it is not close to, bursts eyes before they shriek, stays out of the wind and off
          * loud ground, washes the blood off, gives their knees a rest, and gets behind something when it has seen them. In the chase
-         * they turn aside when it leaps at them and see where its claws will hit. Nearly always that goes well.
+         * they turn aside when it leaps at them, duck when its claws scrape over the ground and see where else it will hit. Nearly always that goes well.
          */
         private class Expert extends Helper {
             /** From so close they can hit an eye, in blocks, and so many ticks after it has noticed them. */
@@ -1016,6 +1016,10 @@ final class FullNights {
                 GiantAttack does = mode.strikes().doing();
                 boolean runs = does != null && does.isOnTheRun();
                 Vector way = runaway.way(who.at());
+                if (runaway.ducks()) {
+                    goes(who.at().add(way.multiply(AHEAD)), SNEAKS);
+                    return;
+                }
                 if (!runs && dodges() || leaves()) return;
                 // Not just a few steps back and forth when one of its hands is about to come
                 if (mode.mind().hands().isUnder(who.player)) wanders(SPRINTS, NEXT_FROM, NEXT_TO);

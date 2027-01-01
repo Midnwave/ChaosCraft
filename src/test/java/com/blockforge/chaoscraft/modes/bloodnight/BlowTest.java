@@ -72,7 +72,7 @@ class BlowTest {
     void theModelKnowsWhereItHits() {
         List<Pose> harmless = List.of(Pose.REACH, Pose.THROW, Pose.ROAR);
         GiantMoves.read().forEach((pose, move) -> {
-            boolean strikes = Melee.KINDS.stream().anyMatch(kind -> kind.pose() == pose) || pose == Pose.SLAM || pose == Pose.DROP;
+            boolean strikes = Melee.KINDS.stream().anyMatch(kind -> kind.pose() == pose) || pose == Pose.SLAM || pose == Pose.DROP || pose == Pose.RAKE;
             assertEquals(strikes, !move.blows().isEmpty(), pose + " hits or it does not");
             if (harmless.contains(pose)) assertTrue(move.blows().isEmpty(), pose + " has something else that hits");
             for (Blow blow : move.blows()) {

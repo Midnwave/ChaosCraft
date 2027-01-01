@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 final class Strikes {
     /** Its claws need a moment to get there, so it looks where somebody will be in so many ticks. */
-    private static final double LEAD = 6;
+    static final double LEAD = 6;
     /** It turns to them first when they are further to its side than this, in degrees, unless they are right next to it, in blocks. */
     private static final double TURNS = 45, BESIDE = 3.5;
     /** Where its claws come from when it swings them: so far to each side of the line to somebody, and so far along it, in blocks. */
@@ -51,8 +51,8 @@ final class Strikes {
         private final Vector way = new Vector();
         /** Which way they have last gone, one block long. */
         private Vector heads = new Vector();
-        /** For how many ticks they have not been running. */
-        private int still;
+        /** For how many ticks they have not been running, and for how many they have been sneaking. */
+        private int still, sneaks;
 
         void follow(Location at) {
             Vector gone = last == null || !Objects.equals(last.getWorld(), at.getWorld()) ? new Vector() : at.toVector().subtract(last.toVector());
@@ -96,7 +96,7 @@ final class Strikes {
     static List<GiantAttack> all(BloodNightMode mode) {
         List<GiantAttack> all = new ArrayList<>();
         for (Melee.Kind kind : Melee.KINDS) all.add(new Melee(mode, kind));
-        all.addAll(List.of(new Pounce(mode), new CutOff(mode), new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode), new Charge(mode), new BuriedHand(mode)));
+        all.addAll(List.of(new Pounce(mode), new RunningClaw(mode), new CutOff(mode), new GroundSlam(mode), new ReachingArm(mode), new ThrownGround(mode), new CeilingDrop(mode), new Howl(mode), new FallingTower(mode), new Charge(mode), new BuriedHand(mode)));
         return all;
     }
 
@@ -107,6 +107,7 @@ final class Strikes {
             Track track = tracks.computeIfAbsent(player.getUniqueId(), id -> new Track());
             track.follow(player.getLocation());
             track.still = way(player).length() >= runs ? 0 : track.still + 1;
+            track.sneaks = player.isSneaking() ? track.sneaks + 1 : 0;
         }
         boolean tires = running.stream().anyMatch(attack -> attack.holds() && attack.tires());
         for (GiantAttack attack : List.copyOf(running)) attack.tick();
@@ -134,7 +135,7 @@ final class Strikes {
         for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
             GiantAttack attack = (GiantAttack) one;
             if (!isReady(attack) || age < looks.getOrDefault(attack.getId(), 0)) continue;
-            if ((attack.isOnTheRun() || !aim.flees()) && attack.fits(aim, who)) fitting.add(attack);
+            if ((attack.isOnTheRun() || !aim.flees()) && attack.fits(aim, who) && isStillThere(attack, aim, who)) fitting.add(attack);
             else looks.put(attack.getId(), age + attack.looksAgain());
         }
         if (fitting.isEmpty()) return false;
@@ -147,6 +148,11 @@ final class Strikes {
         }
         begin(next, who);
         return true;
+    }
+
+    /** Are they still in its reach when it strikes? What it does on the run goes after them anyway. */
+    private boolean isStillThere(GiantAttack attack, Aim aim, Player who) {
+        return attack.isOnTheRun() || attack.lead() <= LEAD || attack.fits(aim.from(giant.spot(soon(who, attack.lead()))), who);
     }
 
     /**
@@ -248,6 +254,17 @@ final class Strikes {
     Vector way(Player who) {
         Track track = tracks.get(who.getUniqueId());
         return track == null ? new Vector() : track.way.clone().setY(0).multiply(20);
+    }
+
+    /** Have they ducked right when they had to, so that its claws go over them? Whoever sneaks around all the time has not. @param since ticks since its claws have scraped over the ground */
+    boolean hasDucked(Player who, int since) {
+        Track track = tracks.get(who.getUniqueId());
+        return track != null && mode.config().on(BloodSetting.DUCKS) && ducked(track.sneaks, since, mode.config().ticks(BloodSetting.DUCKS_EARLY));
+    }
+
+    /** @param sneaks for how many ticks they have been sneaking @param early it also counts when they have begun with that so many ticks before its claws have scraped */
+    static boolean ducked(int sneaks, int since, int early) {
+        return sneaks > 0 && sneaks <= since + early;
     }
 
     /** How fast they get away from it, in blocks a second. Less than 0 when they come closer. */

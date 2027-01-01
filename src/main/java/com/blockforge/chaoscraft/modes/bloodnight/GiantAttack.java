@@ -87,6 +87,21 @@ abstract class GiantAttack extends AbstractAttack {
         return false;
     }
 
+    /** Do its claws go over the head of whoever ducks in time? */
+    boolean passesOver() {
+        return false;
+    }
+
+    /** Ticks since its claws have scraped over the ground, which is when it is time to duck. */
+    int scraped() {
+        return getTicksAlive();
+    }
+
+    /** Ticks from the start of it until somebody can be hit, when it stands still for that. Whoever is out of its reach by then it does not strike at. */
+    double lead() {
+        return Strikes.LEAD;
+    }
+
     /** Ticks until it is worth looking again when it does not fit. */
     int looksAgain() {
         return 1;
@@ -172,6 +187,10 @@ abstract class GiantAttack extends AbstractAttack {
             for (Player who : all()) {
                 Spot at = giant.spot(who.getLocation());
                 if (!blow.hits(before, now, at.right(), at.up(), at.ahead(), WIDE / giant.size(), who.getHeight() / giant.size())) continue;
+                if (passesOver() && mode.strikes().hasDucked(who, scraped())) {
+                    meet(who);
+                    continue;
+                }
                 Location wall = mode.strikes().wall(from.to(at, giant.size()), who);
                 if (wall == null && swings && !mode.strikes().isWide(who)) meet(who);
                 else lands(who, wall, death, push);

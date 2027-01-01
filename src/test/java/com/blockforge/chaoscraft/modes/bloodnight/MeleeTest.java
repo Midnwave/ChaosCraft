@@ -163,20 +163,23 @@ class MeleeTest {
         assertTrue(hits(bite, 0, now -> new double[] {0, 5 + SPRINTS / 2 * Math.max(0, now - bite.aims() - SEES)}) > 0);
     }
 
-    /** Its claws are too fast for everybody, so it draws itself up before that. Whoever runs right then is out of their reach, and whoever needs too long to see it is not. */
+    /** Its claws are too fast to run away from them, so whoever hears them scrape over the ground has to duck. There is time for that, and to sneak around all the time is no use. */
     @Test
-    void whoeverRunsWhenItDrawsItselfUpIsOutOfReach() {
+    void thereIsTimeToDuckUnderItsClaws() {
         Kind claws = kind("claw_sweep");
         double size = BloodSetting.GIANT_SIZE.field().fallback();
-        for (double blocks = 2.5; blocks <= 8.6 * size; blocks += 0.1) {
+        for (double blocks = 1.5; blocks <= 3; blocks += 0.1) {
             double from = blocks;
-            assertEquals(-1, hits(claws, 0, now -> new double[] {0, (from + SPRINTS * Math.max(0, claws.draws() + now - SEES)) / size}, size), "it gets somebody who runs away from " + from + " blocks ahead of it");
-            assertTrue(hits(claws, 0, now -> new double[] {0, from / size}, size) > 0, "it does not get somebody who stays " + from + " blocks ahead of it");
+            assertTrue(hits(claws, 0, now -> new double[] {0, (from + SPRINTS * Math.max(0, claws.draws() + now - SEES)) / size}, size) > 0, "it does not get somebody who runs away from " + from + " blocks ahead of it");
         }
-        assertTrue(hits(claws, 0, now -> new double[] {0, (2.5 + SPRINTS * Math.max(0, claws.draws() + now - 0.5)) / size}, size) > 0, "there is no hurry to get away from it");
+        int there = (int) Math.round((claws.draws() + hits(claws, 0, now -> new double[] {0, 2.5 / size}, size)) * 20), sees = (int) (SEES * 20);
+        int early = (int) Math.round(BloodSetting.DUCKS_EARLY.field().fallback() * 20);
+        assertTrue(there > sees, "its claws are there after only " + there + " ticks");
+        assertTrue(Strikes.ducked(there - sees, there, early), "it gets somebody who ducks as soon as they hear it");
+        assertTrue(Strikes.ducked(there + early, there, early), "it gets somebody who was a little too early");
+        assertFalse(Strikes.ducked(0, there, early) || Strikes.ducked(40, there, early), "it does not get somebody who stands there or sneaks around all the time");
         for (Kind kind : Melee.KINDS) assertEquals(kind.draws() > 0, new Melee(null, kind).getConfig().getOptions().containsKey("draws-itself-up-for-seconds"), kind.id());
     }
-
     /** Whoever is under it when it lifts its foot still gets out, when they run at once. */
     @Test
     void thereIsTimeToGetOutFromUnderIt() {
