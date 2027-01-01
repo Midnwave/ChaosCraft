@@ -1040,7 +1040,9 @@
         type: 'number', min: shown(field.min), max: field.max == null ? null : shown(field.max), step: field.kind === 'whole' ? 1 : 'any',
         value: shown(field.value), title: between(field.min * scale, field.max == null ? null : field.max * scale), 'aria-label': field.label
       });
-      const slider = field.max == null || field.usual === undefined ? null : sliderFor(wanted => { input.value = shown(wanted); });
+      // Some shares can be as big as somebody likes. Whoever wants more than the slider has types it
+      const most = field.max ?? (field.kind === 'share' ? (field.usual < 1 ? 1 : 3) : null);
+      const slider = most == null || field.usual === undefined ? null : sliderFor(wanted => { input.value = shown(wanted); });
       const reset = field.usual === undefined ? null
         : h('button', { class: 'reset', title: `Back to the usual ${shown(field.usual)}`, 'aria-label': `${field.label}, back to usual`, onclick: () => put(field.usual) }, '↺');
       const follow = () => {
@@ -1060,15 +1062,15 @@
       /** `moved` hears each value while it is still being chosen. */
       function sliderFor(moved) {
         // Every value of its own when there are only a few
-        const few = whole && field.max - field.min <= 60;
-        const way = slide(field.min, field.max, field.usual);
-        const node = h('input', { type: 'range', min: few ? field.min : 0, max: few ? field.max : 1000, step: 1, 'aria-label': field.label });
+        const few = whole && most - field.min <= 60;
+        const way = slide(field.min, most, field.usual);
+        const node = h('input', { type: 'range', min: few ? field.min : 0, max: few ? most : 1000, step: 1, 'aria-label': field.label });
         const fill = () => node.style.setProperty('--fill', (node.value - node.min) / (node.max - node.min) * 100 + '%');
         const chosen = () => {
           if (few) return Number(node.value);
           const share = node.value / 1000;
           if (Math.abs(share - way.at(field.usual)) < 0.015) return field.usual;
-          const value = Math.max(field.min, Math.min(field.max, neat(way.value(share) * scale) / scale));
+          const value = Math.max(field.min, Math.min(most, neat(way.value(share) * scale) / scale));
           return whole ? Math.round(value) : value;
         };
         node.addEventListener('input', () => { fill(); moved(chosen()); });

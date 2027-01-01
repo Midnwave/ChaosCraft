@@ -161,6 +161,7 @@ abstract class GiantAttack extends AbstractAttack {
         hasHit = true;
         boolean percent = config.isPercentDamage();
         double size = DamageForAll.of(BloodNightMode.NAME, percent, get(percent ? PERCENT : AMOUNT)).pick() * share
+                * mode.config().number(mode.phase() == Phase.STEALTH ? BloodSetting.DAMAGE_FIRST : BloodSetting.DAMAGE_CHASE)
                 * (percent ? Difficulty.damage(BloodNightMode.NAME) : Difficulty.flatDamage(BloodNightMode.NAME));
         mode.strikes().landed(who, this, percent ? size / SHARE : size);
         Strikes.unseat(who);

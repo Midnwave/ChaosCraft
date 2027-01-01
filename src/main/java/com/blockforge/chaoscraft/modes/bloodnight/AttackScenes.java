@@ -161,6 +161,11 @@ final class AttackScenes {
             });
         }
 
+        /** What has hit them in this round, or null. */
+        final NightTest.Hit hit(StandIn who) {
+            return hit(who, since);
+        }
+
         final void wrong(String what) {
             test.problem(what + ", when its size is " + size);
         }
@@ -274,6 +279,28 @@ final class AttackScenes {
         @Override
         void acts(StandIn who, boolean knows, int now) {
             if (knows && now >= RUNS) who.at(who.at().add(0, 0, STEP));
+        }
+    }
+
+    /** The second time, when it is as big as its model was made, its hits are set to do only half as much. */
+    static final class Halved extends Stomp {
+        private double whole;
+
+        Halved() {
+            super("How much its hits do can be set for each part of the night");
+        }
+
+        @Override
+        void builds(boolean knows) {
+            mode.config().pretend(BloodSetting.DAMAGE_CHASE, size == MADE ? 0.5 : 1);
+        }
+
+        @Override
+        void after(StandIn who, boolean knows) {
+            NightTest.Hit hit = hit(who);
+            if (knows || hit == null) return;
+            if (size != MADE) whole = hit.size();
+            else if (Math.abs(hit.size() - whole / 2) > 0.5) wrong("it does " + hit.size() + " and not half of " + whole);
         }
     }
 
