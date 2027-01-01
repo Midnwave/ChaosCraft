@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "New words for Blood Night",
+      "changes": [
+        "What flashes on the screen, on its health bar and while it teleports is new: short threats and more made-up errors"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Damage of Blood Night for each part of the night",
       "changes": [
         "Two sliders on the Blood Night tab: how much its hits do during the first song and how much during the chase. 100 % is what it was before"

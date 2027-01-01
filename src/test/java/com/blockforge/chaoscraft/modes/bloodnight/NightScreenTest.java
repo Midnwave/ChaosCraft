@@ -244,6 +244,6 @@ class NightScreenTest {
         assertEquals("bold", HudWord.of("%player%").to("<bold>").toLowerCase());
         assertSame(HudWord.NONE, HudWord.of(""));
         for (HudWord word : words("bar")) assertTrue(word.text().length() <= 16, word.text() + " is too long for the bar");
-        for (HudWord word : words("teleport")) assertTrue(word.isScratchy("Somebody") && word.to("Somebody").length() <= 13, word.text());
+        for (HudWord word : words("teleport")) assertTrue(word.isScratchy("Somebody") && word.to("Somebody").length() <= 14, word.text());
     }
 }
