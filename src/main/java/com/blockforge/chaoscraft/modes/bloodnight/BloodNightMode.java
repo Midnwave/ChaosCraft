@@ -99,6 +99,8 @@ public final class BloodNightMode extends AbstractMode {
     private int songLength, songLeft;
     /** For how long nobody has been left. */
     private int alone;
+    /** It is the middle of the night. Until the first song begins the sky can stay as it is. */
+    private boolean dark;
 
     /** How hard blocks are for the giant, itself from the first song on, what goes on in its head, and what it is doing to players. */
     private Toughness toughness;
@@ -150,6 +152,7 @@ public final class BloodNightMode extends AbstractMode {
         jumpTo = -1;
         song = null;
         alone = 0;
+        dark = false;
         dying = -1;
         in.clear();
         out.clear();
@@ -167,8 +170,7 @@ public final class BloodNightMode extends AbstractMode {
             return;
         }
         for (Listener listener : listeners) Bukkit.getPluginManager().registerEvents(listener, plugin);
-        sky.begin(world);
-        if (config.on(BloodSetting.FULL_MOON)) sky.fullMoon();
+        if (config.on(BloodSetting.COLORS_EARLY)) nightFalls();
         plugin.getMusicManager().stopAll();
         hud.load();
         omens.begin();
@@ -179,6 +181,19 @@ public final class BloodNightMode extends AbstractMode {
             hud.play(player, Text.WARNING);
             player.sendMessage(plugin.getFlashing().warning(player));
         }
+    }
+
+    /** From now on it is the middle of the night. */
+    private void nightFalls() {
+        if (dark) return;
+        dark = true;
+        sky.begin(world);
+        if (config.on(BloodSetting.FULL_MOON)) sky.fullMoon();
+    }
+
+    /** Is it the middle of the night by now? */
+    boolean isDark() {
+        return dark;
     }
 
     /** Begins to write down what happens to the land. Without that nothing may break, as it could not be put back. */
@@ -214,7 +229,7 @@ public final class BloodNightMode extends AbstractMode {
     public void onTick() {
         if (world == null) return;
         land.tick();
-        sky.follow(MIDNIGHT, 0);
+        if (dark) sky.follow(MIDNIGHT, 0);
         lights.tick();
         darkness.tick();
         if (phase == Phase.WARNING) {
@@ -262,6 +277,7 @@ public final class BloodNightMode extends AbstractMode {
                 // It is there from the start
             }
             case STEALTH -> {
+                nightFalls();
                 sing(Text.STEALTH_SONG);
                 arrive();
             }
@@ -662,6 +678,17 @@ public final class BloodNightMode extends AbstractMode {
 
     // ---- How late it is ----
 
+    /** Everything looks as it usually does until the first song begins, unless staff want it otherwise. */
+    @Override
+    public boolean hasColors() {
+        return phase != Phase.WARNING || config.on(BloodSetting.COLORS_EARLY);
+    }
+
+    @Override
+    public boolean hasFog() {
+        return hasColors();
+    }
+
     @Override
     public boolean isPreparing() {
         return isActive() && phase == Phase.WARNING;
@@ -697,6 +724,7 @@ public final class BloodNightMode extends AbstractMode {
     public String placeholder(Player player, String what) {
         return switch (what) {
             case "warning_ticks" -> String.valueOf(isPreparing() ? warningLeft : 0);
+            case "colors_ticks" -> String.valueOf(isPreparing() && !hasColors() ? warningLeft : 0);
             // The night that runs goes on with the length it began with
             case "length" -> NightTimes.clock((isActive() && times != null ? times : NightTimes.of(config)).length());
             case "flash" -> NightTimes.clock(config.ticks(BloodSetting.FLASH));

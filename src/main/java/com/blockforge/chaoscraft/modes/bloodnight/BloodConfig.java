@@ -145,14 +145,23 @@ public final class BloodConfig {
     static final List<String> HARD = List.of("obsidian 50", "crying_obsidian 50", "netherite_block 50", "ancient_debris 30", "reinforced_deepslate 55");
     private static final String WORDS = "/bloodnight/words.yml";
 
-    private static final String WARNED = "wait %chaoscraft_blood_warning_ticks%";
-    private static final List<String> START = List.of(
-            "biome spoof all bloodnight",
-            WARNED,
-            "done",
-            "cc function startmodetimer %chaoscraft_blood_length% %chaoscraft_blood_flash%");
-    private static final List<String> READY = List.of("biome spoof %player% bloodnight");
+    /** The air turns red when it is time for the colors, and the first song begins when the rest of the warning is over. */
+    private static final String COLORS = "wait %chaoscraft_blood_colors_ticks%", WARNED = "wait %chaoscraft_blood_warning_ticks%",
+            TIMER = "cc function startmodetimer %chaoscraft_blood_length% %chaoscraft_blood_flash%";
+    /** What the server does when it starts, for whoever comes in late, and when it is over. */
+    static final String STARTS = "on-start-commands", WELCOMES = "on-player-ready-commands", ENDS = "on-end-commands";
+    private static final List<String> START = List.of(COLORS, "biome spoof all bloodnight", WARNED, "done", TIMER);
+    private static final List<String> READY = List.of(COLORS, "biome spoof %player% bloodnight");
     private static final List<String> END = List.of("biome stop");
+    /** The same as it was when everything turned red with the warning. Where nobody has changed that it is replaced. */
+    static final List<String> OLD_START = List.of("biome spoof all bloodnight", WARNED, "done", TIMER), OLD_READY = List.of("biome spoof %player% bloodnight");
+    private static final List<String> ABOUT_START = List.of(
+            "Console commands run when Blood Night is started, which is when the warning begins.",
+            "\"wait <ticks>\" waits, \"done\" is the moment the first song begins.",
+            "%chaoscraft_blood_colors_ticks% = until everything turns red, %chaoscraft_blood_warning_ticks% = what is left",
+            "of the warning, %chaoscraft_blood_length% and %chaoscraft_blood_flash% = the timer. They follow the settings",
+            "and the songs, so there is no need to change the times here.");
+    private static final List<String> ABOUT_READY = List.of("Commands for a player who comes in late, after they press Play on the title screen.");
     /** What players may still do, next to turning the flashing off for themselves. */
     static final List<String> COMMANDS = List.of("msg", "tell", "r", "help", "cc flashing");
     /** How long the two parts are when their songs are not there, in seconds. */
@@ -189,33 +198,32 @@ public final class BloodConfig {
                 changed = true;
             }
         }
-        for (Text text : Text.values()) {
-            if (yaml.contains(text.path)) continue;
-            yaml.set(text.path, text.usual);
-            yaml.setComments(text.path, List.of(text.comment));
-            added = true;
-        }
-        if (!yaml.contains(HARDNESS)) {
-            yaml.set(HARDNESS, HARD);
-            yaml.setComments(HARDNESS, List.of("How hard blocks are for the giant. Those that are not in this list are as hard as in the game:",
-                    "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it rips right through like through a tree, below 0 it never gets through."));
-            added = true;
-        }
-        for (Shout shout : Shout.values()) {
-            if (yaml.contains(shout.path)) continue;
-            yaml.set(shout.path, shout.usual);
-            yaml.setComments(shout.path, List.of(shout.comment));
-            added = true;
-        }
-        YamlConfiguration usual = null;
-        for (Words words : Words.values()) {
-            if (yaml.contains(words.path())) continue;
-            if (usual == null) usual = usualWords();
-            yaml.set(words.path(), usual.getStringList(words.path()));
-            yaml.setComments(words.path(), usual.getComments(words.path()));
-            added = true;
-        }
-        return added;
+        for (Text text : Text.values()) changed |= add(yaml, text.path, text.usual, List.of(text.comment));
+        changed |= add(yaml, HARDNESS, HARD, List.of("How hard blocks are for the giant. Those that are not in this list are as hard as in the game:",
+                "dirt 0.5, stone 1.5, planks and bricks 2, iron 5. At 0 it rips right through like through a tree, below 0 it never gets through."));
+        for (Shout shout : Shout.values()) changed |= add(yaml, shout.path, shout.usual, List.of(shout.comment));
+        YamlConfiguration usual = usualWords();
+        for (Words words : Words.values()) changed |= add(yaml, words.path(), usual.getStringList(words.path()), usual.getComments(words.path()));
+        changed |= replace(yaml, STARTS, OLD_START, START, ABOUT_START);
+        changed |= replace(yaml, WELCOMES, OLD_READY, READY, ABOUT_READY);
+        return changed;
+    }
+
+    /** Puts something in the file when it is not there yet, and says what it is. @return whether the file is any different */
+    private static boolean add(FileConfiguration yaml, String path, Object usual, List<String> about) {
+        boolean isNew = !yaml.contains(path);
+        if (isNew) yaml.set(path, usual);
+        else if (about.equals(yaml.getComments(path))) return false;
+        yaml.setComments(path, about);
+        return true;
+    }
+
+    /** Where the file still has the commands of an older version, it gets the new ones. @return whether it had */
+    private static boolean replace(FileConfiguration yaml, String path, List<String> old, List<String> now, List<String> about) {
+        if (!old.equals(yaml.getStringList(path))) return false;
+        yaml.set(path, now);
+        yaml.setComments(path, about);
+        return true;
     }
 
     /** The words a new file gets, in lists that are where they are in the file. */
@@ -240,18 +248,12 @@ public final class BloodConfig {
         own.put("rewards.survived.money", 50_000_000);
         own.put("rewards.survived.kills", 50_000);
         own.put("rewards.survived.s-kills", 50);
-        own.put("on-start-commands", START);
-        own.put("on-player-ready-commands", READY);
-        own.put("on-end-commands", END);
+        own.put(STARTS, START);
+        own.put(WELCOMES, READY);
+        own.put(ENDS, END);
         own.forEach(yaml::set);
-        yaml.setComments("on-start-commands", List.of(
-                "Console commands run when Blood Night is started, which is when the warning begins.",
-                "\"wait <ticks>\" waits, \"done\" is the moment the first song begins.",
-                "%chaoscraft_blood_warning_ticks% = what is left of the warning, %chaoscraft_blood_length% and",
-                "%chaoscraft_blood_flash% = the timer. They follow the settings and the songs, so there is no need",
-                "to change the times here."));
-        yaml.setComments("on-player-ready-commands", List.of(
-                "Commands for a player who comes in late, after they press Play on the title screen."));
+        yaml.setComments(STARTS, ABOUT_START);
+        yaml.setComments(WELCOMES, ABOUT_READY);
         // The timer is as long as the two songs
         yaml.set("timer.default-seconds", null);
     }

@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Nobody sees in the dark while a night lasts. What is left of their night vision is kept for them until it is over. */
+/** Nobody sees in the dark from the first song on. What is left of their night vision is kept for them until the night is over. */
 final class Darkness {
     /** What they would get in between is refused right away, so it only has to look at them every now and then, in ticks. */
     private static final int EVERY = 10;
@@ -50,7 +50,7 @@ final class Darkness {
 
     /** Staff who only look on may see whatever they like. */
     private boolean isFor(Player player) {
-        return mode.config().on(BloodSetting.NO_NIGHT_VISION) && !mode.isExempt(player) && player.getGameMode() != GameMode.CREATIVE;
+        return mode.isDark() && mode.config().on(BloodSetting.NO_NIGHT_VISION) && !mode.isExempt(player) && player.getGameMode() != GameMode.CREATIVE;
     }
 
     /** Somebody is about to get some. @return whether they do not */

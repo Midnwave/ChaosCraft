@@ -92,6 +92,11 @@ public abstract class AbstractMode {
         return modeConfig.getColor(tint);
     }
 
+    /** Are its colors there right now? While they are not, light, stars and sky are as they usually are. */
+    public boolean hasColors() {
+        return true;
+    }
+
     /** Does it have a timer of its own on the screen, so that the one for all modes has to stay away? */
     public boolean hasOwnTimer() {
         return false;

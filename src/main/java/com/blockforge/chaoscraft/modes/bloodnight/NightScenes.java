@@ -113,6 +113,8 @@ final class NightScenes {
     /** From the warning to the end, with everything in its order. */
     static final class WholeNight extends Night {
         private StandIn sleeper;
+        /** What time it was in the world before. */
+        private long before;
 
         WholeNight() {
             super("The night goes from the warning to its end");
@@ -120,6 +122,8 @@ final class NightScenes {
 
         @Override
         List<StandIn> cast() {
+            off(BloodSetting.COLORS_EARLY);
+            before = home.getWorld().getTime();
             return List.of(sleeper = new StandIn("Sleeper", home));
         }
 
@@ -131,11 +135,12 @@ final class NightScenes {
                     .expect("the start commands are not told how long the warning is", () -> !mode.placeholder(null, "warning_ticks").equals("0"))
                     .pause(40)
                     .expect("the warning is over too soon", () -> mode.phase() == Phase.WARNING)
-                    .expect("it is not midnight", () -> Math.abs(home.getWorld().getTime() - 18_000) < 40)
+                    .expect("it gets dark before the first song begins", () -> !mode.isDark() && !mode.hasColors() && Math.floorMod(home.getWorld().getTime() - before, 24_000L) < 200)
                     .then(() -> hut(sleeper, x, y, z));
             begin(script).expect("the wrong song plays while it looks for players", () -> plays(Text.STEALTH_SONG))
                     .expect("they are still safe", () -> !mode.isSafe(sleeper.player))
                     .expect("they do not take part", () -> mode.isPlaying(sleeper.player))
+                    .until(SOON, "it is not midnight", () -> mode.isDark() && mode.hasColors() && Math.abs(home.getWorld().getTime() - 18_000) < 40)
                     .until(SOON, "the eyes of the giant cannot be seen in the dark", () -> mode.giant().glows())
                     .until(SOON, "the timer did not start", () -> mode.plugin().getModeTimer().isRunning())
                     .expect("the timer is not as long as the night", () -> Math.abs(mode.plugin().getModeTimer().getTotalTicks() - mode.times().length()) <= 20)
@@ -258,6 +263,7 @@ final class NightScenes {
         List<StandIn> cast() {
             world = home.getWorld();
             on(BloodSetting.NO_NIGHT_VISION);
+            off(BloodSetting.COLORS_EARLY);
             trickster = new StandIn("Trickster", home);
             trickster.player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, HAD, 0));
             return List.of(trickster);
@@ -265,8 +271,9 @@ final class NightScenes {
 
         @Override
         void write(Script script) {
-            script.until(SOON, "they still see in the dark when it begins", () -> !trickster.player.hasPotionEffect(PotionEffectType.NIGHT_VISION));
-            begin(script).then(this::commands).then(this::travel).then(this::elytra).then(this::monsters).then(this::potions)
+            script.pause(SECOND).expect("they lose their night vision before the first song begins", () -> trickster.player.hasPotionEffect(PotionEffectType.NIGHT_VISION));
+            begin(script).until(SOON, "they still see in the dark when the first song begins", () -> !trickster.player.hasPotionEffect(PotionEffectType.NIGHT_VISION))
+                    .then(this::commands).then(this::travel).then(this::elytra).then(this::monsters).then(this::potions)
                     .then(() -> mode.plugin().getModeManager().stopActiveMode())
                     .expect("what they had of night vision does not come back in the end", () -> {
                         PotionEffect back = trickster.player.getPotionEffect(PotionEffectType.NIGHT_VISION);

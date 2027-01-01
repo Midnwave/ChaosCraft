@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night only turns red when the first song begins",
+      "changes": [
+        "During the warning the sky, the fog and the light stay as they are. The static, the sounds and the lights going out are there as before",
+        "There is a switch on the Blood Night tab for everything to turn red with the warning again"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The big scream of Blood Night is louder and comes more often",
       "changes": [
         "It screams at everybody it turns to. Whoever that is hears it as if it stood right next to them, loud enough to drown out the music for a moment. The music goes on",

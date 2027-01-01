@@ -37,7 +37,8 @@ final class ModeColors {
     }
 
     void show(AbstractMode mode) {
-        fadeTo(dials(mode::color, mode.getModeConfig().getStars(), mode.getModeConfig().getSkyLight()));
+        if (mode.hasColors()) fadeTo(dials(mode::color, mode.getModeConfig().getStars(), mode.getModeConfig().getSkyLight()));
+        else reset();
     }
 
     /** Everything back to its usual color. */

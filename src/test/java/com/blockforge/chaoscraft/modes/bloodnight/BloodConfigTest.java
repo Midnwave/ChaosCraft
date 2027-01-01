@@ -126,6 +126,9 @@ class BloodConfigTest {
         assertEquals(List.of("msg", "tell", "r", "help", "cc flashing"), yaml.getStringList("restrictions.allowed-commands"));
         List<String> start = yaml.getStringList("on-start-commands");
         assertTrue(start.indexOf("done") > start.indexOf("wait %chaoscraft_blood_warning_ticks%"), "the warning comes first");
+        for (String path : List.of(BloodConfig.STARTS, BloodConfig.WELCOMES)) {
+            assertEquals("wait %chaoscraft_blood_colors_ticks%", yaml.getStringList(path).getFirst(), "nothing turns red before it is time for that");
+        }
     }
 
     @Test
