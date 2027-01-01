@@ -1,6 +1,9 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
+import com.blockforge.chaoscraft.api.difficulty.Difficulty;
+import com.blockforge.chaoscraft.api.difficulty.Profile;
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import com.blockforge.chaoscraft.api.path.Toughness;
 import com.blockforge.chaoscraft.packs.OggSound;
@@ -170,6 +173,8 @@ public final class BloodConfig {
     private final ChaosCraftPlugin plugin;
     private final ModeConfig file;
     private final double[] values = new double[BloodSetting.values().length];
+    /** What staff have picked does not count right now. */
+    private boolean usual;
 
     /** @param fresh the file was only just made, so nobody has picked anything in it yet */
     BloodConfig(ChaosCraftPlugin plugin, ModeConfig file, boolean fresh) {
@@ -183,6 +188,7 @@ public final class BloodConfig {
     public void load() {
         FileConfiguration yaml = file.get();
         boolean added = complete(yaml);
+        usual = false;
         for (BloodSetting setting : BloodSetting.values()) values[setting.ordinal()] = setting.read(yaml);
         if (added) file.save();
     }
@@ -261,6 +267,33 @@ public final class BloodConfig {
     /** Something else than the file says, until that is read again. For the self-test. */
     void pretend(BloodSetting setting, double value) {
         values[setting.ordinal()] = value;
+    }
+
+    /** Until the file is read again every setting is as it is at first, and so is what the giant can do. Nothing makes that any harder or easier. For the self-test, which has to be the same everywhere. */
+    void pretendUsual() {
+        usual = true;
+        for (BloodSetting setting : BloodSetting.values()) pretend(setting, setting.field().fallback());
+    }
+
+    /** Is everything as it is at first, whatever staff have picked? */
+    boolean isUsual() {
+        return usual;
+    }
+
+    /** What the difficulty adds to all of that. */
+    Profile difficulty() {
+        return usual ? new Profile() : Difficulty.of(BloodNightMode.NAME);
+    }
+
+    /**
+     * What a hit does, with one damage for every attack when staff have picked that, and with the difficulty.
+     *
+     * @param percent is that a share of health?
+     * @param own     what the attack itself is set to
+     */
+    double damage(boolean percent, double own) {
+        if (usual) return own;
+        return DamageForAll.of(BloodNightMode.NAME, percent, own).pick() * (percent ? Difficulty.damage(BloodNightMode.NAME) : Difficulty.flatDamage(BloodNightMode.NAME));
     }
 
     public double number(BloodSetting setting) {

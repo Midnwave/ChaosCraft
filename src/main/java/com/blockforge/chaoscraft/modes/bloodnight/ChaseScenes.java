@@ -92,8 +92,6 @@ final class ChaseScenes {
         @Override
         List<StandIn> cast() {
             onlyChase();
-            // Without the first of these it could only look at a house from the outside
-            on(BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.SWIMS, BloodSetting.TURNS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS);
             // It has to go there, and never stops
             off(BloodSetting.TELEPORTS, BloodSetting.LETS_RUN, BloodSetting.FOLLOWS, BloodSetting.IN_VAIN);
             return List.of(hides = new StandIn(name, home));
@@ -106,8 +104,7 @@ final class ChaseScenes {
 
         /** It can teleport as well, with the pauses it usually has. */
         final void teleports() {
-            on(BloodSetting.TELEPORTS, BloodSetting.TELEPORT_PAUSE, BloodSetting.TELEPORT_SAME, BloodSetting.TELEPORT_GRIP_1, BloodSetting.TELEPORT_GRIP_2,
-                    BloodSetting.TELEPORT_GRIP_3, BloodSetting.TELEPORT_FAR, BloodSetting.TELEPORT_MOST);
+            on(BloodSetting.TELEPORTS);
         }
 
         /** The same, but only when it does not get to somebody in any other way. */
@@ -285,7 +282,6 @@ final class ChaseScenes {
 
         @Override
         List<StandIn> cast() {
-            on(flat ? BloodSetting.FLAT_TUNNEL : BloodSetting.FULL_TUNNEL);
             off(flat ? BloodSetting.FULL_TUNNEL : BloodSetting.FLAT_TUNNEL);
             return super.cast();
         }
@@ -611,7 +607,6 @@ final class ChaseScenes {
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
             teleports();
-            on(BloodSetting.GRIP_MOST, BloodSetting.GRIP_AWAY, BloodSetting.GRIP_UNSEEN, BloodSetting.STATIC_FAR, BloodSetting.STATIC_CLOSE);
             // Only when staff want that
             mode.config().pretend(BloodSetting.STATIC_GRIP, 1);
             return cast;
@@ -674,8 +669,6 @@ final class ChaseScenes {
             for (String name : List.of("Second", "Third", "Fourth")) all.add(new StandIn(name, home));
             all.forEach(who -> turns.add(new Turns()));
             teleports();
-            on(BloodSetting.TURN_MOST, BloodSetting.TURN_ALONE, BloodSetting.TURN_RESTS, BloodSetting.GRIP_MOST, BloodSetting.GRIP_AWAY, BloodSetting.GRIP_UNSEEN,
-                    BloodSetting.STRIKE_PAUSE, BloodSetting.KILL_POWER);
             return all;
         }
 
@@ -721,7 +714,11 @@ final class ChaseScenes {
     /** Two players. When the one it is after is dead it goes on to the other one, and that can be heard. */
     static final class Turned extends Hunt {
         private static final double BESIDE = 6;
+        /** It may scream for something else before that, and for so long at the most, in seconds. */
+        private static final int OTHERWISE = 60;
         private StandIn other, next;
+        /** For how many ticks its big scream could not be heard. */
+        private int quiet;
 
         Turned() {
             super("First", "Its big scream is for whoever it turns to, and it does not stand still for that");
@@ -730,7 +727,6 @@ final class ChaseScenes {
         @Override
         List<StandIn> cast() {
             super.cast();
-            on(BloodSetting.SCREAM_NEW, BloodSetting.SCREAM_NEW_AGAIN, BloodSetting.BIG_SCREAM_RANGE);
             return List.of(hides, other = new StandIn("Second", place(BESIDE, 0, 0)));
         }
 
@@ -740,11 +736,18 @@ final class ChaseScenes {
             return false;
         }
 
+        private boolean isQuiet() {
+            for (StandIn who : List.of(hides, other)) {
+                if (!mode.config().text(Text.BIG_SCREAM).isBlank() && heard(who, Text.BIG_SCREAM)) quiet = 0;
+                who.heard.clear();
+            }
+            // It does not scream again any sooner
+            return ++quiet > BloodSetting.SCREAM_NEW_AGAIN.field().fallback() * SECOND;
+        }
+
         @Override
         void write(Script script) {
-            // The scream with which the chase begins has to be long enough ago
-            int again = (int) (BloodSetting.SCREAM_NEW_AGAIN.field().fallback() + 1) * SECOND;
-            chase(script).pause(again).until(5 * SECOND, "it is after nobody", () -> mode.mind().prey() != null)
+            chase(script).until(OTHERWISE * SECOND, () -> "it never stops screaming, or is after nobody: " + thinks(), () -> isQuiet() && mode.mind().prey() != null)
                     .then(() -> {
                         StandIn first = mode.mind().prey() == hides.player ? hides : other;
                         next = first == hides ? other : hides;
@@ -782,7 +785,6 @@ final class ChaseScenes {
             all.addAll(super.cast());
             for (int i = 2; i <= MANY; i++) all.add(new StandIn(i == 2 ? "High" : "Player " + i, home));
             teleports();
-            on(BloodSetting.TURN_MOST, BloodSetting.TURN_ALONE, BloodSetting.TURN_RESTS, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY, BloodSetting.EACH_TAKES, BloodSetting.CROWD_FROM);
             mode.config().pretend(BloodSetting.CHASE, SHORT);
             all.forEach(this::canTake);
             return all;
@@ -866,7 +868,6 @@ final class ChaseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = List.of(super.cast().getFirst(), leaves = new StandIn("Leaver", home));
-            on(BloodSetting.HAND_COMES, BloodSetting.HAND_VEINS, BloodSetting.HAND_AROUND, BloodSetting.MERCY);
             off(BloodSetting.EACH_TAKES);
             mode.config().pretend(BloodSetting.CHASE, SHORT);
             return cast;
@@ -939,12 +940,6 @@ final class ChaseScenes {
         Course(What what) {
             super("Lumberjack", what.title);
             this.what = what;
-        }
-
-        @Override
-        List<StandIn> cast() {
-            on(BloodSetting.TREES, BloodSetting.RUNS);
-            return super.cast();
         }
 
         /** It only has to get there. */
@@ -1299,7 +1294,7 @@ final class ChaseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.FOLLOWS, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE);
+            on(BloodSetting.FOLLOWS, BloodSetting.IN_VAIN);
             if (teleports) teleportsAtLast();
             return cast;
         }
@@ -1351,8 +1346,7 @@ final class ChaseScenes {
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
             teleports();
-            on(BloodSetting.LETS_RUN, BloodSetting.FOLLOWS, BloodSetting.IN_VAIN, BloodSetting.FALLS_BACK, BloodSetting.FALLS_BEHIND, BloodSetting.ENOUGH, BloodSetting.STRIKE_PAUSE, BloodSetting.MERCY,
-                    BloodSetting.HAND_COMES, BloodSetting.HAND_VEINS, BloodSetting.HAND_AROUND, BloodSetting.EACH_TAKES);
+            on(BloodSetting.LETS_RUN, BloodSetting.FOLLOWS, BloodSetting.IN_VAIN);
             return cast;
         }
 

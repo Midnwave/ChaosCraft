@@ -67,7 +67,7 @@ final class SenseScenes {
         }));
         all.add(new Way(Sense.SIGHT, "standing in front of it", way -> way.stays(0, 12)));
         all.add(new Way(Sense.LIGHTS, "standing between torches", Way::lights));
-        all.add(new Way(Sense.EYES, "standing between walls full of eyes", Way::walls, 40, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN));
+        all.add(new Way(Sense.EYES, "standing between walls full of eyes", Way::walls, 40, BloodSetting.EYES_NEAR));
         all.add(new Way(Sense.TRACES, "leaving a door open", way -> {
             if (way.every(3)) way.door();
         }));
@@ -212,7 +212,6 @@ final class SenseScenes {
         List<StandIn> cast() {
             for (Sense way : Sense.ways()) off(way.setting);
             OTHERS.forEach(this::off);
-            for (BloodSetting setting : BloodSetting.values()) if (setting.path().startsWith("stealth.gives-away.")) on(setting);
             mode.config().pretend(BloodSetting.TURN_MOST, BloodSetting.TURN_MOST.field().max());
             return List.of(hides = new StandIn("Hider", home));
         }
@@ -535,7 +534,7 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(Sense.EYES.setting, BloodSetting.EYES_NEAR, BloodSetting.EYE_SECONDS, BloodSetting.EYE_AGAIN);
+            on(Sense.EYES.setting, BloodSetting.EYES_NEAR);
             return cast;
         }
 
@@ -577,7 +576,6 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.HEART_SQUEEZES, BloodSetting.HEART_BEAT, BloodSetting.HEART_FASTER, BloodSetting.HEART_CLOSE, BloodSetting.GRIP_IDLE, BloodSetting.GRIP_MOST);
             mode.config().pretend(BloodSetting.HEARTS, 1);
             // Close enough to be heard by the giant wherever it is
             mode.config().pretend(BloodSetting.HEART_FROM, 8);
@@ -643,7 +641,7 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.HEARTS, BloodSetting.HEART_POWER, BloodSetting.HEART_FROM, BloodSetting.HEART_TO, BloodSetting.HEART_TELEPORTS, BloodSetting.GRIP_IDLE, BloodSetting.GRIP_MOST);
+            on(BloodSetting.HEARTS);
             return cast;
         }
 
@@ -680,7 +678,6 @@ final class SenseScenes {
             mode.config().pretend(BloodSetting.HEART_FROM, 8);
             mode.config().pretend(BloodSetting.HEART_TO, 30);
             mode.config().pretend(BloodSetting.GUARD_EVERY, 10);
-            on(BloodSetting.GUARD_SECONDS);
             return cast;
         }
 
@@ -718,7 +715,6 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(Sense.SIGHT.setting, BloodSetting.SIGHT_HIDDEN, BloodSetting.HIDES_LEARNS, BloodSetting.HIDES_MOST);
             hides.sneaking = true;
             return cast;
         }
@@ -726,7 +722,11 @@ final class SenseScenes {
         @Override
         void write(Script script) {
             int veins = (int) BloodSetting.SPOT_VEINS.field().fallback();
-            awake(script).then(() -> inHighGrass(AWAY)).during(8 * SECOND, () -> {
+            awake(script).then(() -> {
+                inHighGrass(AWAY);
+                // Not any sooner: whoever it has just seen in the open cannot hide for a moment
+                on(Sense.SIGHT.setting);
+            }).during(8 * SECOND, () -> {
                 close |= mode.giant().distance(hides.at()) < CLOSE;
                 if (clue(hides) != null && !close) test.problem("it already sees them in high grass the first time");
             })
@@ -801,13 +801,6 @@ final class SenseScenes {
 
         Decoys() {
             super("The same trick only works twice");
-        }
-
-        @Override
-        List<StandIn> cast() {
-            List<StandIn> cast = super.cast();
-            on(BloodSetting.LEARNS);
-            return cast;
         }
 
         private double lured() {
@@ -937,7 +930,7 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.BREATH_COMES, BloodSetting.FOUND_YOU);
+            on(BloodSetting.BREATH_COMES);
             return cast;
         }
 
@@ -969,7 +962,7 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY, BloodSetting.HEAD_START);
+            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY);
             // It stays with them, as it would with somebody who is not alone
             off(BloodSetting.ALONE_REST);
             return cast;
@@ -1032,7 +1025,7 @@ final class SenseScenes {
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY, BloodSetting.HEAD_START, BloodSetting.ALONE_REST);
+            on(Sense.SIGHT.setting, BloodSetting.STRIKES_EARLY);
             return cast;
         }
 

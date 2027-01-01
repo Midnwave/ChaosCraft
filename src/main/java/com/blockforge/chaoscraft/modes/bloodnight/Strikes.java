@@ -1,8 +1,6 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
-import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.path.Stance;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
@@ -75,6 +73,8 @@ final class Strikes {
     private final BloodNightMode mode;
     private final Giant giant;
     private final Random random;
+    /** What it can do in this night: as staff have set that, or as it is at first. */
+    private final List<GiantAttack> can;
     private final List<GiantAttack> running = new ArrayList<>();
     /** From when on each of them can come again, and from when on it is worth another look at one that did not fit. */
     private final Map<String, Integer> ready = new HashMap<>(), looks = new HashMap<>();
@@ -90,6 +90,7 @@ final class Strikes {
         this.mode = mode;
         this.giant = giant;
         this.random = random;
+        this.can = mode.config().isUsual() ? all(mode) : mode.getAttackRegistry().getAll().stream().map(GiantAttack.class::cast).toList();
     }
 
     /** One of each kind, for the list of attacks. */
@@ -113,7 +114,7 @@ final class Strikes {
         for (GiantAttack attack : List.copyOf(running)) attack.tick();
         running.removeIf(attack -> !attack.isActive());
         if (!tires || isBusy()) return;
-        double pace = Difficulty.of(BloodNightMode.NAME).get(Knob.PACE);
+        double pace = mode.config().difficulty().get(Knob.PACE);
         rests = age + (int) Math.round(mode.config().ticks(BloodSetting.STRIKE_PAUSE) / pace / Math.max(1, mode.mind().hurry()));
         follows = age + (int) Math.round(mode.mind().follows() / pace);
     }
@@ -132,8 +133,7 @@ final class Strikes {
         Aim aim = aim(who);
         if (age < follows && tracks.get(who.getUniqueId()).still < STOPS) return false;
         List<GiantAttack> fitting = new ArrayList<>();
-        for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
-            GiantAttack attack = (GiantAttack) one;
+        for (GiantAttack attack : can) {
             if (!isReady(attack) || age < looks.getOrDefault(attack.getId(), 0)) continue;
             if ((attack.isOnTheRun() || !aim.flees()) && attack.fits(aim, who) && isStillThere(attack, aim, who)) fitting.add(attack);
             else looks.put(attack.getId(), age + attack.looksAgain());
@@ -163,7 +163,7 @@ final class Strikes {
     boolean tearAt(Player who) {
         if (isResting() || isBusy() || giant.isActing()) return false;
         Aim clear = aim(who).clear();
-        for (AbstractAttack one : mode.getAttackRegistry().getAll()) {
+        for (GiantAttack one : can) {
             if (!(one instanceof Melee attack) || !isReady(attack) || !attack.fits(clear, who)) continue;
             begin(attack, who);
             return true;
@@ -196,7 +196,7 @@ final class Strikes {
     }
 
     private GiantAttack one(String id) {
-        return (GiantAttack) mode.getAttackRegistry().get(1, AttackType.BOSS, id);
+        return can.stream().filter(attack -> attack.getId().equals(id)).findFirst().orElseThrow();
     }
 
     /** May it run right through players? */

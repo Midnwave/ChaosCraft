@@ -3,9 +3,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.combat.Limit;
-import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.path.Toughness;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Spot;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
@@ -160,9 +158,8 @@ abstract class GiantAttack extends AbstractAttack {
         meet(who);
         hasHit = true;
         boolean percent = config.isPercentDamage();
-        double size = DamageForAll.of(BloodNightMode.NAME, percent, get(percent ? PERCENT : AMOUNT)).pick() * share
-                * mode.config().number(mode.phase() == Phase.STEALTH ? BloodSetting.DAMAGE_FIRST : BloodSetting.DAMAGE_CHASE)
-                * (percent ? Difficulty.damage(BloodNightMode.NAME) : Difficulty.flatDamage(BloodNightMode.NAME));
+        double size = mode.config().damage(percent, get(percent ? PERCENT : AMOUNT)) * share
+                * mode.config().number(mode.phase() == Phase.STEALTH ? BloodSetting.DAMAGE_FIRST : BloodSetting.DAMAGE_CHASE);
         mode.strikes().landed(who, this, percent ? size / SHARE : size);
         Strikes.unseat(who);
         if (!isExempt(who)) {

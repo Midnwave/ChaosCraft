@@ -1,7 +1,6 @@
 package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
-import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.Giant.Torn;
@@ -171,7 +170,7 @@ final class ThrownGround extends GiantAttack {
     }
 
     private double speed() {
-        return get(SPEED) * Difficulty.of(BloodNightMode.NAME).get(Knob.SPEED) / 20;
+        return get(SPEED) * mode.config().difficulty().get(Knob.SPEED) / 20;
     }
 
     /** Where its hand is right now. */

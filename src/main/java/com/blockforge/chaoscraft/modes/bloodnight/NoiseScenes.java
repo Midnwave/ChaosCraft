@@ -28,8 +28,6 @@ final class NoiseScenes {
 
         @Override
         List<StandIn> cast() {
-            on(BloodSetting.NOISE, BloodSetting.NOISE_FROM, BloodSetting.NOISE_CLOSE);
-            off(BloodSetting.NOISE_NEAR);
             return List.of(listener = new StandIn("Listener", home));
         }
 

@@ -83,7 +83,14 @@ abstract class Scene {
         x = home.getBlockX();
         y = home.getBlockY();
         z = home.getBlockZ();
+        // It has to be the same test everywhere, whatever staff have picked
+        if (!isAsSet()) mode.config().pretendUsual();
         return cast();
+    }
+
+    /** Is it about the settings as staff have them? Everything else is played with the usual ones. */
+    boolean isAsSet() {
+        return false;
     }
 
     /** Who is there when it begins. What it pretends about the settings is said here as well. */
@@ -117,7 +124,7 @@ abstract class Scene {
 
     // ---- What many of them need ----
 
-    /** What a setting is at first counts, and not what staff have picked: it has to be the same test everywhere. */
+    /** As usual again, after it was turned off or was something else. */
     final void on(BloodSetting... settings) {
         for (BloodSetting setting : settings) mode.config().pretend(setting, setting.field().fallback());
     }

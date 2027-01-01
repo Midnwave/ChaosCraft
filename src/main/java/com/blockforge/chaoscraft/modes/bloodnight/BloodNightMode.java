@@ -4,7 +4,6 @@ import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
-import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
 import com.blockforge.chaoscraft.api.path.Stance;
@@ -495,7 +494,7 @@ public final class BloodNightMode extends AbstractMode {
 
     /** A line above the hotbar about what to do, for those who want to be told. */
     void tip(Player player, String text) {
-        if (config.on(BloodSetting.COACHING) || Difficulty.of(NAME).on(Knob.COACHING)) player.sendActionBar(Component.text(text, NamedTextColor.RED));
+        if (config.on(BloodSetting.COACHING) || config.difficulty().on(Knob.COACHING)) player.sendActionBar(Component.text(text, NamedTextColor.RED));
     }
 
     /** How strong the static is at least in a part of the night, 0 to 3. */

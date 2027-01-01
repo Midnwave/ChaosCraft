@@ -122,7 +122,6 @@ final class NightScenes {
 
         @Override
         List<StandIn> cast() {
-            off(BloodSetting.COLORS_EARLY);
             before = home.getWorld().getTime();
             return List.of(sleeper = new StandIn("Sleeper", home));
         }
@@ -262,8 +261,6 @@ final class NightScenes {
         @Override
         List<StandIn> cast() {
             world = home.getWorld();
-            on(BloodSetting.NO_NIGHT_VISION);
-            off(BloodSetting.COLORS_EARLY);
             trickster = new StandIn("Trickster", home);
             trickster.player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, HAD, 0));
             return List.of(trickster);

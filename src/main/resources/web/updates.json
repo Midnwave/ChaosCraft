@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night's self-test does not depend on your settings any more",
+      "changes": [
+        "It always plays with the usual settings now, whatever is picked on the panel: difficulty, one damage for all attacks, speeds, pauses and the attacks' own settings. Before that it failed when some of them were changed, although nothing was wrong",
+        "Only the part that says how hard a night is, \"odds\", still goes by your settings",
+        "Two of its checks could fail by chance: the one about high grass and the one about the scream at a new target",
+        "Your settings stay as they are, and the night itself is the same as before"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Settings of every mode say what they do",
       "changes": [
         "Every setting of the other modes, and of attacks, mobs, points and badges, has a short description on the panel and in its file",

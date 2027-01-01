@@ -72,8 +72,6 @@ final class AttackScenes {
         @Override
         List<StandIn> cast() {
             onlyChase();
-            on(BloodSetting.GIANT_SIZE, BloodSetting.BREAKS, BloodSetting.RIPS, BloodSetting.HEELS, BloodSetting.CATCHES_UP, BloodSetting.RUNNERS, BloodSetting.TURNS, BloodSetting.RUNS, BloodSetting.MERCY, BloodSetting.TELEPORTS, BloodSetting.FULL_TUNNEL, BloodSetting.FULL_WIDTH,
-                    BloodSetting.FULL_HEIGHT, BloodSetting.FLAT_TUNNEL, BloodSetting.FLAT_WIDTH, BloodSetting.FLAT_HEIGHT, BloodSetting.GUESSES, BloodSetting.DUCKS, BloodSetting.DUCKS_EARLY, BloodSetting.DAMAGE_FIRST, BloodSetting.DAMAGE_CHASE);
             return List.of(careless = new StandIn("Careless", home), clever = new StandIn("Clever", home));
         }
 

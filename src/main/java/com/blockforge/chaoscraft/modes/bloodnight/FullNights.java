@@ -245,10 +245,14 @@ final class FullNights {
             return odds == null ? super.atOnce() : 5 * super.atOnce();
         }
 
+        /** How hard it is depends on what staff have picked. */
+        @Override
+        boolean isAsSet() {
+            return odds != null;
+        }
+
         @Override
         List<StandIn> cast() {
-            // How hard it is depends on what staff have picked
-            if (odds == null) on(BloodSetting.values());
             scream = mode.config().text(Text.NATURAL_SCREAM);
             beats = name(Text.HEART_BEATS);
             stares = name(Text.EYE_STARES);
