@@ -43,10 +43,9 @@ public final class DamageForAll {
 
     private static final Map<String, Both> ACTIVE = new ConcurrentHashMap<>();
 
-    /** Puts the settings in a mode's file, switched off. */
+    /** Puts the settings in a mode's file, switched off. What the switch is for, each mode's notes say. */
     public static void addTo(FileConfiguration file) {
-        put(file, "enabled", false, "Every hit of every attack does a random amount between the numbers below,",
-                "instead of what each attack is set to. Bosses, mobs, lava and the like keep their own damage.");
+        put(file, "enabled", false);
         put(file, "amount-min", 10.0, "The least, in half hearts, for attacks that do a set amount.");
         put(file, "amount-max", 30.0, "The most, in half hearts, for attacks that do a set amount.");
         put(file, "percent-min", 5.0, "The least, in % of max health, for attacks set to a share of health.");

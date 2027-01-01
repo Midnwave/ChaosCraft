@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Damage for all attacks: it says that the giant follows it too",
+      "changes": [
+        "The panel and Blood Night's file said that bosses keep their own damage. The giant's hits do go by that setting, so both say it now",
+        "How much damage anything does stays the same"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night's self-test does not depend on your settings any more",
       "changes": [
         "It always plays with the usual settings now, whatever is picked on the panel: difficulty, one damage for all attacks, speeds, pauses and the attacks' own settings. Before that it failed when some of them were changed, although nothing was wrong",

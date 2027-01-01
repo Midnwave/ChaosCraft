@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.api.mode;
 
+import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.web.BossFields;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -89,6 +90,20 @@ class ModeNotesTest {
         }
         assertFalse(ModeNotes.of("bloodnight").containsKey("on-start-commands"));
         assertFalse(ModeNotes.of("bloodnight").containsKey("on-player-ready-commands"));
+    }
+
+    @Test
+    void oneDamageForAllCountsForTheGiantToo() {
+        for (String mode : List.of("chain", "bloodnight")) {
+            YamlConfiguration file = new YamlConfiguration();
+            DamageForAll.addTo(file);
+            file.setComments(DamageForAll.ENABLED, List.of("Every hit of every attack does a random amount between the numbers below,",
+                    "instead of what each attack is set to. Bosses, mobs, lava and the like keep their own damage."));
+            assertTrue(ModeNotes.describe(mode, file), mode);
+            List<String> now = file.getComments(DamageForAll.ENABLED);
+            assertEquals(1, now.size(), mode + ": " + now);
+            assertEquals(mode.equals("bloodnight"), now.getFirst().contains("the giant"), mode + ": " + now);
+        }
     }
 
     @Test

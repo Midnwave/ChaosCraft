@@ -934,7 +934,10 @@
         h('header', null, h('h3', { text: 'Damage for all attacks' }), switchFor(mine.enabled.value, async b => {
           if (!await save(mine.enabled, b.checked)) b.checked = !b.checked;
         }, 'Damage for all attacks')),
-        h('p', { text: 'Every hit of every attack does a random amount between these numbers. Attacks that do a set amount use the first two, attacks in % of health the other two. Bosses, mobs, lava and the like keep their own.' }),
+        h('p', { text: (id === 'bloodnight'
+          ? 'Every hit of the giant does a random amount between these numbers, whatever its attacks are set to. The difficulty and the damage for each part of the night count on top.'
+          : 'Every hit of every attack does a random amount between these numbers. Bosses, mobs, lava and the like keep their own.')
+          + ' Attacks that do a set amount use the first two, attacks in % of health the other two.' }),
         now, fields);
       show();
       return box;

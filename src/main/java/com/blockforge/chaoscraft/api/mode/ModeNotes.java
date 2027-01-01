@@ -105,6 +105,8 @@ public final class ModeNotes {
             director.max-blocks | Most attack blocks shown at once. Lower it if the server lags.
             simple.at-once | Most simple attacks standing around one player at the same time.
 
+            damage-for-all.enabled | Each hit of every attack does a random amount between these numbers, whatever the attack itself is set to. Bosses, mobs, lava and the like keep their own damage.
+
             dodge.warning-multiplier | Times the warning of every attack: 2 = twice as long to react, 0.5 = half as long.
             dodge.speed-multiplier | Times how fast every attack moves: 1 = as made, 1.5 = half as fast again. More = harder.
             dodge.size-multiplier | Times how big every attack is: 1 = as made, 1.5 = half as big again. More = harder to avoid.
@@ -126,6 +128,9 @@ public final class ModeNotes {
             """);
 
     private static final Map<String, Map<String, String>> OWN = Map.of(
+            "bloodnight", table("""
+                    damage-for-all.enabled | Each hit of the giant does a random amount between these numbers, whatever its attacks are set to. The difficulty and the damage for each part of the night count on top.
+                    """),
             "chain", table("""
                     timer.default-seconds | Does nothing here: duration-seconds says how long a round is.
                     arena-radius | Does nothing: attacks come to where the players are.
@@ -514,6 +519,8 @@ public final class ModeNotes {
             timer.default-seconds | Default tutorial duration
             max-events-per-player | Maximum number of simultaneous active attacks
             max-events-per-player | Higher = more chaotic
+            damage-for-all.enabled | Every hit of every attack does a random amount between the numbers below,
+            damage-for-all.enabled | instead of what each attack is set to. Bosses, mobs
             restrictions.water-to-glass | If true, water and lakes
             restrictions.water-to-glass | light blue stained glass
             restrictions.water-to-glass | Blocks are restored

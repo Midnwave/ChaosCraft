@@ -93,6 +93,7 @@ public class ModeConfig {
         }
         if (!config.contains(DamageForAll.ENABLED)) {
             DamageForAll.addTo(config);
+            ModeNotes.describe(modeName, config);
             save();
         }
         DamageForAll.read(modeName, config);
