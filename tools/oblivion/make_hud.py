@@ -25,6 +25,9 @@ from make_hud import BAR, CORNERS, DIVIDER, LETTERS, MOST, NUMBERS, ROWS, mix, p
 STATIC = (16, 2, 30)
 # From nearly black to a strong purple
 NOISE = [rgb(c)[:3] for c in (0x0B0214, 0x180428, 0x2A0846, 0x3E0C66, 0x54128A, 0x6A1AAE, 0x8228D4)]
+# How much of the static and the noise shows at each strength, where 1 is as much as Armageddon has
+STATIC_SHOWS = (0.3, 0.42, 0.6)
+NOISE_SHOWS = (0.18, 0.28, 0.45)
 EDGE = ((12, 2, 24), (54, 12, 100))
 # From the top of something down: the name on the timer, and whoever this is
 VOID = [(0.0, rgb(0xCB93FF)), (0.17, rgb(0xA75AFA)), (0.42, rgb(0x8032DE)), (0.68, rgb(0x591BA8)), (0.86, rgb(0x3A1074))]
@@ -253,7 +256,7 @@ def rim(side, x, y):
 LAYOUTS = [
     ('static', 'left',
      [picture(f'{kind}{side}_{level}', layer=layer, scale=2, grow=(4, 5), still=True, opacity=shows[level - 1])
-      for kind, layer, shows in (('noise', 1, kit.NOISE_SHOWS), ('static', 4, kit.STATIC_SHOWS))
+      for kind, layer, shows in (('noise', 1, NOISE_SHOWS), ('static', 4, STATIC_SHOWS))
       for level in (1, 2, 3) for side in ('', '_right')], [], [(0, 0)]),
     ('timer', 'center', [picture('title', layer=5)],
      [words('cc_timer_font', value, colour, 32, -3, 8, 2.5)

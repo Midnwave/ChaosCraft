@@ -35,7 +35,7 @@ public enum BloodSetting implements ModeSetting {
             "While it is still looking for players. During the chase they can only watch.", NUMBER, 0, 300, 15),
     COACHING(Group.PLAYERS, "players.coaching", "Tips above the hotbar", "What to do about hearts, eyes, veins and the rest of it.", false),
 
-    STATIC_FAR(Group.SCREEN, "screen.static-far-away", "Static while it is far away (0-3)", "0 = none, 3 = as much as in Armageddon.", WHOLE, 0, 3, 1),
+    STATIC_FAR(Group.SCREEN, "screen.static-far-away", "Static while it is far away (0-3)", "0 = none, 3 = nearly as much as in Armageddon.", WHOLE, 0, 3, 1),
     STATIC_CLOSE(Group.SCREEN, "screen.static-close", "Static when it is close (0-3)",
             "Only the picture, not the noise. With the same number as above it does not get stronger when it comes close.", WHOLE, 0, 3, 1),
     STATIC_FROM(Group.SCREEN, "screen.static-from-blocks", "The static gets stronger when it is closer than (blocks)",

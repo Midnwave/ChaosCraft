@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night: the static is easier to see",
+      "changes": [
+        "The static on the screen is about a quarter stronger at each of its three levels, and still weaker than Armageddon's",
+        "How much of it there is can be changed on the Blood Night page, with the two settings for when the giant is far away and when it is close"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night: its teleport has its sound and its laugh",
       "changes": [
         "Whoever it teleports to hears the new teleport sound now. The pictures are up as long as that sound, which is 6 seconds",
