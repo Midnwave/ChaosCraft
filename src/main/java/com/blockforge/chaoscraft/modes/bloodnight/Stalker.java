@@ -455,8 +455,9 @@ final class Stalker {
             stealth.scares().breathe(who.player);
             // When it does not work out to be right behind them it is still closer than before
             travel(who.at, number(BloodSetting.BREATH_ELSE_FROM), most(BloodSetting.BREATH_ELSE_FROM, BloodSetting.BREATH_ELSE_TO), ticks(BloodSetting.BREATH_AFTER), who);
-        } else if (giant.distance(who.at) > number(BloodSetting.TRAVEL_FROM)) {
-            travel(who.at, ticks(BloodSetting.TRAVEL_SECONDS));
+        } else {
+            giant.screamAt(who.player);
+            if (giant.distance(who.at) > number(BloodSetting.TRAVEL_FROM)) travel(who.at, ticks(BloodSetting.TRAVEL_SECONDS));
         }
     }
 

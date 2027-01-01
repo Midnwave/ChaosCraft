@@ -52,7 +52,7 @@ final class ChaseScenes {
                 new House("a room made of obsidian", Material.OBSIDIAN, 2), new House("a room made of chests", Material.CHEST, 1), new Digger(false), new Digger(true),
                 new Swimmer(false), new Swimmer(true), new Ocean(Ocean.How.SWIMS), new Ocean(Ocean.How.DIVES), new Ocean(Ocean.How.RIDES),
                 new Runner(), new Swerver(true), new Swerver(false), new Tower(1, 100, 0), new Tower(1, 40, 6), new Tower(7, 40, 0), new Pole(), new Platform(false), new Platform(true),
-                new Trapper(), new Jailer(), new Bystander(), new Escaper(), new Crowd(), new Stampede(), new Buried(), new Course(Course.What.TREES), new Course(Course.What.WALLS),
+                new Trapper(), new Jailer(), new Bystander(), new Escaper(), new Crowd(), new Turned(), new Stampede(), new Buried(), new Course(Course.What.TREES), new Course(Course.What.WALLS),
                 new Course(Course.What.SHALLOWS), new Surface(false), new Surface(true), new Breather(), new Dodger(false), new Dodger(true), new Chased(), new Killer());
     }
 
@@ -716,6 +716,45 @@ final class ChaseScenes {
         }
     }
 
+    /** Two players. When the one it is after is dead it goes on to the other one, and that can be heard. */
+    static final class Turned extends Hunt {
+        private static final double BESIDE = 6;
+        private StandIn other, next;
+
+        Turned() {
+            super("First", "Its big scream is for whoever it turns to, and it does not stand still for that");
+        }
+
+        @Override
+        List<StandIn> cast() {
+            super.cast();
+            on(BloodSetting.SCREAM_NEW, BloodSetting.SCREAM_NEW_AGAIN, BloodSetting.BIG_SCREAM_RANGE);
+            return List.of(hides, other = new StandIn("Second", place(BESIDE, 0, 0)));
+        }
+
+        /** This is not about that. */
+        @Override
+        boolean allows(String attack) {
+            return false;
+        }
+
+        @Override
+        void write(Script script) {
+            // The scream with which the chase begins has to be long enough ago
+            int again = (int) (BloodSetting.SCREAM_NEW_AGAIN.field().fallback() + 1) * SECOND;
+            chase(script).pause(again).until(5 * SECOND, "it is after nobody", () -> mode.mind().prey() != null)
+                    .then(() -> {
+                        StandIn first = mode.mind().prey() == hides.player ? hides : other;
+                        next = first == hides ? other : hides;
+                        next.at(away());
+                        next.heard.clear();
+                        test.kill(first);
+                    })
+                    .until(3 * SECOND, "it does not scream at whoever it turns to", () -> heard(next, Text.BIG_SCREAM))
+                    .expect("it stands still for that", () -> mode.giant().doing() != Pose.ROAR);
+        }
+    }
+
     /** So many players that it has no time for one after the other. Two of them are where it cannot just run them over. */
     static final class Stampede extends Hunt {
         /** They are all around, so far from the middle, in blocks, and the chase is only so long, in seconds. */
@@ -1096,23 +1135,25 @@ final class ChaseScenes {
     static final class Breather extends Hunt {
         /** It may begin with that so late, and it may be so much longer or shorter than it should be, in ticks. */
         private static final int LATE = 3 * SECOND, ABOUT = SECOND / 2;
+        /** For so long it lets them run then, in seconds. */
+        private static final int LETS = 4;
         private int lets, before;
         private boolean gone;
 
         Breather() {
-            super("Breather", "It screams after a hit and lets somebody who plays alone run, but it does not go away");
+            super("Breather", "When that is turned on it screams after a hit and lets somebody who plays alone run, but it does not go away");
         }
 
         @Override
         List<StandIn> cast() {
             List<StandIn> cast = super.cast();
-            on(BloodSetting.LETS_RUN);
+            mode.config().pretend(BloodSetting.LETS_RUN, LETS);
             return cast;
         }
 
         @Override
         void write(Script script) {
-            int usual = (int) Math.round(BloodSetting.LETS_RUN.field().fallback() * SECOND);
+            int usual = LETS * SECOND;
             caught(chase(script), "whom it lets run after that")
                     .until(LATE, "it goes right on after a hit", () -> mode.mind().lets() > 0)
                     .then(() -> before = test.hits().size())

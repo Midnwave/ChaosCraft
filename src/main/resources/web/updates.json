@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The big scream of Blood Night is louder and comes more often",
+      "changes": [
+        "It screams at everybody it turns to. Whoever that is hears it as if it stood right next to them, loud enough to drown out the music for a moment. The music goes on",
+        "It no longer stands still to scream after a hit or after a teleport",
+        "How loud the big scream is, whether everybody new gets one and how long it waits in between are settings on the Blood Night tab"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The giant of Blood Night no longer cuts players off",
       "changes": [
         "It stays behind whoever runs away, instead of running to where they would be",

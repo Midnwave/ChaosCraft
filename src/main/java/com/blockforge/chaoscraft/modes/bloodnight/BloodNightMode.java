@@ -324,6 +324,12 @@ public final class BloodNightMode extends AbstractMode {
         if (giant.mob() != null) plugin.getBadgeService().bossBeaten(giant.mob().getUniqueId());
     }
 
+    /** Whom the giant is after right now, or null. */
+    Player prey() {
+        Hider comesFor = phase != Phase.STEALTH || stealth == null ? null : stealth.stalker().prey();
+        return comesFor != null ? comesFor.player : mind == null ? null : mind.prey();
+    }
+
     /** The mob that takes the hits for it. */
     @Override
     public LivingEntity getBoss() {

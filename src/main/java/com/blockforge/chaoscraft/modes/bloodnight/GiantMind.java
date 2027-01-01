@@ -28,6 +28,8 @@ final class GiantMind {
     private static final int STUCK = 40;
     /** Ticks until it looks again for a place where it could come out, or whether it sees somebody. */
     private static final int LOOKS_AGAIN = 10, SEES_AGAIN = 5;
+    /** Whoever it has not seen for so many ticks it has to find again. */
+    private static final int LOST = 100;
     /** When it reaches somebody and there is nothing it can do to them for so many ticks, it goes so close to them, in blocks. And after so many it tears at what is around them. */
     static final int IDLE = 10, CLOSER = 1, TEARS = 30;
     /** When it was tearing something down so many ticks before it got to somebody, it has broken in there, and screams for that. */
@@ -68,8 +70,9 @@ final class GiantMind {
     private int age;
     /** Whom it is after, or null. */
     private Player prey;
-    /** Does it see them? */
+    /** Does it see them, and when has it last done that? */
     private boolean sees;
+    private int seen;
     /** It has come for them because they were alone, and has not got anywhere near them yet. */
     private boolean lonely;
     /** The closest it has been to them, in blocks, for how many ticks it has not got any closer than that, and for how many it could not get on. */
@@ -418,6 +421,7 @@ final class GiantMind {
         mode.hud().burst(prey, NightScreen.STRENGTHS, SPOTTED);
         // The first one it comes for hears the big scream anyway
         if (before != null) mode.hud().play(prey, Text.SPOTTED);
+        giant.screamAt(prey);
     }
 
     private void calm() {
@@ -425,6 +429,7 @@ final class GiantMind {
         pursuit.stop();
         getsOn();
         sees = false;
+        seen = age;
     }
 
     /** Nothing keeps it from them right now. */
@@ -477,6 +482,10 @@ final class GiantMind {
         if (age % SEES_AGAIN == 0) {
             Location head = prey.getEyeLocation();
             sees = Sight.through(mode.land(), giant.eyes(), head.getX(), head.getY(), head.getZ()) > Sight.NOTHING;
+            if (sees) {
+                if (age - seen >= LOST) giant.screamAt(prey);
+                seen = age;
+            }
         }
         double far = giant.distance(prey.getLocation());
         if (far <= Targets.THERE) targets.arrives(age);

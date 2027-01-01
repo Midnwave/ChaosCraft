@@ -154,6 +154,8 @@ final class Giant implements Ground {
     private Neck neck;
     private Location watches;
     private int screamsIn;
+    /** When its big scream could last be heard. */
+    private int screamed = -1000;
 
     /** How often it has come out somewhere else. */
     private int turnedUp;
@@ -793,13 +795,23 @@ final class Giant implements Ground {
         mode.noise(Text.JAWS, head(MOUTH), 0);
     }
 
-    /** @param everywhere whoever is too far away hears it as well, from the direction it is in */
+    /**
+     * It screams. Whoever it is after hears the big scream as if it was right there, however far away it still is.
+     *
+     * @param everywhere so does everybody else
+     */
     void scream(Text text, boolean everywhere) {
+        scream(text, everywhere, mode.prey());
+    }
+
+    private void scream(Text text, boolean everywhere, Player after) {
+        boolean big = text == Text.BIG_SCREAM;
+        if (big) screamed = age;
         String sound = mode.config().text(text);
         if (sound.isBlank()) return;
-        double far = mode.config().number(text == Text.BIG_SCREAM ? BloodSetting.BIG_SCREAM_RANGE : BloodSetting.SCREAM_RANGE);
-        // The game makes no sound louder than its file, only two of them together are
-        int loud = mode.config().whole(BloodSetting.SCREAM_LOUD);
+        double far = mode.config().number(big ? BloodSetting.BIG_SCREAM_RANGE : BloodSetting.SCREAM_RANGE);
+        // The game makes no sound louder than its file, only several of them together are
+        int loud = mode.config().whole(big ? BloodSetting.BIG_LOUD : BloodSetting.SCREAM_LOUD);
         Location mouth = head(MOUTH);
         for (Player player : mode.players()) {
             Location ears = player.getEyeLocation(), from = mouth;
@@ -808,6 +820,12 @@ final class Giant implements Ground {
             else if (off > far) continue;
             for (int i = 0; i < loud; i++) player.playSound(from, sound, SoundCategory.MASTER, (float) far / Noise.REACH, 1);
         }
+    }
+
+    /** It has found somebody, and its big scream is for them. It does not stand still for that, and does not do it again right away. */
+    void screamAt(Player who) {
+        if (dead || gone || !mode.config().on(BloodSetting.SCREAM_NEW) || age - screamed < mode.config().ticks(BloodSetting.SCREAM_NEW_AGAIN)) return;
+        scream(Text.BIG_SCREAM, false, who);
     }
 
     // ---- Its health ----
