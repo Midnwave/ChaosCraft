@@ -2,6 +2,8 @@ package com.blockforge.chaoscraft.modes.oblivion;
 
 import com.blockforge.chaoscraft.api.hud.HudText;
 import com.blockforge.chaoscraft.web.ModeFiles;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,6 +52,13 @@ class OblivionConfigTest {
         assertTrue(OblivionConfig.complete(file));
         assertEquals(12.5, OblivionSetting.LINE.read(file));
         assertEquals("somebody is gone.", file.getString("chat.line"));
+    }
+
+    /** As if a player had written it: with their name in brackets, which is no color. */
+    @Test
+    void theAnswerLooksLikeAMessage() {
+        String answer = fresh().getString("chat.answer", "");
+        assertEquals("<cookiesdev> bro", PlainTextComponentSerializer.plainText().serialize(MiniMessage.miniMessage().deserialize(answer)));
     }
 
     /** They hold the song back until it is its turn, and wait for nothing else. */

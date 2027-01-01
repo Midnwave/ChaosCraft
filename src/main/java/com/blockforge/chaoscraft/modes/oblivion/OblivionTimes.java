@@ -7,8 +7,9 @@ package com.blockforge.chaoscraft.modes.oblivion;
  * @param length  from there to the end, in whole seconds as the timer knows nothing else
  * @param line    from there to the line in chat
  * @param laugh   from that line to the laugh
+ * @param answer  from that line to what they say about it
  */
-record OblivionTimes(int trigger, int length, int line, int laugh) {
+record OblivionTimes(int trigger, int length, int line, int laugh, int answer) {
     private static final int SECOND = 20;
     /** How long the trigger and the song are when their files are not there, in seconds. */
     private static final double WITHOUT_TRIGGER = 53.5, WITHOUT_SONG = 246;
@@ -16,7 +17,7 @@ record OblivionTimes(int trigger, int length, int line, int laugh) {
     static OblivionTimes of(OblivionConfig config) {
         return of(config.number(OblivionSetting.TRIGGER), config.seconds(OblivionConfig.Text.TRIGGER), config.number(OblivionSetting.EARLY),
                 config.number(OblivionSetting.SONG), config.seconds(OblivionConfig.Text.SONG),
-                config.number(OblivionSetting.LINE), config.number(OblivionSetting.LAUGH));
+                config.number(OblivionSetting.LINE), config.number(OblivionSetting.LAUGH), config.number(OblivionSetting.ANSWER));
     }
 
     /**
@@ -28,15 +29,15 @@ record OblivionTimes(int trigger, int length, int line, int laugh) {
      * @param length  what the song is set to, or 0 when it goes by its file
      * @param song    how long that is, or 0 when nobody knows
      */
-    static OblivionTimes of(double trigger, double sound, double early, double length, double song, double line, double laugh) {
+    static OblivionTimes of(double trigger, double sound, double early, double length, double song, double line, double laugh, double answer) {
         double begins = trigger > 0 ? trigger : Math.max(1, (sound > 0 ? sound : WITHOUT_TRIGGER) - early);
         double lasts = length > 0 ? length : song > 0 ? song : WITHOUT_SONG;
-        return new OblivionTimes(ticks(begins), (int) Math.ceil(lasts) * SECOND, ticks(line), ticks(laugh));
+        return new OblivionTimes(ticks(begins), (int) Math.ceil(lasts) * SECOND, ticks(line), ticks(laugh), ticks(answer));
     }
 
     /** The same with another time on the timer. */
     OblivionTimes lasting(int length) {
-        return new OblivionTimes(trigger, length, line, laugh);
+        return new OblivionTimes(trigger, length, line, laugh, answer);
     }
 
     private static int ticks(double seconds) {

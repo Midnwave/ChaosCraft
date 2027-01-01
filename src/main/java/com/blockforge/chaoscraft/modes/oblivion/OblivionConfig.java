@@ -37,6 +37,7 @@ public final class OblivionConfig {
                 "White noise whenever the static cracks through before the song. It stops together with it. This one is in Blood Night's resource pack. Empty = none."),
         CREEPING("sounds.creeping", "minecraft:block.sculk.spread", "Heard now and then while the ground turns purple. Empty = none."),
         LINE("chat.line", "cookiesdev was obliterated.", "What the chat says before it laughs. Colors like <dark_purple> work in it. Empty = nothing."),
+        ANSWER("chat.answer", "<cookiesdev> bro", "What it says a few seconds later, as if they had written it themselves. Colors work in it as well. Empty = nothing."),
         BEFORE("words.before-the-song", "RUN IF YOU CAN", "Stands on the screen in very big letters right before the song begins. Empty = nothing."),
         BEGINS("words.when-the-song-begins", "OBLIVION", "The same when the song begins.");
 

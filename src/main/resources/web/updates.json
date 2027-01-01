@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Oblivion: cookiesdev has something to say",
+      "changes": [
+        "5 seconds after the chat has said that cookiesdev was obliterated, cookiesdev writes \"bro\"",
+        "When that comes can be changed on the Oblivion page, and what it says on the Settings page of the mode"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night: the static is easier to see",
       "changes": [
         "The static on the screen is about a quarter stronger at each of its three levels, and still weaker than Armageddon's",

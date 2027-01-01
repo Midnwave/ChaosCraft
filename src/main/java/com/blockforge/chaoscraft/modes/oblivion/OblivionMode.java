@@ -46,8 +46,8 @@ public final class OblivionMode extends AbstractMode {
     private boolean timed;
     /** What should be left on the timer as soon as it runs, or -1. */
     private long jumpTo = -1;
-    /** The line in chat has been there, and it has laughed. */
-    private boolean told, laughed;
+    /** The line in chat has been there, it has laughed, and whoever it happened to has answered. */
+    private boolean told, laughed, answered;
 
     public OblivionMode(ChaosCraftPlugin plugin) {
         boolean fresh = !new File(plugin.getDataFolder(), "modes/" + NAME + "/" + NAME + ".yml").exists();
@@ -71,6 +71,7 @@ public final class OblivionMode extends AbstractMode {
         jumpTo = -1;
         told = false;
         laughed = false;
+        answered = false;
         String name = config.text(Text.WORLD);
         world = name.isBlank() ? Bukkit.getWorlds().getFirst() : Bukkit.getWorld(name);
         if (world == null) plugin.getLogger().warning("[Oblivion] There is no world called " + name + ", so it does not get dark anywhere");
@@ -115,8 +116,7 @@ public final class OblivionMode extends AbstractMode {
         long elapsed = elapsed();
         if (!told && elapsed >= times.line()) {
             told = true;
-            String line = config.text(Text.LINE);
-            if (!line.isBlank()) Bukkit.broadcast(MiniMessage.miniMessage().deserialize(line));
+            say(Text.LINE);
         }
         if (told && !laughed && elapsed >= times.line() + times.laugh()) {
             laughed = true;
@@ -127,6 +127,15 @@ public final class OblivionMode extends AbstractMode {
             int loud = config.whole(OblivionSetting.LAUGH_LOUD);
             for (Player player : players()) for (int i = 0; i < loud; i++) hud.play(player, Text.LAUGH, 1);
         }
+        if (told && !answered && elapsed >= times.line() + times.answer()) {
+            answered = true;
+            say(Text.ANSWER);
+        }
+    }
+
+    private void say(Text text) {
+        String line = config.text(text);
+        if (!line.isBlank()) Bukkit.broadcast(MiniMessage.miniMessage().deserialize(line));
     }
 
     /** Notices that the timer runs, and makes the jump that was asked for. */
