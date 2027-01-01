@@ -12,7 +12,7 @@ The rest, the settings files and what is drawn here from nothing, goes to better
 like the server's BetterHud folder and go on top of it.
 
 Every number about places and sizes is in the lists under "What is on the screen": the settings files and the pictures to
-look at are both made from them.
+look at are both made from them. tools/oblivion/make_hud.py makes another screen with what is in here.
 """
 import argparse
 import io
@@ -48,19 +48,19 @@ STATIC = (26, 2, 4)
 NOISE = [rgb(c)[:3] for c in (0x120103, 0x260206, 0x430408, 0x5F050A, 0x7C060B, 0x99080D, 0xB20B10)]
 
 
-def red_static(frame):
+def tinted_static(frame, colour=STATIC):
     """The dark dashes. They have one colour, and are only see-through or not."""
     alpha = frame.convert('RGBA').getchannel('A')
-    return Image.merge('RGBA', [Image.new('L', frame.size, c) for c in STATIC] + [alpha])
+    return Image.merge('RGBA', [Image.new('L', frame.size, c) for c in colour] + [alpha])
 
 
-def red_noise(frame):
-    """The grain. Darker green becomes black, lighter green becomes red."""
+def tinted_noise(frame, shades=NOISE):
+    """The grain. Darker green becomes the first of the shades, lighter green the last one."""
     frame = frame.convert('RGBA')
     green = frame.getchannel('G')
     low, high = green.getextrema()
-    pick = [min(len(NOISE) - 1, max(0, (g - low) * len(NOISE) // max(1, high - low + 1))) for g in range(256)]
-    parts = [green.point([NOISE[at][part] for at in pick]) for part in range(3)]
+    pick = [min(len(shades) - 1, max(0, (g - low) * len(shades) // max(1, high - low + 1))) for g in range(256)]
+    parts = [green.point([shades[at][part] for at in pick]) for part in range(3)]
     return Image.merge('RGBA', parts + [frame.getchannel('A')])
 
 
@@ -76,7 +76,7 @@ def second_half(tile):
 SCREENS = 6
 # Dark and broken: from black over dried blood to a little light
 GRAIN = [rgb(c)[:3] for c in (0x070102, 0x0E0204, 0x160306, 0x1F0408, 0x2A0609, 0x380809, 0x4A0A0B, 0x600D0D)]
-EDGE = (132, 2, 6)
+EDGE = ((62, 2, 6), (132, 2, 6))
 
 
 def broken_picture(seed):
@@ -111,8 +111,8 @@ def clouds(width, height, cell, rng):
     return small.resize((width, height), Image.Resampling.BICUBIC, (0.5, 0.5, small.width - 0.5, small.height - 0.5))
 
 
-def bloody_edge(length, depth, seed):
-    """Red that comes in from the top side of the picture and falls apart further in."""
+def bloody_edge(length, depth, seed, colours=EDGE):
+    """Red, or whatever else is between those two colours, that comes in from the top side of the picture and falls apart further in."""
     rng = random.Random(seed)
     big, small = clouds(length, depth, 40, rng), clouds(length, depth, 9, rng)
     picture = Image.new('RGBA', (length, depth))
@@ -127,7 +127,7 @@ def bloody_edge(length, depth, seed):
             thick = max(0, min(1, thick)) * min(1, into * 4)
             level = math.floor(thick * 8 + rng.random() * 0.6) / 8
             if level > 0:
-                shade = mix((62, 2, 6), EDGE, level * 0.8 + (b[bx, by] - 128) / 500)
+                shade = mix(*colours, level * 0.8 + (b[bx, by] - 128) / 500)
                 out[x, y] = (*shade, min(255, round(level * 255)))
     return picture
 
@@ -406,6 +406,29 @@ LAYOUTS = [
 ]
 
 
+class Hud:
+    """
+    A whole screen.
+
+    folder   its settings files and what is drawn from nothing go there
+    file     what those files and the folder with its pictures are called
+    short    what everything of it begins with, also its placeholders
+    name     what the HUD is called
+    title    the line at the top of its files
+    frames, singles, layouts   like those above
+    texts    its own fonts, if it has any
+    """
+
+    def __init__(self, folder, file, short, name, title, frames, singles, layouts, texts=''):
+        self.folder, self.file, self.short, self.name, self.title = folder, file, short, name, title
+        self.frames, self.singles, self.layouts, self.texts = frames, singles, layouts, texts
+
+
+BLOOD_NIGHT = Hud(HUD, FILE, 'blood', 'blood_night', "Blood Night's screen. Made by tools/bloodnight/make_hud.py.", FRAMES, SINGLES, LAYOUTS,
+                  '# The scratchy letters of the tutorial, but finer. This font has no digits and no dots\n'
+                  'blood_scary:\n  file: ScaryNotes.otf\n  scale: 30\n')
+
+
 # ---- The settings files ----
 
 def number(value):
@@ -413,32 +436,32 @@ def number(value):
     return str(int(value)) if value == int(value) else str(value)
 
 
-def write_settings():
+def write_settings(hud):
+    short = hud.short
+
     def write(folder, text):
-        (HUD / folder).mkdir(parents=True, exist_ok=True)
-        (HUD / folder / 'bloodnight.yml').write_text(
-            "# Blood Night's screen. Made by tools/bloodnight/make_hud.py.\n\n" + text.rstrip('\n') + '\n',
-            encoding='utf-8', newline='\n')
+        (hud.folder / folder).mkdir(parents=True, exist_ok=True)
+        (hud.folder / folder / f'{hud.file}.yml').write_text(f'# {hud.title}\n\n' + text.rstrip('\n') + '\n', encoding='utf-8', newline='\n')
 
     text = ''
-    for name, (files, value) in FRAMES.items():
-        text += f'blood_{name}:\n  type: sequence\n  files:\n'
-        text += ''.join(f'    - {FILE}/{file}.png\n' for file in files)
-        text += (f'  setting:\n    listener:\n      class: placeholder\n      value: "(number)papi:chaoscraft_blood_{value}"\n'
+    for name, (files, value) in hud.frames.items():
+        text += f'{short}_{name}:\n  type: sequence\n  files:\n'
+        text += ''.join(f'    - {hud.file}/{file}.png\n' for file in files)
+        text += (f'  setting:\n    listener:\n      class: placeholder\n      value: "(number)papi:chaoscraft_{short}_{value}"\n'
                  f'      max: {len(files)}\n\n')
-    text += (f'blood_{FILL}:\n  type: listener\n  file: {FILE}/{FILL}.png\n  split: 100\n  split-type: left\n'
-             '  setting:\n    listener:\n      class: placeholder\n      value: "(number)papi:chaoscraft_blood_fill"\n      max: 100\n\n')
-    for name in SINGLES:
-        text += f'blood_{name}:\n  type: single\n  file: {FILE}/{name}.png\n\n'
+    text += (f'{short}_{FILL}:\n  type: listener\n  file: {hud.file}/{FILL}.png\n  split: 100\n  split-type: left\n'
+             f'  setting:\n    listener:\n      class: placeholder\n      value: "(number)papi:chaoscraft_{short}_fill"\n      max: 100\n\n')
+    for name in hud.singles:
+        text += f'{short}_{name}:\n  type: single\n  file: {hud.file}/{name}.png\n\n'
     write('images', text)
 
-    write('texts', '# The scratchy letters of the tutorial, but finer. This font has no digits and no dots\n'
-                   'blood_scary:\n  file: ScaryNotes.otf\n  scale: 30\n')
+    if hud.texts:
+        write('texts', hud.texts)
 
     def element(at, thing):
-        out = f'    {at}:\n      name: {thing["font"] if "font" in thing else "blood_" + thing["name"]}\n'
+        out = f'    {at}:\n      name: {thing["font"] if "font" in thing else short + "_" + thing["name"]}\n'
         if 'font' in thing:
-            out += f'      pattern: "<{thing["colour"]}>[papi:chaoscraft_blood_{thing["value"]}]"\n      align: center\n'
+            out += f'      pattern: "<{thing["colour"]}>[papi:chaoscraft_{short}_{thing["value"]}]"\n      align: center\n'
         out += f'      layer: {thing["layer"]}\n      x: {number(round(thing["x"]))}\n      y: {number(round(thing["y"]))}\n'
         if thing['scale'] != 1:
             out += f'      scale: {number(thing["scale"])}\n'
@@ -448,13 +471,13 @@ def write_settings():
             out += (f'      render-scale:\n        x: {number(thing["grow"][0])}\n        y: {number(thing["grow"][1])}\n'
                     + ('        static-scale: true\n' if thing['still'] else ''))
         if thing['when']:
-            out += (f'      conditions:\n        1:\n          first: "papi:chaoscraft_blood_{thing["when"][0]}"\n'
+            out += (f'      conditions:\n        1:\n          first: "papi:chaoscraft_{short}_{thing["when"][0]}"\n'
                     f'          second: "\'{thing["when"][1]}\'"\n          operation: \'==\'\n')
         return out
 
     text = ''
-    for name, side, pictures, texts, _ in LAYOUTS:
-        text += f'blood_{name}_layout:\n' + (f'  offset: {side}\n' if side != 'center' else '')
+    for name, side, pictures, texts, _ in hud.layouts:
+        text += f'{short}_{name}_layout:\n' + (f'  offset: {side}\n' if side != 'center' else '')
         for kind, things in (('images', pictures), ('texts', texts)):
             if things:
                 text += f'  {kind}:\n' + ''.join(element(at, thing) for at, thing in enumerate(things, 1))
@@ -462,13 +485,13 @@ def write_settings():
     write('layouts', text)
 
     text = ('# Everyone has it, and it only shows while the plugin says so. No command has to switch anything on\n'
-            'blood_night:\n  default: true\n  conditions:\n    1:\n      first: "papi:chaoscraft_blood_hud"\n'
+            f'{hud.name}:\n  default: true\n  conditions:\n    1:\n      first: "papi:chaoscraft_{short}_hud"\n'
             '      second: "\'true\'"\n      operation: \'==\'\n  layouts:\n')
     at = 0
-    for name, _, _, _, places in LAYOUTS:
+    for name, _, _, _, places in hud.layouts:
         for x, y in places:
             at += 1
-            text += f'    {at}:\n      name: blood_{name}_layout\n      x: {number(x)}\n      y: {number(y)}\n'
+            text += f'    {at}:\n      name: {short}_{name}_layout\n      x: {number(x)}\n      y: {number(y)}\n'
     write('huds', text)
 
 
@@ -513,14 +536,14 @@ class PackLetters:
 
 
 class Screen:
-    def __init__(self, size, gui, pictures, fonts, behind):
-        self.size, self.gui, self.pictures, self.fonts = size, gui, pictures, fonts
+    def __init__(self, hud, size, gui, pictures, fonts, behind):
+        self.hud, self.size, self.gui, self.pictures, self.fonts = hud, size, gui, pictures, fonts
         self.view = behind.resize(size).convert('RGBA')
 
     def show(self, values):
         """values: what the placeholders say. Without a value a picture or a word does not show."""
         jobs = []
-        for name, side, pictures, texts, places in LAYOUTS:
+        for name, side, pictures, texts, places in self.hud.layouts:
             widest = max([self.width(thing) for thing in pictures], default=0)
             for place in places:
                 for thing in pictures:
@@ -539,10 +562,10 @@ class Screen:
 
     def files(self, thing):
         name = thing['name']
-        return FRAMES[name][0] if name in FRAMES else [name]
+        return self.hud.frames[name][0] if name in self.hud.frames else [name]
 
     def width(self, thing):
-        single = thing['name'] not in FRAMES
+        single = thing['name'] not in self.hud.frames
         return max(round(self.cropped(self.pictures[file], single)[0].width * thing['scale']) for file in self.files(thing))
 
     def place(self, thing, place, x, y):
@@ -569,8 +592,8 @@ class Screen:
         name = thing['name']
         if thing['when'] and values.get(thing['when'][0]) != thing['when'][1]:
             return
-        if name in FRAMES:
-            files, value = FRAMES[name]
+        if name in self.hud.frames:
+            files, value = self.hud.frames[name]
             at = values.get(value, 0)
             if not at:
                 return
@@ -653,10 +676,10 @@ def look(folder, pictures, hud):
         'black': {'black': 1},
     }
     for name, values in scenes.items():
-        Screen((1920, 1080), 4, pictures, fonts, behind).show(values).convert('RGB').save(folder / f'{name}.png')
+        Screen(BLOOD_NIGHT, (1920, 1080), 4, pictures, fonts, behind).show(values).convert('RGB').save(folder / f'{name}.png')
     for size, gui in (((854, 480), 2), ((1920, 1080), 2), ((1920, 1080), 3), ((2560, 1440), 6), ((3840, 2160), 8), ((1280, 720), 3)):
         for name in ('close', 'teleport_1'):
-            view = Screen(size, gui, pictures, fonts, behind).show(scenes[name]).convert('RGB')
+            view = Screen(BLOOD_NIGHT, size, gui, pictures, fonts, behind).show(scenes[name]).convert('RGB')
             view.save(folder / f'{name}_{size[0]}x{size[1]}_gui{gui}.png')
 
 
@@ -671,8 +694,8 @@ def main():
     # Made from somebody's own files
     theirs = {}
     for frame, name in enumerate(NUMBERS, 1):
-        static = red_static(Image.open(options.betterhud / 'assets' / f'armstatic{name}.png'))
-        noise = red_noise(Image.open(options.betterhud / 'assets' / f'armframe{name}.png'))
+        static = tinted_static(Image.open(options.betterhud / 'assets' / f'armstatic{name}.png'))
+        noise = tinted_noise(Image.open(options.betterhud / 'assets' / f'armframe{name}.png'))
         theirs |= {f'static_{frame}': static, f'static_right_{frame}': second_half(static),
                    f'noise_{frame}': noise, f'noise_right_{frame}': second_half(noise)}
     if options.giant:
@@ -707,9 +730,10 @@ def main():
         for name, image in pictures.items():
             image.save(folder / f'{name}.png', optimize=True)
         print(f'{len(pictures)} pictures, {sum(file.stat().st_size for file in folder.iterdir()) // 1024} KB in {folder}')
-    write_settings()
+    write_settings(BLOOD_NIGHT)
     if options.look:
         look(options.look, theirs | ours, options.betterhud)
 
 
-main()
+if __name__ == '__main__':
+    main()

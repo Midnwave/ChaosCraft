@@ -10,13 +10,16 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** How a mode's fog moves, and the look every mode starts out with. */
 class ModeFogTest {
     private static final String[] MODES = {"bluemoon", "doom", "corruption", "freezingice", "devilsdream",
-            "fluffy", "chain", "seer", "tutorial", "daybreak", "bloodnight"};
+            "fluffy", "chain", "seer", "tutorial", "daybreak", "bloodnight", "oblivion"};
+    /** Modes that are darker than usual under the open sky. */
+    private static final Map<String, Integer> DARKER = Map.of("bloodnight", 1, "oblivion", 5);
 
     @Test
     void steadyFogStaysPut() {
@@ -86,8 +89,8 @@ class ModeFogTest {
             int stars = file.getInt("stars.brightness");
             assertTrue(stars >= 0 && stars <= 100, mode);
             ModeConfig.addSkyLight(mode, file);
-            assertEquals(mode.equals("bloodnight"), file.getBoolean("sky-light.enabled"), mode);
-            assertEquals(mode.equals("bloodnight") ? 1 : 8, file.getInt("sky-light.level"), mode);
+            assertEquals(DARKER.containsKey(mode), file.getBoolean("sky-light.enabled"), mode);
+            assertEquals(DARKER.getOrDefault(mode, 8), file.getInt("sky-light.level"), mode);
         }
         YamlConfiguration tutorial = new YamlConfiguration();
         ModeConfig.addLook("tutorial", tutorial);

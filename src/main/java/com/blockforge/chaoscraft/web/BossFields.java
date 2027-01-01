@@ -6,6 +6,8 @@ import com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodSetting;
 import com.blockforge.chaoscraft.modes.daybreak.DaybreakMode;
 import com.blockforge.chaoscraft.modes.daybreak.SunSetting;
+import com.blockforge.chaoscraft.modes.oblivion.OblivionMode;
+import com.blockforge.chaoscraft.modes.oblivion.OblivionSetting;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.*;
@@ -13,7 +15,7 @@ import java.util.*;
 /**
  * The numbers about a mode's boss that the panel shows on its own tab, and what each may be. Daybreak
  * has no boss: its sun takes that place, on a tab called Sun. Blood Night has a tab of its own as well, as
- * there is more to it than its giant.
+ * there is more to it than its giant, and Oblivion, which is nothing but what is on its tab so far.
  */
 public final class BossFields {
     private BossFields() {}
@@ -34,7 +36,8 @@ public final class BossFields {
                         double min, double max, double fallback, String times) {}
 
     private static final Map<String, List<Field>> MODES = Map.of("bluemoon", blueMoon(), "seer", seer(),
-            DaybreakMode.NAME, fields(SunSetting.values()), BloodNightMode.NAME, fields(BloodSetting.values()));
+            DaybreakMode.NAME, fields(SunSetting.values()), BloodNightMode.NAME, fields(BloodSetting.values()),
+            OblivionMode.NAME, fields(OblivionSetting.values()));
 
     private static List<Field> fields(ModeSetting[] settings) {
         return Arrays.stream(settings).map(ModeSetting::field).toList();
@@ -47,14 +50,18 @@ public final class BossFields {
             DaybreakMode.NAME, "Everything the sun does. Most changes count at once, also in the middle of a round. "
                     + "The times of the round count from the next one. The rockets, beams and other attacks are on the Attacks tab.",
             BloodNightMode.NAME, "Everything about the night and its giant. How long its parts are and the size and health of the giant "
-                    + "count from the next night, everything else at once. What it does to players is on the Attacks tab.");
-    private static final String BOSS = "boss", SUN = "sun", BLOOD = "blood";
+                    + "count from the next night, everything else at once. What it does to players is on the Attacks tab.",
+            OblivionMode.NAME, "So far there is only how Oblivion begins: the bell, the song and the laugh. The times count from the next one, "
+                    + "everything else at once. Its sounds, the line in chat and the very big words are on the Settings tab, "
+                    + "and the lists of flashing words are in plugins/ChaosCraft/modes/oblivion/oblivion.yml.");
+    private static final String BOSS = "boss", SUN = "sun", BLOOD = "blood", OBLIVION = "oblivion";
 
     /** The tab of the panel that is only there for modes like this one, or null when it has none. */
     public static String tab(String mode) {
         return switch (mode) {
             case DaybreakMode.NAME -> SUN;
             case BloodNightMode.NAME -> BLOOD;
+            case OblivionMode.NAME -> OBLIVION;
             default -> has(mode) ? BOSS : null;
         };
     }
@@ -67,6 +74,11 @@ public final class BossFields {
     /** Is it Blood Night, with its giant? */
     public static boolean blood(String mode) {
         return BLOOD.equals(tab(mode));
+    }
+
+    /** Are they only on that tab, and does the mode itself say in its file what each of them is? */
+    public static boolean ownTab(String mode) {
+        return has(mode) && !BOSS.equals(tab(mode));
     }
 
     public static boolean has(String mode) {

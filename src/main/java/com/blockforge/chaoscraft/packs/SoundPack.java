@@ -124,9 +124,10 @@ public final class SoundPack {
                 put(to, entry.getName(), from.readAllBytes());
             }
             if (!tracks.isEmpty()) {
+                // The game reads a song while it plays. A short sound is read before that, so it is there the moment it is needed
                 String list = tracks.stream().map(track -> """
-                        "chaoscraft.%1$s":{"replace":true,"sounds":[{"name":"chaoscraft:%1$s","stream":%2$s}]}"""
-                        .formatted(track.sound().name(), track.sound().song())).collect(Collectors.joining(",\n", "{", "}\n"));
+                        "chaoscraft.%1$s":{"replace":true,"sounds":[{"name":"chaoscraft:%1$s","stream":%2$s,"preload":%3$s}]}"""
+                        .formatted(track.sound().name(), track.sound().song(), !track.sound().song())).collect(Collectors.joining(",\n", "{", "}\n"));
                 put(to, "assets/minecraft/sounds.json", list.getBytes(StandardCharsets.UTF_8));
                 // Sound does not get any smaller by packing it
                 to.setLevel(Deflater.NO_COMPRESSION);

@@ -155,6 +155,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         modeManager.registerMode(new com.blockforge.chaoscraft.modes.daybreak.DaybreakMode(this));
         modeManager.registerMode(new com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode(this));
+        modeManager.registerMode(new com.blockforge.chaoscraft.modes.oblivion.OblivionMode(this));
 
         // Initialize performance service
         performanceService = new PerformanceService(this);
@@ -574,7 +575,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         }
 
         var modePacks = java.util.List.of(com.blockforge.chaoscraft.modes.daybreak.SunPack.of(this),
-                com.blockforge.chaoscraft.modes.bloodnight.BloodPack.of(this));
+                com.blockforge.chaoscraft.modes.bloodnight.BloodPack.of(this), com.blockforge.chaoscraft.modes.oblivion.OblivionPack.of(this));
         modePacks.forEach(com.blockforge.chaoscraft.packs.SoundPack::write);
 
         // The panel last, so it starts with everything else already loaded
@@ -622,6 +623,7 @@ public class ChaosCraftPlugin extends JavaPlugin {
         else if (mode instanceof com.blockforge.chaoscraft.modes.tutorial.TutorialMode m) m.getTutorialConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.daybreak.DaybreakMode m) m.getSunConfig().load();
         else if (mode instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode m) m.reload();
+        else if (mode instanceof com.blockforge.chaoscraft.modes.oblivion.OblivionMode m) m.reload();
     }
 
     // ---- Data layout ----

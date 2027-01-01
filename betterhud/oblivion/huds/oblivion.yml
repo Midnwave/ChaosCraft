@@ -1,0 +1,91 @@
+# Oblivion's screen. Made by tools/oblivion/make_hud.py.
+
+# Everyone has it, and it only shows while the plugin says so. No command has to switch anything on
+oblivion:
+  default: true
+  conditions:
+    1:
+      first: "papi:chaoscraft_oblivion_hud"
+      second: "'true'"
+      operation: '=='
+  layouts:
+    1:
+      name: oblivion_static_layout
+      x: 0
+      y: 0
+    2:
+      name: oblivion_timer_layout
+      x: 50
+      y: 3
+    3:
+      name: oblivion_bar_layout
+      x: 50
+      y: 12
+    4:
+      name: oblivion_bar_words_layout
+      x: 50
+      y: 22
+    5:
+      name: oblivion_word_1_layout
+      x: 30
+      y: 30
+    6:
+      name: oblivion_word_2_layout
+      x: 35
+      y: 70
+    7:
+      name: oblivion_word_3_layout
+      x: 75
+      y: 30
+    8:
+      name: oblivion_word_4_layout
+      x: 75
+      y: 70
+    9:
+      name: oblivion_word_5_layout
+      x: 50
+      y: 50
+    10:
+      name: oblivion_word_6_layout
+      x: 20
+      y: 50
+    11:
+      name: oblivion_word_7_layout
+      x: 50
+      y: 80
+    12:
+      name: oblivion_edge_left_layout
+      x: 0
+      y: 50
+    13:
+      name: oblivion_edge_right_layout
+      x: 100
+      y: 50
+    14:
+      name: oblivion_edge_top_left_layout
+      x: 50
+      y: 0
+    15:
+      name: oblivion_edge_top_right_layout
+      x: 50
+      y: 0
+    16:
+      name: oblivion_edge_bottom_left_layout
+      x: 50
+      y: 100
+    17:
+      name: oblivion_edge_bottom_right_layout
+      x: 50
+      y: 100
+    18:
+      name: oblivion_mark_layout
+      x: 50
+      y: 50
+    19:
+      name: oblivion_big_layout
+      x: 50
+      y: 71
+    20:
+      name: oblivion_black_layout
+      x: 0
+      y: 0

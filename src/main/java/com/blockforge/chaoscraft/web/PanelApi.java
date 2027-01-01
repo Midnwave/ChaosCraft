@@ -220,6 +220,7 @@ final class PanelApi {
             m.addProperty("icon", info.has("icon") ? info.get("icon").getAsString() : "");
             m.addProperty("active", mode.isActive());
             m.addProperty("own", BossFields.tab(id));
+            m.addProperty("show", mode.isShow());
             m.addProperty("preset", service.active(id));
             Preset preset = service.preset(service.active(id));
             m.addProperty("presetName", preset == null ? "Custom" : preset.name());
@@ -381,7 +382,7 @@ final class PanelApi {
         boolean day = BossFields.sun(mode.getName()), night = BossFields.blood(mode.getName());
         for (ModeFiles.Setting setting : ModeFiles.settings(settingsFile(mode))) {
             // These are on the tab of that mode, where each has its range
-            if ((day || night) && BossFields.find(mode.getName(), setting.path()) != null) continue;
+            if (BossFields.ownTab(mode.getName()) && BossFields.find(mode.getName(), setting.path()) != null) continue;
             if (day && SunTables.has(setting.path()) || night && BloodLists.has(setting.path())) continue;
             JsonObject s = new JsonObject();
             s.addProperty("path", setting.path());

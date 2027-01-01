@@ -83,13 +83,17 @@ class ModeNotesTest {
     }
 
     @Test
-    void daybreakAndBloodNightDescribeTheirOwnSettings() {
-        for (String mode : List.of("daybreak", "bloodnight")) {
+    void modesWithATabOfTheirOwnDescribeTheirSettings() {
+        for (String mode : List.of("daybreak", "bloodnight", "oblivion")) {
+            assertTrue(BossFields.ownTab(mode), mode);
             Set<String> described = ModeNotes.of(mode).keySet();
             BossFields.of(mode).forEach(field -> assertFalse(described.contains(field.path()), field.path()));
         }
-        assertFalse(ModeNotes.of("bloodnight").containsKey("on-start-commands"));
-        assertFalse(ModeNotes.of("bloodnight").containsKey("on-player-ready-commands"));
+        for (String mode : List.of("bloodnight", "oblivion")) {
+            assertFalse(ModeNotes.of(mode).containsKey("on-start-commands"), mode);
+            assertFalse(ModeNotes.of(mode).containsKey("on-player-ready-commands"), mode);
+        }
+        assertFalse(BossFields.ownTab("bluemoon"));
     }
 
     @Test

@@ -26,7 +26,7 @@ class BossFieldsTest {
 
     @Test
     void everyFieldIsListedOnceWithADefaultInItsRange() {
-        for (String mode : new String[]{"bluemoon", "seer", "daybreak", "bloodnight"}) {
+        for (String mode : new String[]{"bluemoon", "seer", "daybreak", "bloodnight", "oblivion"}) {
             assertTrue(BossFields.has(mode));
             Set<String> seen = new HashSet<>();
             for (BossFields.Field field : BossFields.of(mode)) {
@@ -51,7 +51,7 @@ class BossFieldsTest {
     void thePageHasTheTabsAndKnowsTheGroups() throws IOException {
         String page = resource("/web/index.html"), script = resource("/web/app.js");
         Map<String, List<String>> between = Map.of("daybreak", List.of("Blocks in the sun", "Supplies", "The last minute"),
-                "bloodnight", List.of("The night", "Players", "The screen", "The giant", "What it breaks"));
+                "bloodnight", List.of("The night", "Players", "The screen", "The giant", "What it breaks"), "oblivion", List.of());
         between.forEach((mode, names) -> {
             String tab = BossFields.tab(mode);
             assertTrue(page.contains("data-tab=\"" + tab + "\""), "no button for " + tab);

@@ -1,9 +1,12 @@
 /* The ChaosCraft panel. Everything from the server is added as text, never as HTML. */
 'use strict';
 (() => {
-  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'sun', 'blood', 'mobs', 'look', 'settings'];
+  const TABS = ['overview', 'difficulty', 'attacks', 'boss', 'sun', 'blood', 'oblivion', 'mobs', 'look', 'settings'];
   // Only some modes have one of these, and never more than one
-  const OWN_TABS = ['boss', 'sun', 'blood'];
+  const OWN_TABS = ['boss', 'sun', 'blood', 'oblivion'];
+  // A mode that is only there to be looked at has nothing for these
+  const ROUND_TABS = ['difficulty', 'attacks', 'mobs'];
+  const SHOW_STATUS = 'Only its beginning';
   const MOVES = {
     JUMP: ['Jump', 'var(--jump)'], SNEAK: ['Sneak', 'var(--sneak)'], REPOSITION: ['Move', '#6ad48a'],
     KEEP_MOVING: ['Keep moving', '#63d8f0'], COVER: ['Take cover', '#4d8dff'], TEAM: ['Team up', '#ff8fc7'],
@@ -39,6 +42,7 @@
     rot: 'M12 3l7 5-2.6 11H7.6L5 8zM12 3v9l-4.4 7M12 12l7-4',
     eye: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z',
     blood: 'M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11zM9.4 14.4a2.6 2.6 0 0 0 2.6 2.6',
+    unknown: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.7a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.7v.1',
     moon: 'M20 14.6A8.6 8.6 0 1 1 9.4 4a7 7 0 0 0 10.6 10.6z',
     snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2',
     flame: 'M12 3c.8 4 6 5.4 6 11a6 6 0 0 1-12 0c0-2.8 1.6-4 2-6.2 2 1 2.8 2.8 2.8 4.6 1.4-1.8 2-5.4 1.2-9.4z',
@@ -229,7 +233,7 @@
   }
 
   function railStatus(node, m) {
-    node.replaceChildren(m.active ? h('span', { class: 'live', text: 'Live' }) : m.presetName);
+    node.replaceChildren(m.active ? h('span', { class: 'live', text: 'Live' }) : m.show ? SHOW_STATUS : m.presetName);
   }
 
   function route() {
@@ -241,6 +245,7 @@
     at.tab = TABS.includes(wantedTab) ? wantedTab : 'overview';
     // From the boss of one mode it goes on to what another one has in its place
     if (OWN_TABS.includes(at.tab)) at.tab = mode()?.own || 'overview';
+    if (mode()?.show && ROUND_TABS.includes(at.tab)) at.tab = 'overview';
     if (before !== at.mode + '/' + at.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
     render(before.split('/')[0] !== at.mode);
   }
@@ -270,6 +275,7 @@
     for (const tab of document.querySelectorAll('.tabs button')) {
       tab.setAttribute('aria-selected', String(tab.dataset.tab === at.tab));
       if (OWN_TABS.includes(tab.dataset.tab)) tab.hidden = mode()?.own !== tab.dataset.tab;
+      if (ROUND_TABS.includes(tab.dataset.tab)) tab.hidden = Boolean(mode()?.show);
     }
     moveInk();
     drawView();
@@ -289,8 +295,8 @@
     if (!box || !m) return; // the pages without a mode have none
     box.replaceChildren(
       m.active ? h('span', { class: 'chip accent' }, h('span', { class: 'live', text: 'Running now' })) : h('span', { class: 'chip' }, 'Not running'),
-      h('span', { class: 'chip accent' }, 'Difficulty ', h('b', { text: m.presetName })),
-      h('span', { class: 'chip' }, h('b', { text: String(m.attacks) }), ' attacks'),
+      m.show ? h('span', { class: 'chip accent' }, SHOW_STATUS) : h('span', { class: 'chip accent' }, 'Difficulty ', h('b', { text: m.presetName })),
+      ...(m.show ? [] : [h('span', { class: 'chip' }, h('b', { text: String(m.attacks) }), ' attacks')]),
       h('span', { class: 'chip' }, h('b', { text: String(info.players.length) }), info.players.length === 1 ? ' player online' : ' players online'));
   }
 
@@ -301,7 +307,7 @@
     view.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton', style: 'margin-bottom:14px' })));
     try {
       const builder = PAGES[at.mode] ? { badges, packs, updates }[at.mode]
-        : { overview, difficulty, attacks, boss: () => boss(), sun, blood, mobs, look, settings }[at.tab];
+        : { overview, difficulty, attacks, boss: () => boss(), sun, blood, oblivion, mobs, look, settings }[at.tab];
       const content = await builder();
       if (ticket !== drawing) return;
       // Restart the entrance animation
@@ -390,11 +396,11 @@
     const page = h('div', { class: 'overview' },
       h('div', null, stage),
       h('div', null,
-        h('div', { class: 'tiles stagger' },
+        h('div', { class: 'tiles stagger' }, m.show ? tile('is there so far', SHOW_STATUS) : [
           tile('attacks', m.attacks),
           m.newAttacks ? tile('new dodge attacks', m.newAttacks) : null,
-          tile('difficulty', m.presetName)),
-        h('div', { class: 'section-title' }, h('h2', { text: 'How to survive' })),
+          tile('difficulty', m.presetName)]),
+        h('div', { class: 'section-title' }, h('h2', { text: m.show ? 'What happens' : 'How to survive' })),
         h('ul', { class: 'survive stagger' }, m.survive.map((line, i) => h('li', { style: `--i:${i}`, text: line })))));
     page.mounted = mount;
     return page;
@@ -1411,6 +1417,13 @@
     }, 1);
   }
 
+  // ---------- Oblivion ----------
+
+  /** So far all of it is numbers and switches. Its texts are on the settings tab. */
+  async function oblivion() {
+    return boss();
+  }
+
   // ---------- Blood Night ----------
 
   /** What the screen says in very big letters. */
@@ -2242,7 +2255,8 @@
     // These have a tab of their own; a search still finds them
     const elsewhere = new Set([...LOOKS.map(([group]) => group), 'damage-for-all']);
     const own = { sun: path => SUN_WORDS[path], blood: isBloodText }[mode().own] || (() => false);
-    const where = { sun: ', and what the sun does on the Sun tab', blood: ', and everything about the night on the Blood Night tab' }[mode().own] || '';
+    const where = { sun: ', and what the sun does on the Sun tab', blood: ', and everything about the night on the Blood Night tab',
+      oblivion: ', and its times, its screen and the purple ground on the Oblivion tab' }[mode().own] || '';
 
     function list() {
       const byGroup = new Map();

@@ -42,6 +42,10 @@ import java.util.Optional;
  *   %chaoscraft_blood_phase%      - warning, stealth, silence, chase or over, empty when it is not running
  *   %chaoscraft_blood_hud%        - "true" while the player has its screen. What is on it has names of the same kind,
  *                                   which are all in betterhud/bloodnight
+ *   %chaoscraft_oblivion_trigger_ticks% - ticks left until Oblivion's song begins, 0 once it has
+ *   %chaoscraft_oblivion_length%  - how long that lasts, like 4:07, for startmodetimer
+ *   %chaoscraft_oblivion_flash%   - when its timer starts to flash, like 0:10, for startmodetimer
+ *   %chaoscraft_oblivion_hud%     - "true" while the player has its screen. What is on it is in betterhud/oblivion
  *   %chaoscraft_hunter_spooky1%   - to spooky7: the words that flash in Armageddon
  *   %chaoscraft_hunter_rng%       - the number its health bar jumps to, 1 to 100
  *   %chaoscraft_hunter_active%    - "true" while the giant of Blood Night is there
@@ -324,6 +328,10 @@ public class PlaceholderExpansion extends me.clip.placeholderapi.expansion.Place
                 if (identifier.toLowerCase().startsWith("blood_")) {
                     yield manager.getMode("bloodnight") instanceof com.blockforge.chaoscraft.modes.bloodnight.BloodNightMode night
                             ? night.placeholder(player, identifier.toLowerCase().substring("blood_".length())) : "";
+                }
+                if (identifier.toLowerCase().startsWith("oblivion_")) {
+                    yield manager.getMode("oblivion") instanceof com.blockforge.chaoscraft.modes.oblivion.OblivionMode oblivion
+                            ? oblivion.placeholder(player, identifier.toLowerCase().substring("oblivion_".length())) : "";
                 }
                 if (identifier.toLowerCase().startsWith("hunter_")) {
                     String what = identifier.toLowerCase().substring("hunter_".length());

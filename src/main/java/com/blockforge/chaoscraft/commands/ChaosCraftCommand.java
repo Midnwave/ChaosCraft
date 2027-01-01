@@ -124,6 +124,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
     private final com.blockforge.chaoscraft.modes.fluffy.FluffyCommand fluffyHandler;
     private final com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand daybreakHandler;
     private final com.blockforge.chaoscraft.modes.bloodnight.BloodCommand bloodNightHandler;
+    private final com.blockforge.chaoscraft.modes.oblivion.OblivionCommand oblivionHandler;
 
     // Dev GUI
     private final DevGUI devGUI;
@@ -150,6 +151,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
         this.fluffyHandler = new com.blockforge.chaoscraft.modes.fluffy.FluffyCommand(plugin);
         this.daybreakHandler = new com.blockforge.chaoscraft.modes.daybreak.DaybreakCommand(plugin);
         this.bloodNightHandler = new com.blockforge.chaoscraft.modes.bloodnight.BloodCommand(plugin);
+        this.oblivionHandler = new com.blockforge.chaoscraft.modes.oblivion.OblivionCommand(plugin);
         this.devGUI = new DevGUI(plugin);
 
         // Register the DevGUI listener
@@ -499,6 +501,11 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 else sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
                 yield true;
             }
+            case "oblivion" -> {
+                if (runsOblivion(sender)) oblivionHandler.run(sender, modeArgs);
+                else sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+                yield true;
+            }
             default -> {
                 sender.sendMessage(Component.text("Mode '" + modeName + "' does not have admin commands yet.", NamedTextColor.YELLOW));
                 yield true;
@@ -508,6 +515,10 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
 
     private static boolean runsBloodNight(CommandSender sender) {
         return sender.hasPermission(com.blockforge.chaoscraft.modes.bloodnight.BloodCommand.PERMISSION) || sender.hasPermission("chaoscraft.admin");
+    }
+
+    private static boolean runsOblivion(CommandSender sender) {
+        return sender.hasPermission(com.blockforge.chaoscraft.modes.oblivion.OblivionCommand.PERMISSION) || sender.hasPermission("chaoscraft.admin");
     }
 
     // ========================
@@ -1204,6 +1215,9 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 case "bloodnight" -> {
                     if (runsBloodNight(sender)) actions.addAll(com.blockforge.chaoscraft.modes.bloodnight.BloodCommand.ACTIONS);
                 }
+                case "oblivion" -> {
+                    if (runsOblivion(sender)) actions.addAll(com.blockforge.chaoscraft.modes.oblivion.OblivionCommand.ACTIONS);
+                }
             }
 
             if (!"chain".equals(modeName) && plugin.getModeManager().getMode(modeName) instanceof DodgeMode
@@ -1289,6 +1303,7 @@ public class ChaosCraftCommand implements CommandExecutor, TabCompleter {
                 yield filterStartsWith(daybreakHandler.complete(modeArgs), args[args.length - 1]);
             }
             case "bloodnight" -> runsBloodNight(sender) ? filterStartsWith(bloodNightHandler.complete(modeArgs), args[args.length - 1]) : List.of();
+            case "oblivion" -> runsOblivion(sender) ? filterStartsWith(oblivionHandler.complete(modeArgs), args[args.length - 1]) : List.of();
             default -> List.of();
         };
     }

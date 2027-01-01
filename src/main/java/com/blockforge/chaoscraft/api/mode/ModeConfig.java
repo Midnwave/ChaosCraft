@@ -118,7 +118,8 @@ public class ModeConfig {
             entry("chain", List.of("#7C97B8", "#B4C2D6")),
             entry("seer", List.of("#6A1FD0", "#B79AE8")),
             entry("daybreak", List.of("#FFB347", "#FFDCA0")),
-            entry("bloodnight", List.of("#FF1414", "#FF8C82")));
+            entry("bloodnight", List.of("#FF1414", "#FF8C82")),
+            entry("oblivion", List.of("#8A1FFF", "#A66BFF")));
 
     private void addColors(FileConfiguration to) {
         List<String> own = COLORS.get(modeName);
@@ -157,11 +158,12 @@ public class ModeConfig {
             entry("chain", new Look("steady", 96, 48, "#8A97A8", null, 0)),
             entry("seer", new Look(null, 96, 48, "#1E0A3C", "#6A1FD0", USUAL_STARS)),
             entry("daybreak", new Look("breathing", 192, 96, "#FFB56B", "#FF6A1A", USUAL_STARS)),
-            entry("bloodnight", new Look("breathing", 112, 64, "#2E0202", "#B00808", 0)));
+            entry("bloodnight", new Look("breathing", 112, 64, "#2E0202", "#B00808", 0)),
+            entry("oblivion", new Look("breathing", 128, 64, "#1E0038", "#7A1FE0", 0)));
     /** Modes whose fog and low sky have their own color from the start. */
-    private static final Set<String> FOG_COLORED = Set.of("bloodnight");
+    private static final Set<String> FOG_COLORED = Set.of("bloodnight", "oblivion");
     /** Modes that make the light of the sun and the moon brighter or darker from the start, as a light level. */
-    private static final Map<String, Integer> SKY_LIGHTS = Map.of("bloodnight", 1);
+    private static final Map<String, Integer> SKY_LIGHTS = Map.of("bloodnight", 1, "oblivion", 5);
 
     static void addSkyLight(String modeName, FileConfiguration to) {
         Integer own = SKY_LIGHTS.get(modeName);

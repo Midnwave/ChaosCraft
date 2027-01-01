@@ -84,7 +84,7 @@ public class ModeManager implements Listener {
         var resultsService = plugin.getModeResultsService();
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             activeMode.trackPlayer(p);
-            if (resultsService != null) {
+            if (resultsService != null && !mode.isShow()) {
                 resultsService.trackPlayer(p.getUniqueId());
             }
         }
@@ -128,6 +128,13 @@ public class ModeManager implements Listener {
         // Call mode's onStart — this starts attacks, schedulers, music
         activeMode.onStart();
         activeMode.setState(ModeState.ACTIVE);
+        if (!activeMode.isShow()) startCounting();
+
+        plugin.getLogger().info("Mode fully started: " + activeMode.getName());
+    }
+
+    /** From now on it counts for badges and mode points. */
+    private void startCounting() {
         if (plugin.getBadgeService() != null) plugin.getBadgeService().roundStarted(activeMode);
 
         // Start Mode Points session
@@ -135,8 +142,6 @@ public class ModeManager implements Listener {
         if (pointsService != null) {
             pointsService.startSession();
         }
-
-        plugin.getLogger().info("Mode fully started: " + activeMode.getName());
     }
 
     /** Cuts short the "wait" the start commands are in, so they go on after this many ticks. */
@@ -184,7 +189,7 @@ public class ModeManager implements Listener {
         step("fog", fog::reset);
 
         // Track mode survivals for surviving players
-        step("survival stats", () -> {
+        reward(mode, "survival stats", () -> {
             var statsService = plugin.getPlayerStatsService();
             if (statsService == null) return;
             for (Player p : plugin.getServer().getOnlinePlayers()) {
@@ -194,12 +199,12 @@ public class ModeManager implements Listener {
             }
         });
 
-        step("badges", () -> {
+        reward(mode, "badges", () -> {
             if (plugin.getBadgeService() != null) plugin.getBadgeService().roundEnded(mode, finished);
         });
 
         // Give rewards to survivors
-        step("rewards", mode::giveRewards);
+        reward(mode, "rewards", mode::giveRewards);
 
         // Grant tutorial completion bonus to players who finished all steps
         step("tutorial bonus", () -> {
@@ -216,7 +221,7 @@ public class ModeManager implements Listener {
 
         step("on-end commands", mode::runEndCommands);
 
-        step("mode points", () -> {
+        reward(mode, "mode points", () -> {
             var pointsService = plugin.getModePointsService();
             if (pointsService != null) pointsService.endSession();
         });
@@ -227,7 +232,7 @@ public class ModeManager implements Listener {
         });
 
         // Results show 10 seconds after the mode ends - pointless during a shutdown
-        step("results", () -> {
+        reward(mode, "results", () -> {
             var modeResults = plugin.getModeResultsService();
             if (modeResults != null && plugin.isEnabled()) modeResults.scheduleResults(mode);
         });
@@ -242,6 +247,11 @@ public class ModeManager implements Listener {
         mode.setState(ModeState.INACTIVE);
         plugin.getLogger().info("Mode ended: " + mode.getName());
         activeMode = null;
+    }
+
+    /** A step that is about what players get for the round. There is nothing like that for a mode they only look at. */
+    private void reward(AbstractMode mode, String what, Runnable action) {
+        if (!mode.isShow()) step(what, action);
     }
 
     private void step(String what, Runnable action) {
@@ -345,7 +355,7 @@ public class ModeManager implements Listener {
     /** Whoever is in before a mode that lets players prepare begins gets its results and rewards too. */
     private void trackResults(Player player) {
         var results = plugin.getModeResultsService();
-        if (results != null && activeMode.isPreparing()) results.trackPlayer(player.getUniqueId());
+        if (results != null && activeMode.isPreparing() && !activeMode.isShow()) results.trackPlayer(player.getUniqueId());
     }
 
     // ---- Event forwarding ----

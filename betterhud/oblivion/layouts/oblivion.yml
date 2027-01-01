@@ -1,0 +1,432 @@
+# Oblivion's screen. Made by tools/oblivion/make_hud.py.
+
+oblivion_static_layout:
+  offset: left
+  images:
+    1:
+      name: oblivion_noise_1
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.18
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    2:
+      name: oblivion_noise_right_1
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.18
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    3:
+      name: oblivion_noise_2
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.28
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    4:
+      name: oblivion_noise_right_2
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.28
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    5:
+      name: oblivion_noise_3
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.45
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    6:
+      name: oblivion_noise_right_3
+      layer: 1
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.45
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    7:
+      name: oblivion_static_1
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.3
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    8:
+      name: oblivion_static_right_1
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.3
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    9:
+      name: oblivion_static_2
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.42
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    10:
+      name: oblivion_static_right_2
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.42
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    11:
+      name: oblivion_static_3
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.6
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+    12:
+      name: oblivion_static_right_3
+      layer: 4
+      x: 0
+      y: 0
+      scale: 2
+      opacity: 0.6
+      render-scale:
+        x: 4
+        y: 5
+        static-scale: true
+
+oblivion_timer_layout:
+  images:
+    1:
+      name: oblivion_title
+      layer: 5
+      x: 0
+      y: 0
+  texts:
+    1:
+      name: cc_timer_font
+      pattern: "<#7A2BD0>[papi:chaoscraft_oblivion_clock]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+    2:
+      name: cc_timer_font
+      pattern: "<white>[papi:chaoscraft_oblivion_time]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+    3:
+      name: cc_timer_font
+      pattern: "<#C98CFF>[papi:chaoscraft_oblivion_time_last]"
+      align: center
+      layer: 8
+      x: 32
+      y: -3
+      scale: 2.5
+
+oblivion_bar_layout:
+  images:
+    1:
+      name: oblivion_bar_empty
+      layer: 5
+      x: 0
+      y: 0
+      render-scale:
+        x: 3.2
+        y: 2.5
+        static-scale: true
+      conditions:
+        1:
+          first: "papi:chaoscraft_oblivion_has_bar"
+          second: "'true'"
+          operation: '=='
+    2:
+      name: oblivion_bar_fill
+      layer: 6
+      x: 0
+      y: 0
+      render-scale:
+        x: 3.2
+        y: 2.5
+        static-scale: true
+      conditions:
+        1:
+          first: "papi:chaoscraft_oblivion_has_bar"
+          second: "'true'"
+          operation: '=='
+    3:
+      name: oblivion_bar
+      layer: 7
+      x: 0
+      y: 0
+      render-scale:
+        x: 3.2
+        y: 2.5
+        static-scale: true
+
+oblivion_bar_words_layout:
+  texts:
+    1:
+      name: default_font
+      pattern: "<#D6A8FF>[papi:chaoscraft_oblivion_bar_word]"
+      align: center
+      layer: 8
+      x: 0
+      y: 0
+      render-scale:
+        x: 3.2
+        y: 2.5
+        static-scale: true
+
+oblivion_word_1_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#B974FF>[papi:chaoscraft_oblivion_word_1]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_2_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#8A3BF0>[papi:chaoscraft_oblivion_word_2]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_3_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#B974FF>[papi:chaoscraft_oblivion_word_3]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_4_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#8A3BF0>[papi:chaoscraft_oblivion_word_4]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_5_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#B974FF>[papi:chaoscraft_oblivion_word_5]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_6_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#8A3BF0>[papi:chaoscraft_oblivion_word_6]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_word_7_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#B974FF>[papi:chaoscraft_oblivion_word_7]"
+      align: center
+      layer: 23
+      x: 0
+      y: 0
+      scale: 2
+      render-scale:
+        x: 0.66
+        y: 0.66
+
+oblivion_edge_left_layout:
+  offset: left
+  images:
+    1:
+      name: oblivion_edge_left
+      layer: 4
+      x: 0
+      y: -282
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_edge_right_layout:
+  offset: right
+  images:
+    1:
+      name: oblivion_edge_right
+      layer: 4
+      x: 0
+      y: -282
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_edge_top_left_layout:
+  offset: right
+  images:
+    1:
+      name: oblivion_edge_top_left
+      layer: 4
+      x: 0
+      y: 0
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_edge_top_right_layout:
+  offset: left
+  images:
+    1:
+      name: oblivion_edge_top_right
+      layer: 4
+      x: 0
+      y: 0
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_edge_bottom_left_layout:
+  offset: right
+  images:
+    1:
+      name: oblivion_edge_bottom_left
+      layer: 4
+      x: 0
+      y: -57
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_edge_bottom_right_layout:
+  offset: left
+  images:
+    1:
+      name: oblivion_edge_bottom_right
+      layer: 4
+      x: 0
+      y: -57
+      render-scale:
+        x: 2.2
+        y: 2.2
+
+oblivion_mark_layout:
+  images:
+    1:
+      name: oblivion_mark
+      layer: 32
+      x: 0
+      y: -70
+      render-scale:
+        x: 0.6
+        y: 0.6
+
+oblivion_big_layout:
+  texts:
+    1:
+      name: REGULAR-20
+      pattern: "<#C98CFF>[papi:chaoscraft_oblivion_big]"
+      align: center
+      layer: 36
+      x: 0
+      y: 0
+      scale: 4
+      render-scale:
+        x: 0.8
+        y: 0.8
+
+oblivion_black_layout:
+  offset: left
+  images:
+    1:
+      name: oblivion_black
+      layer: 35
+      x: 0
+      y: 0
+      render-scale:
+        x: 256
+        y: 256
+        static-scale: true

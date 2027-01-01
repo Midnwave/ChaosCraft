@@ -2,6 +2,21 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Oblivion: how it begins",
+      "changes": [
+        "There is a new mode called Oblivion. So far only its beginning is made: nothing attacks anybody, and there are no points, rewards or badge for it yet",
+        "A bell strikes, and the trigger sound begins with it. Purple static cracks through the screen more and more often, the ground around everybody turns dark purple, and a health bar comes up with a question mark in place of a face",
+        "Six seconds before the trigger sound is over the song begins, and the whole world turns dark purple. 20 seconds later the chat says who was obliterated, and something laughs",
+        "The words on the screen mix capital and small letters, and they change all the time",
+        "Only the players see the purple ground. No block in the world changes, and when the song is over everything is as it was",
+        "/triggermode oblivion starts it, /endmode ends it. /cc modes oblivion skip song and skip laugh jump ahead",
+        "It has its own page on the panel for its times, static, words, sounds and the line in chat",
+        "Whoever has turned flashing off with /cc flashing off sees a calm version of it",
+        "Short sounds of the modes are ready before they are needed, so they no longer start late. That is why the sounds of Daybreak and Blood Night are downloaded once more"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The self-tests leave a field alone that dried out by itself",
       "changes": [
         "Daybreak's and Blood Night's self-tests said that a field was not put back right when it was only a little drier than before. The game does that by itself, so it is no fault any more"

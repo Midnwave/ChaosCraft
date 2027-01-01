@@ -48,7 +48,7 @@ class SoundPackTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"daybreak", "bloodnight"})
+    @ValueSource(strings = {"daybreak", "bloodnight", "oblivion"})
     void theSoundsGoInThatThereAre(String mode) throws IOException {
         var with = files(SoundPack.build(drawn(mode), List.of(SONG, SCREAM)));
         for (Track track : List.of(SONG, SCREAM)) {
@@ -58,6 +58,8 @@ class SoundPackTest {
         }
         assertTrue(sound(with, "hymn").get("stream").getAsBoolean(), "a long song is not loaded all at once");
         assertFalse(sound(with, "scream").get("stream").getAsBoolean(), "a short sound has to be there at once");
+        assertTrue(sound(with, "scream").get("preload").getAsBoolean(), "also the very first time");
+        assertFalse(sound(with, "hymn").get("preload").getAsBoolean());
 
         var without = files(SoundPack.build(drawn(mode), List.of()));
         assertEquals(files(drawn(mode)).keySet(), without.keySet());

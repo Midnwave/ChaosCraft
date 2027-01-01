@@ -1,0 +1,383 @@
+# Oblivion's screen. Made by tools/oblivion/make_hud.py.
+
+oblivion_static_1:
+  type: sequence
+  files:
+    - oblivion/static_1.png
+    - oblivion/static_2.png
+    - oblivion/static_3.png
+    - oblivion/static_4.png
+    - oblivion/static_5.png
+    - oblivion/static_6.png
+    - oblivion/static_7.png
+    - oblivion/static_8.png
+    - oblivion/static_9.png
+    - oblivion/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_1"
+      max: 10
+
+oblivion_static_2:
+  type: sequence
+  files:
+    - oblivion/static_1.png
+    - oblivion/static_2.png
+    - oblivion/static_3.png
+    - oblivion/static_4.png
+    - oblivion/static_5.png
+    - oblivion/static_6.png
+    - oblivion/static_7.png
+    - oblivion/static_8.png
+    - oblivion/static_9.png
+    - oblivion/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_2"
+      max: 10
+
+oblivion_static_3:
+  type: sequence
+  files:
+    - oblivion/static_1.png
+    - oblivion/static_2.png
+    - oblivion/static_3.png
+    - oblivion/static_4.png
+    - oblivion/static_5.png
+    - oblivion/static_6.png
+    - oblivion/static_7.png
+    - oblivion/static_8.png
+    - oblivion/static_9.png
+    - oblivion/static_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_3"
+      max: 10
+
+oblivion_static_right_1:
+  type: sequence
+  files:
+    - oblivion/static_right_1.png
+    - oblivion/static_right_2.png
+    - oblivion/static_right_3.png
+    - oblivion/static_right_4.png
+    - oblivion/static_right_5.png
+    - oblivion/static_right_6.png
+    - oblivion/static_right_7.png
+    - oblivion/static_right_8.png
+    - oblivion/static_right_9.png
+    - oblivion/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_1"
+      max: 10
+
+oblivion_static_right_2:
+  type: sequence
+  files:
+    - oblivion/static_right_1.png
+    - oblivion/static_right_2.png
+    - oblivion/static_right_3.png
+    - oblivion/static_right_4.png
+    - oblivion/static_right_5.png
+    - oblivion/static_right_6.png
+    - oblivion/static_right_7.png
+    - oblivion/static_right_8.png
+    - oblivion/static_right_9.png
+    - oblivion/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_2"
+      max: 10
+
+oblivion_static_right_3:
+  type: sequence
+  files:
+    - oblivion/static_right_1.png
+    - oblivion/static_right_2.png
+    - oblivion/static_right_3.png
+    - oblivion/static_right_4.png
+    - oblivion/static_right_5.png
+    - oblivion/static_right_6.png
+    - oblivion/static_right_7.png
+    - oblivion/static_right_8.png
+    - oblivion/static_right_9.png
+    - oblivion/static_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_static_3"
+      max: 10
+
+oblivion_noise_1:
+  type: sequence
+  files:
+    - oblivion/noise_1.png
+    - oblivion/noise_2.png
+    - oblivion/noise_3.png
+    - oblivion/noise_4.png
+    - oblivion/noise_5.png
+    - oblivion/noise_6.png
+    - oblivion/noise_7.png
+    - oblivion/noise_8.png
+    - oblivion/noise_9.png
+    - oblivion/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_1"
+      max: 10
+
+oblivion_noise_2:
+  type: sequence
+  files:
+    - oblivion/noise_1.png
+    - oblivion/noise_2.png
+    - oblivion/noise_3.png
+    - oblivion/noise_4.png
+    - oblivion/noise_5.png
+    - oblivion/noise_6.png
+    - oblivion/noise_7.png
+    - oblivion/noise_8.png
+    - oblivion/noise_9.png
+    - oblivion/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_2"
+      max: 10
+
+oblivion_noise_3:
+  type: sequence
+  files:
+    - oblivion/noise_1.png
+    - oblivion/noise_2.png
+    - oblivion/noise_3.png
+    - oblivion/noise_4.png
+    - oblivion/noise_5.png
+    - oblivion/noise_6.png
+    - oblivion/noise_7.png
+    - oblivion/noise_8.png
+    - oblivion/noise_9.png
+    - oblivion/noise_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_3"
+      max: 10
+
+oblivion_noise_right_1:
+  type: sequence
+  files:
+    - oblivion/noise_right_1.png
+    - oblivion/noise_right_2.png
+    - oblivion/noise_right_3.png
+    - oblivion/noise_right_4.png
+    - oblivion/noise_right_5.png
+    - oblivion/noise_right_6.png
+    - oblivion/noise_right_7.png
+    - oblivion/noise_right_8.png
+    - oblivion/noise_right_9.png
+    - oblivion/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_1"
+      max: 10
+
+oblivion_noise_right_2:
+  type: sequence
+  files:
+    - oblivion/noise_right_1.png
+    - oblivion/noise_right_2.png
+    - oblivion/noise_right_3.png
+    - oblivion/noise_right_4.png
+    - oblivion/noise_right_5.png
+    - oblivion/noise_right_6.png
+    - oblivion/noise_right_7.png
+    - oblivion/noise_right_8.png
+    - oblivion/noise_right_9.png
+    - oblivion/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_2"
+      max: 10
+
+oblivion_noise_right_3:
+  type: sequence
+  files:
+    - oblivion/noise_right_1.png
+    - oblivion/noise_right_2.png
+    - oblivion/noise_right_3.png
+    - oblivion/noise_right_4.png
+    - oblivion/noise_right_5.png
+    - oblivion/noise_right_6.png
+    - oblivion/noise_right_7.png
+    - oblivion/noise_right_8.png
+    - oblivion/noise_right_9.png
+    - oblivion/noise_right_10.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_noise_3"
+      max: 10
+
+oblivion_title:
+  type: sequence
+  files:
+    - oblivion/title_1.png
+    - oblivion/title_2.png
+    - oblivion/title_3.png
+    - oblivion/title_4.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_title"
+      max: 4
+
+oblivion_edge_left:
+  type: sequence
+  files:
+    - oblivion/edge_left_1.png
+    - oblivion/edge_left_1.png
+    - oblivion/edge_left_2.png
+    - oblivion/edge_left_2.png
+    - oblivion/edge_left_3.png
+    - oblivion/edge_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_edge_right:
+  type: sequence
+  files:
+    - oblivion/edge_right_1.png
+    - oblivion/edge_right_1.png
+    - oblivion/edge_right_2.png
+    - oblivion/edge_right_2.png
+    - oblivion/edge_right_3.png
+    - oblivion/edge_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_edge_top_left:
+  type: sequence
+  files:
+    - oblivion/edge_top_left_1.png
+    - oblivion/edge_top_left_1.png
+    - oblivion/edge_top_left_2.png
+    - oblivion/edge_top_left_2.png
+    - oblivion/edge_top_left_3.png
+    - oblivion/edge_top_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_edge_top_right:
+  type: sequence
+  files:
+    - oblivion/edge_top_right_1.png
+    - oblivion/edge_top_right_1.png
+    - oblivion/edge_top_right_2.png
+    - oblivion/edge_top_right_2.png
+    - oblivion/edge_top_right_3.png
+    - oblivion/edge_top_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_edge_bottom_left:
+  type: sequence
+  files:
+    - oblivion/edge_bottom_left_1.png
+    - oblivion/edge_bottom_left_1.png
+    - oblivion/edge_bottom_left_2.png
+    - oblivion/edge_bottom_left_2.png
+    - oblivion/edge_bottom_left_3.png
+    - oblivion/edge_bottom_left_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_edge_bottom_right:
+  type: sequence
+  files:
+    - oblivion/edge_bottom_right_1.png
+    - oblivion/edge_bottom_right_1.png
+    - oblivion/edge_bottom_right_2.png
+    - oblivion/edge_bottom_right_2.png
+    - oblivion/edge_bottom_right_3.png
+    - oblivion/edge_bottom_right_3.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_edges"
+      max: 6
+
+oblivion_bar:
+  type: sequence
+  files:
+    - oblivion/bar_1.png
+    - oblivion/bar_2.png
+    - oblivion/bar_3.png
+    - oblivion/bar_4.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_bar"
+      max: 4
+
+oblivion_mark:
+  type: sequence
+  files:
+    - oblivion/mark_1.png
+    - oblivion/mark_2.png
+    - oblivion/mark_3.png
+    - oblivion/mark_4.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_mark"
+      max: 4
+
+oblivion_black:
+  type: sequence
+  files:
+    - oblivion/black.png
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_black"
+      max: 1
+
+oblivion_bar_fill:
+  type: listener
+  file: oblivion/bar_fill.png
+  split: 100
+  split-type: left
+  setting:
+    listener:
+      class: placeholder
+      value: "(number)papi:chaoscraft_oblivion_fill"
+      max: 100
+
+oblivion_bar_empty:
+  type: single
+  file: oblivion/bar_empty.png

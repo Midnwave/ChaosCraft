@@ -90,8 +90,9 @@ class BadgesTest {
         JsonObject modes = JsonParser.parseReader(new InputStreamReader(
                 resource("/web/modes.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         for (String mode : modes.keySet()) {
-            assertEquals(1, store.all().stream().filter(b -> b.ofMode() && b.mode().equals(mode)).count(),
-                    "one badge for surviving " + mode);
+            boolean show = modes.getAsJsonObject(mode).has("show");
+            assertEquals(show ? 0 : 1, store.all().stream().filter(b -> b.ofMode() && b.mode().equals(mode)).count(),
+                    "one badge for surviving " + mode + ", and none when there is nothing to survive");
         }
         for (Badge badge : store.all()) {
             assertTrue(badge.mode().isEmpty() || modes.has(badge.mode()), badge.id() + " is about a mode there is");

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /**
@@ -657,17 +658,18 @@ public final class ModeNotes {
         return old;
     }
 
+    /** Modes that say themselves what their commands are for. */
+    private static final Set<String> OWN_COMMANDS = Set.of("bloodnight", "oblivion");
+
     /** What each setting does that the file of this mode can have. */
     public static Map<String, String> of(String mode) {
         Map<String, String> notes = new LinkedHashMap<>(ALL);
-        // What the boss tab shows is said the same way in the file. Daybreak and Blood Night do that themselves
-        boolean themselves = BossFields.sun(mode) || BossFields.blood(mode);
+        // What the boss tab shows is said the same way in the file. Modes with a tab of their own do that themselves
         for (BossFields.Field field : BossFields.of(mode)) {
-            if (themselves) notes.remove(field.path());
+            if (BossFields.ownTab(mode)) notes.remove(field.path());
             else notes.put(field.path(), field.label() + ". " + field.help());
         }
-        // BloodConfig says what its own commands are for
-        if (BossFields.blood(mode)) notes.keySet().removeAll(List.of("on-start-commands", "on-player-ready-commands"));
+        if (OWN_COMMANDS.contains(mode)) notes.keySet().removeAll(List.of("on-start-commands", "on-player-ready-commands"));
         notes.putAll(OWN.getOrDefault(mode, Map.of()));
         return notes;
     }

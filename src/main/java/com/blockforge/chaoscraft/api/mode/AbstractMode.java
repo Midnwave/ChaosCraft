@@ -65,6 +65,11 @@ public abstract class AbstractMode {
         return false;
     }
 
+    /** Is it only there to be looked at? Then nobody gets anything for it: no points, badges, rewards or results. */
+    public boolean isShow() {
+        return false;
+    }
+
     /** Is this the world the mode runs in? Who comes into it is not sent back to where they were. */
     public boolean isHome(org.bukkit.World world) {
         return false;
