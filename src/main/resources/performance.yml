@@ -12,20 +12,28 @@ enabled: true
 limits:
   # Maximum MythicMobs within X blocks of any spawn attempt
   radius:
+    # false = any number of them may be in one place
     enabled: true
+    # Where this many are already, no new one appears
     max-mobs: 100
+    # How far around that place they are counted, in blocks
     radius-blocks: 100
 
   # Maximum MythicMobs on the entire server
   server:
+    # false = the server has no limit
     enabled: true
+    # While this many are alive, no new one appears anywhere
     max-mobs: 500
 
   # Maximum MythicMobs near any player (per-player check)
   # This checks radius around EACH online player
   per-player:
+    # false = any number of them may be around a player
     enabled: true
+    # While a player has this many around them, no new one appears near them
     max-mobs: 50
+    # How far around a player they are counted, in blocks
     radius-blocks: 64
 
 # ============================================================
@@ -45,6 +53,7 @@ bypass-mobs:
 # Automatically removes MythicMobs around players with high ping
 # ============================================================
 ping-cleanup:
+  # false = a slow connection never removes mobs
   enabled: true
 
   # Ping threshold in milliseconds
@@ -80,22 +89,30 @@ ping-cleanup:
 # MESSAGES
 # ============================================================
 messages:
+  # Stands in front of each of the messages below
   prefix: "&8[&6ChaosCraft&8] &7"
 
-  # Admin messages
+  # Does nothing: nobody is told when a mob is stopped by the limit around its place
   spawn-blocked-radius: "&cSpawn blocked: Too many MythicMobs in radius ({count}/{max})"
+  # Does nothing: nobody is told when a mob is stopped by the limit of the server
   spawn-blocked-server: "&cSpawn blocked: Server MythicMob limit reached ({count}/{max})"
+  # Does nothing: nobody is told when a mob is stopped by the limit around players
   spawn-blocked-player: "&cSpawn blocked: Too many MythicMobs near players"
 
-  # Ping cleanup messages (sent to affected player)
+  # To a player with a slow connection, before mobs around them are removed. {ping} is their ping
   ping-cleanup-warning: "&eHigh ping detected ({ping}ms). Reducing nearby mob count..."
+  # To the same player after that. {count} is how many were removed
   ping-cleanup-complete: "&aCleared {count} mobs to improve performance."
 
-  # Command messages
+  # Answer to staff who switch the limits on with the performance command
   status-enabled: "&aPerformance limiter is &2ENABLED"
+  # Answer to staff who switch them off
   status-disabled: "&cPerformance limiter is &4DISABLED"
+  # Answer to staff who have this file read again
   config-reloaded: "&aPerformance configuration reloaded!"
+  # Answer to staff who type something that is not a number
   invalid-value: "&cInvalid value. Please enter a valid number."
+  # Answer to staff who change a setting. {setting} is its name, {value} what it is now
   setting-updated: "&aSetting &e{setting} &aupdated to &e{value}"
 
 # ============================================================

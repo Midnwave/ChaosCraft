@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.daybreak;
 
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -101,6 +102,8 @@ public final class DaybreakConfig {
             if (!yaml.contains(setting.path())) {
                 setting.write(yaml);
                 added = true;
+            } else {
+                added |= setting.describe(yaml);
             }
             values[setting.ordinal()] = setting.read(yaml);
         }
@@ -114,11 +117,14 @@ public final class DaybreakConfig {
         if (added) file.save();
     }
 
-    /** Adds the words that are not there yet. A group of settings is no word, whatever its name. */
+    /** Adds the words that are not there yet, and says what each is. A group of settings is no word, whatever its name. */
     static boolean words(FileConfiguration yaml) {
         boolean added = false;
         for (Text text : Text.values()) {
-            if (yaml.contains(text.path) && !yaml.isConfigurationSection(text.path)) continue;
+            if (yaml.contains(text.path) && !yaml.isConfigurationSection(text.path)) {
+                added |= Notes.add(yaml, text.path, text.comment);
+                continue;
+            }
             yaml.set(text.path, text.usual);
             yaml.setComments(text.path, List.of(text.comment));
             added = true;

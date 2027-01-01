@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.corruption;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -85,6 +86,7 @@ public class CorruptionConfig implements com.blockforge.chaoscraft.modes.corrupt
         // ── Universal mob spawning ───────────────────────────────────
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
 
+        if (needsSave) ModeNotes.describe("corruption", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

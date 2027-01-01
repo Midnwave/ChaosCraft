@@ -92,6 +92,11 @@ public class ChaosCraftPlugin extends JavaPlugin {
     public void onEnable() {
         instance = this;
         saveDefaultConfig();
+        // Files a server already has get the comments they come with today
+        for (String name : List.of("config.yml", "performance.yml", "packs.yml", "armageddon.yml", "Play.yml",
+                "SettingsConfig.yml", "CodesConfig.yml")) {
+            com.blockforge.chaoscraft.api.mode.Notes.fill(new File(getDataFolder(), name), getResource(name), getLogger());
+        }
 
         // Item tags key
         itemTagsKey = new NamespacedKey(this, "itemtags");
@@ -626,11 +631,12 @@ public class ChaosCraftPlugin extends JavaPlugin {
 
         // Title screen default config
         File titleScreenFile = new File(getDataFolder(), "titlescreen.yml");
-        if (!titleScreenFile.exists()) {
-            String defaultYaml = """
+        String defaultYaml = """
                     # ChaosCraft Title Screen Configuration
 
+                    # What players see who just joined, until they leave it. config.yml can switch it off
                     TitleScreen:
+                      # Where they stand meanwhile. yaw and pitch are where they look
                       TeleportLocation:
                         world: "CC"
                         x: 1331.65
@@ -639,15 +645,24 @@ public class ChaosCraftPlugin extends JavaPlugin {
                         yaw: 1891.05
                         pitch: 0.90
 
+                      # Other players cannot see them
                       Invisible: true
+                      # Does nothing: nothing looks at it
                       Invincible: true
+                      # They neither see the chat nor write in it
                       ChatDisabled: true
+                      # They cannot walk away, only look around
                       MovementDisabled: true
+                      # They do not fall, so the place can be in the air
                       ZeroGravity: true
+                      # true = mobs leave them alone
                       Untargetable: false
+                      # true = they cannot use commands
                       CommandsDisabled: false
 
+                      # What the server does for them, a step a line. wait 20 = one second, %player% is their name
                       Commands:
+                        # As soon as they join
                         OnJoin:
                           - execute console command "say %player% joined the server!"
                           - execute console command "gamemode adventure %player%"
@@ -655,24 +670,33 @@ public class ChaosCraftPlugin extends JavaPlugin {
                           - execute console command "say OnJoin script finishing"
                           - nextpart
 
+                        # Once loading is at 100%
                         DoneLoading:
                           - execute console command "say %player% has finished loading!"
                           - wait 20
                           - execute console command "give %player% diamond 1"
 
+                        # Once they have typed the code from the screen into the chat
                         VerificationSuccess:
                           - execute console command "say %player% has verified their resource pack!"
                           - wait 10
                           - execute console command "cc exittitlescreen %player%"
 
+                      # What a click does. The first one whose Conditions are all true counts
                       LeftClick:
                         Example:
+                          # Placeholders, without their %, and what each has to say for it. {} = always
                           Conditions: {}
+                          # What happens then, a step a line
                           Actions:
                             - execute console command "say %player% left-clicked!"
                             - wait 10
                             - execute console command "cc exittitlescreen %player%"
                     """;
+        if (titleScreenFile.exists()) {
+            com.blockforge.chaoscraft.api.mode.Notes.fill(titleScreenFile,
+                    new ByteArrayInputStream(defaultYaml.getBytes(StandardCharsets.UTF_8)), getLogger());
+        } else {
             try (var w = new OutputStreamWriter(new FileOutputStream(titleScreenFile), StandardCharsets.UTF_8)) {
                 w.write(defaultYaml);
             } catch (IOException e) {

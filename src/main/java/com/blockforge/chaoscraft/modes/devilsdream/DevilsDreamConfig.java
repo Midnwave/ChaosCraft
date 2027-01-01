@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.devilsdream;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -88,6 +89,7 @@ public class DevilsDreamConfig {
         // ── Universal mob spawning ───────────────────────────────────
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
 
+        if (needsSave) ModeNotes.describe("devilsdream", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

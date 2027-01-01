@@ -1,7 +1,9 @@
 package com.blockforge.chaoscraft.services.badges;
 
+import com.blockforge.chaoscraft.api.mode.Notes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -114,6 +116,21 @@ class BadgesTest {
         assertEquals(before, List.copyOf(again.all()));
         assertEquals(store.options(), again.options());
         assertEquals(List.of(), logged);
+    }
+
+    @Test
+    void theFileSaysWhatItsSettingsDo() throws Exception {
+        store().load();
+        File file = folder.resolve("badges.yml").toFile();
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        for (String path : List.of("version", "badges", "options.sound", "options.announce-from", "options.show-by-name",
+                "options.count-stopped-rounds")) {
+            assertTrue(Notes.has(yaml, path), path + " has no description");
+            yaml.setComments(path, null);
+        }
+        yaml.save(file);
+        store().load();
+        assertTrue(Notes.has(YamlConfiguration.loadConfiguration(file), "options.sound"), "a file that is there gets them too");
     }
 
     @Test

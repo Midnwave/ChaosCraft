@@ -18,9 +18,11 @@
 enabled: false
 # true = players must accept the packs to stay on the server
 required: true
+# What players read when their game asks whether they want the packs
 prompt: ChaosCraft requires these resource packs to play.
 # Send the packs again to everyone online when a server file changes (for example after /meg reload)
 resend-on-change: true
 # How long after joining the packs are sent (20 = 1 second)
 delay-ticks: 20
+# The packs themselves. Easiest to change on the Resource packs page of the web panel
 packs: []

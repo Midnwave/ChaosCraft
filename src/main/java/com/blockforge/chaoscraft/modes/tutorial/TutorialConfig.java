@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.tutorial;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -83,6 +84,7 @@ public class TutorialConfig {
         if (!config.contains("timer-hud.flash-color")) { config.set("timer-hud.flash-color", "red"); needsSave = true; }
         if (!config.contains("timer-hud.flash-threshold-seconds")) { config.set("timer-hud.flash-threshold-seconds", 30); needsSave = true; }
 
+        if (needsSave) ModeNotes.describe("tutorial", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

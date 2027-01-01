@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.doom;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -124,6 +125,7 @@ public class DoomConfig {
         // ── Universal mob spawning ──────────────────────────────────────
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
 
+        if (needsSave) ModeNotes.describe("doom", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

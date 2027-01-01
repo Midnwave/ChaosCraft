@@ -23,6 +23,7 @@ class DaybreakConfigTest {
             BossFields.Field field = setting.field();
             assertTrue(paths.add(field.path()), field.path() + " is there twice");
             assertFalse(field.label().isBlank(), field.path());
+            assertFalse(field.help().isBlank(), field.path() + " has no description");
             assertTrue(field.min() < field.max(), field.path());
             assertTrue(field.fallback() >= field.min() && field.fallback() <= field.max(), field.path());
             assertFalse(file.getComments(field.path()).isEmpty(), field.path() + " has no comment");

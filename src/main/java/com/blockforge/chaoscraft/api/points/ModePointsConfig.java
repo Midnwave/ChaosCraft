@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.api.points;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -50,6 +51,7 @@ public class ModePointsConfig {
         if (!configFile.exists()) {
             createDefaults();
         }
+        Notes.describe(configFile, notes(), path -> OLD, plugin.getLogger());
         yaml = YamlConfiguration.loadConfiguration(configFile);
 
         // Load point values
@@ -102,101 +104,87 @@ public class ModePointsConfig {
     }
 
     private void createDefaults() {
+        try {
+            defaults().save(configFile);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "[ModePoints] Failed to save default config", e);
+        }
+    }
+
+    /** What a new file says. */
+    static YamlConfiguration defaults() {
         YamlConfiguration defaults = new YamlConfiguration();
-
         defaults.set("config-version", CURRENT_CONFIG_VERSION);
-        defaults.setComments("config-version", List.of(
-                "Internal version number — do NOT edit manually.",
-                "The plugin bumps this when new keys are added and will auto-upgrade your file."));
-
-        // ── Actions ────────────────────────────────────────────────────────────
-        // Each action has: points (how many to award), enabled (active?), description (read-only label)
-        defaults.setComments("actions", List.of(
-                "─────────────────────────────────────────────────────────────",
-                "ACTIONS — Points awarded for each player action during a mode.",
-                "Each entry has:",
-                "  points      — How many Mode Points this action awards when triggered.",
-                "  enabled     — Set to false to disable this action from awarding points.",
-                "  description — Read-only label explaining what triggers this action.",
-                "─────────────────────────────────────────────────────────────"));
         for (PointAction action : PointAction.values()) {
             String path = "actions." + action.getConfigKey();
             defaults.set(path + ".points", action.getDefaultPoints());
             defaults.set(path + ".enabled", true);
             defaults.set(path + ".description", action.getDescription());
-            defaults.setComments(path + ".points", List.of(
-                    "Points awarded when this action is triggered. Negative values subtract points."));
-            defaults.setComments(path + ".enabled", List.of(
-                    "Set to false to stop this action from awarding/subtracting points entirely."));
-            defaults.setComments(path + ".description", List.of(
-                    "What player action triggers these points. (Read-only — for reference only.)"));
         }
-
-        // ── Reward Thresholds ──────────────────────────────────────────────────
-        defaults.setComments("rewards", List.of(
-                "─────────────────────────────────────────────────────────────",
-                "REWARD THRESHOLDS — Commands run when a player crosses a point milestone.",
-                "Key = the point total threshold (integer).",
-                "Value = list of console commands to run. Use %player% for the player's name.",
-                "Thresholds only trigger ONCE per session per player (not repeatedly).",
-                "Example:",
-                "  100:",
-                "    - \"give %player% golden_apple 2\"",
-                "  500:",
-                "    - \"eco give %player% 1000\"",
-                "    - \"broadcast %player% reached 500 Mode Points!\"",
-                "─────────────────────────────────────────────────────────────"));
         defaults.set("rewards.50", List.of("give %player% diamond 1"));
-        defaults.setComments("rewards.50", List.of(
-                "Reward triggered when a player reaches 50 Mode Points in a session."));
         defaults.set("rewards.150", List.of("give %player% diamond 3"));
-        defaults.setComments("rewards.150", List.of(
-                "Reward triggered when a player reaches 150 Mode Points."));
         defaults.set("rewards.300", List.of("give %player% netherite_ingot 1"));
-        defaults.setComments("rewards.300", List.of(
-                "Reward triggered when a player reaches 300 Mode Points."));
         defaults.set("rewards.500", List.of("give %player% diamond_block 3", "say %player% earned 500 Mode Points!"));
-        defaults.setComments("rewards.500", List.of(
-                "Reward triggered when a player reaches 500 Mode Points (high-end milestone)."));
-
-        // ── Mode-Specific Settings ─────────────────────────────────────────────
-        defaults.setComments("settings", List.of(
-                "─────────────────────────────────────────────────────────────",
-                "SETTINGS — Thresholds and tuning values for mode-specific point triggers.",
-                "─────────────────────────────────────────────────────────────"));
         defaults.set("settings.chain-wave-size", 10);
-        defaults.setComments("settings.chain-wave-size", List.of(
-                "Chain Mode: How many chain attacks a player must survive to count as completing a 'wave'.",
-                "Points are awarded per completed wave. 10 = every 10 attacks survived = 1 wave bonus."));
         defaults.set("settings.corruption-purify-threshold", 25);
-        defaults.setComments("settings.corruption-purify-threshold", List.of(
-                "Corruption Mode: Number of corrupted blocks a player must break to earn a purify bonus.",
-                "Breaking this many corruption blocks triggers a point award for active cleanup."));
         defaults.set("settings.corruption-break-milestone", 25);
-        defaults.setComments("settings.corruption-break-milestone", List.of(
-                "Corruption Mode: Block break count milestone for bonus point rewards.",
-                "Every time a player breaks this many blocks total, a milestone bonus is awarded."));
         defaults.set("settings.damage-zone-survive-ticks", 60);
-        defaults.setComments("settings.damage-zone-survive-ticks", List.of(
-                "All modes: Ticks a player must remain inside an active damage zone to earn survival points.",
-                "60 = survive inside a damage zone for 3 seconds to earn the bonus. 20 ticks = 1 second."));
         defaults.set("settings.overwhelm-threshold", 3);
-        defaults.setComments("settings.overwhelm-threshold", List.of(
-                "All modes: Number of simultaneous active attacks targeting a player to count as 'overwhelmed'.",
-                "If a player survives with this many attacks at once, they earn overwhelm survival bonus points."));
-
-        // ── Debug ──────────────────────────────────────────────────────────────
         defaults.set("debug", false);
-        defaults.setComments("debug", List.of(
-                "Enable debug logging for the Mode Points system.",
-                "When true, point awards/deductions are printed to the server console for testing.",
-                "Set to false in production — can be toggled live with /cc points debug."));
+        describe(defaults);
+        return defaults;
+    }
 
-        try {
-            defaults.save(configFile);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "[ModePoints] Failed to save default config", e);
+    /** The only ones players are given points for so far. */
+    private static final Set<PointAction> GIVEN = EnumSet.of(PointAction.CORRUPTION_BREAK_CORRUPTED,
+            PointAction.CORRUPTION_BREAK_25, PointAction.CORRUPTION_PURIFY_CHUNK);
+
+    /** How the comments began that older versions wrote above these settings. Some of them were not true. */
+    private static final List<String> OLD = List.of("Internal version number", "The plugin bumps this",
+            "Points awarded when this action", "Set to false to stop this action", "What player action triggers",
+            "Chain Mode: How many chain attacks", "Points are awarded per completed wave",
+            "Corruption Mode: Number of corrupted", "Breaking this many corruption blocks",
+            "Corruption Mode: Block break count", "Every time a player breaks this many",
+            "All modes: Ticks a player must", "60 = survive inside", "All modes: Number of simultaneous",
+            "If a player survives with this many", "Enable debug logging for the Mode Points",
+            "When true, point awards", "Set to false in production");
+
+    /** What each setting does. */
+    private static Map<String, String> notes() {
+        Map<String, String> notes = new LinkedHashMap<>();
+        notes.put("config-version", "Counts the versions of this file. The plugin changes it by itself, so leave it as it is.");
+        notes.put("actions", "What players get points for during a mode.");
+        for (PointAction action : PointAction.values()) {
+            String path = "actions." + action.getConfigKey();
+            notes.put(path + ".points", GIVEN.contains(action) ? "How many points each time. 0 = none."
+                    : "Does nothing: no mode gives points for this.");
+            notes.put(path + ".enabled", "false = no points for this.");
+            notes.put(path + ".description", "What it is for. Only a note, changing it does nothing.");
         }
+        notes.put("rewards", "Commands for a player who reaches this many points in a round. %player% is their name.");
+        notes.put("settings", "When some of these points are given.");
+        notes.put("settings.chain-wave-size", "Does nothing: no mode gives points for waves.");
+        notes.put("settings.corruption-purify-threshold", "From this many corrupted blocks in one chunk on, "
+                + "each block a player breaks there also gives the points of purify-chunk.");
+        notes.put("settings.corruption-break-milestone", "Every time a player has broken this many corrupted blocks, "
+                + "they get the points of break-25-milestone.");
+        notes.put("settings.damage-zone-survive-ticks", "Does nothing: no mode gives points for this.");
+        notes.put("settings.overwhelm-threshold", "Does nothing: no mode gives points for this.");
+        notes.put("debug", "true = players are told in the chat about every point they get. For testing.");
+        return notes;
+    }
+
+    /**
+     * Puts above every setting what it does.
+     *
+     * @return did that change anything?
+     */
+    static boolean describe(ConfigurationSection file) {
+        boolean changed = false;
+        for (Map.Entry<String, String> note : notes().entrySet()) {
+            changed |= Notes.renew(file, note.getKey(), OLD, note.getValue());
+        }
+        return changed;
     }
 
     // ---- Accessors ----

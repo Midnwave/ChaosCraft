@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.fluffy;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -266,6 +267,7 @@ public class FluffyConfig {
         // ── Rewards ─────────────────────────────────────────────────────
         if (!config.contains("rewards.survival-commands")) { config.set("rewards.survival-commands", new ArrayList<>()); needsSave = true; }
 
+        if (needsSave) ModeNotes.describe("fluffy", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

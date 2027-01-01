@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.services.badges;
 
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -87,6 +88,7 @@ public final class BadgeStore {
             try {
                 yaml.load(file);
                 if (yaml.getInt("version") >= VERSION) {
+                    Notes.describe(file, NOTES, path -> List.of(), log);
                     take(yaml);
                     return false;
                 }
@@ -200,11 +202,10 @@ public final class BadgeStore {
                 "icon: one of the drawn pictures. item: a normal item to show instead."));
         yaml.set("version", VERSION);
         yaml.createSection("options", options.toMap());
-        yaml.setComments("options", List.of("announce-from: everyone hears about badges of this rarity and up, or never",
-                "count-stopped-rounds: whether a mode that staff end early counts"));
         ConfigurationSection section = yaml.createSection("badges");
         unread.forEach(section::set);
         badges.forEach((id, badge) -> section.createSection(id, badge.toMap()));
+        Notes.add(yaml, NOTES);
         try {
             yaml.save(file);
             return null;
@@ -213,6 +214,15 @@ public final class BadgeStore {
             return "Could not save badges.yml";
         }
     }
+
+    /** What each setting does. What those of a badge are is in the header. */
+    private static final Map<String, String> NOTES = Map.of(
+            "version", "Counts the versions of this file. The plugin changes it by itself, so leave it as it is.",
+            "options.sound", "Sound for whoever earns a badge. Empty = none.",
+            "options.announce-from", "Everyone hears about badges of this rarity and up. never = nobody does.",
+            "options.show-by-name", "Players can pick one of their badges to wear next to their name.",
+            "options.count-stopped-rounds", "true = a mode that staff end early counts as well.",
+            "badges", "Every badge, by a short name of its own. What its settings mean is at the top of this file.");
 
     /** Turns YAML sections back into ordinary maps, all the way down. */
     private static Object plain(Object value) {

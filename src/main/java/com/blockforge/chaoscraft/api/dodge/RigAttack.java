@@ -131,7 +131,8 @@ public final class RigAttack extends AbstractAttack {
             case MODEL -> 1200;
         });
         for (DodgeSpec.Option option : spec.options()) {
-            config.defineOption(option.name(), option.value(), option.min(), option.max(), option.label(), option.words());
+            config.defineOption(option.name(), option.value(), option.min(), option.max(), option.label(), option.words(),
+                    option.help());
         }
         // Before that these hit once and were gone, so an old file's numbers would be far off
         if (spec.category() == DodgeSpec.Category.CLASSIC) config.setOptionsSince(8);

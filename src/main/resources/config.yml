@@ -5,15 +5,18 @@ debug: false
 
 # Title screen toggle
 title-screen:
+  # false = players who join are in the world at once, without the title screen of titlescreen.yml
   enabled: true
 
 # Memory: ModelEngine keeps the text of every model file in memory after loading them. It only uses that to make
 # its own reload quicker, so with true it is let go once all models are loaded (/meg reload then takes a bit longer).
 memory:
+  # true = that text is let go, which saves memory
   drop-model-texts: true
   # When nobody has been on for this many seconds and no mode runs, Java cleans up everything it no longer uses and
   # gives the memory back to the host. That holds the server for a moment, so it never happens while someone is on.
   clean-when-empty: true
+  # How long the server has to be empty before that, in seconds
   clean-after-seconds: 120
 
 # ── Mode Results ──────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.web;
 import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.mode.ModeConfig;
 import com.blockforge.chaoscraft.api.mode.ModeTint;
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -196,7 +197,6 @@ public final class ModeFiles {
 
     private static String help(YamlConfiguration config, String path) {
         return config.getComments(path).stream()
-                .filter(line -> line != null && !line.isBlank() && !line.startsWith("=") && !line.startsWith("---"))
-                .collect(Collectors.joining(" "));
+                .filter(Notes::tells).collect(Collectors.joining(" "));
     }
 }

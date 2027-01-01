@@ -659,14 +659,15 @@
     const tried = (field, value) => save(field, value).then(() => true, error => { fail(error); return false; });
 
     const boxes = attack.fields.map(field => {
+      const help = helpFor(field.help);
       if (field.words) {
         const label = h('span', { class: 'name', text: field.label });
         const onOff = field.words.length === 2 && field.words[1] === 'on';
         const box = onOff
-          ? h('div', { class: 'field wide toggle' }, label, switchFor(field.value >= 0.5, async box => {
+          ? h('div', { class: 'field wide toggle' }, h('div', null, label, help), switchFor(field.value >= 0.5, async box => {
             if (!await tried(field, box.checked ? 1 : 0)) box.checked = !box.checked;
           }, field.label))
-          : h('div', { class: 'field wide' }, label, wordButtons(field.words, field.span ? -1 : Math.round(field.value), i => tried(field, i)));
+          : h('div', { class: 'field wide' }, label, wordButtons(field.words, field.span ? -1 : Math.round(field.value), i => tried(field, i)), help);
         return { field, label, box, tell: () => {} };
       }
       const input = h('input', {
@@ -712,7 +713,7 @@
         }
       });
       const label = h('label', { text: field.label });
-      const box = h('div', { class: 'field' }, label, input, note);
+      const box = h('div', { class: 'field' }, label, input, help, note);
       tell();
       return { field, label, box, tell };
     });
@@ -749,7 +750,8 @@
     };
     show();
     const choice = h('div', { class: 'field wide' }, h('label', { text: 'Damage is' }),
-      h('div', { class: 'segments' }, choices.map(c => c.button)));
+      h('div', { class: 'segments' }, choices.map(c => c.button)),
+      h('small', { class: 'help', text: 'A set amount takes the same half hearts from everyone; % of health takes more from players with more hearts.' }));
     return [choice, ...inOrder()];
   }
 
@@ -1389,7 +1391,8 @@
       row => ({ text: row.name.includes('*') ? (row.blocks === 1 ? '1 block' : `${row.blocks} blocks`) : row.blocks ? '' : 'Not a block of the game',
         share: Math.min(1, Math.sqrt(row.seconds / 100)) }),
       (a, b) => a.seconds - b.seconds || a.name.localeCompare(b.name));
-    const supply = (key, title, about) => numberTable(from, key, title, about, 'items', [
+    const supply = (key, title, about) => numberTable(from, key, title,
+      about + ' Least and Most are how many of it there can be, and Chance is how often it is there at all.', 'items', [
       { key: 'least', label: 'Least', min: 1, max: 640, scale: 1, step: 1, start: 1 },
       { key: 'most', label: 'Most', min: 1, max: 640, scale: 1, step: 1, start: 1 },
       { key: 'chance', label: 'Chance (%)', min: 1, max: 100, scale: 100, start: 100 }
@@ -1473,9 +1476,17 @@
     PULL: 'Pull in', SWING: 'Swing around', SLAM: 'Slam down', LAUNCH: 'Throw up', ANCHOR: 'Hold in place',
     DAMAGE_ONLY: 'Damage only'
   };
+  const GRAB = {
+    effect: 'What the chain does to a player it has caught.', reach: 'How close a player has to be to be grabbed.',
+    damage: 'What being grabbed takes, less what armor stops. Nobody can dodge it, so keep it low.',
+    time: 'How long the chain holds on. 20 ticks = 1 second.'
+  };
+
+  /** What a field does, in small letters under it. */
+  const helpFor = text => text ? h('small', { class: 'help', text }) : null;
 
   /** A labelled number that saves itself when changed. `save` resolves to whether it worked. */
-  function numberField(label, value, min, max, save, step = 'any') {
+  function numberField(label, value, min, max, save, step = 'any', help = '') {
     let kept = value;
     const input = h('input', { type: 'number', min, max, step, value: tidy(value), title: between(min, max) });
     input.addEventListener('change', async () => {
@@ -1486,7 +1497,7 @@
       if (await save(wanted)) { kept = wanted; input.classList.add('saved'); }
       else { input.value = tidy(kept); input.classList.add('failed'); }
     });
-    const node = h('div', { class: 'field' }, h('label', { text: label }), input);
+    const node = h('div', { class: 'field' }, h('label', { text: label }), input, helpFor(help));
     return { node, set: v => { kept = v; if (document.activeElement !== input) input.value = tidy(v); } };
   }
 
@@ -1543,11 +1554,15 @@
         toggle('Spawn mobs in this mode', 'Off means this mode sends no mobs at all.', 'enabled'),
         h('div', { class: 'fields' },
           numberField('A spawn every (seconds)', s['spawn-interval-ticks'] / 20, 1, 3600,
-            v => set('spawn-interval-ticks', Math.round(v * 20))).node,
-          numberField('Most alive at once', s['max-total-mobs'], 0, 300, v => set('max-total-mobs', v), 1).node,
-          numberField('Most near one player', s['max-mobs-per-player'], 0, 100, v => set('max-mobs-per-player', v), 1).node,
-          numberField('How far from the player (blocks)', s['spawn-distance'], 4, 100, v => set('spawn-distance', v)).node,
-          h('div', { class: 'field' }, h('label', { text: 'Where they appear' }), where)),
+            v => set('spawn-interval-ticks', Math.round(v * 20)), 'any', 'How often new ones come. Less = more mobs.').node,
+          numberField('Most alive at once', s['max-total-mobs'], 0, 300, v => set('max-total-mobs', v), 1,
+            'With this many alive, no new ones come until some die.').node,
+          numberField('Most near one player', s['max-mobs-per-player'], 0, 100, v => set('max-mobs-per-player', v), 1,
+            'A player with this many within 30 blocks is sent no more.').node,
+          numberField('How far from the player (blocks)', s['spawn-distance'], 4, 100, v => set('spawn-distance', v), 'any',
+            'How far away they appear. Closer = less time to get ready.').node,
+          h('div', { class: 'field' }, h('label', { text: 'Where they appear' }), where,
+            helpFor('On the ground suits most mobs. In a cave or a building, use the player\'s height.'))),
         toggle('Remove them when the mode ends', 'Off leaves the survivors in the world.', 'cleanup-on-end'));
     }
 
@@ -1560,11 +1575,12 @@
       effect.addEventListener('change', async () => {
         if (await change('chain.effect', effect.value)) effect.classList.add('saved');
       });
-      const reach = numberField('Reach (blocks)', chain['reach-radius'], 4, 30, v => change('chain.reach-radius', v));
-      const amount = numberField('Damage (half hearts)', chain.damage, 0, null, v => change('chain.damage', v));
-      const percent = numberField('Damage (% of health)', chain['damage-percent'], 0, null, v => change('chain.damage-percent', v));
+      const reach = numberField('Reach (blocks)', chain['reach-radius'], 4, 30, v => change('chain.reach-radius', v), 'any', GRAB.reach);
+      const amount = numberField('Damage (half hearts)', chain.damage, 0, null, v => change('chain.damage', v), 'any', GRAB.damage);
+      const percent = numberField('Damage (% of health)', chain['damage-percent'], 0, null, v => change('chain.damage-percent', v),
+        'any', 'What being grabbed takes, in % of the player\'s max health. Nobody can dodge it, so keep it low.');
       const time = numberField('How long it holds (ticks)', chain['effect-duration-ticks'], 10, 100,
-        v => change('chain.effect-duration-ticks', v), 1);
+        v => change('chain.effect-duration-ticks', v), 1, GRAB.time);
 
       let mode = chain['damage-mode'];
       const buttons = [['amount', 'Set amount'], ['percent', '% of health']].map(([value, text]) =>
@@ -1580,8 +1596,9 @@
       return [
         h('div', { class: 'subhead' }, h('strong', { text: 'Chain grab' }), box),
         h('div', { class: 'fields' },
-          h('div', { class: 'field' }, h('label', { text: 'What it does' }), effect),
-          h('div', { class: 'field' }, h('label', { text: 'Damage is' }), h('div', { class: 'segments' }, buttons)),
+          h('div', { class: 'field' }, h('label', { text: 'What it does' }), effect, helpFor(GRAB.effect)),
+          h('div', { class: 'field' }, h('label', { text: 'Damage is' }), h('div', { class: 'segments' }, buttons),
+            helpFor('The same half hearts for everyone, or a share of each player\'s max health.')),
           amount.node, percent.node, reach.node, time.node)
       ];
     }
@@ -1631,7 +1648,7 @@
         if (await save(Number(input.value))) flash('saved');
         else { show(number); flash('failed'); }
       });
-      const node = h('div', { class: 'field' }, h('label', { text: number.label, title: number.help }), input, note, back);
+      const node = h('div', { class: 'field' }, h('label', { text: number.label }), input, note, back, helpFor(number.help));
       show(number);
       return { node, set: show };
     }
@@ -1668,8 +1685,8 @@
       const summary = h('p');
       const boxes = {};
       const numbers = {};
-      const field = (name, label, min, max, step) => {
-        boxes[name] = numberField(label, entry.values[name], min, max, v => change(name, v), step);
+      const field = (name, label, min, max, step, help) => {
+        boxes[name] = numberField(label, entry.values[name], min, max, v => change(name, v), step, help);
         return boxes[name].node;
       };
       const update = now => {
@@ -1720,12 +1737,12 @@
         fields.append(
           h('div', { class: 'fields' }, Object.values(numbers).map(n => n.node),
             h('h4', { class: 'wide', text: 'Spawning' }),
-            field('weight', 'How often it is picked', 1, 1000, 1),
-            field('max-alive', 'Most alive (0 = no limit)', 0, 200, 1),
-            field('cooldown-seconds', 'Wait between spawns (s)', 0, 3600, 1),
-            field('start-after-seconds', 'Not before (s into the mode)', 0, 3600, 1),
-            field('min-count', 'Fewest per spawn', 1, 20, 1),
-            field('max-count', 'Most per spawn', 1, 20, 1)),
+            field('weight', 'How often it is picked', 1, 1000, 1, 'Compared with the other mobs here: 20 comes twice as often as 10.'),
+            field('max-alive', 'Most alive (0 = no limit)', 0, 200, 1, 'With this many of it alive, it does not come until some die.'),
+            field('cooldown-seconds', 'Wait between spawns (s)', 0, 3600, 1, 'Once it has come, it stays away for this long. 0 = no wait.'),
+            field('start-after-seconds', 'Not before (s into the mode)', 0, 3600, 1, 'Keeps a hard mob for later in the round. 0 = from the start.'),
+            field('min-count', 'Fewest per spawn', 1, 20, 1, 'At least this many of it come at the same time.'),
+            field('max-count', 'Most per spawn', 1, 20, 1, 'At most this many of it come at the same time.')),
           ...(entry.chain ? chainFields(entry, change) : []));
       };
       const tune = h('button', { class: 'btn small primary', onclick: () => {
@@ -1838,7 +1855,7 @@
       };
       const chain = now['chain-attack'];
       const named = v => [v, pretty(v.toLowerCase())];
-      const box = (label, input) => h('div', { class: 'field' }, h('label', { text: label }), input);
+      const box = (label, input, help) => h('div', { class: 'field' }, h('label', { text: label }), input, helpFor(help));
       const num = (value, min, max) => h('input', { type: 'number', value: tidy(value), min, max, step: 'any' });
       const check = (value, label) => {
         const input = h('input', { type: 'checkbox', checked: value, 'aria-label': label });
@@ -1901,19 +1918,23 @@
       openModal(h('form', { class: 'sheet', onsubmit: e => { e.preventDefault(); save(false); } },
         h('h2', { text: mob ? 'Change your mob' : 'Make a new mob' }),
         h('div', { class: 'fields' },
-          box('Name (colour codes like &c work)', name), box('Creature', creature),
-          box('Health', health), box('Melee damage (half hearts)', damage),
-          box('Speed ×', speed), box('Size ×', size),
-          box('Knockback resistance (0 to 1)', knockback), box('Glowing outline', glowing.node),
-          box('ModelEngine model', model)),
-        h('div', { class: 'subhead' }, h('strong', { text: 'Gear' })),
+          box('Name (colour codes like &c work)', name, 'Players see it over its head.'),
+          box('Creature', creature, 'The Minecraft mob it is made of. It moves and fights like that one.'),
+          box('Health', health, 'In half hearts. A player and a zombie have 20.'),
+          box('Melee damage (half hearts)', damage, 'What a punch or a bite takes, less what armor stops.'),
+          box('Speed ×', speed, 'Times the speed of that creature: 1 = as fast, 2 = twice as fast.'),
+          box('Size ×', size, 'Times its size: 1 = as big, 2 = twice as big. A model keeps its own size.'),
+          box('Knockback resistance (0 to 1)', knockback, '0 = hits push it back as usual, 1 = never.'),
+          box('Glowing outline', glowing.node, 'Players see its outline, also through walls.'),
+          box('ModelEngine model', model, 'What it looks like in place of the creature.')),
+        h('div', { class: 'subhead' }, h('strong', { text: 'Gear' }), h('span', { class: 'locked', text: 'What it holds and wears. It never drops any of it' })),
         h('div', { class: 'fields' }, Object.entries(slots).map(([slot, label]) => box(label, gear[slot]))),
         h('div', { class: 'subhead' }, h('strong', { text: 'Abilities' })),
         h('div', { class: 'abilities' }, picked.map(a => a.node)),
-        h('div', { class: 'fields' }, box('Ability damage (half hearts)', abilityDamage)),
+        h('div', { class: 'fields' }, box('Ability damage (half hearts)', abilityDamage, 'What an ability that hits takes, less what armor stops.')),
         h('div', { class: 'subhead' }, h('strong', { text: 'Chain grab (Chain mode)' }), grab.node),
-        h('div', { class: 'fields' }, box('What it does', effect), box('Reach (blocks)', reach),
-          box('Damage (half hearts)', grabDamage), box('How long it holds (ticks)', grabTime)),
+        h('div', { class: 'fields' }, box('What it does', effect, GRAB.effect), box('Reach (blocks)', reach, GRAB.reach),
+          box('Damage (half hearts)', grabDamage, GRAB.damage), box('How long it holds (ticks)', grabTime, GRAB.time)),
         h('div', { class: 'actions' },
           mob ? null : h('button', { class: 'btn', type: 'button', onclick: () => save(true) }, 'Save and add to this mode'),
           h('button', { class: 'btn primary', type: 'submit' }, 'Save mob'))), { medium: true });
@@ -2387,7 +2408,10 @@
       };
       file.addEventListener('change', suggest);
       const fields = h('div', { class: 'add-fields' });
+      const about = h('p', { class: 'locked' });
       const show = () => {
+        about.textContent = kind === 'file' ? 'A zip in the plugins folder. This server gives it to players, and sends it again when it changes. The name is only for this list.'
+          : 'A zip on another website. The SHA-1 is a code that changes with the file, so players know which one they have. The name is only for this list.';
         fields.replaceChildren(...(kind === 'file' ? [file, name] : [name, url, sha1]));
         suggest();
       };
@@ -2405,7 +2429,7 @@
         change('pack-add', body, `Added ${body.name}`);
       } }, 'Add pack');
       return h('div', { class: 'panel add', style: `--i:${data.packs.length + 2}` },
-        h('h3', { text: 'Add a pack' }), choose, fields, add);
+        h('h3', { text: 'Add a pack' }), choose, fields, about, add);
     }
 
     function who() {
@@ -2420,7 +2444,9 @@
     }
 
     function draw() {
-      page.replaceChildren(...[sending(), ...data.packs.map(card),
+      page.replaceChildren(...[sending(),
+        data.packs.length > 1 ? h('p', { class: 'locked', text: 'Where two packs change the same thing, the lower one in this list counts. The switch says whether a pack is sent.' }) : null,
+        ...data.packs.map(card),
         data.packs.length ? null : h('div', { class: 'panel empty', text: 'No packs yet. Add one below.' }),
         adder(), who()].filter(Boolean));
       // Only the first drawing animates in
@@ -2530,7 +2556,7 @@
 
     function editor(one) {
       const now = one || { name: '', color: '#ffd24d', description: '', rarity: 'rare', how: 'given', icon: 'star', group: 'All' };
-      const box = (label, input, wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { text: label }), input);
+      const box = (label, input, help, wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { text: label }), input, helpFor(help));
       const toggle = (label, value) => {
         const input = h('input', { type: 'checkbox', checked: Boolean(value), 'aria-label': label });
         return { input, node: h('div', { class: 'field toggle' }, h('span', { class: 'name', text: label }), h('label', { class: 'switch' }, input, h('i'))) };
@@ -2558,9 +2584,9 @@
       const secret = toggle('Secret until you have it', now.secret);
       const item = h('input', { type: 'text', value: now.item ? now.item.toLowerCase() : '', maxlength: 60, placeholder: 'golden_apple' });
 
-      const whereBox = box('In which mode', where);
-      const amountBox = h('div', { class: 'field' }, amountLabel, amount);
-      const placeholderBox = box('Placeholder', placeholder);
+      const whereBox = box('In which mode', where, 'Only what players do in this mode counts.');
+      const amountBox = h('div', { class: 'field' }, amountLabel, amount, helpFor('How many it takes. More = harder to earn.'));
+      const placeholderBox = box('Placeholder', placeholder, 'Where that number comes from: the placeholder of the other plugin.');
       const follow = fresh => {
         const way = data.ways.find(w => w.id === how.value);
         whereBox.hidden = !way.mode;
@@ -2600,14 +2626,19 @@
 
       openModal(h('form', { class: 'sheet', novalidate: true, onsubmit: event => { event.preventDefault(); save(); } },
         preview,
-        h('div', { class: 'fields' }, box('Name', name), box('Rarity', rare), box('Name colour', color), box('Description', description, true)),
+        h('div', { class: 'fields' }, box('Name', name, 'Players see it in /badges and when somebody earns it.'),
+          box('Rarity', rare, 'How special it is. It sets the color of the picture, and whether everyone is told.'),
+          box('Name colour', color, 'The color of its name, wherever it shows up.'),
+          box('Description', description, 'A line under the name, for everyone who looks at the badge.', true)),
         h('div', { class: 'subhead' }, h('strong', { text: 'How it is earned' })),
-        h('div', { class: 'fields' }, box('What to do', how), whereBox, amountBox, placeholderBox),
+        h('div', { class: 'fields' }, box('What to do', how, 'What earns a player this badge. Staff can give any badge by hand as well.'),
+          whereBox, amountBox, placeholderBox),
         h('div', { class: 'subhead' }, h('strong', { text: 'Limited time' }), h('span', { class: 'locked', text: 'Your own time. Leave both empty for always' })),
-        h('div', { class: 'fields' }, box('Starts', from), box('Ends', until), closed.node, secret.node),
+        h('div', { class: 'fields' }, box('Starts', from, 'Nobody can earn it before this.'), box('Ends', until, 'Nobody can earn it after this. Whoever has it keeps it.'),
+          closed.node, secret.node),
         h('div', { class: 'subhead' }, h('strong', { text: 'Picture' })),
         gallery,
-        h('div', { class: 'fields' }, box('Show a normal Minecraft item instead (leave empty for the picture)', item, true)),
+        h('div', { class: 'fields' }, box('Show a normal Minecraft item instead (leave empty for the picture)', item, 'The name the game has for it, like golden_apple.', true)),
         h('div', { class: 'actions' },
           one ? careful('Delete badge', `Delete it for ${one.count ? people(one.count) : 'good'}?`, async () => {
             const answer = await send('badge-delete', { id: one.id }, `Deleted ${one.name}`);

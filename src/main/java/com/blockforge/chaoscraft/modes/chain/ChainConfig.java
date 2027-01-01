@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.chain;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import com.blockforge.chaoscraft.services.mobspawn.MobSpawnConfig;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -142,77 +143,66 @@ public class ChainConfig {
         // ── Rewards ─────────────────────────────────────────────────────
         if (!config.contains("rewards.survival-commands")) { config.set("rewards.survival-commands", new ArrayList<>()); needsSave = true; }
 
+        if (needsSave) ModeNotes.describe("chain", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);
         }
     }
 
+    /** What each of them does is in {@link ModeNotes}. */
     private boolean addDodgeDefaults() {
         boolean added = false;
-        added |= add("scheduler.include-classic", false,
-                "Also send the older attacks that hurt a circle around themselves.",
-                "Off by default: the dodge attacks below replace them.");
+        added |= add("scheduler.include-classic", false);
 
-        added |= add("director.enabled", true, "Send dodge attacks at players.");
-        added |= add("director.warmup-ticks", 60, "Quiet time at the start of a round. 20 ticks = 1 second.");
-        added |= add("director.gap-ticks", 25, "Breathing room after a threat ends before the next one.");
-        added |= add("director.threats-per-player", 1.0,
-                "Threats running at once per player. Above 1 they start to overlap.");
-        added |= add("director.ramp", true, "Start gently and build up over the round.");
-        added |= add("director.max-tier", 3, "Hardest attacks allowed: 1 easy, 2 medium, 3 hard.");
-        added |= add("director.lead-targets", true, "Aim ahead of players who are running.");
-        added |= add("director.overlay-chance", 0.35,
-                "Chance that spears are thrown in on top of a jumping or sneaking attack, 0 to 1.");
-        added |= add("director.simple-per-dodge", 1.8,
-                "Simple attacks (things that stay and hurt within a radius) sent for every dodge attack. 1 = as many, 0 = none.");
-        added |= add("simple.at-once", 4, "Most simple attacks standing around one player at the same time.");
-        added |= add("director.announce-ticks", 15, "How far ahead the sky orrery points at the next threat.");
-        added |= add("director.arena-events", true, "Big set pieces that cross the arena.");
-        added |= add("director.arena-interval-ticks", 600, "Time between those set pieces.");
-        added |= add("director.bosses", true, "Boss fights with the three ModelEngine models.");
-        added |= add("director.boss-interval-ticks", 1500, "Time between boss fights.");
-        added |= add("director.key-shrines", true, "Shrines that unlock shackles.");
-        added |= add("director.sky-orrery", true, "The orrery that shows where the next threat is.");
-        added |= add("director.max-blocks", 2500, "Most attack blocks shown at once. Lower it if the server lags.");
+        added |= add("director.enabled", true);
+        added |= add("director.warmup-ticks", 60);
+        added |= add("director.gap-ticks", 25);
+        added |= add("director.threats-per-player", 1.0);
+        added |= add("director.ramp", true);
+        added |= add("director.max-tier", 3);
+        added |= add("director.lead-targets", true);
+        added |= add("director.overlay-chance", 0.35);
+        added |= add("director.simple-per-dodge", 1.8);
+        added |= add("simple.at-once", 4);
+        added |= add("director.announce-ticks", 15);
+        added |= add("director.arena-events", true);
+        added |= add("director.arena-interval-ticks", 600);
+        added |= add("director.bosses", true);
+        added |= add("director.boss-interval-ticks", 1500);
+        added |= add("director.key-shrines", true);
+        added |= add("director.sky-orrery", true);
+        added |= add("director.max-blocks", 2500);
 
-        added |= add("dodge.warning-multiplier", 1.0, "Longer (above 1) or shorter warnings.");
-        added |= add("dodge.speed-multiplier", 1.0, "Faster (above 1) or slower attacks.");
-        added |= add("dodge.size-multiplier", 1.0, "Bigger or smaller attacks.");
-        added |= add("dodge.damage-multiplier", 1.0, "Scales every hit.");
-        added |= add("dodge.coaching", false, "Tell players how to dodge while it happens.");
-        added |= add("dodge.harmless", false, "No damage at all: for showing attacks off.");
+        added |= add("dodge.warning-multiplier", 1.0);
+        added |= add("dodge.speed-multiplier", 1.0);
+        added |= add("dodge.size-multiplier", 1.0);
+        added |= add("dodge.damage-multiplier", 1.0);
+        added |= add("dodge.coaching", false);
+        added |= add("dodge.harmless", false);
 
-        added |= add("damage.armor-weight", 0.5,
-                "How much armour and protection count: 1 = as normal, 0.5 = half, 0 = not at all.");
+        added |= add("damage.armor-weight", 0.5);
         // There used to be a limit on one hit
         if (config.contains("damage.max-percent-per-hit")) {
             config.set("damage.max-percent-per-hit", null);
             added = true;
         }
 
-        added |= add("shackles.enabled", true, "Hits clip a ball and chain on you that slows you down.");
-        added |= add("shackles.max", 3, "At this many you are hauled off your feet and they break.");
-        added |= add("shackles.slow-percent", 8, "How much each one slows you.");
-        added |= add("shackles.decay-seconds", 25, "One rusts off after this long without another. 0 = never.");
-        added |= add("shackles.haul-damage-mode", "amount",
-                "amount = being hauled off takes haul-damage half hearts. percent = haul-damage-percent of max health.");
-        added |= add("shackles.haul-damage", 30, "Half hearts for being hauled off. Armour softens it.");
-        added |= add("shackles.haul-damage-percent", 25, "Damage for being hauled off, % of max health.");
+        added |= add("shackles.enabled", true);
+        added |= add("shackles.max", 3);
+        added |= add("shackles.slow-percent", 8);
+        added |= add("shackles.decay-seconds", 25);
+        added |= add("shackles.haul-damage-mode", "amount");
+        added |= add("shackles.haul-damage", 30);
+        added |= add("shackles.haul-damage-percent", 25);
 
-        added |= add("effects.update-ticks", 1, "Ticks between movement updates: 1 is smoothest, 2 is lighter.");
-        added |= add("effects.particle-amount", 1.0, "Share of attack particles shown: 0 to 3.");
+        added |= add("effects.update-ticks", 1);
+        added |= add("effects.particle-amount", 1.0);
 
-        added |= add("gimmick.chain-attack.damage-mode", "amount",
-                "amount = a mob's chain takes damage half hearts. percent = damage-percent of max health.",
-                "Per mob: chain-attack.damage-mode.");
-        added |= add("gimmick.chain-attack.damage", 15,
-                "Half hearts a mob's chain takes. Armour softens it. Per mob: chain-attack.damage.",
-                "The grab cannot be dodged, so it is kept far below the other attacks.");
-        added |= add("gimmick.chain-attack.damage-percent", 15,
-                "Damage when a mob's chain grabs you, % of max health.",
-                "Per mob: chain-attack.damage-percent.");
-        added |= add("gimmick.chain-attack.shackles", 0, "Shackles added by a mob's chain.");
+        added |= add("gimmick.chain-attack.damage-mode", "amount");
+        added |= add("gimmick.chain-attack.damage", 15);
+        added |= add("gimmick.chain-attack.damage-percent", 15);
+        added |= add("gimmick.chain-attack.shackles", 0);
         return added;
     }
 
@@ -254,10 +244,9 @@ public class ChainConfig {
         return true;
     }
 
-    private boolean add(String path, Object value, String... comments) {
+    private boolean add(String path, Object value) {
         if (config.contains(path)) return false;
         config.set(path, value);
-        config.setComments(path, List.of(comments));
         return true;
     }
 

@@ -11,19 +11,21 @@ import java.util.function.Supplier;
  * itself, whether that comes from MythicMobs, the creature or the plugin's own mobs.
  */
 public enum MobStat {
-    HEALTH("health", "Health", "", 1, 100000, () -> Attribute.MAX_HEALTH, "Health"),
+    HEALTH("health", "Health", "In half hearts. A player and a zombie have 20.", 1, 100000, () -> Attribute.MAX_HEALTH, "Health"),
     DAMAGE("damage", "Damage per hit (half hearts)",
             "Every hit it lands: punches, arrows, blasts and MythicMobs skills. Armor softens it.",
             0.1, Limit.NONE, () -> Attribute.ATTACK_DAMAGE, "Damage"),
-    SPEED("speed", "Speed", "", 0, 2, () -> Attribute.MOVEMENT_SPEED, "Options.MovementSpeed", "Options.Speed"),
+    SPEED("speed", "Speed", "A zombie has 0.23. Above 0.36 it outruns a sprinting player.",
+            0, 2, () -> Attribute.MOVEMENT_SPEED, "Options.MovementSpeed", "Options.Speed"),
     TRACKING("follow-range", "How far it tracks players (blocks)",
             "It notices and follows players up to this far away.",
             1, 128, () -> Attribute.FOLLOW_RANGE, "Options.FollowRange"),
-    ARMOR("armor", "Armor", "On top of what it wears.", 0, 30, () -> Attribute.ARMOR, "Armor", "Options.Armor"),
-    KNOCKBACK_RESISTANCE("knockback-resistance", "Knockback resistance (0 to 1)", "1 = hits never push it back.",
+    ARMOR("armor", "Armor", "On top of what it wears, so it takes more hits. 20 is like full diamond armor.",
+            0, 30, () -> Attribute.ARMOR, "Armor", "Options.Armor"),
+    KNOCKBACK_RESISTANCE("knockback-resistance", "Knockback resistance (0 to 1)", "0 = hits push it back as usual, 1 = never.",
             0, 1, () -> Attribute.KNOCKBACK_RESISTANCE, "Options.KnockbackResistance"),
-    KNOCKBACK("knockback", "Extra knockback of its hits", "", 0, 5, () -> Attribute.ATTACK_KNOCKBACK,
-            "Options.AttackKnockback");
+    KNOCKBACK("knockback", "Extra knockback of its hits", "How much further its hits throw players. 0 = as usual.",
+            0, 5, () -> Attribute.ATTACK_KNOCKBACK, "Options.AttackKnockback");
 
     private final String id;
     private final String label;

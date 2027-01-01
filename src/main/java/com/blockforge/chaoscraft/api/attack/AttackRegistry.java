@@ -289,6 +289,8 @@ public class AttackRegistry {
                         ConfigurationSection updated = yaml.createSection(id);
                         cfg.saveTo(updated);
                         cfg.applyAttackComments(yaml, id);
+                    } else if (cfg.describe(yaml, id)) {
+                        needsSave = true;
                     }
                 } else {
                     // Attack not in file yet — create section with defaults

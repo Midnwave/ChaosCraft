@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.display.DisplayBuilder;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -341,6 +342,7 @@ public class LunarGimmickManager {
             // Load frozen_world max tick from timer config
             frozenWorldMaxTick = yaml.getLong("timer.default-seconds", 900) * 20L;
 
+            if (needsSave) ModeNotes.describe("bluemoon", yaml);
             if (needsSave) {
                 try {
                     yaml.save(configFile);

@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.bluemoon;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -124,6 +125,7 @@ public class BlueMoonConfig {
         // ── Universal mob spawning ───────────────────────────────────
         if (MobSpawnConfig.ensureKeys(config)) needsSave = true;
 
+        if (needsSave) ModeNotes.describe("bluemoon", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

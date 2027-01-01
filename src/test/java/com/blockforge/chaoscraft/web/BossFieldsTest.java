@@ -32,6 +32,8 @@ class BossFieldsTest {
             for (BossFields.Field field : BossFields.of(mode)) {
                 assertTrue(seen.add(field.path()), field.path() + " is listed twice");
                 assertFalse(field.label().isBlank(), field.path());
+                // Blood Night says it in its own tests
+                if (!mode.equals("bloodnight")) assertFalse(field.help().isBlank(), field.path() + " has no description");
                 assertTrue(field.fallback() >= field.min() && field.fallback() <= field.max(), field.path());
             }
         }

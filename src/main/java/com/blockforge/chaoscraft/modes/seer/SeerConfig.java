@@ -1,6 +1,7 @@
 package com.blockforge.chaoscraft.modes.seer;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -113,6 +114,7 @@ public class SeerConfig {
         if (!config.contains("timer-hud.flash-color")) { config.set("timer-hud.flash-color", "dark_purple"); needsSave = true; }
         if (!config.contains("timer-hud.flash-threshold-seconds")) { config.set("timer-hud.flash-threshold-seconds", 60); needsSave = true; }
 
+        if (needsSave) ModeNotes.describe("seer", config);
         if (needsSave) {
             save();
             config = YamlConfiguration.loadConfiguration(configFile);

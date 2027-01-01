@@ -3,6 +3,7 @@ package com.blockforge.chaoscraft.web;
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.api.attack.AbstractAttack;
 import com.blockforge.chaoscraft.api.attack.AttackConfig;
+import com.blockforge.chaoscraft.api.attack.AttackNotes;
 import com.blockforge.chaoscraft.api.attack.AttackRegistry;
 import com.blockforge.chaoscraft.api.attack.AttackType;
 import com.blockforge.chaoscraft.api.combat.DamageForAll;
@@ -790,15 +791,17 @@ final class PanelApi {
      * A number of one attack that may be changed. {@code only} hides it unless the attack is in that
      * damage mode; {@code percentLabel} renames it when the attack is in percent mode. {@code words}
      * are what 0, 1, 2... stand for when it is a choice. {@code first} puts it above the others.
+     * {@code help} says what changing it does, and is empty where the label says it all.
      */
     private record Field(String name, String label, double value, double min, double max, boolean whole,
-                         String only, String percentLabel, List<String> words, boolean first) {
+                         String only, String percentLabel, List<String> words, boolean first, String help) {
+        /** One of the settings any attack can have. */
         Field(String name, String label, double value, double min, double max, boolean whole) {
-            this(name, label, value, min, max, whole, null, null, List.of(), false);
+            this(name, label, value, min, max, whole, null, null, List.of(), false, AttackNotes.of(name));
         }
 
-        static Field damage(String name, String label, double value, String percentLabel) {
-            return new Field(name, label, value, 0, Limit.NONE, false, null, percentLabel, List.of(), false);
+        static Field damage(String name, String label, double value, String percentLabel, String help) {
+            return new Field(name, label, value, 0, Limit.NONE, false, null, percentLabel, List.of(), false, help);
         }
 
         JsonObject json() {
@@ -817,6 +820,7 @@ final class PanelApi {
                 o.add("words", list);
             }
             if (first) o.addProperty("first", true);
+            if (!help.isEmpty()) o.addProperty("help", help);
             return o;
         }
     }
@@ -827,19 +831,21 @@ final class PanelApi {
         fields.add(new Field("cooldown-ticks", "Cooldown (ticks)", c.getCooldownTicks(), 0, 72000, true));
         if (!c.isOptionsOnly()) {
             fields.add(new Field("duration-ticks", "How long it lasts (ticks)", c.getDurationTicks(), 1, 72000, true));
-            fields.add(Field.damage("damage", "Damage (half hearts)", c.getDamage(), "Damage (% of health)"));
+            fields.add(Field.damage("damage", "Damage (half hearts)", c.getDamage(), "Damage (% of health)",
+                    AttackNotes.of("damage")));
             fields.add(new Field("damage-radius", "Damage radius (blocks)", c.getDamageRadius(), 0, 200, false));
             fields.add(new Field("ticks-between-damage", "Ticks between damage",
                     c.getTicksBetweenDamage(), 1, 1200, true));
-            fields.add(Field.damage("impact-damage", "Impact damage", c.getImpactDamage(), "Impact damage (% of health)"));
+            fields.add(Field.damage("impact-damage", "Impact damage", c.getImpactDamage(), "Impact damage (% of health)",
+                    AttackNotes.of("impact-damage")));
             fields.add(new Field("impact-radius", "Impact radius", c.getImpactRadius(), 0, 200, false));
             c.getHitDamageValues().forEach((name, value) -> fields.add(Field.damage("hit-damage." + name,
-                    pretty(name) + " damage", value, pretty(name) + " damage (% of health)")));
+                    pretty(name) + " damage", value, pretty(name) + " damage (% of health)", AttackNotes.HIT)));
         }
         c.getOptions().forEach((name, option) -> fields.add(new Field("options." + name, option.label(),
                 option.value(), option.min(), option.max(), !option.words().isEmpty(),
                 name.equals("damage") ? "amount" : name.equals("damage-percent") ? "percent" : null, null,
-                option.words(), c.getOptions().containsKey(Aura.RADIUS) && Aura.MAIN.contains(name))));
+                option.words(), c.getOptions().containsKey(Aura.RADIUS) && Aura.MAIN.contains(name), option.help())));
         return fields;
     }
 

@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.services.mobspawn;
 
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -295,35 +296,38 @@ public class MobSpawnConfig {
             mobListMaps.add(map);
         }
         defaults.set(ROOT + ".mobs", mobListMaps);
-        defaults.setComments(ROOT + ".mobs", List.of(
-                "List of mobs that can spawn during this mode.",
-                "Each entry defines:",
-                "  id              — MythicMobs internal mob ID (e.g. \"NightmareHound\"), vanilla EntityType",
-                "                    (e.g. \"ZOMBIE\") or the id of your own mob from mobs.yml",
-                "  type            — \"mythicmobs\", \"vanilla\" or \"custom\"",
-                "  weight          — spawn weight (higher = more likely to be chosen). Probability = weight / totalWeight",
-                "  min-count       — minimum mobs spawned per wave (always >= 1)",
-                "  max-count       — maximum mobs spawned per wave (always >= min-count)",
-                "These count instead of what the mob has by itself (for a MythicMobs mob: in its MythicMobs file).",
-                "Leave one out and the mob keeps its own:",
-                "  health          — max health in half hearts",
-                "  damage          — what every hit it lands does, in half hearts. Armor softens it",
-                "  speed           — movement speed, as MythicMobs writes it. 0.23 = a zombie",
-                "  follow-range    — how far away it notices and follows players, in blocks",
-                "  armor           — armor points, 0 to 30",
-                "  knockback-resistance — 0 to 1. 1 = hits never push it back",
-                "  knockback       — how much further its hits throw players, 0 to 5",
-                "  health-multiplier — used when health is left out: times the mob's own health (2.0 = double)",
-                "  damage-multiplier — used when damage is left out: times the mob's own damage",
-                "  max-alive       — most of this mob alive at once. 0 = no limit",
-                "  cooldown-seconds — wait before this mob can be picked again",
-                "  start-after-seconds — not before this far into the mode",
-                "  enabled         — false leaves it in the list without spawning it",
-                "Easiest to change on the web panel: /cc panel, then the Mobs tab.",
-                "",
-                "Example: a ZOMBIE with weight 10 and a SKELETON with weight 5 means zombies are 2x more likely.",
-                "You can mix MythicMobs and vanilla mobs freely in the same list."));
+        defaults.setComments(ROOT + ".mobs", ABOUT_MOBS);
     }
+
+    /** What the entries of the list are made of. */
+    private static final List<String> ABOUT_MOBS = List.of(
+            "List of mobs that can spawn during this mode.",
+            "Each entry defines:",
+            "  id              — MythicMobs internal mob ID (e.g. \"NightmareHound\"), vanilla EntityType",
+            "                    (e.g. \"ZOMBIE\") or the id of your own mob from mobs.yml",
+            "  type            — \"mythicmobs\", \"vanilla\" or \"custom\"",
+            "  weight          — spawn weight (higher = more likely to be chosen). Probability = weight / totalWeight",
+            "  min-count       — minimum mobs spawned per wave (always >= 1)",
+            "  max-count       — maximum mobs spawned per wave (always >= min-count)",
+            "These count instead of what the mob has by itself (for a MythicMobs mob: in its MythicMobs file).",
+            "Leave one out and the mob keeps its own:",
+            "  health          — max health in half hearts",
+            "  damage          — what every hit it lands does, in half hearts. Armor softens it",
+            "  speed           — movement speed, as MythicMobs writes it. 0.23 = a zombie",
+            "  follow-range    — how far away it notices and follows players, in blocks",
+            "  armor           — armor points, 0 to 30",
+            "  knockback-resistance — 0 to 1. 1 = hits never push it back",
+            "  knockback       — how much further its hits throw players, 0 to 5",
+            "  health-multiplier — used when health is left out: times the mob's own health (2.0 = double)",
+            "  damage-multiplier — used when damage is left out: times the mob's own damage",
+            "  max-alive       — most of this mob alive at once. 0 = no limit",
+            "  cooldown-seconds — wait before this mob can be picked again",
+            "  start-after-seconds — not before this far into the mode",
+            "  enabled         — false leaves it in the list without spawning it",
+            "Easiest to change on the web panel: /cc panel, then the Mobs tab.",
+            "",
+            "Example: a ZOMBIE with weight 10 and a SKELETON with weight 5 means zombies are 2x more likely.",
+            "You can mix MythicMobs and vanilla mobs freely in the same list.");
 
     /**
      * Ensures all mob-spawning keys exist in the given config. Call from your load() method.
@@ -339,6 +343,7 @@ public class MobSpawnConfig {
         if (!config.contains(ROOT + ".spawn-y-mode")) { config.set(ROOT + ".spawn-y-mode", "surface"); changed = true; }
         if (!config.contains(ROOT + ".cleanup-on-end")) { config.set(ROOT + ".cleanup-on-end", true); changed = true; }
         if (!config.contains(ROOT + ".mobs")) { config.set(ROOT + ".mobs", new ArrayList<>()); changed = true; }
+        if (changed && !Notes.has(config, ROOT + ".mobs")) config.setComments(ROOT + ".mobs", ABOUT_MOBS);
         return changed;
     }
 

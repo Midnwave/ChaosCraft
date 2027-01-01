@@ -1,6 +1,8 @@
 package com.blockforge.chaoscraft.api.dodge;
 
 import com.blockforge.chaoscraft.api.mode.AbstractMode;
+import com.blockforge.chaoscraft.api.mode.ModeNotes;
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -60,6 +62,7 @@ public final class DirectorSettings {
         if (file == null) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         if (addMissing(yaml)) {
+            ModeNotes.describe(file.getName().replace(".yml", ""), yaml);
             try {
                 yaml.save(file);
             } catch (IOException e) {
@@ -69,41 +72,43 @@ public final class DirectorSettings {
         loaded = yaml;
     }
 
+    /** What each of them does is in {@link ModeNotes}. */
     private boolean addMissing(FileConfiguration c) {
         boolean added = false;
-        added |= add(c, "director.enabled", true, "Send dodge attacks at players.");
-        added |= add(c, "director.warmup-ticks", 60, "Quiet time at the start of a round. 20 ticks = 1 second.");
-        added |= add(c, "director.gap-ticks", defaults.gapTicks(), "Breathing room after a threat ends before the next one.");
-        added |= add(c, "director.threats-per-player", defaults.threatsPerPlayer(),
-                "Threats running at once per player. Above 1 they start to overlap.");
-        added |= add(c, "director.ramp", true, "Start gently and build up over the round.");
-        added |= add(c, "director.max-tier", defaults.maxTier(), "Hardest attacks allowed: 1 easy, 2 medium, 3 hard.");
-        added |= add(c, "director.lead-targets", true, "Aim ahead of players who are running.");
-        added |= add(c, "director.overlay-chance", 0.35, "Chance of a second small attack on top of one that leaves you room.");
-        added |= add(c, "director.simple-per-dodge", Mix.SIMPLE_PER_DODGE,
-                "Simple attacks (things that stay and hurt within a radius) sent for every dodge attack. 1 = as many, 0 = none.");
-        added |= add(c, "simple.at-once", 4, "Most simple attacks standing around one player at the same time.");
-        added |= add(c, "director.arena-events", true, "Big environmental set pieces.");
-        added |= add(c, "director.arena-interval-ticks", defaults.arenaIntervalTicks(), "Time between those set pieces.");
-        added |= add(c, "director.bosses", true, "Boss fights with ModelEngine models. Players can hit and kill them.");
-        added |= add(c, "director.boss-interval-ticks", defaults.bossIntervalTicks(), "Time between boss fights.");
-        added |= add(c, "director.max-blocks", 2500, "Most attack blocks shown at once. Lower it if the server lags.");
-        added |= add(c, "dodge.warning-multiplier", 1.0, "Longer (above 1) or shorter warnings.");
-        added |= add(c, "dodge.speed-multiplier", 1.0, "Faster (above 1) or slower attacks.");
-        added |= add(c, "dodge.size-multiplier", 1.0, "Bigger or smaller attacks.");
-        added |= add(c, "dodge.damage-multiplier", 1.0, "Scales every hit.");
-        added |= add(c, "dodge.coaching", false, "Tell players how to dodge while it happens.");
-        added |= add(c, "dodge.harmless", false, "No damage at all: for showing attacks off.");
-        added |= add(c, "damage.armor-weight", 0.5,
-                "In percent mode, how much armour counts: 1 = as normal, 0.5 = half, 0 = not at all.");
+        added |= add(c, "director.enabled", true);
+        added |= add(c, "director.warmup-ticks", 60);
+        added |= add(c, "director.gap-ticks", defaults.gapTicks());
+        added |= add(c, "director.threats-per-player", defaults.threatsPerPlayer());
+        added |= add(c, "director.ramp", true);
+        added |= add(c, "director.max-tier", defaults.maxTier());
+        added |= add(c, "director.lead-targets", true);
+        added |= add(c, "director.overlay-chance", 0.35);
+        added |= add(c, "director.simple-per-dodge", Mix.SIMPLE_PER_DODGE);
+        added |= add(c, "simple.at-once", 4);
+        added |= add(c, "director.arena-events", true);
+        added |= add(c, "director.arena-interval-ticks", defaults.arenaIntervalTicks());
+        added |= add(c, "director.bosses", true);
+        added |= add(c, "director.boss-interval-ticks", defaults.bossIntervalTicks());
+        added |= add(c, "director.max-blocks", 2500);
+        added |= add(c, "dodge.warning-multiplier", 1.0);
+        added |= add(c, "dodge.speed-multiplier", 1.0);
+        added |= add(c, "dodge.size-multiplier", 1.0);
+        added |= add(c, "dodge.damage-multiplier", 1.0);
+        added |= add(c, "dodge.coaching", false);
+        added |= add(c, "dodge.harmless", false);
+        added |= add(c, "damage.armor-weight", 0.5);
         // There used to be a limit on one hit
         if (c.contains("damage.max-percent-per-hit")) {
             c.set("damage.max-percent-per-hit", null);
             added = true;
         }
-        added |= add(c, "effects.update-ticks", 1, "Ticks between movement updates: 1 is smoothest, 2 is lighter.");
-        added |= add(c, "effects.particle-amount", 1.0, "Share of attack particles shown: 0 to 3.");
-        for (Declared extra : declared) added |= add(c, extra.path(), extra.value(), extra.comment());
+        added |= add(c, "effects.update-ticks", 1);
+        added |= add(c, "effects.particle-amount", 1.0);
+        for (Declared extra : declared) {
+            if (!add(c, extra.path(), extra.value())) continue;
+            Notes.add(c, extra.path(), extra.comment());
+            added = true;
+        }
         return added;
     }
 
@@ -120,10 +125,9 @@ public final class DirectorSettings {
         return config().getDouble(path, otherwise);
     }
 
-    private static boolean add(FileConfiguration c, String path, Object value, String comment) {
+    private static boolean add(FileConfiguration c, String path, Object value) {
         if (c.contains(path)) return false;
         c.set(path, value);
-        c.setComments(path, List.of(comment));
         return true;
     }
 

@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Settings of every mode say what they do",
+      "changes": [
+        "Every setting of the other modes, and of attacks, mobs, points and badges, has a short description on the panel and in its file",
+        "Files that are already on the server get them too. Nothing that is set in them changes",
+        "Some old settings do nothing any more. Their description says so"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night: no smell in the wind, and its health bar all night",
       "changes": [
         "The giant no longer smells you in the wind, and something enchanted in your hand no longer gives you away. A torch or another light in your hand still does",

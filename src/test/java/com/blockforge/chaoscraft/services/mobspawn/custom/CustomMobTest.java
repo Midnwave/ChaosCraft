@@ -1,5 +1,6 @@
 package com.blockforge.chaoscraft.services.mobspawn.custom;
 
+import com.blockforge.chaoscraft.services.mobspawn.MobStat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,6 +32,12 @@ class CustomMobTest {
         assertThrows(IllegalArgumentException.class, () -> CustomMob.parse("a", Map.of("health", "lots")));
         assertThrows(IllegalArgumentException.class,
                 () -> CustomMob.parse("a", Map.of("abilities", List.of("run_command"))));
+    }
+
+    @Test
+    void everyNumberAndAbilityIsDescribed() {
+        for (MobStat stat : MobStat.values()) assertFalse(stat.help().isBlank(), stat.id() + " has no description");
+        for (MobAbility ability : MobAbility.values()) assertFalse(ability.help().isBlank(), ability.id() + " has no description");
     }
 
     @Test

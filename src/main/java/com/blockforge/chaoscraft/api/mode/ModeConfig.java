@@ -64,6 +64,7 @@ public class ModeConfig {
         if (!configFile.exists()) {
             createDefaults();
         }
+        ModeNotes.describe(modeName, configFile, plugin.getLogger());
         config = YamlConfiguration.loadConfiguration(configFile);
 
         // Config version check — re-save with new keys if outdated

@@ -7,10 +7,24 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.*;
 
 /** The plugin's own mobs, kept in {@code mobs.yml}. */
 public final class CustomMobStore {
+
+    /** What the settings of a mob mean. */
+    private static final List<String> HEADER = List.of(
+            "Your own mobs. Easiest to change on the web panel: /cc panel, then the Mobs tab.",
+            "Add one to a mode by putting it in that mode's mob-spawning.mobs list with type: custom.",
+            "name: shown over its head. creature: the Minecraft mob it is made of.",
+            "health, damage and ability-damage are in half hearts; armour softens the damage.",
+            "speed and size are times the creature's own.",
+            "knockback-resistance: 0 = hits push it back as usual, 1 = never.",
+            "glowing: players see its outline through walls. equipment: what it wears and holds.",
+            "model: the ModelEngine model it looks like. Empty = like the creature.",
+            "abilities: " + String.join(", ", Arrays.stream(MobAbility.values()).map(MobAbility::id).toList()),
+            "chain-attack: whether it grabs players with a chain in Chain mode, from how far and what that does.");
 
     private final ChaosCraftPlugin plugin;
     private final File file;
@@ -24,6 +38,21 @@ public final class CustomMobStore {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "mobs.yml");
         load();
+    }
+
+    /** Puts today's header on a file that still has the one of an older version. One that staff wrote in stays. */
+    private void renewHeader(List<String> header) {
+        boolean ours = !header.isEmpty() && header.stream().allMatch(line -> line != null
+                && (HEADER.contains(line) || line.startsWith("abilities: ")));
+        if (!ours || header.equals(HEADER)) return;
+        try {
+            List<String> lines = new ArrayList<>(Files.readAllLines(file.toPath()));
+            while (!lines.isEmpty() && lines.getFirst().startsWith("#")) lines.removeFirst();
+            lines.addAll(0, HEADER.stream().map(line -> "# " + line).toList());
+            Files.write(file.toPath(), lines);
+        } catch (IOException e) {
+            plugin.getLogger().warning("[Mobs] Could not save mobs.yml: " + e.getMessage());
+        }
     }
 
     public void load() {
@@ -41,6 +70,7 @@ public final class CustomMobStore {
                     + "will not be written to: " + e.getMessage());
             return;
         }
+        renewHeader(yaml.options().getHeader());
         ConfigurationSection section = yaml.getConfigurationSection("mobs");
         if (section == null) return;
         for (String id : section.getKeys(false)) {
@@ -88,12 +118,7 @@ public final class CustomMobStore {
 
     private String write() {
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.options().setHeader(List.of(
-                "Your own mobs. Easiest to change on the web panel: /cc panel, then the Mobs tab.",
-                "Add one to a mode by putting it in that mode's mob-spawning.mobs list with type: custom.",
-                "health, damage and ability-damage are in half hearts; armour softens the damage.",
-                "speed and size are times the creature's own.",
-                "abilities: " + String.join(", ", Arrays.stream(MobAbility.values()).map(MobAbility::id).toList())));
+        yaml.options().setHeader(HEADER);
         ConfigurationSection section = yaml.createSection("mobs");
         unread.forEach(section::set);
         mobs.forEach((id, mob) -> section.createSection(id, mob.toMap()));

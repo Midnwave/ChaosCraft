@@ -5,6 +5,7 @@ import com.blockforge.chaoscraft.api.combat.DamageForAll;
 import com.blockforge.chaoscraft.api.combat.Limit;
 import com.blockforge.chaoscraft.api.difficulty.Difficulty;
 import com.blockforge.chaoscraft.api.difficulty.Knob;
+import com.blockforge.chaoscraft.api.mode.Notes;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -95,13 +96,15 @@ public class AttackConfig {
         private final double max;
         private final String label;
         private final List<String> words;
+        private final String help;
 
-        private Option(double value, double min, double max, String label, List<String> words) {
+        private Option(double value, double min, double max, String label, List<String> words, String help) {
             this.value = value;
             this.min = min;
             this.max = max;
             this.label = label;
             this.words = words;
+            this.help = help;
         }
 
         public double value() { return value; }
@@ -110,6 +113,13 @@ public class AttackConfig {
         public String label() { return label; }
         /** What 0, 1, 2... stand for when this is a choice; empty for a plain number. */
         public List<String> words() { return words; }
+        /** What changing it does, where the label does not say it all. May be empty. */
+        public String help() { return help; }
+
+        /** What the file says above it. */
+        private String comment() {
+            return label + " (" + range() + ")" + (help.isEmpty() ? "" : ". " + help);
+        }
 
         private void set(double wanted) {
             if (!Double.isNaN(wanted)) value = Math.max(min, Math.min(max, wanted));
@@ -336,7 +346,6 @@ public class AttackConfig {
      * (e.g. "Pendulum sweep" / "Drop-from-sky" / "Parry window") at a glance.
      */
     void applyAttackComments(YamlConfiguration config, String id) {
-        String p = id + ".";
         List<String> header = new ArrayList<>();
         header.add("============================================================");
         header.add("Attack: " + id);
@@ -346,70 +355,26 @@ public class AttackConfig {
         header.add("Type: " + type.name() + "  |  Phase: " + phase);
         header.add("============================================================");
         config.setComments(id, header);
-        config.setComments(p + "damage-mode", List.of(
-                "amount = hits take a set number of half hearts. percent = hits take a share of max health."));
-        options.forEach((name, option) -> config.setComments(p + "options." + name, List.of(
-                option.label + " (" + option.range() + ")")));
-        if (optionsOnly) {
-            config.setComments(p + "enabled", List.of("Set to false and this attack is never picked."));
-            config.setComments(p + "chance", List.of("How often it is picked compared with the others (2.0 = twice as often)."));
-            config.setComments(p + "cooldown-ticks", List.of("Shortest time before this attack comes again. 20 ticks = 1 second."));
-            return;
+        describe(config, id);
+    }
+
+    /**
+     * Gives every key of this attack that is in the file the comment it lacks, and puts today's in the place
+     * of one that an older version wrote. No value changes, and what staff wrote themselves stays.
+     *
+     * @return did that change anything?
+     */
+    boolean describe(YamlConfiguration config, String id) {
+        String p = id + ".";
+        boolean changed = false;
+        for (String key : AttackNotes.keys()) {
+            changed |= Notes.renew(config, p + key, AttackNotes.older(key), AttackNotes.of(key));
         }
-        config.setComments(p + "damage", List.of(
-                "Base damage dealt to players within the damage radius each damage tick.",
-                "Measured in half-hearts (2.0 = 1 full heart). 20.0 = 10 hearts (instant kill on default HP)."));
-        config.setComments(p + "damage-radius", List.of(
-                "Radius in blocks around the attack's center where players take damage each tick.",
-                "Circular area check — any player within this many blocks of the attack origin is hurt."));
-        config.setComments(p + "ticks-between-damage", List.of(
-                "How often (in ticks) this attack deals damage while it is active. 20 ticks = 1 second.",
-                "Example: 20 = damage once per second, 10 = twice per second, 40 = every 2 seconds."));
-        config.setComments(p + "cooldown-ticks", List.of(
-                "Minimum ticks that must pass before this attack can spawn again for the same player.",
-                "Prevents the same attack from immediately re-spawning after it ends. 200 = 10 seconds."));
-        config.setComments(p + "duration-ticks", List.of(
-                "How long (in ticks) this attack stays active before it expires and cleans itself up.",
-                "100 = 5 seconds, 200 = 10 seconds. Short = quick burst, long = sustained pressure."));
-        config.setComments(p + "chance", List.of(
-                "Relative weight used when randomly selecting which attack to spawn next for a player.",
-                "All attacks default to 1.0 (equal chance). 2.0 = twice as likely, 0.5 = half as likely.",
-                "Setting this to 0.0 effectively disables the attack without using the 'enabled' flag."));
-        config.setComments(p + "enabled", List.of(
-                "Set to false to completely disable this attack — it will never be selected to spawn.",
-                "Useful for disabling individual attacks during testing without deleting their config."));
-        config.setComments(p + "tracks-player", List.of(
-                "If true, this attack continuously moves toward the targeted player's current position.",
-                "Creates homing/tracking attacks. If false, the attack spawns at a fixed location."));
-        config.setComments(p + "damage-delay-ticks", List.of(
-                "Number of ticks after spawning before the continuous damage radius activates.",
-                "Gives players time to see the attack and react before it starts hurting them.",
-                "0 = damage starts immediately, 20 = 1 second delay, 40 = 2 second delay."));
-        config.setComments(p + "damage-on-impact-only", List.of(
-                "For falling or projectile-style attacks: if true, damage is only dealt on the initial",
-                "impact rather than continuously over the duration. Best for meteor/explosion attacks."));
-        config.setComments(p + "impact-damage", List.of(
-                "One-time damage dealt on first impact when damage-on-impact-only is true.",
-                "This is separate from the ongoing 'damage' field — only applied at the moment of impact."));
-        config.setComments(p + "impact-radius", List.of(
-                "Radius in blocks of the impact explosion area when damage-on-impact-only is true.",
-                "All players within this radius of the impact point receive impact-damage instantly."));
-        config.setComments(p + "modelengine-scale", List.of(
-                "Scale of the ModelEngine model for this attack. Only applies to MODEL_ENGINE type attacks.",
-                "Set to a number (e.g. 1.5) for a fixed scale, or \"auto\" to scale proportionally",
-                "to the damage-radius (radius / 5.0, minimum 0.5). Default: 1.0"));
-        config.setComments(p + "follow-ai-enabled", List.of(
-                "If true, this attack drifts slowly toward the nearest player at follow-ai-walk-speed.",
-                "NOT the same as tracks-player (which snap-teleports). Use for chase mechanics that",
-                "should feel scary but dodgeable."));
-        config.setComments(p + "follow-ai-walk-speed", List.of(
-                "Blocks per tick the attack drifts toward the nearest player when follow-ai-enabled.",
-                "Player walk speed is ~0.21, so values 0.05-0.15 are typical sub-walk speeds."));
-        if (!hitDamage.isEmpty()) {
-            config.setComments(p + "hit-damage", List.of(
-                    "Damage for the specific hits this attack makes, in half-hearts (2.0 = 1 heart).",
-                    "\"added-...\" values are how much the damage grows; \"max\" values are its limit."));
+        for (Map.Entry<String, Option> entry : options.entrySet()) {
+            Option option = entry.getValue();
+            changed |= Notes.renew(config, p + "options." + entry.getKey(), List.of(option.label + " ("), option.comment());
         }
+        return changed;
     }
 
     private String getTypePath() {
@@ -501,7 +466,14 @@ public class AttackConfig {
 
     /** @param words what 0, 1, 2... stand for, when it is a choice instead of a number */
     public void defineOption(String name, double value, double min, double max, String label, List<String> words) {
-        options.put(name, new Option(value, min, max, label, words));
+        defineOption(name, value, min, max, label, words, "");
+    }
+
+    /** @param help what changing it does, where the label cannot say it all */
+    public void defineOption(String name, double value, double min, double max, String label, List<String> words,
+                             String help) {
+        if (help.isEmpty() && words.isEmpty()) help = AttackNotes.unit(name, label);
+        options.put(name, new Option(value, min, max, label, words, help));
     }
 
     public double getOption(String name) {

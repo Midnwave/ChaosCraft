@@ -107,15 +107,21 @@ public final class Aura extends DodgeScript {
                     name + " " + arrival.words + ". It keeps hurting everyone inside its ring, so get out and stay out.",
                     theme.warning(), Math.round(theme.perSecond() * share), Math.round(theme.percentPerSecond() * share * 2) / 2.0,
                     () -> new Aura(theme, shape, arrival, blocks),
-                    DodgeSpec.option(RADIUS, radius, 1, 16, "Damage radius: how far around it players are hurt, blocks"),
-                    DodgeSpec.option(EVERY, arrival.every, 2, 200, "Ticks between hits while inside (20 = once a second)"),
-                    DodgeSpec.option(LASTS, arrival.lasts, 20, 1200, "How long it stays, ticks (20 = 1 second)"),
+                    DodgeSpec.option(RADIUS, radius, 1, 16, "Damage radius: how far around it players are hurt, blocks")
+                            .saying("The ring on the floor shows it. More = further to run to get out."),
+                    DodgeSpec.option(EVERY, arrival.every, 2, 200, "Ticks between hits while inside (20 = once a second)")
+                            .saying("Less = it hurts more often, so staying inside costs much more."),
+                    DodgeSpec.option(LASTS, arrival.lasts, 20, 1200, "How long it stays, ticks (20 = 1 second)")
+                            .saying("Counts from when it lands. More = players have to keep away from that spot for longer."),
                     DodgeSpec.option(CHASE, arrival.chase, 0, 5.4,
-                            "How fast it comes after players, blocks a second (0 = stands still, walking is 4.3)"),
-                    DodgeSpec.option("count", count, 1, 5, "How many appear, one after another"),
+                            "How fast it comes after players, blocks a second (0 = stands still, walking is 4.3)")
+                            .saying("Players sprint at 5.6, so running always gets them away."),
+                    DodgeSpec.option("count", count, 1, 5, "How many appear, one after another")
+                            .saying("Each of them comes up where the player is by then."),
                     // Once a beat would fill a status up in no time
-                    DodgeSpec.option("shackles", 0, 0, 3, "Shackles or status stacks added per hit"),
-                    DodgeSpec.option("gap-ticks", 30, 10, 200, "Ticks between one and the next")));
+                    DodgeSpec.shackles(0),
+                    DodgeSpec.option("gap-ticks", 30, 10, 200, "Ticks between one and the next")
+                            .saying("20 ticks = 1 second. Less = less time to rest between them.")));
         }
         return DodgeSpec.in(DodgeSpec.Category.CLASSIC, specs);
     }

@@ -5,6 +5,7 @@
 screen:
   # Ticks until they change (20 ticks are one second)
   every-ticks: 10
+  # The words it picks from, one a line
   words:
     - "BEHIND YOU"
     - "DONT TURN AROUND"
@@ -62,10 +63,13 @@ screen:
 
 # The word in the middle while it teleports to someone: %chaoscraft_hunter_spooky6%
 teleport:
+  # Ticks until the word changes (20 ticks are one second)
   every-ticks: 1
   # What it ends on, and for how many ticks. Then the words change again
   last-word: "FOUND YOU"
+  # How long that word stays (45 ticks are a little over two seconds)
   last-word-ticks: 45
+  # The words it picks from, one a line
   words:
     - "YOURE NEXT"
     - "IM HERE"
@@ -86,7 +90,9 @@ teleport:
 
 # The word under its health bar: %chaoscraft_hunter_spooky7%
 health-bar:
+  # Ticks until the word changes (20 ticks are one second)
   every-ticks: 1
+  # The words it picks from, one a line
   words:
     - "BEHIND YOU"
     - "DONT TURN AROUND"

@@ -126,26 +126,37 @@ public final class BossFields {
         List<Field> f = new ArrayList<>();
         String group = "The boss";
         f.add(toggle(group, "boss.enabled", "Boss appears", "Counts from the next time the mode runs.", true));
-        f.add(number(group, "boss.health", "Health", "", 1, 1_000_000_000, 500));
-        f.add(number(group, "boss.armor", "Armor", "Softens what players do to it.", 0, 30, 10));
-        f.add(number(group, "boss.armor-toughness", "Armor toughness", "", 0, 20, 5));
-        f.add(number(group, "boss.knockback-resistance", "Knockback resistance", "1 cannot be pushed.", 0, 1, 1));
+        f.add(number(group, "boss.health", "Health",
+                "Half hearts players have to take off it. More = the fight lasts longer.", 1, 1_000_000_000, 500));
+        f.add(number(group, "boss.armor", "Armor",
+                "Softens what players do to it. A full set of diamond armor is 20.", 0, 30, 10));
+        f.add(number(group, "boss.armor-toughness", "Armor toughness",
+                "Makes its armor hold up better against strong hits. A full set of diamond armor has 8.", 0, 20, 5));
+        f.add(number(group, "boss.knockback-resistance", "Knockback resistance",
+                "How little hits push it around. 0 = like most mobs, 1 = it cannot be pushed.", 0, 1, 1));
         f.add(ticks(group, "boss.spawn-delay-ticks", "Appears after", "Counts from the next time the mode runs.", 0, 12000, 100));
 
         group = "Laser";
-        f.add(toggle(group, "boss.super-laser.enabled", "Fires its laser", "", true));
+        f.add(toggle(group, "boss.super-laser.enabled", "Fires its laser",
+                "Now and then it burns players with beams that follow them. While they are out it glows and cannot be hurt.", true));
         f.add(new Field(group, "boss.super-laser.damage", "Damage per hit",
                 "Half hearts, before armor and enchants.", Kind.DAMAGE, 0, Limit.NONE, 12,
                 "boss.super-laser.beam-damage-multiplier"));
-        f.add(ticks(group, "boss.super-laser.damage-interval-ticks", "Time between hits", "While it fires.", 1, 200, 20));
-        f.add(ticks(group, "boss.super-laser.charge-ticks", "Warning before it fires", "", 1, 600, 40));
-        f.add(ticks(group, "boss.super-laser.duration-ticks", "Fires for", "", 1, 1200, 60));
-        f.add(ticks(group, "boss.super-laser.cooldown-ticks", "Rest between rounds", "", 20, 72000, 600));
+        f.add(ticks(group, "boss.super-laser.damage-interval-ticks", "Time between hits",
+                "While it fires, whoever is in a beam is hit this often. Less = more hits.", 1, 200, 20));
+        f.add(ticks(group, "boss.super-laser.charge-ticks", "Warning before it fires",
+                "Light gathers at the boss for this long. The others can use it to get away from whoever it aims at.", 1, 600, 40));
+        f.add(ticks(group, "boss.super-laser.duration-ticks", "Fires for",
+                "How long a beam burns. It follows its target all that time, so longer hurts a lot more.", 1, 1200, 60));
+        f.add(ticks(group, "boss.super-laser.cooldown-ticks", "Rest between rounds",
+                "From when the last beam is gone until it charges again. Players can only hurt it in between.", 20, 72000, 600));
         f.add(whole(group, "boss.super-laser.max-beams", "Beams at once", "One per player, up to this many.", 1, 10, 3));
         f.add(number(group, "boss.super-laser.beam-hit-radius", "Beam reach",
                 "Blocks from the beam that still get hit.", 0.5, 20, 3));
-        f.add(toggle(group, "boss.super-laser.heals-boss", "Laser heals the boss", "", false));
-        f.add(number(group, "boss.super-laser.heal-per-tick", "Healed each hit", "", 0, 1_000_000, 50));
+        f.add(toggle(group, "boss.super-laser.heals-boss", "Laser heals the boss",
+                "It gets health back as long as a beam burns, also when it hits nobody.", false));
+        f.add(number(group, "boss.super-laser.heal-per-tick", "Healed each hit",
+                "Half hearts, for each beam and as often as the beam hits. Only counts while the switch above is on.", 0, 1_000_000, 50));
 
         group = "How its hits land";
         f.add(toggle(group, "boss.take-health-only", "Only take health",
@@ -153,30 +164,44 @@ public final class BossFields {
                         + "Armor, Protection and custom enchants still count. Off: a normal hit.", true));
 
         group = "Tornados";
-        f.add(whole(group, "boss.tornados.count", "How many", "", 0, 12, 3));
+        f.add(whole(group, "boss.tornados.count", "How many",
+                "They circle on the ground below the boss and lift and hurt whoever they catch. 0 = none.", 0, 12, 3));
         f.add(new Field(group, "boss.tornados.damage", "Damage per hit",
                 "Half hearts, before armor and enchants.", Kind.DAMAGE, 0, Limit.NONE, 4, null));
-        f.add(ticks(group, "boss.tornados.damage-interval-ticks", "Time between hits", "", 1, 200, 20));
-        f.add(number(group, "boss.tornados.catch-radius", "Width", "Blocks from the middle that catch you.", 0.5, 20, 3));
-        f.add(number(group, "boss.tornados.height", "Height (blocks)", "", 2, 40, 8));
-        f.add(number(group, "boss.tornados.orbit-radius", "Distance from the boss", "", 1, 60, 8));
-        f.add(number(group, "boss.tornados.launch-power", "Upward throw", "0 does not lift anyone.", 0, 4, 0.8));
+        f.add(ticks(group, "boss.tornados.damage-interval-ticks", "Time between hits",
+                "Whoever stays in a tornado is hurt again after this time. Less = more hits.", 1, 200, 20));
+        f.add(number(group, "boss.tornados.catch-radius", "Width",
+                "Players this many blocks from its middle are caught. More = harder to stay out of them.", 0.5, 20, 3));
+        f.add(number(group, "boss.tornados.height", "Height (blocks)",
+                "How high they reach from the ground. Players well above that are safe from them.", 2, 40, 8));
+        f.add(number(group, "boss.tornados.orbit-radius", "Distance from the boss",
+                "In blocks, from the spot right below it. More = they come past a bigger part of the land.", 1, 60, 8));
+        f.add(number(group, "boss.tornados.launch-power", "Upward throw",
+                "How hard whoever is caught is thrown up. 0 does not lift anyone.", 0, 4, 0.8));
 
         group = "Flying";
-        f.add(number(group, "boss.float-height", "Height above players", "", 3, 120, 25));
-        f.add(number(group, "boss.orbit-radius", "Circles at", "Blocks from the players.", 0, 80, 15));
-        f.add(number(group, "boss.orbit-speed", "Circling speed", "", 0, 0.2, 0.02));
-        f.add(number(group, "boss.move-speed", "Flying speed", "", 0.05, 2, 0.3));
-        f.add(number(group, "boss.detection-range", "Sees players within", "Blocks.", 16, 1000, 100));
+        f.add(number(group, "boss.float-height", "Height above players",
+                "In blocks. More = harder to hit. In phase 4 it comes 10 blocks lower.", 3, 120, 25));
+        f.add(number(group, "boss.orbit-radius", "Circles at",
+                "Blocks to the side of the players. 0 = it stays right above them.", 0, 80, 15));
+        f.add(number(group, "boss.orbit-speed", "Circling speed",
+                "With 0.02 once around takes about 16 seconds, in phase 4 it is 2.5 times as fast. 0 = it does not circle.", 0, 0.2, 0.02));
+        f.add(number(group, "boss.move-speed", "Flying speed",
+                "Blocks a tick: 0.3 is 6 blocks a second, and a player sprints at 5.6. In phase 4 it is 2.5 times as fast.", 0.05, 2, 0.3));
+        f.add(number(group, "boss.detection-range", "Sees players within",
+                "In blocks. It does not go after players who are further away.", 16, 1000, 100));
 
         group = "Phases";
-        f.add(share(group, "boss.phase2-threshold", "Phase 2 at", "Share of its health left.", 0.75));
-        f.add(share(group, "boss.phase3-threshold", "Phase 3 at", "", 0.5));
-        f.add(share(group, "boss.phase4-threshold", "Phase 4 at", "", 0.25));
+        f.add(share(group, "boss.phase2-threshold", "Phase 2 at",
+                "When it has this much of its health left. From then on it flies 1.5 times as fast.", 0.75));
+        f.add(share(group, "boss.phase3-threshold", "Phase 3 at",
+                "When it has this much of its health left. From then on it flies twice as fast as at first.", 0.5));
+        f.add(share(group, "boss.phase4-threshold", "Phase 4 at",
+                "When it has this much of its health left. It then comes lower and flies 2.5 times as fast as at first.", 0.25));
         int[] waits = {120, 100, 80, 60};
         for (int phase = 1; phase <= 4; phase++) {
             f.add(ticks(group, "boss.attack-cooldown.phase-" + phase, "Special move every, phase " + phase,
-                    "", 20, 72000, waits[phase - 1]));
+                    "The time between two of its own moves in this phase. Less = players get fewer breaks.", 20, 72000, waits[phase - 1]));
         }
         return List.copyOf(f);
     }
@@ -184,25 +209,36 @@ public final class BossFields {
     private static List<Field> seer() {
         List<Field> f = new ArrayList<>();
         String group = "Health and orbs";
-        f.add(whole(group, "orbs.count", "Orbs to break", "Counts from the next time the mode runs.", 1, 10, 10));
+        f.add(whole(group, "orbs.count", "Orbs to break",
+                "The Seer dies when all of them are broken. Counts from the next time the mode runs.", 1, 10, 10));
         // Ten of these must still fit under the most health a mob can have
         f.add(whole(group, "orbs.health-per-orb", "Health per orb",
-                "The boss has this much for each orb.", 1, 100_000_000, 10_000_000));
-        f.add(number(group, "orbs.hardness-multiplier", "Orbs take this much longer to break", "", 0.1, 50, 5));
-        f.add(number(group, "orbs.break-health-divisor", "Breaking one divides your health by", "", 1, 20, 2));
-        f.add(number(group, "orbs.break-knockback", "Throw back from a broken orb", "", 0, 10, 2));
+                "The boss has this much for each orb that is left. It only shows on its health bar.", 1, 100_000_000, 10_000_000));
+        // Nothing reads this one: an orb is an ordinary block, and breaks like one
+        f.add(number(group, "orbs.hardness-multiplier", "Orbs take this much longer to break",
+                "Does nothing at the moment: an orb breaks as fast as any other block of its kind.", 0.1, 50, 5));
+        f.add(number(group, "orbs.break-health-divisor", "Breaking one divides your health by",
+                "What it costs the player who breaks an orb: 2 = half of the health they have left, 1 = nothing. It never kills.", 1, 20, 2));
+        f.add(number(group, "orbs.break-knockback", "Throw back from a broken orb",
+                "How hard the player who breaks an orb is thrown backwards. 0 = they only hop up a little.", 0, 10, 2));
 
         group = "Beam";
         f.add(new Field(group, "boss.beam-damage-per-tick", "Damage per hit", "Half hearts, before armor and enchants.",
                 Kind.DAMAGE, 0, Limit.NONE, 1, null));
-        f.add(ticks(group, "boss.beam-damage-interval", "Time between hits", "", 1, 200, 2));
-        f.add(number(group, "boss.beam-range", "Beam length (blocks)", "", 5, 500, 50));
+        f.add(ticks(group, "boss.beam-damage-interval", "Time between hits",
+                "Whoever stands in the beam is hit this often, so half the time hurts twice as much.", 1, 200, 2));
+        f.add(number(group, "boss.beam-range", "Beam length (blocks)",
+                "Players further away from the Seer than this are not hurt by its beam.", 5, 500, 50));
 
         group = "Flying";
-        f.add(number(group, "boss.float-height", "Height above players", "", 3, 120, 15));
-        f.add(number(group, "boss.move-speed", "Flying speed", "", 0.05, 2, 0.3));
-        f.add(number(group, "boss.detection-range", "Sees players within", "Blocks.", 16, 1000, 500));
-        f.add(number(group, "boss.scale", "Size", "Counts from the next time the mode runs.", 0.5, 10, 3));
+        f.add(number(group, "boss.float-height", "Height above players",
+                "In blocks above the player it is after. When it is more than the beam length, the beam reaches nobody.", 3, 120, 15));
+        f.add(number(group, "boss.move-speed", "Flying speed",
+                "Blocks a tick: 0.3 is 6 blocks a second, and a player sprints at 5.6. More = harder to get away from.", 0.05, 2, 0.3));
+        f.add(number(group, "boss.detection-range", "Sees players within",
+                "In blocks. It does not go after players who are further away.", 16, 1000, 500));
+        f.add(number(group, "boss.scale", "Size",
+                "How big it looks: 6 = twice as big as usual. Counts from the next time the mode runs.", 0.5, 10, 3));
         return List.copyOf(f);
     }
 
