@@ -8,6 +8,7 @@ import com.blockforge.chaoscraft.web.BossFields;
 import com.blockforge.chaoscraft.web.BossFields.Kind;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,7 @@ class BloodConfigTest {
             assertEquals(field.fallback(), setting.read(yaml), setting.path());
             assertFalse(yaml.getComments(setting.path()).isEmpty(), setting.path());
             assertFalse(field.label().isBlank(), setting.path());
+            assertFalse(field.help().isBlank(), setting.path() + " does not say what it does");
             if (field.kind() != Kind.SWITCH) assertTrue(field.min() < field.max(), setting.path());
         }
         for (Text text : Text.values()) {
@@ -75,6 +77,40 @@ class BloodConfigTest {
         assertEquals(200, BloodSetting.HEAL_TIME.read(yaml), "held inside its range");
         assertEquals("minecraft:something", yaml.getString(Text.CHASE_SONG.path));
         assertEquals(List.of("NOTHING ELSE"), yaml.getStringList(Words.BAR.path()));
+    }
+
+    /** A file from an older version hears what everything is by now. What somebody has picked in it stays. */
+    @Test
+    void anOlderFileIsBroughtUpToDate() throws InvalidConfigurationException {
+        YamlConfiguration now = new YamlConfiguration(), old = new YamlConfiguration();
+        for (YamlConfiguration yaml : List.of(now, old)) {
+            BloodConfig.fill(yaml);
+            BloodConfig.complete(yaml);
+        }
+        old.set(BloodSetting.RUNS.path(), 12);
+        old.setComments(BloodSetting.RUNS.path(), List.of("What it was called before."));
+        old.setComments(Text.CHASE_SONG.path, null);
+        old.set(Words.TELEPORT.path(), List.of("MINE"));
+        old.setComments(Words.TELEPORT.path(), null);
+        old.set(BloodConfig.STARTS, BloodConfig.OLD_START);
+        old.set(BloodConfig.WELCOMES, BloodConfig.OLD_READY);
+        assertTrue(BloodConfig.complete(old));
+        for (String path : List.of(BloodSetting.RUNS.path(), Text.CHASE_SONG.path, Words.TELEPORT.path(), BloodConfig.STARTS, BloodConfig.WELCOMES)) {
+            assertFalse(now.getComments(path).isEmpty(), path);
+            assertEquals(now.getComments(path), old.getComments(path), path);
+        }
+        assertEquals(12, BloodSetting.RUNS.read(old));
+        assertEquals(List.of("MINE"), old.getStringList(Words.TELEPORT.path()));
+        for (String path : List.of(BloodConfig.STARTS, BloodConfig.WELCOMES)) assertEquals(now.getStringList(path), old.getStringList(path), path);
+
+        // Read again from the disk nothing in it is new
+        YamlConfiguration again = new YamlConfiguration();
+        again.loadFromString(old.saveToString());
+        assertFalse(BloodConfig.complete(again));
+        // And commands of their own stay
+        again.set(BloodConfig.STARTS, List.of("say hello"));
+        assertFalse(BloodConfig.complete(again));
+        assertEquals(List.of("say hello"), again.getStringList(BloodConfig.STARTS));
     }
 
     @Test

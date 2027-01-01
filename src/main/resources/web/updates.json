@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Every setting of Blood Night says what it does",
+      "changes": [
+        "All 434 settings on the Blood Night tab have a short description and a name that makes sense by itself",
+        "The same texts are in bloodnight.yml. A file that is already on the server gets them too, and whatever is set in it stays"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The chase of Blood Night is less deadly for one player and more for a group",
       "changes": [
         "When only one player is left, the giant only stays right behind them for 2.5 seconds between two attacks, as long as they run. There is a setting for that on the Blood Night tab",

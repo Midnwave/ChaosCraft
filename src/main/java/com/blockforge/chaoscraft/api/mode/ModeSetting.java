@@ -29,15 +29,23 @@ public interface ModeSetting {
     /** Puts its usual value in the file, with a comment that says what it is and what it may be. */
     default void write(ConfigurationSection file) {
         BossFields.Field field = field();
-        Object usual = switch (field.kind()) {
+        file.set(path(), switch (field.kind()) {
             case SWITCH -> field.fallback() != 0;
             case WHOLE, TICKS -> (int) field.fallback();
             default -> field.fallback();
-        };
-        file.set(path(), usual);
+        });
+        describe(file);
+    }
+
+    /** Says in the file what it is, what it does and what it may be. What it is set to stays as it is. @return did the file say something else about it until now? */
+    default boolean describe(ConfigurationSection file) {
+        BossFields.Field field = field();
         String what = field.label() + "." + (field.help().isEmpty() ? "" : " " + field.help());
         String unit = field.kind() == Kind.TICKS ? " ticks (20 = 1 second)" : "";
-        file.setComments(path(), field.kind() == Kind.SWITCH ? List.of(what)
-                : List.of(what, Limit.range(field.min(), field.max()) + unit + ", usually " + Limit.plain(field.fallback()) + "."));
+        List<String> says = field.kind() == Kind.SWITCH ? List.of(what)
+                : List.of(what, Limit.range(field.min(), field.max()) + unit + ", usually " + Limit.plain(field.fallback()) + ".");
+        if (says.equals(file.getComments(path()))) return false;
+        file.setComments(path(), says);
+        return true;
     }
 }

@@ -39,11 +39,11 @@ public final class BloodConfig {
         CHASE_SONG("sounds.chase-song", BloodPack.SOUND + BloodPack.CHASE_SONG,
                 "The song of the chase." + file(BloodPack.CHASE_SONG)),
         WARNING("sounds.warning", BloodPack.SOUND + BloodPack.WARNING,
-                "Heard while the sky turns red, before anything happens." + file(BloodPack.WARNING)),
+                "Heard during the warning, before anything happens." + file(BloodPack.WARNING)),
         FAR_SCREAM("sounds.far-scream", BloodPack.SOUND + BloodPack.BIG_SCREAM,
                 "Heard once during the warning, from far away." + file(BloodPack.BIG_SCREAM)),
         BIG_SCREAM("sounds.big-scream", BloodPack.SOUND + BloodPack.BIG_SCREAM,
-                "The scream when the chase begins." + file(BloodPack.BIG_SCREAM)),
+                "Its big scream: when the chase begins, when it has found somebody new, when it breaks in somewhere and after a teleport." + file(BloodPack.BIG_SCREAM)),
         TELEPORT("sounds.teleport", BloodPack.SOUND + BloodPack.TELEPORT,
                 "Heard by whoever it teleports to, while the pictures are up." + file(BloodPack.TELEPORT)),
         LAUGH("sounds.laugh", BloodPack.SOUND + BloodPack.LAUGH,
@@ -81,7 +81,7 @@ public final class BloodConfig {
         MOONBEAM_SHOWS("sounds.moonbeam.shows", "minecraft:block.bell.resonate 64 0.5", noise("It shows somebody to the giant.")),
         SPOTTED("sounds.spotted", BloodPack.SOUND + BloodPack.STATIC, "Heard by whoever it has just seen." + ours(BloodPack.STATIC)),
         NOISE("sounds.static.when-it-is-close", BloodPack.SOUND + BloodPack.NOISE,
-                "White noise like from a screen without a picture. The closer it is, the louder, and it begins again every second." + ours(BloodPack.NOISE)),
+                "White noise like from a screen without a picture, for when the giant is close. That is off unless screen.noise.when-it-is-close is on." + ours(BloodPack.NOISE)),
         NOISE_FLASH("sounds.static.when-it-flashes", BloodPack.SOUND + BloodPack.NOISE_FLASH,
                 "The same whenever the static flashes before the night begins. It stops together with the static." + ours(BloodPack.NOISE_FLASH)),
         HEARTBEAT("sounds.scares.heartbeat", "minecraft:entity.warden.heartbeat", "Their own heart, when it is close or they have been running. Empty = none."),
@@ -178,13 +178,16 @@ public final class BloodConfig {
         if (added) file.save();
     }
 
-    /** Adds what is not there yet. @return whether there was anything */
+    /** Adds what is not there yet, and says about everything else what it is by now. What somebody has picked stays as it is. @return whether the file is any different */
     static boolean complete(FileConfiguration yaml) {
-        boolean added = false;
+        boolean changed = false;
         for (BloodSetting setting : BloodSetting.values()) {
-            if (yaml.contains(setting.path())) continue;
-            setting.write(yaml);
-            added = true;
+            if (yaml.contains(setting.path())) {
+                changed |= setting.describe(yaml);
+            } else {
+                setting.write(yaml);
+                changed = true;
+            }
         }
         for (Text text : Text.values()) {
             if (yaml.contains(text.path)) continue;
