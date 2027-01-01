@@ -10,7 +10,7 @@ import org.bukkit.util.Vector;
 
 /**
  * It is faster than they are, so it runs past somebody who only runs straight on, turns around in front of them and strikes.
- * Whoever turns away as soon as it is there does not run into its claws.
+ * Whoever turns away as soon as it is there does not run into its claws. It only does that when staff turn it on.
  */
 final class CutOff extends GiantAttack {
     static final String ID = "cut_off";
@@ -24,21 +24,24 @@ final class CutOff extends GiantAttack {
     private static final double MISSES = 3;
     private static final int LOST = 8, GIVES_UP = 60;
     /** For so many seconds of its swing it still turns to them. */
-    private static final double AIMS = 0.2;
+    private static final double AIMS = 0.12;
     /** How long its arms are at size 1, in blocks. */
     private static final double ARMS = 9.5;
     private static final Push BACK = new Push(0.6, 0.9, 0.45);
 
     /** On which side it runs past them, for how many ticks there was no way there, and for how many it still draws itself up. */
     private int side = 1, lost, draws = -1;
+    /** When it was in front of them and its claws have scraped over the ground. */
+    private int scraped;
     private int act = -1;
     private double before;
 
     CutOff(BloodNightMode mode) {
-        super(mode, ID, "It runs past you to get in front of you. Turn away as soon as it stands there.", 1600, 2, 9);
+        super(mode, ID, "It runs past you to get in front of you. Turn away as soon as it stands there, or duck.", 1600, 2, 9);
+        config.setEnabled(false);
         config.defineOption(ASIDE, 4.5, 2, 20, "Runs past them so far to their side (blocks)");
         config.defineOption(AHEAD, 7.5, 3, 40, "Stops so far in front of them (blocks)");
-        config.defineOption(DRAWS, 0.35, 0, 10, "Draws itself up there before it strikes for (seconds)");
+        config.defineOption(DRAWS, 0.45, 0, 10, "Draws itself up there before it strikes for (seconds)");
         config.defineOption(TO, 12, 2, 60, "Does it when they are no further away than (blocks)");
     }
 
@@ -75,6 +78,16 @@ final class CutOff extends GiantAttack {
     }
 
     @Override
+    boolean passesOver() {
+        return true;
+    }
+
+    @Override
+    int scraped() {
+        return getTicksAlive() - scraped;
+    }
+
+    @Override
     boolean holds() {
         return isActive();
     }
@@ -96,7 +109,7 @@ final class CutOff extends GiantAttack {
         Vector way = way(prey), off = giant().at().toVector().subtract(prey.getLocation().toVector());
         side = off.dot(aside(way)) < 0 ? -1 : 1;
         if (!isOpen(prey, side)) side = -side;
-        mode.noise(Text.CLAWS, giant().at(), -0.1);
+        mode.noise(Text.JAWS, giant().at(), -0.1);
     }
 
     @Override
@@ -120,7 +133,8 @@ final class CutOff extends GiantAttack {
         double ahead = ahead(get(AHEAD), giant().size());
         if (isThere(off, way, ahead)) {
             draws = (int) Math.round(get(DRAWS) * 20);
-            mode.noise(Text.BONES, giant().at(), 0.1);
+            scraped = age;
+            mode.noise(Text.CLAWS, giant().at(), 0.1);
             return;
         }
         Location to = at.clone().add(heads(off, way, side, get(ASIDE), ahead));

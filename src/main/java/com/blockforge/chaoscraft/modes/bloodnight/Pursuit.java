@@ -14,8 +14,6 @@ final class Pursuit {
     private static final double FAR = 40;
     /** A straight way has to get it so close to them, in blocks. */
     private static final double MISSES = 2;
-    /** It does not guess any further ahead than this where they are going, in ticks. */
-    private static final double GUESSES = 12;
 
     private final BloodNightMode mode;
     private final Giant giant;
@@ -41,8 +39,7 @@ final class Pursuit {
             straight = false;
         } else if (age >= looksAt) {
             looksAt = age + (far > FAR ? SELDOM : STEERS);
-            // From further away it runs to where they are about to be, so it cuts every corner
-            straight = giant.steers(Gait.HUNT, mode.strikes().soon(who, Math.clamp((far - behind) / giant.speed() * 20, 0, GUESSES)), MISSES, pace);
+            straight = giant.steers(Gait.HUNT, heads(who, (far - behind) / giant.speed()), MISSES, pace);
         }
         if (straight) giant.pace(pace);
         else giant.go(Gait.HUNT, at.getBlockX(), at.getBlockY(), at.getBlockZ(), near);
@@ -67,10 +64,14 @@ final class Pursuit {
             straight = false;
         } else if (age >= looksAt) {
             looksAt = age + STEERS;
-            double soon = giant.distance(at) / Math.max(1, mode.config().number(BloodSetting.PROWLS)) * 20;
-            straight = giant.steers(Gait.PROWL, mode.strikes().soon(who, Math.min(soon, GUESSES)), MISSES, Double.MAX_VALUE);
+            straight = giant.steers(Gait.PROWL, heads(who, giant.distance(at) / Math.max(1, mode.config().number(BloodSetting.PROWLS))), MISSES, Double.MAX_VALUE);
         }
         if (!straight) giant.go(Gait.PROWL, at.getBlockX(), at.getBlockY(), at.getBlockZ(), near);
+    }
+
+    /** Where it runs to: right at somebody, or to where they are about to be when staff want that. @param seconds until it is there */
+    private Location heads(Player who, double seconds) {
+        return mode.strikes().soon(who, Math.clamp(seconds, 0, mode.config().number(BloodSetting.GUESSES)) * 20);
     }
 
     /**

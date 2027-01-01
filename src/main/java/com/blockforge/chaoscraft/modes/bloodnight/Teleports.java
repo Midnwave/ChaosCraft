@@ -7,6 +7,7 @@ import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
 import com.blockforge.chaoscraft.modes.bloodnight.GiantMoves.Pose;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 
 import java.util.List;
 import java.util.Random;
@@ -33,6 +34,8 @@ final class Teleports {
     private static final int THERE = 20;
     /** So many places it looks at in one tick. For so many ticks it only takes one that nobody sees, then one that they do not see themselves, and in the end any one that is near. */
     private static final int TRIES = 40, UNSEEN = 20, GIVES_UP = 40;
+    /** So many of those places are behind whoever runs, and the others anywhere around them. */
+    private static final int BEHIND = 30;
     /** What may be in its way where it comes out in the open, in blocks of stone, and how much has to be rock where it breaks out of the rock. */
     private static final int BUSHES = 15;
     private static final double ROCK = 0.6;
@@ -163,9 +166,13 @@ final class Teleports {
         Location middle = who.getLocation();
         double most = mode.config().number(BloodSetting.TELEPORT_MOST), least = Math.min(mode.config().number(BloodSetting.TELEPORT_LEAST), most - 1);
         Stance digs = !mode.mind().isBelow(who) ? null : giant.can(Stance.TUNNEL) ? Stance.TUNNEL : giant.can(Stance.FLAT) ? Stance.FLAT : null;
+        // Whoever runs has it behind them again, and does not run right into it
+        Vector way = mode.strikes().way(who);
+        boolean runs = mode.config().on(BloodSetting.TELEPORT_BEHIND) && way.length() >= mode.config().number(BloodSetting.RUNNERS);
+        double back = Math.atan2(-way.getZ(), -way.getX());
         Place best = null;
-        for (int i = 0; i < TRIES; i++) {
-            double angle = random.nextDouble() * 2 * Math.PI, far = least + random.nextDouble() * (most - least);
+        for (int i = 0; i < TRIES && (best == null || !runs || i != BEHIND); i++) {
+            double angle = runs && i < BEHIND ? back + (random.nextDouble() - 0.5) * Math.PI : random.nextDouble() * 2 * Math.PI, far = least + random.nextDouble() * (most - least);
             int x = (int) Math.floor(middle.getX() + Math.cos(angle) * far), z = (int) Math.floor(middle.getZ() + Math.sin(angle) * far);
             Place place = open(x, middle.getBlockY(), z);
             if (place == null && digs != null && mode.config().on(BloodSetting.BREAKS)) place = rock(x, middle.getBlockY(), z, digs);

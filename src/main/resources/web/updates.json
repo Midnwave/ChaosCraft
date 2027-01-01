@@ -2,6 +2,15 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The giant of Blood Night no longer cuts players off",
+      "changes": [
+        "It stays behind whoever runs away, instead of running to where they would be",
+        "When it teleports to somebody who runs it turns up behind them, if there is any place for that",
+        "Its attack that gets in front of you is off. It can be turned on again on the Attacks tab"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "The giant of Blood Night strikes while it runs",
       "changes": [
         "New attack, the running claw: when it is right behind you its claws scrape over the ground, and half a second later they go through where your head is. It does not slow down for that",

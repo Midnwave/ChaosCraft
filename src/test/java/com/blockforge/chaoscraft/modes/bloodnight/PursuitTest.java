@@ -84,7 +84,7 @@ class PursuitTest {
             z += stepZ;
             wayX = wayX * 0.7 + stepX * 0.3;
             wayZ = wayZ * 0.7 + stepZ * 0.3;
-            double far = Math.hypot(x - walker.x(), z - walker.z()), ahead = Math.clamp((far - HEELS) / RUNS * 20, 0, 12);
+            double far = Math.hypot(x - walker.x(), z - walker.z()), ahead = Math.clamp((far - HEELS) / RUNS * 20, 0, BloodSetting.GUESSES.field().fallback() * 20);
             if (tick % 2 == 0) walker.follow(walker.straight(x + wayX * ahead, FLOOR, z + wayZ * ahead));
             double flees = ((x - walker.x()) * wayX + (z - walker.z()) * wayZ) * 20 / Math.max(0.01, far);
             walker.pace(Pursuit.pace(flees, far, HEELS, CATCHES_UP));

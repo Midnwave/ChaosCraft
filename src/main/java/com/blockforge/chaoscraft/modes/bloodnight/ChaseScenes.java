@@ -1293,6 +1293,8 @@ final class ChaseScenes {
         private static final int LONG = SECOND;
         private final Doings doings = new Doings();
         private int chased, close, away, idle;
+        /** How often it has turned up, and how often that was in front of them while they were running. */
+        private int cameUp, inFront;
         /** For how many ticks it has done nothing to them. */
         private int spared;
         private boolean there;
@@ -1314,6 +1316,11 @@ final class ChaseScenes {
         @Override
         void act() {
             int before = attacks;
+            if (mode.giant().turnedUp() != cameUp) {
+                cameUp = mode.giant().turnedUp();
+                Vector runs = mode.strikes().way(hides.player), off = mode.giant().at().toVector().subtract(hides.at().toVector());
+                if (runs.length() >= BloodSetting.RUNNERS.field().fallback() && off.dot(runs) > 0) inFront++;
+            }
             super.act();
             if (attacks > before && before > 0 && spared < BloodSetting.FOLLOWS.field().fallback() * SECOND - 1) {
                 test.problem(String.format(Locale.ROOT, "it does something to them again after only %.1f seconds", spared / (double) SECOND));
@@ -1347,6 +1354,7 @@ final class ChaseScenes {
                 test.note(String.format(Locale.ROOT, "while it was after them it was %.1f blocks away on average, and closer than %.0f for %.0f%% of the time", sum / Math.max(1, chased), CLOSE, 100.0 * close / Math.max(1, chased)));
                 test.note("how it spent its time: " + doings.says());
                 if (close < NEARLY * chased) test.problem("it is not close enough to them all the time");
+                if (inFront * 2 > test.teleports().size()) test.problem("it turned up in front of them " + inFront + " times while they were running");
                 if (attacks * EACH < awake) test.problem("it only did something to them " + attacks + " times in the " + awake + " seconds in which it was after them");
             });
         }
