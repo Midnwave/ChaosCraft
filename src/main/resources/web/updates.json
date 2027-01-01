@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Oblivion laughs a lot louder",
+      "changes": [
+        "Its laugh is played ten times at once, so the song can hardly be heard next to it. The song goes on",
+        "How loud it is can be changed on the Oblivion page, from 1 to 20"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Oblivion: the timer and the health bar come later",
       "changes": [
         "While the trigger sound plays there is no timer and no health bar on the screen any more. Both come in when it is over, 6 seconds into the song",

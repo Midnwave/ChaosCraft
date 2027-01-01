@@ -123,7 +123,9 @@ public final class OblivionMode extends AbstractMode {
             double seconds = config.seconds(Text.LAUGH);
             hud.laugh(seconds > 0 ? (int) Math.ceil(seconds * 20) : WITHOUT_SOUND);
             creep.surge();
-            for (Player player : players()) hud.play(player, Text.LAUGH, 1);
+            // The game makes no sound louder than its file, only several of them together are
+            int loud = config.whole(OblivionSetting.LAUGH_LOUD);
+            for (Player player : players()) for (int i = 0; i < loud; i++) hud.play(player, Text.LAUGH, 1);
         }
     }
 

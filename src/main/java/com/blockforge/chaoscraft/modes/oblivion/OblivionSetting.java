@@ -17,6 +17,8 @@ public enum OblivionSetting implements ModeSetting {
     SONG(Group.TIMES, "times.song-seconds", "Oblivion lasts (seconds)", "From the first note of its song on. 0 = as long as the song.", NUMBER, 0, 3600, 0),
     LINE(Group.TIMES, "times.line-in-chat-seconds", "The line in chat comes after (seconds)", "From the first note of the song on.", NUMBER, 0, 3600, 20),
     LAUGH(Group.TIMES, "times.laugh-after-the-line-seconds", "It laughs so long after that line (seconds)", "So that there is time to read it.", NUMBER, 0, 60, 1.5),
+    LAUGH_LOUD(Group.TIMES, "sounds.laugh-loudness", "How loud it laughs (1-20)",
+            "1 = as loud as the file is. With each step more it is played once more at the same time, until the song can hardly be heard next to it. The song goes on.", WHOLE, 1, 20, 10),
     FLASH(Group.TIMES, "timer-hud.flash-threshold-seconds", "The time on the screen turns purple at (seconds left)", "Until then it is white.", WHOLE, 0, 600, 10),
 
     STATIC(Group.SCREEN, "screen.static-while-the-song-plays", "Static while the song plays (0-3)", "0 = none, 3 = as much as in Armageddon.", WHOLE, 0, 3, 1),
@@ -46,7 +48,7 @@ public enum OblivionSetting implements ModeSetting {
     DUST(Group.AROUND, "around.purple-dust", "How much purple dust is in the air (0-5)", "1 = as made, 0 = none. Less is easier on slow computers.", NUMBER, 0, 5, 1);
 
     private static final class Group {
-        static final String TIMES = "The times";
+        static final String TIMES = "The times and the laugh";
         static final String SCREEN = "The purple screen";
         static final String AROUND = "Around the players";
     }
