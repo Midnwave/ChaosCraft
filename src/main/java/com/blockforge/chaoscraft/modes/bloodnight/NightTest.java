@@ -695,7 +695,7 @@ final class NightTest extends BukkitRunnable implements Listener {
         for (Difference difference : differences) {
             BlockPos at = difference.pos();
             boolean ours = records.stream().anyMatch(record -> record.has(Place.pack(at.getX(), at.getY(), at.getZ())));
-            if (difference.overgrown() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
+            if (difference.natural() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
                 small++;
                 continue;
             }

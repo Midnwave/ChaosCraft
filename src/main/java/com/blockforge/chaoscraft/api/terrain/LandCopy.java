@@ -30,13 +30,13 @@ public final class LandCopy {
          * makes none of these without writing it down.
          */
         public boolean small() {
-            return before.getBlock() == now.getBlock() || overgrown() || before.is(Blocks.FARMLAND) && now.is(Blocks.DIRT)
+            return before.getBlock() == now.getBlock() || natural() || before.is(Blocks.FARMLAND) && now.is(Blocks.DIRT)
                     || (before.isAir() || GROWS.contains(before.getBlock())) && GROWS.contains(now.getBlock());
         }
 
-        /** Dirt that grass has spread to. That can also happen to dirt that was put back a while ago. */
-        public boolean overgrown() {
-            return before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK);
+        /** Dirt that grass has spread to, or a field that is drier or wetter now. That can also happen to one that was put back a while ago. */
+        public boolean natural() {
+            return before.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK) || before.is(Blocks.FARMLAND) && now.is(Blocks.FARMLAND);
         }
 
         /** Grass that is dirt now, as something has been lying on it for a while. The game does that, but whoever has put it there should put the grass back. */

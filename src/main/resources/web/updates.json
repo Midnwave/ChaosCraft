@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "The self-tests leave a field alone that dried out by itself",
+      "changes": [
+        "Daybreak's and Blood Night's self-tests said that a field was not put back right when it was only a little drier than before. The game does that by itself, so it is no fault any more"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Damage for all attacks: it says that the giant follows it too",
       "changes": [
         "The panel and Blood Night's file said that bosses keep their own damage. The giant's hits do go by that setting, so both say it now",

@@ -778,7 +778,7 @@ final class Rehearsal extends BukkitRunnable implements Listener {
         int small = 0, listed = 0, wrong = 0;
         for (Difference difference : differences) {
             boolean ours = written.has(Place.pack(difference.pos().getX(), difference.pos().getY(), difference.pos().getZ()));
-            if (difference.overgrown() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
+            if (difference.natural() || !ours && (difference.small() || difference.covered() && before.putBack(difference))) {
                 small++;
                 continue;
             }
