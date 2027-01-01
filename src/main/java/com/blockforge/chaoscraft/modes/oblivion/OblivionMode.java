@@ -161,10 +161,10 @@ public final class OblivionMode extends AbstractMode {
 
     /** What the screens go by: first the time until the song, then what is left of it. */
     private Moment now() {
-        if (age < 0) return new Moment(share(), false, triggerLeft, false);
-        if (!timed) return new Moment(1, true, -1, true);
+        if (age < 0) return new Moment(share(), -1, triggerLeft, false);
+        if (!timed) return new Moment(1, elapsed(), -1, true);
         var timer = plugin.getModeTimer();
-        return new Moment(1, true, timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
+        return new Moment(1, elapsed(), timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
     }
 
     @Override

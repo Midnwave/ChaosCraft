@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Oblivion: the timer and the health bar come later",
+      "changes": [
+        "While the trigger sound plays there is no timer and no health bar on the screen any more. Both come in when it is over, 6 seconds into the song",
+        "When each of them comes can be changed on the Oblivion page. 0 = with the first note of the song"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Oblivion: how it begins",
       "changes": [
         "There is a new mode called Oblivion. So far only its beginning is made: nothing attacks anybody, and there are no points, rewards or badge for it yet",

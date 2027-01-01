@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,10 +33,12 @@ class OblivionScreenTest {
     private static final Map<String, Integer> PICTURES = Map.of("title", OblivionScreen.TITLES, "edges", OblivionScreen.EDGES, "bar", OblivionScreen.BARS,
             "fill", 100, "mark", OblivionScreen.MARKS, "black", 1);
     private static final int TRIGGER = 950, LENGTH = 600;
+    /** So many ticks after the song has begun each of them comes. */
+    private static final int TIMER = 120, BAR = 90;
     private static final YamlConfiguration USUAL = OblivionConfig.usualWords();
 
     private static OblivionLook look() {
-        return new OblivionLook(1, 2, 120, 18, 60, true, true, 14, 2, 3, 5, 200, 0.5, 1, "RUN IF YOU CAN", "OBLIVION",
+        return new OblivionLook(1, 2, 120, 18, 60, true, true, 14, 2, TIMER, 3, 5, 200, BAR, 1, "RUN IF YOU CAN", "OBLIVION",
                 USUAL.getStringList("words.screen"), USUAL.getStringList("words.bar"));
     }
 
@@ -43,18 +46,22 @@ class OblivionScreenTest {
     private static List<Map<String, String>> play(boolean calm, long seed) {
         OblivionScreen screen = new OblivionScreen(look(), new Random(seed));
         List<Map<String, String>> all = new ArrayList<>();
-        for (int left = TRIGGER - 1; left >= 0; left--) all.add(screen.tick(new Moment(1 - (double) left / TRIGGER, false, left, false), calm, "Some_Player2"));
+        for (int left = TRIGGER - 1; left >= 0; left--) all.add(screen.tick(new Moment(1 - (double) left / TRIGGER, -1, left, false), calm, "Some_Player2"));
         screen.begin();
         for (int left = LENGTH; left >= 0; left--) {
             if (left == 300) screen.laugh(200);
             // For the first moments nobody knows yet how long the song is
-            all.add(screen.tick(new Moment(1, true, left > LENGTH - 3 ? -1 : left, left > LENGTH - 3), calm, "Some_Player2"));
+            all.add(screen.tick(new Moment(1, LENGTH - left, left > LENGTH - 3 ? -1 : left, left > LENGTH - 3), calm, "Some_Player2"));
         }
         return all;
     }
 
     private static boolean has(Map<String, String> up, String what) {
         return !up.get(what).equals(OblivionScreen.NOTHING.get(what));
+    }
+
+    private static boolean timer(Map<String, String> up) {
+        return Stream.of("title", "clock", "time", "time_last").anyMatch(what -> has(up, what));
     }
 
     private static long strength(Map<String, String> up) {
@@ -102,7 +109,7 @@ class OblivionScreenTest {
         assertTrue(bad[0] > 0 && bad[0] < quarter / 4 && bad[2] > bad[0] && bad[2] > bad[1] && bad[3] > quarter * 9 / 10, Arrays.toString(bad));
         assertTrue(strength(all.getFirst()) >= 2, "it begins with the bell");
         assertEquals(0, all.subList(0, TRIGGER / 5).stream().filter(up -> words(up) > 0 || has(up, "edges") || has(up, "has_bar")).count(), "little by little");
-        assertTrue(all.subList(TRIGGER * 9 / 10, TRIGGER).stream().allMatch(up -> has(up, "edges") && has(up, "has_bar")));
+        assertTrue(all.subList(TRIGGER * 9 / 10, TRIGGER).stream().allMatch(up -> has(up, "edges")));
         assertTrue(all.subList(TRIGGER - 60, TRIGGER).stream().allMatch(up -> plain(up.get("big")).equalsIgnoreCase("RUN IF YOU CAN")));
         Map<String, String> first = all.get(TRIGGER);
         assertEquals("1", first.get("black"));
@@ -126,23 +133,38 @@ class OblivionScreenTest {
     }
 
     @Test
+    void theTimerAndTheHealthBarComeAfterTheTrigger() {
+        for (boolean calm : new boolean[]{false, true}) {
+            List<Map<String, String>> all = play(calm, 9);
+            for (int at = 0; at < all.size(); at++) {
+                assertEquals(at >= TRIGGER + TIMER, timer(all.get(at)), "timer, tick " + at);
+                assertEquals(at >= TRIGGER + BAR, has(all.get(at), "has_bar"), "health bar, tick " + at);
+            }
+            assertTrue(all.subList(TRIGGER + TIMER + 20, all.size()).stream().allMatch(up -> has(up, "title")));
+        }
+    }
+
+    @Test
     void theClockCanBeReadForAQuarterOfEachSecond() {
-        List<Map<String, String>> all = play(false, 9);
+        List<Map<String, String>> song = play(false, 9).subList(TRIGGER, TRIGGER + LENGTH + 1);
+        assertEquals(50, readable(song.subList(TIMER, TIMER + 200), LENGTH - TIMER));
+        assertEquals("0:00", song.getLast().get("time_last"));
+    }
+
+    /** In how many of these ticks the right time is there. In all others there is something as long that means nothing. */
+    private static int readable(List<Map<String, String>> ticks, int left) {
         int readable = 0;
-        for (int at = 0; at < 200; at++) {
-            Map<String, String> up = all.get(at);
-            long left = TRIGGER - 1 - at;
+        for (Map<String, String> up : ticks) {
             assertEquals(left % 20 >= 15, has(up, "time"));
             if (has(up, "time")) {
                 readable++;
-                assertEquals("0:" + left / 20, up.get("time"), "it counts down to the song");
+                assertEquals("0:" + left / 20, up.get("time"));
             } else {
                 assertEquals(4, up.get("clock").length());
             }
+            left--;
         }
-        assertEquals(50, readable);
-        assertTrue(has(all.get(TRIGGER - 1), "time_last"), "0:00 right before the song");
-        assertEquals("0:00", all.getLast().get("time_last"));
+        return readable;
     }
 
     @Test

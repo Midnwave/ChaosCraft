@@ -29,9 +29,12 @@ public enum OblivionSetting implements ModeSetting {
     MARK(Group.SCREEN, "screen.big-question-mark", "A big question mark shows up", "When the song begins, and a few times while it laughs.", true),
     WORD_TICKS(Group.SCREEN, "screen.word-ticks", "The flashing words change every", "In the trigger there are fewer of them.", TICKS, 3, 200, 14),
     LETTER_TICKS(Group.SCREEN, "screen.letter-ticks", "Capital and small letters are mixed up again every", "In all words on the screen.", TICKS, 1, 100, 2),
+    TIMER_AFTER(Group.SCREEN, "screen.timer-after-seconds", "The timer comes after (seconds)",
+            "From the first note of the song on. 0 = together with it, 6 = when the trigger sound is over.", NUMBER, 0, 3600, 6),
     TITLE_TICKS(Group.SCREEN, "screen.title-ticks", "The title of the timer flickers every", "It jumps between four pictures of the name.", TICKS, 1, 100, 3),
     REAL_TIME(Group.SCREEN, "screen.real-time-seconds", "The clock can be read for (seconds)", "At the start of each second. 1 = always.", NUMBER, 0, 1, 0.25),
-    BAR_FROM(Group.SCREEN, "screen.health-bar-from", "The health bar comes after this much of the trigger", "100 % = only with the song.", SHARE, 0, 1, 0.5),
+    BAR_AFTER(Group.SCREEN, "screen.health-bar-after-seconds", "The health bar comes after (seconds)",
+            "From the first note of the song on. 0 = together with it, 6 = when the trigger sound is over.", NUMBER, 0, 3600, 6),
     BAR_TICKS(Group.SCREEN, "screen.bar-ticks", "The words on the health bar change every", "1 tick = another one all the time, as in Blood Night.", TICKS, 1, 200, 1),
 
     MIDNIGHT(Group.AROUND, "around.midnight", "It is the middle of the night while the song plays", "Time and weather of the world are put back afterwards.", true),

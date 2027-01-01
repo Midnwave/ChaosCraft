@@ -44,11 +44,15 @@ final class OblivionScreen {
      * How late it is, the same for everyone.
      *
      * @param share how much of the trigger is over, from 0 to 1
-     * @param sings the song has begun
+     * @param sung  ticks since the song has begun, or -1 before that
      * @param left  ticks until the song begins, and from then on until it is over, or -1 while nobody knows
      * @param still the clock does not go on right now
      */
-    record Moment(double share, boolean sings, long left, boolean still) {}
+    record Moment(double share, long sung, long left, boolean still) {
+        boolean sings() {
+            return sung >= 0;
+        }
+    }
 
     private final Random random;
     private OblivionLook look;
@@ -218,9 +222,9 @@ final class OblivionScreen {
 
     // ---- The timer and the health bar ----
 
-    /** The time is only right for a moment, whenever another second begins. First it is the time until the song, then what is left of it. */
+    /** What is left of the song. The time is only right for a moment, whenever another second begins. */
     private void clock(Map<String, String> up, Moment now, boolean calm) {
-        if (now.left() < 0) {
+        if (now.left() < 0 || !now.sings() || now.sung() < look.timerAfter()) {
             titled = 0;
             return;
         }
@@ -241,7 +245,7 @@ final class OblivionScreen {
     }
 
     private void bar(Map<String, String> up, Moment now, boolean calm, String name) {
-        if (!now.sings() && now.share() < look.barFrom()) {
+        if (!now.sings() || now.sung() < look.barAfter()) {
             barAge = 0;
             return;
         }
