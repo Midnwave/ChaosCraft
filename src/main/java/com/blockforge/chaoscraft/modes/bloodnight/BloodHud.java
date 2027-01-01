@@ -38,10 +38,10 @@ final class BloodHud {
         return screens.computeIfAbsent(player.getUniqueId(), id -> new NightScreen(look, random));
     }
 
-    /** One tick for one player. @param strength how strong the static is for them, 0 to 3 */
-    void tick(Player player, NightScreen.Moment now, int strength) {
+    /** One tick for one player. @param strength how strong the static is for them, 0 to 3 @param close how close the giant is to them, from 1 when it is far away to 3 */
+    void tick(Player player, NightScreen.Moment now, int strength, int close) {
         NightScreen screen = screen(player);
-        up.put(player.getUniqueId(), screen.tick(now, strength, plugin.getFlashing().isOff(player), player.getName()));
+        up.put(player.getUniqueId(), screen.tick(now, strength, close, plugin.getFlashing().isOff(player), player.getName()));
         if (screen.arrives()) play(player, Text.LAUGH);
     }
 

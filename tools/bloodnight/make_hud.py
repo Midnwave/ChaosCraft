@@ -339,9 +339,9 @@ FRAMES = {
 SINGLES = ('bar', 'bar_empty')
 FILL = 'bar_fill'
 
-# How much of the static and the noise shows at each strength. The strongest is as much as Armageddon has
-STATIC_SHOWS = (0.35, 0.65, 1.0)
-NOISE_SHOWS = (0.25, 0.5, 1.0)
+# How much of the static and the noise shows at each strength, where 1 is as much as Armageddon has. Everybody still has to see where they run
+STATIC_SHOWS = (0.3, 0.42, 0.6)
+NOISE_SHOWS = (0.18, 0.28, 0.45)
 
 # Armageddon's seven places for words, but two: one was behind the timer, one so low that big words were cut off
 PLACES = ((30, 30), (35, 70), (75, 30), (75, 70), (50, 50), (20, 50), (50, 80))

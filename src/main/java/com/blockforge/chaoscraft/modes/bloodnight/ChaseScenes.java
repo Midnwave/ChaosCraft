@@ -612,6 +612,8 @@ final class ChaseScenes {
             List<StandIn> cast = super.cast();
             teleports();
             on(BloodSetting.GRIP_MOST, BloodSetting.GRIP_AWAY, BloodSetting.GRIP_UNSEEN, BloodSetting.STATIC_FAR, BloodSetting.STATIC_CLOSE);
+            // Only when staff want that
+            mode.config().pretend(BloodSetting.STATIC_GRIP, 1);
             return cast;
         }
 

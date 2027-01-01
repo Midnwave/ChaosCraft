@@ -447,7 +447,7 @@ public final class BloodNightMode extends AbstractMode {
     private void screens() {
         List<Player> here = players();
         Moment now = now();
-        for (Player player : here) hud.tick(player, now, strength(player));
+        for (Player player : here) hud.tick(player, now, strength(player), 1 + (int) Math.round((NightScreen.STRENGTHS - 1) * near(player)));
         for (Player player : here) if (watched(player) != player) hud.share(player, watched(player));
         whiteNoise.tick(here, BloodNightMode::watched, this::noise);
         hud.keep(here.stream().map(Player::getUniqueId).collect(Collectors.toSet())::contains);
@@ -472,19 +472,24 @@ public final class BloodNightMode extends AbstractMode {
         return new Moment(phase, timer.isRunning() ? timer.getRemainingTicks() : 0, timer.isPaused());
     }
 
-    /** How strong the static is for somebody, 0 to 3: the closer it is, the stronger. It never quite goes away for whoever has got away from it. */
+    /** How close the giant is to somebody, from 0 when it is far away to 1. */
+    private double near(Player player) {
+        if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return 0;
+        return WhiteNoise.near(giant.distance(player.getLocation()), config.number(BloodSetting.STATIC_FROM), config.number(BloodSetting.STATIC_NEAR));
+    }
+
+    /** How strong the static is for somebody, 0 to 3. It can be stronger when the giant is close, and for whoever has got away from it. */
     int strength(Player player) {
         int usual = strength(phase);
-        if (phase == Phase.CHASE) usual = Math.min(NightScreen.STRENGTHS, usual + mind.grip().level(player.getUniqueId()));
-        if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return usual;
-        double near = WhiteNoise.near(giant.distance(player.getLocation()), config.number(BloodSetting.STATIC_FROM), config.number(BloodSetting.STATIC_NEAR));
+        if (phase == Phase.CHASE) usual = Math.min(NightScreen.STRENGTHS, usual + config.whole(BloodSetting.STATIC_GRIP) * mind.grip().level(player.getUniqueId()));
+        if (phase != Phase.STEALTH && phase != Phase.CHASE) return usual;
         int far = config.whole(BloodSetting.STATIC_FAR), close = config.whole(BloodSetting.STATIC_CLOSE);
-        return Math.max(usual, (int) Math.round(far + (close - far) * near));
+        return Math.max(usual, (int) Math.round(far + (close - far) * near(player)));
     }
 
     /** How loud the white noise is for somebody because of where the giant is, 0 to 1. */
     private double noise(Player player) {
-        if (phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return 0;
+        if (!config.on(BloodSetting.NOISE_NEAR) || phase != Phase.STEALTH && phase != Phase.CHASE || giant.isGone()) return 0;
         return WhiteNoise.loud(giant.distance(player.getLocation()), config.number(BloodSetting.NOISE_FROM), config.number(BloodSetting.NOISE_CLOSE));
     }
 

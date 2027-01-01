@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Less static on the screen in Blood Night",
+      "changes": [
+        "No more static and no white noise when the giant gets close. Both can be turned on again on the Blood Night tab",
+        "The static that is left is a good deal weaker, so you can see where you run"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night only turns red when the first song begins",
       "changes": [
         "During the warning the sky, the fog and the light stay as they are. The static, the sounds and the lights going out are there as before",

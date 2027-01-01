@@ -7,7 +7,7 @@ import org.bukkit.Location;
 
 import java.util.List;
 
-/** The white noise: together with the static during the warning, and the louder the closer it is. */
+/** The white noise: together with the static during the warning, and when staff want that also the louder the closer it is. */
 final class NoiseScenes {
     private static final String PART = "senses";
 
@@ -23,12 +23,13 @@ final class NoiseScenes {
         private StandIn listener;
 
         Static() {
-            super(PART, "The static can be heard when it cracks through during the warning, and when the giant is close", true);
+            super(PART, "The static can be heard when it cracks through during the warning, and when the giant is close if that is turned on", true);
         }
 
         @Override
         List<StandIn> cast() {
             on(BloodSetting.NOISE, BloodSetting.NOISE_FROM, BloodSetting.NOISE_CLOSE);
+            off(BloodSetting.NOISE_NEAR);
             return List.of(listener = new StandIn("Listener", home));
         }
 
@@ -47,7 +48,13 @@ final class NoiseScenes {
             script.until(mode.config().ticks(BloodSetting.WARNING), "the static cannot be heard during the warning", () -> heard(listener, Text.NOISE_FLASH))
                     .until(SOON, "the noise goes on when the static is gone", () -> isOff(Text.NOISE_FLASH) || listener.stopped.contains(mode.config().text(Text.NOISE_FLASH)))
                     .expect("the noise is there without any static during the warning", () -> isOff(Text.NOISE) || !heard(listener, Text.NOISE));
-            begin(script).during(FAR * SECOND, () -> listener.at(over(from + FURTHER)))
+            begin(script).during(SECOND, () -> listener.at(over(close)))
+                    .expect("the noise can be heard when it is close, although that is turned off", () -> isOff(Text.NOISE) || !heard(listener, Text.NOISE))
+                    .then(() -> {
+                        listener.at(over(from + FURTHER));
+                        mode.config().pretend(BloodSetting.NOISE_NEAR, 1);
+                    })
+                    .during(FAR * SECOND, () -> listener.at(over(from + FURTHER)))
                     .expect("the noise can be heard although it is far away", () -> isOff(Text.NOISE) || !heard(listener, Text.NOISE))
                     .until(SECOND, "the noise cannot be heard when it is close", () -> {
                         listener.at(over(close));

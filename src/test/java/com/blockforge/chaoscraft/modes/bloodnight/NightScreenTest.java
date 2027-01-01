@@ -56,7 +56,7 @@ class NightScreenTest {
                         if (age % 130 == 50) screen.burst(1 + age % 3, 12);
                         if (age % 190 == 10) screen.shout("FOUND YOU", 15);
                         if (age % 90 == 20) screen.blink(4);
-                        Map<String, String> up = screen.tick(at(phase, phase == Phase.WARNING ? -1 : 599 - age), strength, calm, "Some_Player_2");
+                        Map<String, String> up = screen.tick(at(phase, phase == Phase.WARNING ? -1 : 599 - age), strength, strength, calm, "Some_Player_2");
                         assertEquals("true", up.get("hud"));
                         assertNull(ScreenCheck.wrong(up::get), phase + ", tick " + age);
                     }
@@ -72,7 +72,7 @@ class NightScreenTest {
         int readable = 0;
         String lastTime = "";
         for (int left = 3_019; left >= 2_820; left--) {
-            Map<String, String> up = screen.tick(at(Phase.STEALTH, left), 1, false, "Somebody");
+            Map<String, String> up = screen.tick(at(Phase.STEALTH, left), 1, 1, false, "Somebody");
             boolean first = left % 20 >= 15;
             assertEquals(first, has(up, "time"), "with " + left + " ticks left");
             assertEquals(!first, has(up, "clock"));
@@ -90,12 +90,12 @@ class NightScreenTest {
     @Test
     void theClockIsRedNearTheEndAndRightWhenItIsOver() {
         NightScreen screen = screen();
-        assertEquals("0:59", screen.tick(at(Phase.CHASE, FLASH - 1), 2, false, "Somebody").get("time_red"));
-        assertEquals("1:00", screen.tick(at(Phase.CHASE, FLASH + 19), 2, false, "Somebody").get("time"));
-        assertEquals("0:00", screen.tick(at(Phase.OVER, 0), 0, false, "Somebody").get("time_red"));
-        assertEquals("2:00", screen.tick(new Moment(Phase.CHASE, 2_400, true), 2, false, "Somebody").get("time"), "paused");
-        assertEquals("10:05", screen.tick(at(Phase.CHASE, 605 * 20 + 19), 2, false, "Somebody").get("time"));
-        Map<String, String> warning = screen.tick(at(Phase.WARNING, -1), 0, false, "Somebody");
+        assertEquals("0:59", screen.tick(at(Phase.CHASE, FLASH - 1), 2, 2, false, "Somebody").get("time_red"));
+        assertEquals("1:00", screen.tick(at(Phase.CHASE, FLASH + 19), 2, 2, false, "Somebody").get("time"));
+        assertEquals("0:00", screen.tick(at(Phase.OVER, 0), 0, 0, false, "Somebody").get("time_red"));
+        assertEquals("2:00", screen.tick(new Moment(Phase.CHASE, 2_400, true), 2, 2, false, "Somebody").get("time"), "paused");
+        assertEquals("10:05", screen.tick(at(Phase.CHASE, 605 * 20 + 19), 2, 2, false, "Somebody").get("time"));
+        Map<String, String> warning = screen.tick(at(Phase.WARNING, -1), 0, 0, false, "Somebody");
         for (String what : List.of("title", "clock", "time", "time_red", "bar")) assertFalse(has(warning, what), what);
     }
 
@@ -107,7 +107,7 @@ class NightScreenTest {
         int whole = 0;
         for (int age = 0; age < TELEPORT; age++) {
             assertTrue(screen.isTeleporting());
-            Map<String, String> up = screen.tick(at(Phase.CHASE, 2_000 - age), 2, false, "Somebody2");
+            Map<String, String> up = screen.tick(at(Phase.CHASE, 2_000 - age), 2, 2, false, "Somebody2");
             assertTrue(has(up, "screen") && has(up, "edges"), "tick " + age);
             assertEquals(0, ScreenCheck.words(up::get), "nothing else is in the way");
             assertTrue(has(up, "giant"), "it is gone for a moment");
@@ -120,7 +120,7 @@ class NightScreenTest {
         assertEquals(NightScreen.SCREENS, behind.size());
         assertTrue(words.size() > 10, "the word changes fast");
         assertFalse(words.stream().anyMatch(word -> word.contains("2") && !word.contains("<")), "a name with digits is not there in scratchy letters");
-        Map<String, String> after = screen.tick(at(Phase.CHASE, 1_900), 1, false, "Somebody2");
+        Map<String, String> after = screen.tick(at(Phase.CHASE, 1_900), 1, 1, false, "Somebody2");
         assertFalse(has(after, "screen"));
         assertTrue(has(after, "static_3"), "the static is strong for a moment");
         assertFalse(screen.arrives());
@@ -136,7 +136,7 @@ class NightScreenTest {
             if (age == 300) screen.teleport();
             if (age % 60 == 0) screen.burst(3, 5);
             if (age % 50 == 0) screen.blink(4);
-            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 3, true, "Somebody");
+            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 3, 3, true, "Somebody");
             seen.add(pictures.stream().map(up::get).toList());
             assertTrue(has(up, "time"), "the clock can always be read");
         }
@@ -149,7 +149,7 @@ class NightScreenTest {
         int changes = 0;
         String before = "";
         for (int age = 0; age < 2_000; age++) {
-            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 3, true, "Somebody");
+            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 3, 3, true, "Somebody");
             StringBuilder now = new StringBuilder();
             for (int place = 1; place <= NightScreen.SPOTS.size(); place++) now.append(up.get("word_" + place)).append(up.get("scary_" + place));
             if (!before.contentEquals(now)) changes++;
@@ -167,7 +167,7 @@ class NightScreenTest {
         words("screen").forEach(word -> missing.add(word.to(name)));
         missing.remove("");
         for (int age = 0; age < 4_000; age++) {
-            Map<String, String> up = screen.tick(at(Phase.CHASE, 10_000 - age), 3, false, name);
+            Map<String, String> up = screen.tick(at(Phase.CHASE, 10_000 - age), 3, 3, false, name);
             List<Spot> taken = new ArrayList<>();
             for (int place = 1; place <= NightScreen.SPOTS.size(); place++) {
                 boolean scratchy = has(up, "scary_" + place);
@@ -193,20 +193,20 @@ class NightScreenTest {
         assertEquals(0, wordTicks(Phase.WARNING, 2));
     }
 
-    private static int wordTicks(Phase phase, int strength) {
+    private static int wordTicks(Phase phase, int close) {
         NightScreen screen = screen();
         int ticks = 0;
-        for (int age = 0; age < 2_000; age++) if (ScreenCheck.words(screen.tick(at(phase, 9_000 - age), strength, false, "Somebody")::get) > 0) ticks++;
+        for (int age = 0; age < 2_000; age++) if (ScreenCheck.words(screen.tick(at(phase, 9_000 - age), 1, close, false, "Somebody")::get) > 0) ticks++;
         return ticks;
     }
 
     @Test
     void theHealthBarFillsUpWhenTheChaseBegins() {
         NightScreen screen = screen();
-        assertFalse(has(screen.tick(at(Phase.STEALTH, 5_000), 1, false, "Somebody"), "bar"));
+        assertFalse(has(screen.tick(at(Phase.STEALTH, 5_000), 1, 1, false, "Somebody"), "bar"));
         int before = 0;
         for (int age = 0; age < 20; age++) {
-            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 2, false, "Somebody");
+            Map<String, String> up = screen.tick(at(Phase.CHASE, 4_000 - age), 2, 2, false, "Somebody");
             assertEquals("true", up.get("bar"));
             assertFalse(up.get("bar_word").contains("<"));
             int fill = Integer.parseInt(up.get("fill"));
@@ -215,7 +215,7 @@ class NightScreenTest {
         }
         assertEquals(100, before);
         Set<String> fills = new HashSet<>();
-        for (int age = 20; age < 40; age++) fills.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, false, "Somebody").get("fill"));
+        for (int age = 20; age < 40; age++) fills.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, 2, false, "Somebody").get("fill"));
         assertTrue(fills.size() > 14, "it jumps about in every tick");
     }
 
@@ -225,7 +225,7 @@ class NightScreenTest {
         assertEquals(1, BloodSetting.BAR_TICKS.field().fallback());
         NightScreen screen = new NightScreen(new ScreenLook(2, 10, 3, 1, 5, FLASH, TELEPORT, true, true, words("screen"), words("bar"), words("teleport")), new Random(7));
         Set<String> seen = new HashSet<>();
-        for (int age = 0; age < 20; age++) seen.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, false, "Somebody").get("bar_word"));
+        for (int age = 0; age < 20; age++) seen.add(screen.tick(at(Phase.CHASE, 4_000 - age), 2, 2, false, "Somebody").get("bar_word"));
         assertTrue(seen.size() >= 15, "only " + seen.size() + " words in 20 ticks");
     }
 

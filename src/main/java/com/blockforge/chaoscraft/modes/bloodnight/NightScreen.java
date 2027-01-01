@@ -146,11 +146,12 @@ final class NightScreen {
      * Goes on by a tick.
      *
      * @param strength how strong the static is, 0 to 3
+     * @param close    how close the giant is, from 1 when it is far away to 3
      * @param calm     nothing may flash
      * @param name     of whoever looks at it
      * @return what each placeholder says
      */
-    Map<String, String> tick(Moment now, int strength, boolean calm, String name) {
+    Map<String, String> tick(Moment now, int strength, int close, boolean calm, String name) {
         age++;
         arrives = false;
         Map<String, String> up = new HashMap<>(NOTHING);
@@ -159,7 +160,7 @@ final class NightScreen {
         clock(up, now, calm);
         bar(up, now, calm, name);
         // Behind the pictures they would only be in the way
-        words(isTeleporting() ? new HashMap<>() : up, now, strength, calm, name);
+        words(isTeleporting() ? new HashMap<>() : up, now, close, calm, name);
         if (isTeleporting()) teleport(up, calm, name);
         if (blackLeft > 0 && !calm) up.put("black", "1");
         if (bigLeft > 0) up.put("big", big);
@@ -246,9 +247,9 @@ final class NightScreen {
 
     // ---- The words ----
 
-    private void words(Map<String, String> up, Moment now, int strength, boolean calm, String name) {
+    private void words(Map<String, String> up, Moment now, int close, boolean calm, String name) {
         int beats = switch (now.phase()) {
-            case STEALTH -> strength >= STRENGTHS ? 1 : strength == 2 ? 2 : RARELY;
+            case STEALTH -> close >= STRENGTHS ? 1 : close == 2 ? 2 : RARELY;
             case CHASE -> 1;
             case WARNING, SILENCE, OVER -> 0;
         };

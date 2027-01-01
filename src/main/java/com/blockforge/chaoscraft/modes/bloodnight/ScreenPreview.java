@@ -69,7 +69,7 @@ final class ScreenPreview extends BukkitRunnable {
         }
         if (!night) {
             Phase phase = part.equals("stealth") ? Phase.STEALTH : Phase.CHASE;
-            mode.hud().tick(player, new Moment(phase, CLOCK - age, false), mode.strength(phase));
+            mode.hud().tick(player, new Moment(phase, CLOCK - age, false), mode.strength(phase), 1);
             mode.lights().tick();
         }
         age++;
