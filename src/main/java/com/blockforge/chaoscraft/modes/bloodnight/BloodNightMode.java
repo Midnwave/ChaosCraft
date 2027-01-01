@@ -177,7 +177,6 @@ public final class BloodNightMode extends AbstractMode {
         if (config.on(BloodSetting.BRING)) List.copyOf(Bukkit.getOnlinePlayers()).forEach(this::bring);
         for (Player player : players()) {
             if (!isExempt(player)) in.add(player.getUniqueId());
-            hud.play(player, Text.WARNING);
             player.sendMessage(plugin.getFlashing().warning(player));
         }
     }
@@ -232,7 +231,7 @@ public final class BloodNightMode extends AbstractMode {
         lights.tick();
         darkness.tick();
         if (phase == Phase.WARNING) {
-            if (warningLeft > 0) warningLeft--;
+            warn();
             omens.tick(1 - (double) warningLeft / times.warning());
         } else {
             night();
@@ -241,6 +240,14 @@ public final class BloodNightMode extends AbstractMode {
         if (land == null) return;
         land.flush();
         screens();
+    }
+
+    /** One tick less until the first song. The sound of the warning waits a little. */
+    private void warn() {
+        if (warningLeft <= 0) return;
+        warningLeft--;
+        if (times.warning() - warningLeft != Math.max(1, config.ticks(BloodSetting.WARNING_SOUND))) return;
+        for (Player player : players()) hud.play(player, Text.WARNING);
     }
 
     private void night() {

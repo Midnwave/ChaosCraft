@@ -128,10 +128,13 @@ final class NightScenes {
 
         @Override
         void write(Script script) {
+            int waits = mode.config().ticks(BloodSetting.WARNING_SOUND);
             script.expect("it does not begin with the warning", () -> mode.phase() == Phase.WARNING && mode.isPreparing())
-                    .expect("the warning cannot be heard", () -> heard(sleeper, Text.WARNING))
                     .expect("they can be hurt during the warning", () -> mode.isSafe(sleeper.player))
                     .expect("the start commands are not told how long the warning is", () -> !mode.placeholder(null, "warning_ticks").equals("0"))
+                    .pause(Math.max(1, waits - SOON))
+                    .expect("the sound of the warning comes too soon", () -> waits <= SOON || !heard(sleeper, Text.WARNING))
+                    .until(2 * SOON, "the sound of the warning cannot be heard", () -> heard(sleeper, Text.WARNING))
                     .pause(40)
                     .expect("the warning is over too soon", () -> mode.phase() == Phase.WARNING)
                     .expect("it gets dark before the first song begins", () -> !mode.isDark() && !mode.hasColors() && Math.floorMod(home.getWorld().getTime() - before, 24_000L) < 200)

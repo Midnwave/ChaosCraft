@@ -2,6 +2,14 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night: the sound of its warning waits 5 seconds",
+      "changes": [
+        "The trigger sound begins 5 seconds after the start now and is over right before the first song begins. The warning is as long as before",
+        "How long it waits can be changed on the Blood Night page"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Oblivion laughs a lot louder",
       "changes": [
         "Its laugh is played ten times at once, so the song can hardly be heard next to it. The song goes on",

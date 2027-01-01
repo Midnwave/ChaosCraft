@@ -13,6 +13,8 @@ import static com.blockforge.chaoscraft.web.BossFields.Kind.*;
  */
 public enum BloodSetting implements ModeSetting {
     WARNING(Group.NIGHT, "night.warning-seconds", "Warning (seconds)", "From the start until it is there. Nobody can be hurt yet.", NUMBER, 3, 300, 15),
+    WARNING_SOUND(Group.NIGHT, "night.warning-sound-after-seconds", "The sound of the warning begins after (seconds)",
+            "From the start. 0 = at once. It is not heard at all when the warning is over before that.", NUMBER, 0, 300, 5),
     STEALTH(Group.NIGHT, "night.stealth-seconds", "Stealth lasts (seconds)", "0 = as long as its song, or 300 when the song is not there.", NUMBER, 0, 3600, 0),
     SILENCE(Group.NIGHT, "night.silence-seconds", "Silence before the chase (seconds)", "The song is over and nothing can be heard. Then it screams.", NUMBER, 0, 30, 2),
     CHASE(Group.NIGHT, "night.chase-seconds", "The chase lasts (seconds)", "0 = as long as its song, or 240 when the song is not there.", NUMBER, 0, 3600, 0),
