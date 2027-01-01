@@ -2,6 +2,13 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Oblivion: the timer and the health bar come with the song",
+      "changes": [
+        "Both come up with the first note of the song now, and not 6 seconds after it"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Oblivion: cookiesdev has something to say",
       "changes": [
         "5 seconds after the chat has said that cookiesdev was obliterated, cookiesdev writes \"bro\"",
