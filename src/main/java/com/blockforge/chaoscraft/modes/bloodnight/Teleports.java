@@ -129,29 +129,45 @@ final class Teleports {
         // It does not stand there and scream until they are far away again
         if (screams >= 0 && giant.moment(screams) > giant.when(Pose.ROAR, "scream") + mode.config().number(BloodSetting.TELEPORT_SCREAMS)) giant.breakOff();
         if (screams >= 0 && giant.moment(screams) < 0) screams = -1;
-        if (to == null || --left > THERE) return;
-        if (mode.isPlaying(to)) {
+        if (to == null) return;
+        boolean plays = mode.isPlaying(to);
+        // When they die before it is there it does not wait until the pictures are over
+        if (--left > THERE && plays) return;
+        if (plays) {
             Place place = find(to, late < UNSEEN ? everyone() : List.of(to.getEyeLocation()));
             if (place == null && ++late < GIVES_UP) return;
             if (place != null) {
                 Location at = place.at.setDirection(to.getLocation().toVector().subtract(place.at.toVector()).setY(0));
-                if (place.stance == Stance.UPRIGHT) screams = giant.turnUp(at, Text.BIG_SCREAM);
-                else giant.breakOut(at, place.stance, Text.BIG_SCREAM);
+                Text voice = voice();
+                if (place.stance == Stance.UPRIGHT) screams = giant.turnUp(at, voice);
+                else giant.breakOut(at, place.stance, voice);
                 to = null;
                 return;
             }
         }
         Location near = to.getWorld().equals(mode.world()) ? to.getLocation() : giant.at();
         to = null;
-        turnUp(near);
+        turnUp(near, plays ? voice() : Text.BIG_SCREAM);
+    }
+
+    /** What it does when it is there. They hear it laugh when the pictures are over, and nobody would hear that under its big scream: so that comes after it, while it runs already. */
+    private Text voice() {
+        int laughs = (int) Math.ceil(mode.config().seconds(Text.LAUGH) * 20);
+        if (laughs == 0) return Text.BIG_SCREAM;
+        giant.laughs(Math.max(1, left + laughs));
+        return null;
     }
 
     /** Is there on the ground somewhere around a place, where nobody sees it if that is possible. */
     void turnUp(Location near) {
+        turnUp(near, Text.BIG_SCREAM);
+    }
+
+    private void turnUp(Location near, Text voice) {
         double least = mode.config().number(BloodSetting.TELEPORT_ELSE_FROM), most = Math.max(least, mode.config().number(BloodSetting.TELEPORT_ELSE_TO));
         Location at = footholds.findUnseen(giant.room(), near, least, most, everyone());
         if (at == null) at = giant.out();
-        screams = giant.turnUp(at.setDirection(near.toVector().subtract(at.toVector()).setY(0)), Text.BIG_SCREAM);
+        screams = giant.turnUp(at.setDirection(near.toVector().subtract(at.toVector()).setY(0)), voice);
     }
 
     /** Where everybody's eyes are. */

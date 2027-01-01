@@ -598,6 +598,8 @@ final class ChaseScenes {
         private static final int OFTEN = 5;
         private int close;
         private boolean told;
+        /** So many of the sounds they have heard were looked at, for so many ticks it still laughs, and how often it has screamed over that. */
+        private int listened, laughs, over;
 
         Escaper() {
             super("Escaper", "It remembers whoever gets away, and turns up near them sooner each time");
@@ -625,6 +627,12 @@ final class ChaseScenes {
         @Override
         void act() {
             told |= !on("big").isEmpty();
+            for (; listened < hides.heard.size(); listened++) {
+                String sound = hides.heard.get(listened);
+                if (sound.equals(mode.config().text(Text.LAUGH))) laughs = (int) (mode.config().seconds(Text.LAUGH) * 20) - 2;
+                else if (laughs > 0 && sound.equals(mode.config().text(Text.BIG_SCREAM))) over++;
+            }
+            laughs--;
             close = mode.giant().isUp() && !mode.mind().teleports().isOnItsWay() && mode.giant().distance(hides.at()) < CLOSE ? close + 1 : 0;
             if (close < SECOND) return;
             close = 0;
@@ -643,7 +651,8 @@ final class ChaseScenes {
             })
                     .expect("the screen does not say that it remembers them", () -> told || mode.config().shout(Shout.GRIP, "").isBlank())
                     .expect("the static goes away although it remembers them", () -> ScreenCheck.has(this::on, "static_" + NightScreen.STRENGTHS))
-                    .expect("its teleports cannot be heard", () -> heard(hides, Text.TELEPORT) && heard(hides, Text.LAUGH) && heard(hides, Text.BIG_SCREAM));
+                    .expect("its teleports cannot be heard", () -> heard(hides, Text.TELEPORT) && heard(hides, Text.LAUGH) && heard(hides, Text.BIG_SCREAM))
+                    .expect("it screams while it still laughs, so nobody can hear the laugh", () -> over == 0);
         }
     }
 

@@ -156,6 +156,8 @@ final class Giant implements Ground {
     private int screamsIn;
     /** When its big scream could last be heard. */
     private int screamed = -1000;
+    /** For so many ticks somebody still hears it laugh. Nobody would if it screamed over that. */
+    private int laughs;
 
     /** How often it has come out somewhere else. */
     private int turnedUp;
@@ -428,6 +430,7 @@ final class Giant implements Ground {
     /** Is gone all at once, until it {@link #turnUp turns up} somewhere else. */
     void vanishAtOnce() {
         if (dead || gone) return;
+        laughs = 0;
         leaveWay();
         puff();
         acts = false;
@@ -463,7 +466,7 @@ final class Giant implements Ground {
         if (dead) return;
         come(at, stance, null, null);
         walker.burst(BREAKS_OUT);
-        scream(voice, false);
+        if (voice != null) scream(voice, false);
     }
 
     /** @param pose what it does when it is there, or null for nothing */
@@ -502,6 +505,7 @@ final class Giant implements Ground {
         age++;
         dust = cracks = 0;
         if (gone) return;
+        if (laughs > 0 && --laughs == 0) scream(Text.BIG_SCREAM, false);
         if (diving > 0) {
             sunk += DEEP * size / DIVING;
             if (--diving == 0) {
@@ -527,7 +531,7 @@ final class Giant implements Ground {
         if (!acts && !dead) look();
         moveOn();
         turnHead();
-        if (!acts && !dead && mode.phase() != Phase.SILENCE && --screamsIn <= 0) {
+        if (!acts && !dead && laughs == 0 && mode.phase() != Phase.SILENCE && --screamsIn <= 0) {
             screamsIn = pause();
             scream(Text.NATURAL_SCREAM, false);
             mode.screamed();
@@ -805,6 +809,7 @@ final class Giant implements Ground {
     }
 
     private void scream(Text text, boolean everywhere, Player after) {
+        if (laughs > 0) return;
         boolean big = text == Text.BIG_SCREAM;
         if (big) screamed = age;
         String sound = mode.config().text(text);
@@ -828,6 +833,11 @@ final class Giant implements Ground {
         scream(Text.BIG_SCREAM, false, who);
     }
 
+    /** Somebody hears it laugh for so many ticks. Until then it does not scream, and then comes its big scream, wherever it is. */
+    void laughs(int ticks) {
+        laughs = ticks;
+    }
+
     // ---- Its health ----
 
     private void hit(Player by, double amount) {
@@ -837,6 +847,7 @@ final class Giant implements Ground {
         if (health > 0) return;
         dead = true;
         wants = false;
+        laughs = 0;
         walker.stop();
         act(Pose.DEATH, Text.BIG_SCREAM);
         mode.killed((int) Math.ceil(moves.get(Pose.DEATH).length() * 20));

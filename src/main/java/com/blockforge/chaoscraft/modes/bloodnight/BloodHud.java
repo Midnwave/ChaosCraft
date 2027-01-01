@@ -2,6 +2,7 @@ package com.blockforge.chaoscraft.modes.bloodnight;
 
 import com.blockforge.chaoscraft.ChaosCraftPlugin;
 import com.blockforge.chaoscraft.modes.bloodnight.BloodConfig.Text;
+import org.bukkit.Bukkit;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 
@@ -42,7 +43,10 @@ final class BloodHud {
     void tick(Player player, NightScreen.Moment now, int strength, int close) {
         NightScreen screen = screen(player);
         up.put(player.getUniqueId(), screen.tick(now, strength, close, plugin.getFlashing().isOff(player), player.getName()));
-        if (screen.arrives()) play(player, Text.LAUGH);
+        if (!screen.arrives()) return;
+        // When the pictures are up for a shorter time than it lasts
+        stop(player, Text.TELEPORT);
+        play(player, Text.LAUGH, config.whole(BloodSetting.LAUGH_LOUD));
     }
 
     /** Somebody who watches another player sees what that one sees, but only if it may flash for them. */
@@ -58,12 +62,16 @@ final class BloodHud {
     }
 
     void clear() {
+        screens.forEach((id, screen) -> {
+            Player player = screen.isTeleporting() ? Bukkit.getPlayer(id) : null;
+            if (player != null) stop(player, Text.TELEPORT);
+        });
         keep(id -> false);
     }
 
     /** It is on its way to them: the pictures, their sound, and in the end the laugh. @return for how many ticks they are up */
     int teleport(Player player) {
-        play(player, Text.TELEPORT);
+        play(player, Text.TELEPORT, config.whole(BloodSetting.TELEPORT_LOUD));
         return screen(player).teleport();
     }
 
@@ -83,8 +91,18 @@ final class BloodHud {
     }
 
     void play(Player player, Text sound) {
+        play(player, sound, 1);
+    }
+
+    /** The game makes no sound louder than its file, only several of them together are. */
+    private void play(Player player, Text sound, int times) {
         String id = config.text(sound);
-        if (!id.isBlank()) player.playSound(player, id, SoundCategory.MASTER, 1f, 1f);
+        for (int i = 0; i < times && !id.isBlank(); i++) player.playSound(player, id, SoundCategory.MASTER, 1f, 1f);
+    }
+
+    private void stop(Player player, Text sound) {
+        String id = config.text(sound);
+        if (!id.isBlank()) player.stopSound(id, SoundCategory.MASTER);
     }
 
     /** What %chaoscraft_blood_...% says about somebody's screen, or null when there is no such thing on it. Any thread may ask. */

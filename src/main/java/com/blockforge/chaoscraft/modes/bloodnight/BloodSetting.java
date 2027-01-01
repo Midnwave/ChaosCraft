@@ -627,6 +627,10 @@ public enum BloodSetting implements ModeSetting {
             "Less = it is with them sooner.", WHOLE, 5, 400, 40),
     TELEPORT_SCREAMS(Group.TELEPORTS, "chase.teleports.screams-seconds", "After a teleport it stands still and screams for (seconds)",
             "0 = it runs at once and screams on the way.", NUMBER, 0, 10, 0),
+    TELEPORT_LOUD(Group.TELEPORTS, "chase.teleports.sound-loudness", "How loud the sound of the teleport is (1-20)",
+            "Whoever it teleports to hears it while the pictures are up. 1 = as loud as the file is. With each step more it is played once more at the same time.", WHOLE, 1, 20, 3),
+    LAUGH_LOUD(Group.TELEPORTS, "chase.teleports.laugh-loudness", "How loud it laughs when it is there (1-20)",
+            "1 = as loud as the file is. With each step more it is played once more at the same time. Its big scream comes right after the laugh.", WHOLE, 1, 20, 4),
 
     GRIP_MOST(Group.GRIP, "chase.grip.levels", "Grip levels at most (0-3)",
             "Whoever gets away from it is remembered until the night is over, one level more each time. With each level it teleports to them sooner. 0 = never.", WHOLE, 0, 3, 3),

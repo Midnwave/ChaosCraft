@@ -2,6 +2,16 @@
   "updates": [
     {
       "date": "2026-12-31",
+      "title": "Blood Night: its teleport has its sound and its laugh",
+      "changes": [
+        "Whoever it teleports to hears the new teleport sound now. The pictures are up as long as that sound, which is 6 seconds",
+        "When it is there it laughs, and its big scream comes right after the laugh, while it already runs. Nobody would have heard the laugh under the scream",
+        "How loud both of them are can be changed on the Blood Night page, from 1 to 20",
+        "When somebody dies while it is on its way to them it turns up at once, and does not wait until the pictures are over"
+      ]
+    },
+    {
+      "date": "2026-12-31",
       "title": "Blood Night: the sound of its warning waits 5 seconds",
       "changes": [
         "The trigger sound begins 5 seconds after the start now and is over right before the first song begins. The warning is as long as before",
